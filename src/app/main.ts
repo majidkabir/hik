@@ -56,10 +56,14 @@ function applySettings(): void {
 
 const fingers = createFingers(session);
 listen(stage.surface, fingers);
+let carriedOn = NaN; // the touch that did it. It is not also a click on what lies under the page, or the pause button would stop him again at once
 frame.addEventListener('pointerdown', e => { // in a pause a touch anywhere but on the two buttons carries on, and is already a hold
+  carriedOn = NaN;
   if (!screens.pausing || !(e.target instanceof Element) || e.target.closest('footer')) return;
+  carriedOn = e.pointerId;
   e.preventDefault(); session.carryOn(e.timeStamp, true); fingers.forget(); fingers.down(e.pointerId, e.timeStamp);
 });
+frame.addEventListener('click', e => { if ((e as PointerEvent).pointerId === carriedOn) e.stopPropagation(); }, true);
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (screens.open) screens.back(); else session.stop(now()); } });
 const away = (): void => { fingers.forget(); session.away(now()); };
 window.addEventListener('blur', away);

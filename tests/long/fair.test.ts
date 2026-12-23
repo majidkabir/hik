@@ -1,17 +1,21 @@
 // The slow ones. `npm run test:long`
 import { describe, expect, it } from 'vitest';
-import { CLUMSY, PERFECT } from '../../src/core/bot';
+import { CLUMSY, createBot, PERFECT } from '../../src/core/bot';
+import { createGame, type Game } from '../../src/core/game';
 import { createStreet, type Street } from '../../src/core/street';
-import { airTime } from '../../src/core/physics';
-import { BODY, PROOF, STEP } from '../../src/core/tuning';
+import { airTime, ownEvery } from '../../src/core/physics';
+import { BODY, HIC, LID, PROOF, SIZE, STEP } from '../../src/core/tuning';
 import type { Stretch } from '../../src/core/stretch';
 import type { Foothold } from '../../src/core/way';
-import { emptyStreet, play } from '../play';
+import { emptyStreet, pass, play, put } from '../play';
 import { wake } from '../../src/core/live';
 
 const OFF = PROOF.margin - STEP; // the real game goes in steps
 
 const PATIENCE = 4, TOWARDS = 6; // seconds after the last landing; metres that the jogger comes towards him
+
+/** Three streets in four are for somebody who knows the way, with rows to ride on. */
+const streetOf = (seed: number): Street => createStreet(seed, seed % 4 ? { later: true, rows: true } : {});
 
 /** The touches of the way that the generator says it has found, in seconds since the landing. */
 function touches(way: Foothold): { press: number; release: number }[] {
@@ -20,15 +24,15 @@ function touches(way: Foothold): { press: number; release: number }[] {
   return list;
 }
 
-/** Plays them on the real game, from the landing on. `off`: the last release is so many seconds early or late. */
-function replay(street: Street, { start: from, things, treats }: Stretch, way: Foothold, off = 0): string | undefined {
+/** Plays them on the real game, from the landing on. `off`: the last release is so many seconds early or late, and we look until `lasts`. */
+function replay(street: Street, { start: from, things, treats }: Stretch, way: Foothold, off = 0, lasts = way.hop.t + airTime(way.hop.height) / 2): string | undefined {
   const g = emptyStreet(5), { run } = g, list = touches(way), last = list[list.length - 1];
   if (off && last) last.release += off;
   run.street = street; run.live = things.map(wake); run.touched = true;
   for (const t of [...things, ...treats]) run.seen.add(t.key); // he drinks nothing on the way
   Object.assign(run.body, { x: from, clock: 0, sinceLand: 0 });
   const start = run.t, goal = things.length ? Math.max(...things.map(t => t.x + t.w - (t.id === 'jogger' ? TOWARDS : 0))) + BODY.half : from;
-  const end = off ? way.hop.t + airTime(way.hop.height) / 2 : way.land + PATIENCE;
+  const end = off ? lasts : way.land + PATIENCE;
   for (let down = false; run.t - start < end && !run.fallen; g.step()) {
     const t = run.t - start, next = list[0];
     if (next && !down && t >= next.press) { g.press(); down = true; }
@@ -45,24 +49,101 @@ const stretches = function* (street: Street): Generator<Stretch> {
 describe('there is always a way through', () => {
   it('two hundred streets to 1500 m: the way that was found is walked on the real game, and he does not fall', () => {
     for (let seed = 1; seed <= 200; seed++) {
-      const street = createStreet(seed);
+      const street = streetOf(seed);
       for (const s of stretches(street)) { const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); }
     }
   });
   it('and every single release may be 0.04 s early or late', () => {
     for (let seed = 1; seed <= 8; seed++) {
-      const street = createStreet(seed);
-      for (const s of stretches(street)) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) {
-        if (!f.own) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off); if (fell) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); }
+      const street = streetOf(seed);
+      for (const s of stretches(street)) for (let f: Foothold | undefined = s.ways[0], ride = 0; f?.before; f = f.before) {
+        if (f.lid !== undefined) ride ||= f.land; // the whole ride has to work
+        if (!f.own) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off, ride || undefined); if (fell) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); }
+        if (!f.own) ride = 0;
       }
     }
   });
 });
 
-it('a perfect player is never stopped by the street', () => {
-  for (let seed = 1; seed <= 60; seed++) { const g = play(seed, PERFECT, 1500); expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); }
+it('a perfect player is never stopped by the street: 60 streets, four minutes in each', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const g = createGame({ seed, later: true, rows: true }), bot = createBot(g, PERFECT, seed); g.run.touched = true;
+    while (!g.run.fallen && g.run.t < 240) { bot.play(); g.step(); g.drainEvents(); }
+    expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined();
+  }
 });
-it('a clumsy player: a quarter gets 60 m or less at worst, half get 100 to 200, a quarter get far', () => {
-  const far = Array.from({ length: 200 }, (_, i) => play(i + 1, CLUMSY, 1500).run.body.x).sort((a, b) => a - b);
-  expect(far[50]).toBeGreaterThan(60); expect(far[100]).toBeGreaterThan(100); expect(far[100]).toBeLessThan(200); expect(far[150]).toBeGreaterThan(200);
+it('nor by the street of the first evenings', () => {
+  for (let seed = 1; seed <= 20; seed++) { const g = play(seed, PERFECT, 1500); expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); }
+});
+it('a clumsy player who knows the way: a quarter falls before 160 m or so, the middle one gets 120 to 300, a quarter get far', () => {
+  const far = Array.from({ length: 200 }, (_, i) => {
+    const g = createGame({ seed: i + 1, later: true, rows: true }), bot = createBot(g, CLUMSY, i * 7 + 7); g.run.touched = true;
+    while (!g.run.fallen && g.run.body.x < 1500) { bot.play(); g.step(); g.drainEvents(); }
+    return g.run.body.x;
+  }).sort((a, b) => a - b);
+  expect(far[50]).toBeGreaterThan(60); expect(far[100]).toBeGreaterThan(120); expect(far[100]).toBeLessThan(300); expect(far[150]).toBeGreaterThan(300);
+});
+
+describe('lids', () => {
+  const holdFor = (height: number): number => HIC.tap + (HIC.full - HIC.tap) * (height - HIC.low) / (HIC.high - HIC.low);
+  /** From letting go until he is down on something so high. */
+  const untilDown = (height: number, top: number): number => airTime(height) / 2 + airTime(height - top) / 2;
+
+  it.each([0, 0.05, 0.1, 0.15])('whoever aims at every second bin and cone, %f s off, mostly gets there, and is never left without a way on', off => {
+    let aimed = 0, landed = 0, fell = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = createGame({ seed: seed * 13, later: true, rows: true }), bot = createBot(g, PERFECT, seed), { run } = g, wants = new Map<number, boolean>(); run.touched = true;
+      let letGo = 0, target = 0, last = -9;
+      while (!run.fallen && run.t < 150) {
+        const b = run.body, next = run.live.filter(q => q.x > b.x && !q.harmless && !q.away).sort((p, q) => p.x - q.x)[0];
+        if (letGo) { if (run.t >= letGo) { g.release(); letGo = 0; } }
+        else {
+          let wait = false;
+          if (next && (next.id === 'bin' || next.id === 'cone') && !next.word && !next.row && !b.flying && !b.holding && !run.visit) {
+            if (!wants.has(next.key)) wants.set(next.key, wants.size % 2 === 0);
+            const height = next.id === 'bin' ? 1.3 : 1, hold = holdFor(height), e = off * (next.key % 2 ? 1 : -1), at = (next.x + next.w / 2 - b.x) / run.street.speed(b.x) - untilDown(height, next.hi) + e;
+            wait = !!wants.get(next.key) && at > hold && (b.afters ? HIC.afterEvery : ownEvery(b.x)) - b.clock > at - hold && b.water === 0;
+            if (wait && at - hold < 2 * STEP) { aimed++; target = next.key; wants.set(next.key, false); letGo = run.t + at; g.press(); }
+          }
+          if (!wait && !letGo) bot.play();
+        }
+        g.step();
+        for (const e of g.drainEvents()) if (e.type === 'bounce') { last = run.t; if (run.live.some(q => q.key === target && q.squash)) { landed++; target = 0; } }
+      }
+      if (run.t - last < 2.5 && run.fallen) fell++;
+    }
+    expect(aimed).toBeGreaterThan(100); expect(landed / aimed).toBeGreaterThan(off > 0.12 ? 0.5 : 0.75); // at 0.15 s a cone is simply missed, and that hurts nobody
+    expect(fell / landed).toBeLessThanOrEqual(0.005);
+  });
+
+  it.each([60, 300, 480])('a row of three and of five is ridden to the end from 0.18 s early to 0.1 s late (%i m)', dist => {
+    for (const n of [3, 5]) for (let off = -0.18; off <= 0.1001; off += 0.02) {
+      const g = emptyStreet(dist), b = g.run.body, hold = holdFor(1.3), lead = 1.3, v = g.run.street.speed; let x = b.x;
+      const walk = (seconds: number): void => { for (let t = 0; t < seconds; t += STEP) x += v(x) * STEP; };
+      walk(lead + untilDown(1.3, 1)); x -= SIZE.bin.w / 2;
+      for (let i = 0; i < n; i++) { put(g, 'bin', x); walk(airTime(LID.plain)); }
+      pass(g, lead - hold + off); g.press(); pass(g, hold); g.release();
+      const rides = pass(g, 4).flatMap(e => (e.type === 'bounce' ? [e.n] : []));
+      expect(rides, `${n} bins, ${off.toFixed(2)} s`).toEqual(Array.from({ length: n }, (_, i) => i + 1)); expect(g.run.fallen).toBeUndefined();
+    }
+  });
+
+  it('300 flights: where the o was at the release is where he comes down, on the pavement or on a lid', () => {
+    let flights = 0, lids = 0;
+    for (let seed = 1; flights < 300; seed++) {
+      const g: Game = createGame({ seed, later: true, rows: true }), bot = createBot(g, { ...CLUMSY, showy: 0.8 }, seed); g.run.touched = true;
+      let o: { x: number; y?: number } | undefined, was = o;
+      while (!g.run.fallen && g.run.t < 120) {
+        const b = g.run.body, held = b.holding && !b.flying && !g.run.visit; was = held ? g.view().marks.find(m => m.kind === 'o') : undefined;
+        bot.play();
+        if (held && !b.holding && b.flying) o = was;
+        const chain = g.run.chain; g.step(); const down = g.drainEvents().some(e => e.type === 'land');
+        if (!o || g.run.fallen) continue;
+        if (g.run.stumble || g.run.safe) { o = undefined; continue; } // a sandwich changes plans
+        if (g.run.chain > chain) { expect(o.y, `seed ${seed} at ${b.x.toFixed(1)} m`).toBeDefined(); expect(Math.abs(b.x - o.x)).toBeLessThan(0.05); flights++; lids++; o = undefined; }
+        else if (down) { expect(o.y, `seed ${seed} at ${b.x.toFixed(1)} m`).toBeUndefined(); expect(Math.abs(b.x - o.x), `seed ${seed} at ${b.x.toFixed(1)} m`).toBeLessThan(0.05); flights++; o = undefined; }
+      }
+    }
+    expect(lids).toBeGreaterThan(20);
+  });
 });

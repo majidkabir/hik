@@ -1,17 +1,19 @@
 // The pavement, everything written on it, the x and the o, and the red pencil. All in CSS pixels.
 import type { GameView, Mark, ObstacleView, PavementText } from '../contract';
 import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, poly, S, seg, type Shape, Shelf, smooth, spline } from './pen';
-import { drawText, layout, measureText, type TextOpts } from './lettering';
+import { drawText, layout, measureText, type TextOpts, turned, unturn } from './lettering';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
 
 const WORD = '#a80a1c'; // red for words: x, o and the ring are brighter
+/** What he writes with. In the power cut it is chalk. */
+export const pens = { ink: INK, red: WORD }; const inked = (col: string): string => (col === INK ? pens.ink : col === WORD ? pens.red : col);
 // ppm changes when the street gets wider at a door. ref does not: what repeats in fixed pixels scrolls by ref, or it would race sideways during the zoom.
 export interface Cam { ref: number; w: number; h: number; ppm: number; ground: number; camX: number; dpr: number; bottom: number; calm: boolean; step: number }
 export const sx = (c: Cam, x: number): number => (x - c.camX) * c.ppm;
 
 export function drawPavement(ctx: Ctx, p: Pen, c: Cam, look: Look, x0: number, x1: number, view: GameView): void {
   const P = PAL[look], D = c.h - c.ground, proper = look === 6, hill = (px: number): number => c.ground - view.slopeAt(c.camX + px / c.ppm) * c.ppm;
-  const lean = view.tricks.includes('lean');
+  let lean = false; for (let i = 0; i <= 24 && !lean; i++) lean = Math.abs(view.slopeAt(c.camX + (c.w * i) / 24 / c.ppm)) > 0.001; // it can be seen before he gets there, and after
   // bare squares first: this is what everything is drawn on
   const cell = 13, off = -((c.camX * c.ref) % (cell * 4));
   ctx.save(); ctx.beginPath(); ctx.rect(x0, c.ground - (lean ? c.ppm * 1.2 : 3), x1 - x0, D + c.ppm * 1.2); ctx.clip();
@@ -100,6 +102,13 @@ export function shadow(ctx: Ctx, c: Cam, look: Look, x: number, w: number, y: nu
   ctx.stroke();
 }
 
+// The o has found something to lie down on, or the x. since: seconds since it jumped up there
+export function lidMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number, since: number): void {
+  const u = c.w / 390, x = sx(c, m.x), hop = c.calm ? 0 : Math.sin(seg(since, 0, 0.16) * Math.PI) * 15 * u, cy = y - (m.y ?? 0) * c.ppm - 2 * u - hop, w = 5 * u; p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.7;
+  if (m.kind === 'x') { for (const pass of [0, 1]) for (const d of [1, -1]) { p.begin(43 + d); p.line({ closed: false, p: [x - 17 * u, cy - 6.5 * u * d, x, cy, x + 17 * u, cy + 6.5 * u * d] }, pass ? w : w + 3.4 * u, pass ? RED : PAPER, 1); } return; }
+  for (const k of m.big ? [1, 1.62] : [1]) { const o = circle(x, cy, 19 * u * k, 7.4 * u * k); p.begin(41); p.line(o, w + 3.4 * u, PAPER, 1); p.begin(41 + c.step); p.line(o, k > 1 ? w * 0.8 : w, RED, 0.7); }
+  void ctx;
+}
 export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
   if (m.edge) { const X = sx(c, m.x); ctx.save(); ctx.translate(X, y + 20); ctx.scale(0.5, 0.5); ctx.translate(-X, -y - 20); drawMark(ctx, p, c, { ...m, edge: false }, y); ctx.restore(); return; } // still to come: waits at the edge, half size
   const x = sx(c, m.x), s = clamp(m.strength), k = (m.kind === 'coneX' ? 10 : 13) * (0.78 + 0.3 * s) * (c.w / 390), cy = y + (m.bump ? 38 : 20) * (c.w / 390);
@@ -107,13 +116,14 @@ export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
   const X = [[-k, -k * 0.8, 0, 0, k, k * 0.86], [k, -k * 0.86, 0, 0, -k * 1.02, k * 0.8]].map((q) => ({ closed: false, p: q.map((v, i) => v + (i % 2 ? cy : x)) }));
   const col = m.kind === 'coneX' ? '#b03500' : RED, w = (m.kind === 'coneX' ? 4.4 : 5.4) * (c.w / 390);
   ctx.globalAlpha = 0.55 + 0.45 * s;
-  if (m.kind === 'o' && m.bump) { // letting go now ends against something that hangs: the ring is broken open at the top, and there is the lid it would hit
+  if (m.kind === 'o' && m.bump && !m.big) { // letting go now ends against something that hangs: the ring is broken open at the top, and there is the lid it would hit
     const ring: number[] = []; for (let i = 0; i <= 16; i++) { const a = -1.12 + (i / 16) * (Math.PI * 2 - 0.86), out = i === 0 ? 1.34 : i === 16 ? 0.72 : 1; ring.push(x + Math.cos(a) * k * 1.12 * out, cy + Math.sin(a) * k * 0.86 * out); }
     const o = { closed: false, p: ring }, tilt = -0.21, C = Math.cos(tilt), N = Math.sin(tilt), at = (a: number, b: number): [number, number] => [x + k * 0.1 + (a * C - b * N) * k, cy - k * 1.42 + (a * N + b * C) * k], line = (...q: [number, number][]): { closed: boolean; p: number[] } => ({ closed: false, p: q.flatMap(([a, b]) => at(a, b)) });
     const lid = line([-0.95, 0], [0, 0.03], [0.62, 0]), knock = [line([0.82, -0.3], [1.02, -0.5], [1.22, -0.7]), line([0.98, 0.16], [1.2, 0.12], [1.46, 0.08])]; // knock, knock. Both on one side, or it is a face
     p.begin(41); p.line(o, w + 3, PAPER, 1); p.line(lid, w + 3, PAPER, 1); p.begin(41 + c.step); p.line(o, w, col, 0.8); p.line(lid, w, col, 0.9); for (const q of knock) p.line(q, w * 0.62, col, 0.7);
   } else if (m.kind === 'o') {
     const o = circle(x, cy, k * 1.12, k * 0.86); p.begin(41); p.line(o, w + 3, PAPER, 1); p.begin(41 + c.step); p.line(o, w, col, 0.7);
+    if (m.big) { const b = circle(x, cy, k * 2.15, k * 1.66); p.begin(43); p.line(b, w + 2, PAPER, 1); p.begin(43); p.line(b, w * 0.7, col, 0.7); } // there is more in this one
     if (s > 0.5) p.line(circle(x + 1, cy - 1, k * 1.2, k * 0.92), w * 0.45, col, 0.4);
   } else if (m.sleepy) { // the x has gone to sleep
     const f = cy + k * 0.35, q = [spline([[x - k * 1.25, f - k * 0.3], [x, f], [x + k * 1.25, f + k * 0.3]], false), spline([[x + k * 1.2, f - k * 0.34], [x, f], [x - k * 1.25, f + k * 0.28]], false)];
@@ -137,7 +147,7 @@ interface Row { t: PavementText; text: string; x: number; y: number; w: number; 
 export interface Box { key: string; x: number; y: number; w: number; h: number; base: number }
 // Room is made by leaving out, first how far home was, then the old record; only then by writing smaller. Nothing on the page goes under 18 px if it can be helped.
 const FITS: [number, string[]][] = [[1, []], [0.94, []], [0.88, []], [1, ['homeWas']], [0.88, ['homeWas']], [0.88, ['homeWas', 'best']], [0.78, ['homeWas', 'best']], [0.68, ['homeWas', 'best']]];
-export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string): Box[] {
+export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string, low = 0): Box[] { // low: how far down a sloping street the ring reaches
   const u = Math.min(c.w / 390, (c.h - c.ground) / 255), D = c.h - c.ground, m = 16, floor = Math.min(c.h - c.bottom - 2, c.ground + D * 0.885); let rows: Row[] = []; if (texts.some((t) => t.style === 'excuse')) texts = texts.filter((t) => t.style === 'excuse' || t.style === 'score'); // he has the page to himself
   for (const [shrink, without] of FITS) { // the longest excuse, in Danish, on the shortest phone, still fits
     rows = [];
@@ -145,11 +155,11 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
     for (const t of texts) {
       if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || without.includes(t.key) || (lesson && t.style !== 'record')) continue; // on paper: houseNotes()
       if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
-      const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 } : STYLE[t.style], text = tr(t.key, t.vars), size = st.size * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK ? '#101a50' : st.color, maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
+      const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style], text = tr(t.key, t.vars), size = st.size * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
       const L = layout(text, size, opts); let x = sx(c, t.x);
       if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, Math.max(m, c.w - L.width - m)); // what matters stays on the page
       if (x > c.w + 10 || x + L.width < -20) continue;
-      rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * st.top) + (hole && t.style === 'place' ? 0.4 * c.ppm : 0), w: L.width, h: L.height, size, st, opts });
+      rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * st.top + (st.stick ? low : 0)) + (hole && t.style === 'place' ? 0.4 * c.ppm : 0), w: L.width, h: L.height, size, st, opts });
     }
     const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); for (const r of stuck) r.x = x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
@@ -160,9 +170,9 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
   for (const r of rows) {
     if (r.t.style === 'record') { recordLine(p, c, sx(c, r.t.x)); r.x += 14; }
     const dur = Math.max(0.25, r.text.length * 0.022), rev = r.t.t < 0 ? 0 : clamp(r.t.t / dur + (c.calm ? 1 : r.t.style === 'title' ? 0.45 : 0)), base = r.y + r.size * 0.8;
-    if (r.t.style === 'title') { titleMark(ctx, r.text, r.x, base, r.size, rev); continue; }
+    if (r.t.style === 'title') { unturn(ctx, r.x, r.x + r.w, () => titleMark(ctx, r.text, r.x, base, r.size, rev)); continue; }
     if (rev < 1) { drawText(ctx, r.text, r.x, base, r.size, { ...r.opts, reveal: rev }); continue; }
-    const key = r.text + '|' + r.size.toFixed(1) + r.opts.color + c.dpr + r.opts.maxWidth!.toFixed(0);
+    const key = (turned.on ? 'T' : '') + r.text + '|' + r.size.toFixed(1) + r.opts.color + c.dpr + r.opts.maxWidth!.toFixed(0);
     let img = cache.get(key)?.c;
     if (!img) { img = canvas((r.w + 30) * c.dpr, (r.h + r.size) * c.dpr); const g = img.getContext('2d')!; g.scale(c.dpr, c.dpr); drawText(g, r.text, 10, r.size, r.size, r.opts); cache.put(key, { c: img }); }
     ctx.drawImage(img, r.x - 10, base - r.size, img.width / c.dpr, img.height / c.dpr);
@@ -172,7 +182,7 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
 export const clearTexts = (): void => cache.clear();
 function titleMark(ctx: Ctx, text: string, x: number, y: number, size: number, rev: number): void { // the dot over the i is the x
   const w = { weight: 0.165, drunk: 0.8 }, i = text.indexOf('i'); let at = x;
-  [...text].forEach((ch, k) => { const f = clamp(rev * text.length - k); if (f > 0) drawText(ctx, ch === 'i' ? 'ı' : ch, at, y, size, { ...w, seed: 8 + k * 3, reveal: f }); const m = measureText(ch === 'i' ? 'ı' : ch, size, w).width + size * (k === i || k === i - 1 ? 0.085 : 0.03); if (k === i && rev > 0.95) drawText(ctx, '×', at + m * 0.42, y - size * 0.47, size * 0.95, { weight: 0.13, drunk: 0.3, color: RED, align: 'center', seed: 5 }); at += m; });
+  [...text].forEach((ch, k) => { const f = clamp(rev * text.length - k); if (f > 0) drawText(ctx, ch === 'i' ? 'ı' : ch, at, y, size, { ...w, seed: 8 + k * 3, reveal: f, color: pens.ink }); const m = measureText(ch === 'i' ? 'ı' : ch, size, w).width + size * (k === i || k === i - 1 ? 0.085 : 0.03); if (k === i && rev > 0.95) drawText(ctx, '×', at + m * 0.42, y - size * 0.47, size * 0.95, { weight: 0.13, drunk: 0.3, color: RED, align: 'center', seed: 5 }); at += m; });
 }
 function recordLine(p: Pen, c: Cam, x: number): void { // chalk, straight across
   p.halo = 0; p.amp = 1; const D = c.h - c.ground;
@@ -188,7 +198,7 @@ export function undrawnNote(ctx: Ctx, c: Cam, o: ObstacleView, text: string, loo
 export function houseNotes(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, hand: [number, number] | undefined, tr: (k: string) => string): void {
   const u = c.w / 390, sand = texts.find((t) => t.key === 'sandwich'), note = texts.find((t) => t.key.startsWith('miss.') && t.still !== undefined);
   const paper = (text: string, size: number, max: number, small: boolean): [HTMLCanvasElement, number, number] => {
-    const o: TextOpts = { weight: 0.125, maxWidth: max * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }, L = layout(text, size, o), W = Math.max((small ? 60 : 110) * u, L.width + (small ? 26 : 34) * u), H = L.height + (small ? 26 : 38) * u, key = 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key)?.c;
+    const o: TextOpts = { weight: 0.125, maxWidth: max * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }, L = layout(text, size, o), W = Math.max((small ? 60 : 110) * u, L.width + (small ? 26 : 34) * u), H = L.height + (small ? 26 : 38) * u, key = (turned.on ? 'T' : '') + 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key)?.c;
     if (!img) {
       img = canvas((W + 20) * c.dpr, (H + 24) * c.dpr); const g = img.getContext('2d')!, was = p.ctx; g.scale(c.dpr, c.dpr); g.translate(8, 14); p.ctx = g; p.halo = 0; p.mono = ''; p.amp = 0; p.begin(2);
       const slip = poly([1, 2, W * 0.5, 0, W, 3, W - 2, H * 0.5, W + 1, H - 1, W * 0.55, H, 0, H - 3, 2, H * 0.5]);
@@ -243,7 +253,7 @@ export function comingUp(ctx: Ctx, p: Pen, c: Cam, id: ObstacleView['id'], show:
 export function nearMisses(ctx: Ctx, p: Pen, c: Cam, list: { x: number; y: number; cm: number; t: number }[], gy: (x: number) => number): void {
   const n = list.filter((q) => q.t <= 1.25).sort((a, b) => a.t - b.t)[0]; if (!n) return; // the latest
   const u = c.w / 390, size = 27 * u, x = 16 * u, y = c.ground + (c.h - c.ground) * 0.17, gone = seg(n.t, 1.05, 1.25), to = sx(c, n.x), text = n.cm + ' cm'; ctx.globalAlpha = 1 - gone;
-  drawText(ctx, text, x, y + size * 0.8, size, { weight: 0.15, color: WORD, seed: 4 + n.cm, drunk: 0.6, reveal: c.calm ? 1 : clamp(n.t / 0.16) });
+  drawText(ctx, text, x, y + size * 0.8, size, { weight: 0.15, color: pens.red, seed: 4 + n.cm, drunk: 0.6, reveal: c.calm ? 1 : clamp(n.t / 0.16) });
   if (to > -30 * u) { p.halo = 0; p.mono = ''; p.amp = 0; p.begin(5); const X = Math.max(to, 3), Y = gy(n.x) + 5 * u, s = x + 12 * u; p.line(spline([[s, y - 1], [(s * 2 + X) / 3, y - 7 * u], [X, Y]], false), 3 * u, WORD, 0.7); p.line(spline([[X - 7 * u, Y + 5 * u], [X, Y, 1], [X + 7 * u, Y + 6 * u]], false), 3 * u, WORD, 0.7); }
   ctx.globalAlpha = 1;
 }

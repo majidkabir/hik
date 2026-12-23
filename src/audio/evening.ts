@@ -2,12 +2,13 @@
 // Not part of the game: only the sound board imports it.
 import { createBot, type Player } from '../core/bot';
 import { createGame } from '../core/game';
+import { createProgress } from '../core/run';
 import { STEP } from '../core/tuning';
 import { createAudio } from './index';
 import type { GameEvent } from '../contract';
 
-/** Somebody on a sofa: slow to see, and lets go too early or too late one time in twenty. */
-export const SOFA: Player = { reaction: 0.2, shaky: 0.05, lapse: 0.07, lapseBy: 0.28, brave: true };
+/** Somebody on a sofa: slow to see, and lets go too early or too late one time in twenty. Has found out about lids. */
+export const SOFA: Player = { reaction: 0.2, shaky: 0.05, lapse: 0.07, lapseBy: 0.28, brave: true, showy: 0.4 };
 
 type Heard = [slot: string, at: number, db: number, seconds: number];
 export interface Evening { heard: Heard[]; events: [number, string][]; runs: number[] }
@@ -36,7 +37,7 @@ export function evening(minutes: number, seed: number, music = true): Evening {
   const card = silentCard(), heard: Heard[] = [], events: [number, string][] = [], runs: number[] = [];
   const audio = createAudio({ ctx: card.ctx, seed, heard: (...h) => heard.push(h) });
   audio.setMusic?.(music);
-  const game = createGame({ seed }), bot = createBot(game, SOFA, seed + 1);
+  const save = { ...createProgress(), firstDone: true, walks: 5, lids: 9 }, game = createGame({ seed, save }), bot = createBot(game, SOFA, seed + 1);
   for (let i = 0; i < 1500; i++) audio.frame(game.view());
   audio.unlock();
   let left = 0, began = 0, wait = 0;
@@ -51,7 +52,7 @@ export function evening(minutes: number, seed: number, music = true): Evening {
       }
     }
     const list: GameEvent[] = game.drainEvents();
-    for (const e of list) events.push([t, e.type === 'hic' ? `hic ${e.how} ${e.power.toFixed(2)}` : e.type]);
+    for (const e of list) events.push([t, e.type === 'hic' ? `hic ${e.how} ${e.power.toFixed(2)}${e.big ? ' big' : ''}` : e.type === 'bounce' ? `bounce ${e.n}` : e.type]);
     audio.events(list); audio.frame(game.view());
   }
   return { heard, events, runs };

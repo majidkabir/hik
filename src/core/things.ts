@@ -7,6 +7,7 @@ export interface Thing extends Size {
   x: number;            // front edge; a jogger's is where she starts from
   gift?: boolean;       // a kerb that he may walk into
   startles?: boolean;   // second night: her good morning brings on a hiccup, a second after he lands
+  row?: boolean;        // one of several, a throw apart: he rides along on them. A cone in a row stands to attention and catches nothing
   asleep?: boolean; wet?: boolean; word?: boolean;
   ghost?: number;       // where the false copy stands, metres from the real one
 }

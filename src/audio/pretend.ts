@@ -20,8 +20,8 @@ export function createWalk(o: { place: PlaceId; tricks?: TrickId[]; night?: numb
     view,
     tick(dt, press) {
       const ev: GameEvent[] = [], out = (how: 'own' | 'let' | 'slip' | 'after', p: number, air?: number): void => {
-        ev.push({ type: 'hic', power: p, how }); power = p; flight = air ?? (2 * Math.sqrt(48 * (0.8 + 1.8 * p))) / 24;
-        mode('air'); hik.airT = 0; hik.sinceHic = 0; hik.holding = false; hik.hold = 0; hik.strain = 0;
+        ev.push({ type: 'hic', power: p, how, ...(how === 'let' && hik.hold >= 1.15 ? { big: true } : {}) }); power = p; flight = air ?? (2 * Math.sqrt(48 * (0.8 + 1.8 * p))) / 24;
+        mode('air'); hik.airT = 0; hik.sinceHic = 0; hik.holding = false; hik.hold = 0; delete hik.big; hik.strain = 0;
       };
       view.t += dt; hik.sinceHic += dt; hik.sinceLand += dt;
       if (first) { first = false; ev.push({ type: 'land', power: 0 }); }
@@ -56,6 +56,7 @@ export function createWalk(o: { place: PlaceId; tricks?: TrickId[]; night?: numb
       if (press) {
         const before = hik.hold; hik.holding = true; hik.hold += dt; hik.strain = Math.min(1, Math.max(0, (hik.hold - 0.9) / (hik.holdLimit - 0.9)));
         if (before < 0.9 && hik.hold >= 0.9) ev.push({ type: 'full' });
+        if (before < 1.15 && hik.hold >= 1.15) { ev.push({ type: 'big' }); hik.big = true; }
         if (hik.hold > hik.holdLimit) { gone('slip', 0.35); slipped = 2; }
       } else if (hik.holding) gone('let', Math.min(1, Math.max(0, (hik.hold - 0.1) / 0.8)));
       else if (armed && since > 1) { armed = false; out('after', 0); }

@@ -46,7 +46,7 @@ function showThumb(run: Run, q: Live, x: number): void {
 
 /** Nobody is there. The second door is the first one again, so he can go on like this all evening. */
 export function goRound(run: Run): void {
-  const by = FIRST.loop - FIRST.door, b = run.body;
+  const by = run.visit!.door - FIRST.door, b = run.body;
   run.live = run.live.filter(q => q.x < b.x); // what stands behind the second door is not behind the first
   b.x -= by; run.wasX -= by; run.wasLeft -= by; run.visit!.door -= by; run.visit!.from -= by;
   forgetApology(run); run.thumb = undefined;

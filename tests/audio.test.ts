@@ -10,7 +10,9 @@ import { createFinale } from '../src/audio/finale';
 import { COMMON, RARE } from '../src/audio/hic';
 import { createKinds } from '../src/audio/kinds';
 import { BELLS, CHORDS, ENDING, PHRASES } from '../src/audio/song';
-import { read, TUNES } from '../src/audio/tunes';
+import { perform } from '../src/audio/scores';
+import { stairs } from '../src/audio/lids';
+import { read, TUNES, type Player } from '../src/audio/tunes';
 import { centsFor } from '../src/audio/door';
 import { HOUSE } from '../src/core/tuning';
 
@@ -32,10 +34,39 @@ describe('the song', () => {
     expect(played.filter(isG)).toEqual([]);
   });
   it('is not finished by the neighbours either: none of their tunes ends on its own home note', () => {
-    for (const [who, both] of Object.entries(TUNES)) for (const t of both) expect(((read(t).at(-1)![0] ?? 1) + 24) % 12, who).not.toBe(0);
+    for (const [who, both] of Object.entries(TUNES)) for (const t of both) expect((read(t).notes.at(-1)!.m + 24) % 12, who).not.toBe(0);
+    
   });
   it('limps: every phrase has bars that are short-long or long-short', () => {
     for (const p of Object.values(PHRASES)) for (const bar of p.bars.slice(0, 2)) expect(bar.map((n) => n[2]).sort()).toEqual([1, 2]);
+  });
+});
+
+describe('the neighbours', () => {
+  it('can count: every bar of a tune is as long as the others, but for a note or two before it begins', () => {
+    for (const [who, both] of Object.entries(TUNES)) for (const text of both) {
+      const t = read(text), bars = t.bars.map((b, i) => (t.bars[i + 1] ?? t.length) - b);
+      expect(new Set(bars.slice(1)), who).toEqual(new Set([t.beats])); expect(bars[0], who).toBeLessThanOrEqual(t.beats); expect(t.chords.length, who).toBeGreaterThanOrEqual(8);
+    }
+  });
+  it('are one more for every door he has reached, and none of them starts before the one who lives there', () => {
+    for (const who of Object.keys(TUNES) as Player[]) for (let company = 0; company <= 5; company++) {
+      const { notes } = perform(who, read(TUNES[who][0]), 60, 0.4, company);
+      expect(new Set(notes.map((n) => n.who)).size, `${who} ${company}`).toBe(company + 1);
+      for (const n of notes) { expect(Number.isFinite(n.at + n.len + n.db + n.m), who).toBe(true); expect(n.at).toBeGreaterThanOrEqual(0); if (n.m) expect(n.m, `${who} ${n.what}`).toBeGreaterThan(30); expect(n.m).toBeLessThan(108); }
+    }
+  });
+});
+
+describe('lids', () => {
+  it('go up a stair with every lid, and never reach the home note, from any stair and in any key', () => {
+    for (const home of [60, 64, 67, 71]) for (const from of [0, 1, 3, 4]) for (let n = 1; n < 30; n++) {
+      const now = stairs(home, from, n), next = stairs(home, from, n + 1);
+      expect(now.length).toBeGreaterThan(0); expect(Math.max(...now.map(([, db]) => db))).toBeGreaterThan(-7);
+      for (const [m, db] of now) { expect((m - home + 120) % 12).not.toBe(0); expect(db).toBeLessThanOrEqual(0); expect(m).toBeLessThan(96); }
+      // whatever can be heard now has something a step above it next time: that is all that climbing is
+      const [loud] = [...now].sort((a, b) => b[1] - a[1])[0]!; if (loud < 90) expect(next.some(([m]) => m > loud && m - loud <= 3), `${home} ${from} ${n}`).toBe(true);
+    }
   });
 });
 
@@ -68,12 +99,12 @@ describe('every noise', () => {
     }
   });
   it('may be thrown away when the shelf is full, but never a hiccup that lies ready', () => {
-    vi.stubGlobal('AudioBuffer', class { getChannelData() { return new Float32Array(200_000); } });
+    vi.stubGlobal('AudioBuffer', class { length = 200_000; getChannelData() { return new Float32Array(200_000); } });
     const late: string[] = [], desk = createDesk({ ctx: {} as BaseAudioContext, late: (slot) => late.push(slot) });
     desk.want('hic:cork'); for (let i = 0; i < 6; i++) desk.bakeOne();
-    for (let i = 0; i < 400; i++) desk.get(`kit:tk#${i}`);
+    for (let i = 0; i < 2500; i++) desk.get(`kit:tock#${i}`);
     late.length = 0; desk.get('hic:cork'); expect(late).toEqual([]);
-    desk.get('kit:tk#0'); expect(late).toEqual(['kit:tk#0']);
+    desk.get('kit:tock#0'); expect(late).toEqual(['kit:tock#0']);
     vi.unstubAllGlobals();
   });
   it('is given to every event there is', () => {

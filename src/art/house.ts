@@ -6,12 +6,15 @@ import { circle, clamp, type Ctx, hash, lerp, type Pen, poly, S, seg, type Shape
 import type { Env } from './things';
 import { BIRO, INK, isBiro, type Look, PAL } from './places';
 import { drawText, measureText } from './lettering';
+import { bag } from './home';
+import { handedOver } from './wishes';
 
 export interface HousePose {
   hop: number; dx: number; tilt: number; squash: number; bend: number; turn: number; // turn in radians, pi = we see its back
-  door: number; backDoor: number; doorUp: number; lights: number[]; chimney: number; lookX: number; lookY: number; lid: number; breath: number; lace: number; lamp: number; ring: boolean; handle: number; gulp: number; plate: number; toss: boolean; // gulp: 0..1, something travels from the letter box to the chimney
+  door: number; backDoor: number; doorUp: number; lights: number[]; chimney: number; lookX: number; lookY: number; lid: number; breath: number; lace: number; lamp: number; ring: boolean; handle: number; gulp: number; plate: number; toss: boolean; sock: boolean; ready: number; clap: number; inside?: () => void; // gulp: 0..1, something travels from the letter box to the chimney
 }
-const rest = (): HousePose => ({ hop: 0, dx: 0, tilt: 0, squash: 0, bend: 0, turn: 0, door: 0, backDoor: 0, doorUp: 0, lights: [1, 1, 1, 0], chimney: 0, lookX: -0.7, lookY: 0.5, lid: 0.25, breath: 0, lace: 0, lamp: 0, ring: false, handle: 0, gulp: 0, plate: 0, toss: false });
+export const restPose = (): HousePose => rest();
+const rest = (): HousePose => ({ hop: 0, dx: 0, tilt: 0, squash: 0, bend: 0, turn: 0, door: 0, backDoor: 0, doorUp: 0, lights: [1, 1, 1, 0], chimney: 0, lookX: -0.7, lookY: 0.5, lid: 0.25, breath: 0, lace: 0, lamp: 0, ring: false, handle: 0, gulp: 0, plate: 0, toss: false, sock: false, ready: 0, clap: 0 });
 const BRICK = '#cf3a26', BRICKD = '#8f1d14', ROOF = '#24406e', ROOFD = '#152a4e', DOOR = '#0a8f57', LIT = '#ffe36b', FRAME = '#fff';
 const pi = Math.PI;
 
@@ -25,12 +28,14 @@ export const clock = (h: HouseView): Clock => { const on = h.phase === 'turn' ||
 
 export function gagPose(h: HouseView, v: GameView, calm: boolean): HousePose {
   const o = rest(), p = h.p, t = v.t, app = h.phase === 'approach', rel = v.hik.x - h.x, { on, s, f, g } = clock(h), flat = calm ? 0 : 1;
+  o.sock = !!h.sock; o.ready = h.ready ?? 0; const ask = h.climb ?? 1; if (h.clap !== undefined && h.clap < 1.6) o.clap = 0.5 + 0.5 * Math.cos(h.clap * 22);
   if (!on) { o.squash = Math.sin(t * 3) * 0.012 * flat; o.lookX = -0.9; o.lookY = app ? clamp(0.3 + p * 0.4) : 0.3; }
   else { o.lookX = clamp((rel - 1.6) / 1.6, -1, 1); o.lookY = v.hik.y > 3 ? -1 : clamp(1 - v.hik.y / 2); if (v.hik.y > 1.5) o.lid = 0; if (f < 0.25) o.squash = 0.1 * Math.sin(f * 4 * pi); }
   if (h.phase === 'waiting' && p > 0) { o.hop = p < 1 ? Math.abs(Math.sin(p * pi * 5)) * 0.45 * flat : 0; o.tilt = p < 1 ? Math.sin(p * pi * 5) * 0.05 * flat : 0; o.lookX = 0.5; o.lookY = p < 1 ? 0.4 : 1; o.lid = p < 1 ? 0 : 0.45; o.bend = p < 1 ? 0 : 0.05; return o; } // it has found him asleep
   if (app && p < 0.86) { // she has seen him coming, and practises
     o.plate = 0.5 * (1 - smooth((p - 0.44) / 0.08)); const b = seg(p, 0.52, 0.7); o.squash -= 0.05 * Math.sin(b * pi); if (h.gag !== 'straightThrough' && h.gag !== 'highDoor') o.door = 0.5 * Math.sin(seg(p, 0.66, 0.84) * pi);
   }
+  if (!on && ask > 1 && h.phase !== 'behind') { const k = app ? smooth(p * 3) : 0.6; o.squash += (0.09 + (calm ? 0 : 0.02 * Math.sin(t * 6))) * k; o.lookY = lerp(o.lookY, -0.3, k); o.lid = 0; } // knees bent, both hands ready, if she had any
   if (on) o.plate = 0.75; // and all of it drops at once
   o.toss = on && v.pickups?.some((k) => k.id === 'sandwich' && k.t < 0.6);
   switch (h.gag) {
@@ -58,11 +63,12 @@ export function houseBody(p: Pen, o: HousePose, e: Env, shoeOnly = false): void 
   const SH = 56, H = 316 * (1 - o.squash), ww = 1 + o.squash * 0.5 + o.breath * 0.05;
   // the shoe. nobody ever says anything about the shoe
   const m = p.mono; if (e.biro) p.mono = '';
+  if (o.sock) { giantSock(p, w, e); p.mono = m; if (shoeOnly) { c.restore(); return; } } else {
   p.shape(S('44,-64! 60,-70 196,-70! 214,-52 250,-50 300,-44 338,-30 346,-12! 42,-12! z'), e.biro ? '#3d5be0' : HC.shoe, w * 1.15);
   if (p.halo <= 0) { p.line(S('58,-54 62,-34 60,-20'), w * 1.4, '#182ba8'); p.line(S('78,-22 150,-24 230,-21'), w * 1.2, '#182ba8'); p.line(S('286,-44 278,-30 282,-14'), w, '#182ba8'); }
   p.shape(S('38,-14! 346,-14! 352,-6 344,0! 42,0! z'), '#fff', w); p.line(S('200,-62 214,-46'), w * 1.2, '#fff'); p.line(S('216,-60 230,-43'), w * 1.2, '#fff'); p.line(S('234,-56 248,-41'), w * 1.2, '#fff');
   if (o.lace === 0) p.line(S('222,-50 250,-84 268,-62 224,-50 262,-30 284,-48 226,-50 252,-16'), w * 0.95, '#fff'); else if (o.lace === 1) p.line(S('226,-50 262,-60 300,-24 340,-4 392,-3'), w * 1.1, '#fff'); if (o.lace === 1) p.line(S('222,-50 176,-40 120,-18 60,-3 -14,-3'), w * 1.1, '#fff');
-  p.mono = m; if (shoeOnly) { c.restore(); return; }
+  p.mono = m; if (shoeOnly) { c.restore(); return; } }
   c.translate(160, -SH); c.rotate(o.tilt); c.scale(fx, 1); c.translate(-160, 0);
   const wall = 196 * (1 - o.squash), puff = o.breath * 15;
   const B = (x: number, y: number): [number, number] => { const f = y / H; return [160 + (x - 160) * ww + o.bend * 170 * f * f + Math.sin(clamp(f * 1.5) * pi) * puff * ((x - 160) / 160) + (o.gulp > 0 && o.gulp < 1 ? 26 * Math.exp(-(((y - lerp(50, 330, o.gulp)) / 42) ** 2)) * Math.sign(x - lerp(60, 235, o.gulp)) * Math.min(1, Math.abs(x - lerp(60, 235, o.gulp)) / 40) : 0) + Math.sin(f * 7) * 1.6, -y + o.bend * (x - 160) * 0.25 * f]; };
@@ -92,10 +98,12 @@ export function houseBody(p: Pen, o: HousePose, e: Env, shoeOnly = false): void 
     if (o.lid > 0.05) { const l = o.lid * r * 1.5, a = k ? 0.2 : -0.2; p.shape(poly([X - r * 1.05, Y - r * 1.06, X + r * 1.05, Y - r * 1.06, X + r * 1.05, Y - r + l + a * r, X - r * 1.05, Y - r + l - a * r]), e.biro ? '#fff' : '#ff9d2e', w * 0.8); }
   };
   eye(112, wall - 44, 32, o.lights[1], 0); eye(222, wall - 44, 32, o.lights[2], 1);
+  if (o.clap && !backside && p.halo <= 0) for (const x of [112, 222]) for (const d of [-1, 1]) { const [X, Y] = B(x, wall - 44), q = 34 * (1 - 1.9 * o.clap), a = X + d * 34; p.shape(poly([a, Y - 34, a, Y + 34, a + d * q, Y + 38, a + d * q, Y - 30]), DOOR, w * 0.9); } // she claps, with what she has
   if (o.toss && !backside) { const [X, Y] = B(222, wall - 44); p.shape(poly([X - 32, Y - 32, X - 32, Y + 32, X - 58, Y + 40, X - 58, Y - 26]), LIT, w * 0.9); p.shape(poly([X + 32, Y - 32, X + 32, Y + 32, X + 56, Y + 40, X + 56, Y - 26]), LIT, w * 0.9); }
   // downstairs
   const dw = Q([150, 26, 150, 84, 236, 86, 236, 26]); p.shape(dw, o.lights[3] > 0.5 || o.lights[0] > 0.5 ? LIT : '#31466e', w * 0.9); p.line(Q([193, 26, 193, 86], false), w * 0.8); p.shape(Q([142, 14, 142, 26, 244, 26, 244, 14]), '#fff', w * 0.8);
   if (p.halo <= 0) for (let i = 0; i < 5; i++) { const [X, Y] = B(154 + i * 20, 32); p.fill(circle(X, Y, 7), i % 2 ? '#ff4b8b' : '#0a8f57'); }
+  if (o.ready && p.halo <= 0 && !backside) gotReady(p, o.ready, w, B, e);
   if (o.doorUp) { p.shape(Q([6, wall + 2, 6, wall + 118, 54, wall + 158, 104, wall + 118, 104, wall + 4]), BRICK, w); p.shape(Q([-6, wall + 112, 54, wall + 168, 114, wall + 112, 104, wall + 106, 54, wall + 150, 6, wall + 106]), ROOF, w); } // 2.6 m up, and it is not going to mention it
   door(p, o, w, B, Q, o.doorUp ? 26 : 14, o.doorUp ? 204 : 0, o.door, o.lights[0], false, e);
   if (o.backDoor > 0.01 || (backside && !o.doorUp)) door(p, o, w, B, Q, 248, 0, o.backDoor, 1, true, e);
@@ -104,6 +112,7 @@ export function houseBody(p: Pen, o: HousePose, e: Env, shoeOnly = false): void 
 function door(p: Pen, o: HousePose, w: number, B: (x: number, y: number) => [number, number], Q: (a: number[], c?: boolean) => Shape, x: number, y: number, open: number, light: number, rear: boolean, e: Env): void {
   p.shape(Q([x - 6, y, x - 6, y + 112, x + 60, y + 114, x + 60, y]), FRAME, w * 0.9);
   p.shape(Q([x, y, x, y + 105, x + 54, y + 107, x + 54, y]), open > 0.05 && light >= 0 ? LIT : DOOR, w * 0.9);
+  if (open > 0.05 && !rear && p.halo <= 0 && (o.inside || o.ready > 5)) { const c = p.ctx; c.save(); c.beginPath(); c.rect(x + 1, -y - 107, 53, 107); c.clip(); if (o.ready > 5) { p.shape(poly([x + 20, -y - 30, x + 60, -y - 32, x + 60, -y - 4, x + 20, -y - 3]), '#7d95ff', w * 0.8); p.shape(poly([x + 16, -y - 44, x + 23, -y - 44, x + 23, -y, x + 16, -y]), '#a8673a', w * 0.8); p.shape(circle(x + 35, -y - 34, 12, 7), '#fff', w * 0.8); p.shape(poly([x + 34, -y - 30, x + 60, -y - 31, x + 60, -y - 21, x + 40, -y - 18]), '#fff', w * 0.7); } o.inside?.(); c.restore(); } // the bed is made
   if (open > 0.05) { // hinged on the far side, swings towards us
     const k = Math.cos(open * 1.9), hx = rear ? x : x + 54, ed = hx + (rear ? 54 : -54) * k; p.shape(Q([hx, y, hx, y + 107, ed, y + 112 + 6 * (1 - k), ed, y - 7 * (1 - k)]), DOOR, w * 0.9);
   } else {
@@ -117,6 +126,24 @@ function door(p: Pen, o: HousePose, w: number, B: (x: number, y: number) => [num
   const [hx, hy] = o.doorUp ? B(2, 128) : B(x - 12, y + 128), px = hx - o.lamp * 26, py = hy + o.lamp * 176; if (o.lamp > 0.02) { p.line({ closed: false, p: [hx, hy, (hx + px) / 2 - 5, (hy + py) / 2, px - 6, py] }, w * 0.8); if (p.halo <= 0 && !p.mono) p.scrib(poly([px - 20, py + 26, px + 12, py + 26, px + 210, py + 40, px + 200, py + 58, px - 34, py + 58]), '#ffe14d', 5, 12, 0.05, 8); } p.line({ closed: false, p: [px + 12, py + 2, px + 2, py - 6, px - 6, py] }, w); p.shape(poly([px - 15, py + 20, px - 12, py, px, py, px + 3, py + 20]), '#fff3a0', w * 0.8);
   if (p.halo <= 0 && !e.biro) for (let i = 0; i < 4; i++) { const a = 0.75 + i * 0.55, X = px - 6 + Math.cos(a) * 19, Y = py + 12 + Math.sin(a) * 19; p.line({ closed: false, p: [X, Y, X + Math.cos(a) * 5, Y + Math.sin(a) * 5, X + Math.cos(a) * 10, Y + Math.sin(a) * 10] }, w * 0.8, '#ff9d00'); }
 }
+/** His sock, then. It fits her as well as the shoe did. */
+function giantSock(p: Pen, w: number, e: Env): void {
+  p.shape(S('60,-72! 190,-72! 200,-56 244,-54 306,-46 346,-28 352,-10 330,2 210,-1 90,2 50,-2 40,-22 54,-44 z'), '#fff', w * 1.15); if (p.halo > 0) return; const g = e.biro ? BIRO : HC.green;
+  for (const s of ['56,-60 120,-58 194,-60', '46,-34 58,-18 62,0', '226,-55 214,-28 220,0', '264,-51 254,-26 260,0', '300,-46 294,-22 300,1']) p.line(S(s), w * 2.7, g, 0.9); p.line(S('342,-24 330,-16 334,-2'), w * 1.6, g); p.line(S('60,-70 124,-67 192,-70'), w * 0.8); p.shape(circle(322, -18, 7, 5.4), HC.pink, w * 0.7); // a hole, where the toe would be
+}
+/** She has been thinking about it. One thing after the other, and nothing is ever said. */
+function gotReady(p: Pen, n: number, w: number, B: (x: number, y: number) => [number, number], e: Env): void {
+  const at = (x: number, y: number, f: () => void): void => { const [X, Y] = B(x, y); p.ctx.save(); p.ctx.translate(X, Y); f(); p.ctx.restore(); }, col = (q: string): string => (e.biro ? '#fff' : q);
+  if (n >= 1) for (const d of [0, 1]) at(d ? 236 : 150, 85, () => { const s = d ? -1 : 1; p.shape(spline([[0, 0, 1], [s * 25, 0, 1], [s * 17, 26], [s * 6, 34], [s * 9, 58, 1], [0, 58, 1]], true), col('#ff8ab3'), w * 0.75); }); // curtains
+  if (n >= 2) at(286, 0, () => { p.shape(S('-15,0! -18,-24! 18,-24! 15,0! z'), col('#c4683a'), w * 0.9); p.line(S('0,-24 -3,-58 2,-92'), w * 1.4, '#2f8f4e'); p.shape(S('-2,-50 -20,-58 -22,-46 -6,-42 z'), col('#3fae68'), w * 0.7); for (let i = 0; i < 8; i++) { const a = i * 0.785; p.shape(circle(2 + Math.cos(a) * 14, -100 + Math.sin(a) * 14, 7.4), col('#ffd400'), w * 0.6); } p.shape(circle(2, -100, 9), col('#7a4526'), w * 0.7); }); // a sunflower, for want of a son
+  if (n >= 3) for (const [x, c] of [[176, '#fff'], [204, '#ffd400']] as const) at(x, 27, () => { p.shape(S('-8,0! -9,-16! 9,-16! 8,0! z'), col(c), w * 0.8); p.line(S('9,-13 16,-11 14,-4 8,-3'), w * 0.8); p.line(S('-2,-21 1,-26 -2,-31'), w * 0.6); }); // two cups
+  if (n >= 4) at(263, 118, () => { p.shape(poly([-21, -20, 21, -20, 21, 22, -21, 22]), col('#d9a51d'), w * 0.9); p.shape(poly([-15, -14, 15, -14, 15, 16, -15, 16]), col('#bfe8ff'), w * 0.6); p.shape(circle(0, 7, 8.6, 9.4), col(HC.pink), w * 0.7); p.shape(poly([-8, -1, 0, -13, 8, -1]), col(HC.hat), w * 0.6); p.fill(circle(-3, 5, 1.6), INK); p.fill(circle(3.4, 5, 1.6), INK); });
+  if (n >= 5) at(104, 0, () => { p.line(S('-13,-26 -17,-12 -19,1'), w * 1.6, '#a8673a'); p.line(S('13,-26 17,-12 19,1'), w * 1.6, '#a8673a'); p.line(S('0,-26 0,-12 0,2'), w * 1.6, '#a8673a'); p.shape(S('-20,-25 -16,-34 16,-34 20,-25 z'), col('#7ec8a0'), w * 0.8); }); // to sit on, when one takes a shoe off
+  if (n >= 8 && !e.biro) { const [x, y] = B(-4, 118); p.ctx.globalAlpha = 0.3; p.fill(circle(x, y, 44, 42), '#ffe14d'); p.ctx.globalAlpha = 0.24; p.fill(circle(x, y, 68, 64), '#ffe14d'); p.ctx.globalAlpha = 1; for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 34; p.line({ closed: false, p: [x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * (r + 8), y + Math.sin(a) * (r + 8), x + Math.cos(a) * (r + 17), y + Math.sin(a) * (r + 17)] }, w * 0.9, '#ff9d00'); } }
+}
+function slippers(p: Pen, w: number): void { for (const x of [-66, -40]) { p.shape(moved(S('-11,0! -11,-5 -2,-6 4,-12 13,-10 16,0! z'), x, -6), '#7a4be0', w * 0.8); p.shape(circle(x + 7, -17, 3.6), '#fff', w * 0.6); } }
+/** She has put something soft where he always comes down. */
+function mattress(p: Pen, x: number, since: number, w: number): void { const s = since < 0.5 ? 16 * Math.sin(Math.min(1, since / 0.2) * pi) * (1 - since * 2) : 0; p.shape(spline([[x - 74, 0, 1], [x - 78, -13], [x - 72, -25], [x - 30, -27 + s], [x, -26 + s * 1.3], [x + 30, -27 + s], [x + 72, -25], [x + 78, -12], [x + 74, 0, 1]], true), '#fff', w); if (p.halo <= 0) { for (const q of [-52, -26, 0, 26, 52]) p.line({ closed: false, p: [x + q, -25 + s * (1 - Math.abs(q) / 80), x + q + 2, -13, x + q, -2] }, w * 1.3, '#7d95ff'); if (since < 0.25) for (const d of [-1, 1]) p.line({ closed: false, p: [x + d * 82, -20, x + d * 90, -26, x + d * 99, -29] }, w); } }
 function mat(p: Pen, x: number, y: number, lw: number, tilt = 0): void {
   const c = p.ctx; c.save(); c.translate(x, y); c.rotate(tilt); p.shape(poly([-42, 0, -39, -7, 40, -7, 44, 0]), '#b9773c', lw); if (p.halo <= 0) { for (let i = 0; i < 9; i++) p.line({ closed: false, p: [-36 + i * 9, -7, -36 + i * 9.2, -4, -37 + i * 9.4, -2] }, lw * 0.6, '#7a4526'); } c.restore();
 }
@@ -147,7 +174,8 @@ export function drawHouse(p: Pen, h: HouseView, v: GameView, e: Env, layer: 'bac
     default: break;
   }
   if (h.gag === 'doormat' && h.phase !== 'done') { const m = K.on ? Math.min(rel, 470) : -52; mat(p, m, 0, lw, K.on && K.f < 1 ? -0.07 : 0); } else if (h.gag !== 'lace') mat(p, -52, 0, lw);
-  houseBody(p, o, e);
+  if (h.sock && h.gag === 'lace') o.lace = Math.min(o.lace, 1); if ((h.climb ?? 1) >= 3 && h.phase !== 'behind') mattress(p, 450, h.phase === 'approach' || h.phase === 'waiting' ? 9 : v.hik.mode === 'visit' ? 9 : v.hik.sinceLand, lw); if ((h.ready ?? 0) >= 7 && h.gag !== 'doormat' && h.gag !== 'lace') slippers(p, lw);
+  houseBody(p, o, e); if (h.bag) bag(p, -92, -4, lw); if (h.took && p.halo <= 0) handedOver(p, h.took.id, h.took.t, [-70, -80], lw);
   if (h.gag === 'withThePost' && over && K.f < 0.97) drawHat(p, -50, -13, -0.12, lw);
   if (h.gag === 'lace') { const on = K.on && K.f > 0.3, k = on ? o.dx * 100 : 0, jump = on ? o.hop * 60 : 0; c.save(); c.translate(-28 + k * 0.9, -jump); c.rotate(on ? 0.16 * Math.sin(t * 20) : 0); post(p, lw); c.restore(); if (on) p.line(spline([[222 + k, -50 - o.hop * 100, 1], [90 + k, -20 - jump], [-24 + k * 0.9, -36 - jump]], false), lw * 1.1, '#fff'); if (on) { const bx = -26 + k * 0.9, by = -38 - jump; p.shape(moved(S('0,0 -20,-13! -20,12! 0,0! 20,-13! 20,12! z'), bx, by), '#fff', lw * 0.8); } }
   if (h.gag === 'withThePost' && (h.phase === 'approach' || h.phase === 'turn')) { const k = h.phase === 'approach' ? smooth((t - 0.6) * 3) : 1; if (k > 0) p.shape(poly([22, -106 - 14 * k, 60, -106 - 14 * k, 59, -96 + 12 * k, 23, -96 + 12 * k]), INK, lw * 0.8); }
@@ -162,7 +190,7 @@ function birdBox(p: Pen, lw: number, awake: boolean): void {
 
 // hopping past behind the roofs, on its way to the next corner
 export function houseBehind(ctx: Ctx, p: Pen, c: Cam, h: HouseView, v: GameView, look: Look, tr: (k: string) => string, lw: number): void {
-  const k = h.p, x = lerp(-c.w * 0.45, c.w * 1.06, k), s = (c.ppm / 100) * 0.62, hop = c.calm ? 0.2 : Math.abs(Math.sin(k * pi * 5)), o = rest(); o.hop = 0; o.tilt = c.calm ? 0.06 : 0.12 * Math.cos(k * pi * 5); o.squash = hop < 0.12 ? 0.08 : -0.03; o.lookX = 0.9; o.lookY = 0.7; o.lid = 0;
+  const k = h.p, x = lerp(-c.w * 0.45, c.w * 1.06, k), s = (c.ppm / 100) * 0.62, hop = c.calm ? 0.2 : Math.abs(Math.sin(k * pi * 5)), o = rest(); o.hop = 0; o.tilt = c.calm ? 0.06 : 0.12 * Math.cos(k * pi * 5); o.squash = hop < 0.12 ? 0.08 : -0.03; o.lookX = 0.9; o.lookY = 0.7; o.lid = 0; o.sock = !!h.sock; o.ready = Math.min(5, h.ready ?? 0);
   const e: Env = { lw: lw * 1.3, t: v.t, step: c.step, calm: c.calm, night: v.night, hikDx: 0, tr, ink: INK, biro: isBiro(look) };
   ctx.save(); ctx.translate(x, c.ground - c.ppm * (2.35 + hop * 0.75)); ctx.scale(s, s); p.ink = isBiro(look) ? BIRO : INK; p.mono = isBiro(look) ? BIRO : ''; p.paper = isBiro(look) ? '#fff' : PAL[look].knock; p.amp = c.calm ? 0 : 1; p.hx = -2; p.hy = 1; p.halo = 1.6; p.begin(5); houseBody(p, o, e); p.halo = 0; p.begin(5); houseBody(p, o, e); ctx.restore(); p.mono = '';
 }
@@ -177,7 +205,8 @@ export function visitPose(o: Pose, v: GameView, h: HouseView, calm: boolean): { 
     o.handR = [clamp(-rel * 100 - cm - 21 - 20, 6, 40), cm < 160 ? hy : hy * 0.7 + 8]; o.elbowR = 7; o.lookX = 1; o.lookY = 0.1; if (!k.holding) { o.lean = 0.12; o.eyes = 'droop'; o.mouth = 'think'; } o.cover = 0;
     if (k.holding && cm < 100) { // the arm wants to get home. The rest of him does not
       const q = smooth((100 - cm) / 70); o.dx -= 30 * q; o.lean = -0.4 * q; o.bend = -0.25 * q; o.thin = q; o.handR = [clamp(24 - (22 * o.wide + o.dx + o.lean * 38), 8, 110), 84 - (o.legs + 38 * o.body / 71)]; o.elbowR = 3; o.handL = [-22, 8]; }
-    if (cm < 60) o.handR[1] += Math.sin(t * 31) * (1.2 + 1.6 * o.thin);
+    if (k.homing) { const q = smooth((30 - cm) / 26); o.dx *= 1 - q; o.lean = lerp(o.lean, 0.06, q); o.bend *= 1 - q; o.thin *= 1 - q; o.handR = [clamp(lerp(24, 27, q) - (22 * o.wide + o.dx + o.lean * 38), -6, 110), 84 - (o.legs + 38 * o.body / 71)]; } // the rest of him comes along
+    else if (cm < 60) o.handR[1] += Math.sin(t * 31) * (1.2 + 1.6 * o.thin);
   }
   if (fly) { o.item = 'key'; o.mugL = !o.sandwich; o.noMug = true; o.body = 78; o.wide = 0.94; o.legs = 30; o.footL = [-18, -4, 0.7]; o.footR = [10, 0, 0.4]; o.handL = [-20, 24]; o.handR = [24, 18]; o.eyes = 'pop'; o.mouth = f < 0.4 ? 'hic' : 'dots'; o.hat = [-3, 5 + Math.sin(f * pi) * 14, 0.1]; o.rot = (f - 0.4) * 0.8; o.pivot = 60; o.lookY = f < 0.5 ? -0.4 : 0.8; o.red = 0.3 * (1 - f); o.cover = 0; o.held = 0; o.cheekL = o.cheekR = 0;
     if (f < 0.12) { o.mouth = 'roar'; o.roar = 1; }

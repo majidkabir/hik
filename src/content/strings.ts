@@ -10,6 +10,8 @@ const TEXT = {
   closest: ['Closest: {n} cm', 'Tættest på: {n} cm'],
   newClosest: ['Closer than ever', 'Tættere på end nogensinde'],
   homeWas: ['Home was {n} m away', 'Der var {n} m hjem'],
+  noPavement: ['{n} without the pavement', '{n} uden fortov'],
+  bestChain: ['Without the pavement: {n}', 'Uden fortov: {n}'],
   missedCount: ['Missed home {n} times', 'Næsten hjemme {n} gange'],
   missedCountOne: ['Missed home once', 'Næsten hjemme én gang'],
   night: ['Night {n}', 'Nat {n}'],

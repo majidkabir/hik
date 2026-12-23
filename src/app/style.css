@@ -2,5 +2,5 @@
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body { position: fixed; inset: 0; display: grid; place-items: center; -webkit-text-size-adjust: 100%; }
 /* the padding only tells stage.ts where the notch and the home bar are */
-#frame { position: relative; box-sizing: border-box; overflow: hidden; padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); }
+#frame { position: relative; contain: layout; /* the handle of the fridge hangs on the fridge, not on the window */ box-sizing: border-box; overflow: hidden; padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); }
 #frame > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline-offset: -4px; }

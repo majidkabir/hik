@@ -4,8 +4,9 @@ import { camera } from './camera';
 import { Pace } from './pace';
 import { createRandom, type Random } from './random';
 import type { Run } from './run';
-import { ownEvery } from './physics';
-import { HIC, HOUSE, STEP } from './tuning';
+import { airTime, ownEvery } from './physics';
+import type { Live } from './live';
+import { COMING, HIC, HOUSE, JOGGER, LID, STEP } from './tuning';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
 
@@ -15,21 +16,25 @@ export interface Player {
   lapse: number;          // how often a hold is clearly too short or too long
   lapseBy: number;
   brave: boolean;         // holds on at the front door
+  showy?: number;         // how often he comes down on a lid when he could, and lets out a big one when there is nothing to lose
 }
 export const PERFECT: Player = { reaction: 0, shaky: 0, lapse: 0, lapseBy: 0, brave: false };
 export const CLUMSY: Player = { reaction: 0.2, shaky: 0.05, lapse: 0.08, lapseBy: 0.28, brave: true };
+export const PRACTISED: Player = { reaction: 0.2, shaky: 0.03, lapse: 0.02, lapseBy: 0.28, brave: true };
 
-const MARGINS = [0.1, 0.05, 0.02, 0];
+const MARGINS = [0.1, 0.05, 0.02, STEP, 0];
+const BOAST = { room: 1.4, hold: 1.25 }; // seconds
 interface Plan { press: number; release: number } // on the clock of the run
 
 export interface Bot { play(): void }
 
 export function createBot(game: Game, who: Player, seed: number): Bot {
   const r = createRandom(seed), sight = new Map<number, number>();
-  let plan: Plan | undefined, knew = '', down = false, run = game.run;
+  const wants = new Map<number, boolean>(); // the lids he has made up his mind about
+  let plan: Plan | undefined, knew = '', down = false, run = game.run, aim: Live | undefined, asked = -9;
 
   function play(): void {
-    if (game.run !== run) { run = game.run; plan = undefined; knew = ''; down = false; sight.clear(); }
+    if (game.run !== run) { run = game.run; plan = undefined; knew = ''; down = false; aim = undefined; asked = -9; sight.clear(); wants.clear(); }
     if (run.fallen || run.body.cured > 0) return;
     if (run.visit && !run.visit.landed) atTheDoor(); else onTheStreet();
     if (!plan) return;
@@ -39,8 +44,12 @@ export function createBot(game: Game, who: Player, seed: number): Bot {
 
   function onTheStreet(): void {
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
-    for (const q of live) if (!sight.has(q.key) && q.x < edge) sight.set(q.key, t);
-    const known = live.filter(q => !q.away && !q.harmless && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
+    const sign = (q: Live): number => (COMING.ids.includes(q.id) ? COMING.notice * (run.street.speed(b.x) + (q.id === 'jogger' ? JOGGER.speed : 0)) : 0); // it is announced at the edge
+    for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q)) sight.set(q.key, t);
+    const known = live.filter(q => !q.away && !q.harmless && !q.startled && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
+    if (aim && plan && !aim.harmless && aim.x > b.x) return;
+    aim = undefined;
+    if (who.showy && !b.flying && !b.holding && !plan) { const next = known.find(q => q.x + q.w > b.x); if (show(next) || boast(next)) return; }
     const now = known.map(q => q.key).join() + (b.flying ? 'up' : '') + (b.holding ? 'hold' : '');
     if (now === knew || (plan && !down && t >= plan.press)) return;
     knew = now;
@@ -50,6 +59,29 @@ export function createBot(game: Game, who: Player, seed: number): Bot {
     const slip = r() < who.lapse ? (r() < 0.5 ? -1 : 1) * who.lapseBy : 0;
     plan = { press: down ? plan!.press : t + next.press + who.shaky * gauss(r), release: 0 };
     plan.release = Math.max(plan.press + STEP, t + next.hop.t + who.shaky * gauss(r) + slip);
+  }
+
+  /** Down on the middle of the lid, if there is still time for it and his own hic does not come first. */
+  function show(q: Live | undefined): boolean {
+    if (!q || !LID.ids.includes(q.id) || q.word || q.row || q.caught !== undefined) return false;
+    if (!wants.has(q.key)) wants.set(q.key, r() < who.showy!);
+    if (!wants.get(q.key)) return false;
+    const { body: b, street, t } = run, height = q.hi + 0.3, hold = Math.max(HIC.tap, HIC.tap + (HIC.full - HIC.tap) * (height - HIC.low) / (HIC.high - HIC.low));
+    const up = airTime(height) / 2 + airTime(height - q.hi) / 2, letGo = new Pace(b.x, street.speed).timeAt(q.x + q.w / 2) - up, own = (b.afters ? HIC.afterEvery : ownEvery(b.x)) - b.clock;
+    if (letGo - hold < STEP || own < letGo - hold + 0.05) return false;
+    const press = t + letGo - hold + who.shaky * gauss(r);
+    plan = { press, release: Math.max(press + STEP, t + letGo + who.shaky * gauss(r)) }; aim = q;
+    return true;
+  }
+
+  /** A long empty street ahead, as far as he can see. */
+  function boast(next: Live | undefined): boolean {
+    const { body: b, t } = run, landed = t - b.sinceLand;
+    if (b.sinceLand < 0.2 || Math.abs(landed - asked) < STEP * 2 || b.water > 0) return false;
+    asked = landed;
+    if (next && next.x - b.x < BOAST.room * run.street.speed(b.x) || r() > who.showy!) return false;
+    plan = { press: t + STEP, release: t + BOAST.hold + who.shaky * gauss(r) };
+    return true;
   }
 
   function atTheDoor(): void {
@@ -66,7 +98,7 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
   const { body: b, street } = run, pace = new Pace(b.x, street.speed);
   const start: Foothold = {
     land: b.flying ? b.airFor - b.airT : -b.sinceLand, own: true, press: 0, hics: [],
-    hop: b.flying ? { t: -b.airT, hold: 0, height: b.v0 ** 2 / (2 * b.g) } : { t: -9, hold: 0, height: 0 },
+    hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g) } : { t: -9, hold: 0, height: 0 },
     pressed: b.holding ? -b.hold : undefined,
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
@@ -76,13 +108,12 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
     let ways = [start];
     for (let i = 0; i < n && ways.length; i++) ways = spread(ways.flatMap(f => past(pace, list.slice(Math.max(0, i - 3), i + 1), f, margin, true)));
     const way = start.pressed === undefined ? ways[0] : ways.find(f => f !== start);
-    if (way) return firstHop(way, start);
+    if (way) return firstHop(way);
   }
   return list.length ? 'lost' : undefined;
 }
-function firstHop(way: Foothold, start: Foothold): Foothold | undefined {
-  if (way === start) return undefined;
+function firstHop(way: Foothold): Foothold | undefined {
   let f = way;
-  while (f.before && f.before !== start) f = f.before;
+  while (f.before?.before) f = f.before; // the start itself has nothing before it
   return f.own ? undefined : f;
 }

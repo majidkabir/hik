@@ -6,7 +6,7 @@ import { keep, load } from '../src/app/saves';
 import { TEXT_KEYS, translate } from '../src/content/strings';
 import { createProgress } from '../src/core/run';
 import storyFile from '../docs/STORY.md?raw';
-import { GAG_ORDER, SIZE, STEP } from '../src/core/tuning';
+import { GAG_ORDER, LATER, SIZE, STEP } from '../src/core/tuning';
 
 describe('text', () => {
   const story = storyFile.split('## 11. All text')[1]!.split('## 12. Scope')[0]!;
@@ -42,11 +42,15 @@ describe('text', () => {
 describe('saves', () => {
   const store = (text?: string): Storage => { let v = text ?? null; return { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage; };
   it('come back as they were', () => {
-    const s = store(), save = { progress: { ...createProgress(), best: 212, closest: 11, missed: 4, excuses: ['bin.1', 'slipped'], notes: ['overRoof' as const], firstDone: true }, settings: { sound: false, music: false, vibration: true, calm: true, language: 'da' as const } };
+    const s = store(), save = { progress: { ...createProgress(), best: 212, closest: 11, chain: 4, lids: 31, walks: 9, missed: 4, excuses: ['bin.1', 'slipped'], notes: ['overRoof' as const], firstDone: true }, settings: { sound: false, music: false, vibration: true, calm: true, language: 'da' as const } };
     keep(save, s); expect(load(s)).toEqual(save);
   });
   it('start fresh when there is nothing, nonsense, or another version', () => {
     for (const text of [undefined, '{', 'null', '7', '[]', '{"version":99,"best":5}']) expect(load(store(text)).progress).toEqual(createProgress());
+  });
+  it('from before lids were counted open as before; whoever knew the way still knows it', () => {
+    const old = (firstDone: boolean) => load(store(JSON.stringify({ version: 1, best: 212, missed: 4, excuses: [], notes: ['overRoof'], firstDone }))).progress;
+    expect(old(true)).toEqual({ ...createProgress(), best: 212, missed: 4, notes: ['overRoof'], firstDone: true, walks: LATER.goes }); expect(old(false).walks).toBe(0);
   });
   it('drop what does not belong', () => {
     const { progress, settings } = load(store(JSON.stringify({ version: 1, best: -3, closest: 'x', missed: 2.7, excuses: ['bin.1', 'bin.1', 'nope', 4], notes: ['lace', 'x'], settings: { language: 'fr', calm: 1 } })));

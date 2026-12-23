@@ -4,6 +4,8 @@
 import type { PlaceId } from '../contract';
 import { canvas, circle, type Ctx, hash, lerp, Pen, poly, S, type Shape, spline, trace } from './pen';
 import { drawText } from './lettering';
+import { type Eve, onPage } from './eve-colours';
+import { eveSky } from './eves';
 
 export type Look = PlaceId | 6;
 export interface Palette {
@@ -28,10 +30,10 @@ const LATER: Record<Look, Palette> = {
   5: { sky: '#d6c4ee', skyMark: '#c7b0e6', wall: ['#c9b6e2', '#f2c2cf', '#b8cfe8', '#f6dcc0'], roof: ['#9c86c6', '#d68fa8', '#7fa3cc'], leaf: '#a6c7b8', fence: '#f3ecf8', win: '#fffbe6', line: '#75609a', dark: '#75609a', pave: '#f3dfe6', paveMark: '#dfbccb', road: '#e2b9cb', far: '#e9ddf6', shadow: '#c9a2b6', knock: '#fffaf0' },
   6: FIRST[6],
 };
-export const palette = (look: Look, late: boolean): Palette => (late ? LATER : FIRST)[look];
+export const palette = (look: Look, late: boolean, eve: Eve = ''): Palette => onPage((late ? LATER : FIRST)[look], look, late, eve);
 /** What is on the page in this frame: the right night for each place. */
 export const PAL: Record<Look, Palette> = { ...FIRST };
-export function setNight(late: boolean, morning: boolean): void { for (const k of [1, 2, 3, 4, 5] as const) PAL[k] = palette(k, late || (morning && k === 1)); } // after Tomorrow comes the next night
+export function setNight(late: boolean, morning: boolean, eve: Eve = ''): void { for (const k of [1, 2, 3, 4, 5] as const) PAL[k] = palette(k, late || (morning && k === 1), eve); } // after Tomorrow comes the next night
 export const isBiro = (l: Look): boolean => l === 4;
 
 const grids = new Map<string, CanvasPattern>();
@@ -47,13 +49,17 @@ export function gridPattern(ctx: Ctx, cell: number, dpr: number, clear = false):
 // ---------- the hands ----------
 export class Hand {
   p: Pen;
-  constructor(ctx: Ctx, public look: Look, public far: boolean, private late = false) {
+  constructor(ctx: Ctx, public look: Look, public far: boolean, private late = false, public eve: Eve = '') {
     this.p = new Pen(ctx); this.p.amp = look === 6 ? 0 : 1.6; this.p.ink = this.pal.line; this.p.paper = this.pal.knock;
   }
-  get pal(): Palette { return palette(this.look, this.late); }
+  get pal(): Palette { return palette(this.look, this.late, this.eve); }
   area(s: Shape, color: string, seed: number, angle = -0.9, plain = false): void {
     const p = this.p, c = p.ctx; p.begin(seed);
     const far = this.far;
+    if (this.eve === 'bed' && this.look !== 6) { // he only got as far as the pencil. One wall in four has colour, and that stops halfway
+      p.fill(s, PAPER); c.globalAlpha = 0.5; p.scrib(s, '#a9adb8', 1.6, far ? 26 : 19, angle, 16); c.globalAlpha = 1; if (!plain && !far && hash(seed, 72) < 0.2) { const y0 = Math.min(...s.p.filter((_, i) => i % 2)), y1 = Math.max(...s.p.filter((_, i) => i % 2)), half = lerp(y0, y1, 0.45); p.scrib({ closed: true, p: s.p.map((q, i) => (i % 2 ? Math.min(q, half) : q)) }, color, 9, 11, angle, 10); } return;
+    }
+    if (this.eve === 'glasses' && this.look !== 6 && this.look !== 4) { p.fill(s, plain ? '#fffdf2' : '#fff6dc'); c.globalAlpha = plain ? 0.18 : 0.42; for (const [col, dx] of [['#19b5c9', -9], ['#ff5fa2', 9]] as const) p.scrib({ closed: true, p: s.p.map((q, i) => (i % 2 ? q : q + dx)) }, hash(seed, 73) < 0.5 === (dx < 0) || plain ? col : '#ffd23c', far ? 5 : 8, far ? 13 : 12, angle, 10); c.globalAlpha = 1; return; }
     switch (this.look) {
       case 1: case 2: {
         const dx = this.look === 2 ? 11 : -3, dy = this.look === 2 ? -8 : 3;
@@ -76,8 +82,10 @@ export class Hand {
     }
   }
   edge(s: Shape, w = 5, seed = 1): void {
-    if (this.look === 5) return;
+    if (this.look === 5 && this.eve !== 'bed' && this.eve !== 'glasses') return;
     const p = this.p; p.begin(seed + 77);
+    if (this.eve === 'bed' && this.look !== 6) { p.amp = 1; for (const [dx, k] of [[0, 1], [3, 0.7]]) { c0(p, s, dx, w * 0.42 * k); } p.amp = 1.6; return; }
+    if (this.eve === 'glasses' && this.look !== 6 && this.look !== 4) { for (const [col, dx] of [['#0fa3bb', -5], ['#f0468f', 5]] as const) { p.begin(seed + 77); p.line({ closed: s.closed, p: s.p.map((q, i) => (i % 2 ? q + dx * 0.3 : q + dx)) }, w * (this.far ? 0.5 : 0.72), col); } return; }
     if (this.look === 6) { trace(p.ctx, s, 0, 0); p.ctx.strokeStyle = this.pal.line; p.ctx.lineWidth = 1.6; p.ctx.lineJoin = 'miter'; p.ctx.stroke(); return; }
     p.line(s, this.look === 4 ? w * 0.52 : this.far ? w * 0.62 : this.look === 3 ? w * 0.7 : w);
     if (this.look === 4) { p.amp = 3; p.line(s, w * 0.4); p.amp = 1.6; } // biro goes round twice
@@ -85,6 +93,7 @@ export class Hand {
   both(s: Shape, color: string, w: number, seed: number, angle?: number, plain?: boolean): void { this.area(s, color, seed, angle, plain); this.edge(s, w, seed); }
 }
 
+const c0 = (p: Pen, s: Shape, dx: number, w: number): void => p.line({ closed: s.closed, p: s.p.map((q, i) => (i % 2 ? q + dx * 0.4 : q + dx)) }, w, '#6d7280', 0.9);
 export interface Slot { x: number; y: number; w: number; h: number; kind: 'curtain' | 'eye' | 'face' | 'quiet' | 'who' | 'lamp' | 'walker'; k: number }
 
 // ---------- one neighbour ----------
@@ -173,9 +182,9 @@ function doodle(h: Hand, kind: number, x: number, y: number, seed: number): void
 }
 
 // what comes three times on the evening he has been here before: somebody's shed, with a cat in the window, and a post with a 7 on it
-export function buildAgain(look: Look, kind: 0 | 1 | 2, scale: number, late: boolean): Chunk {
+export function buildAgain(look: Look, kind: 0 | 1 | 2, scale: number, late: boolean, eve: Eve = ''): Chunk {
   const pad = 40, top = 330, W = 260, c = canvas((W + pad * 2) * scale, (top + 6) * scale), x = c.getContext('2d')!; x.scale(scale, scale); x.translate(pad, top);
-  const h = new Hand(x, look, false, late), P = h.pal, p = h.p; p.begin(5);
+  const h = new Hand(x, look, false, late, eve), P = h.pal, p = h.p; p.begin(5);
   if (kind === 2) { h.both(poly([20, 0, 24, -170, 36, -170, 34, 0]), P.roof[1], 5, 3); h.both(poly([-14, -160, -10, -226, 72, -222, 68, -156]), P.wall[0], 5.5, 4, 0.2, true); drawText(x, '7', 30, -168, 66, { weight: 0.18, align: 'center', color: P.line, seed: 4 }); return { c, slots: [], pad, top, scale }; }
   h.both(poly([4, 0, 0, -178, 206, -184, 200, 0]), P.wall[1], 6, 11, 1.4); h.both(poly([-22, -174, 20, -262, 176, -270, 230, -180]), P.roof[0], 6.5, 12, 0.4);
   h.both(poly([44, -58, 42, -150, 164, -154, 162, -58]), P.win, 6, 13, 0, true); h.both(poly([34, -46, 34, -60, 172, -61, 172, -47]), P.fence, 5, 14, 0, true);
@@ -191,10 +200,10 @@ export interface Chunk { c: HTMLCanvasElement; slots: Slot[]; pad: number; top: 
 
 // near = the side he walks along. idx decides which stretch; a handful repeat, as streets do.
 export type Build = Generator<undefined, Chunk>; // drawn a bit at a time, so that nothing ever stops to wait for it
-export function* buildNear(look: Look, idx: number, late: boolean, scale: number, words: (k: string) => string): Build {
+export function* buildNear(look: Look, idx: number, late: boolean, scale: number, words: (k: string) => string, eve: Eve = ''): Build {
   const pad = 90, top = 620, c = canvas((CH + pad * 2) * scale, (top + 6) * scale), x = c.getContext('2d')!, slots: Slot[] = [];
   x.scale(scale, scale); x.translate(pad, top);
-  const h = new Hand(x, look, false, late), sd = 100 + idx * 37; yield;
+  const h = new Hand(x, look, false, late, eve), sd = 100 + idx * 37; yield;
   if (look === 3) {
     h.p.begin(sd); h.p.fill(poly([-20, 0, -20, -60, 200, -110, 520, -70, 760, -120, CH + 20, -60, CH + 20, 0]), h.pal.wall[1]);
     x.globalAlpha = 0.9; for (let i = 0; i < 5; i++) { h.p.begin(sd + i); h.p.line(poly([-60 + 40 * hash(sd, i), STRIPE[1] - 7 - i * 11, CH * 0.3, STRIPE[1] - 6 - i * 11, CH * 0.7, STRIPE[1] - 8 - i * 11, CH + 60 - 40 * hash(sd, i, 3), STRIPE[1] - 7 - i * 11], false), 3.2 + 2 * hash(sd, i, 5), '#8d7ff0'); } x.globalAlpha = 1;
@@ -228,10 +237,10 @@ export function* buildNear(look: Look, idx: number, late: boolean, scale: number
   return { c, slots, pad, top, scale };
 }
 // far = the side drawn with the paper turned round. Drawn the right way up here, and hung upside down later.
-export function* buildFar(look: Look, idx: number, late: boolean, scale: number): Build {
+export function* buildFar(look: Look, idx: number, late: boolean, scale: number, eve: Eve = ''): Build {
   const pad = 90, top = 560, c = canvas((CH + pad * 2) * scale, (top + 4) * scale), x = c.getContext('2d')!, slots: Slot[] = [];
   x.scale(scale, scale); x.translate(pad, top);
-  const h = new Hand(x, look, look !== 5, late), sd = 900 + idx * 41; yield;
+  const h = new Hand(x, look, look !== 5, late, eve), sd = 900 + idx * 41; yield;
   if (look === 6) return { c, slots, pad, top, scale };
   if (look === 3) { for (let i = 0; i < 4; i++) { const w = 100 + hash(sd, i) * 80; relative(h, 20 + i * 225 + hash(sd, i, 7) * 40, w, 130 + hash(sd, i, 2) * 250, i % 4, sd + i, slots); yield; } return { c, slots, pad, top, scale }; }
   if (look === 4) {
@@ -253,11 +262,12 @@ export function* buildGranny(w: number, ht: number, q: number): Generator<undefi
   const s = spline([[-w * 0.47, 0, 1], [-w * 0.09, -ht + 9], [0, -ht], [w * 0.09, -ht + 9], [w * 0.47, 0, 1]], true); p.fill(s, '#2c1150'); yield; p.scrib(s, '#c2410e', 5.4, 7, 0.12, 5); yield; x.globalAlpha = 0.6; p.scrib(s, '#ffb067', 1.2, 21, 0.12, 24); x.globalAlpha = 1; p.line(s, 3.4, '#ffb067');
   return c;
 }
-export function* buildSky(look: Look, w: number, H: number, y0: number, y1: number, dpr: number, late: boolean): Generator<undefined, HTMLCanvasElement> {
+export function* buildSky(look: Look, w: number, H: number, y0: number, y1: number, dpr: number, late: boolean, eve: Eve = ''): Generator<undefined, HTMLCanvasElement> {
   const c = canvas(w * dpr, H * dpr), x = c.getContext('2d')!; x.scale(dpr, dpr);
-  const P = palette(look, late), p = new Pen(x); p.amp = 2;
+  const P = palette(look, late, eve), p = new Pen(x); p.amp = 2;
   if (look === 6) { const g = x.createLinearGradient(0, 0, 0, y1); g.addColorStop(0, '#9fc0d8'); g.addColorStop(1, '#dfe9ee'); x.fillStyle = g; x.fillRect(0, 0, w, H); return c; }
-  x.fillStyle = look === 4 ? P.sky : gridPattern(x, 13, dpr); x.fillRect(0, 0, w, H); yield; // the squares of the margin walk past, see backdrop.ts
+  x.fillStyle = look === 4 ? P.sky : gridPattern(x, 13, dpr); x.fillRect(0, 0, w, H); yield;
+  if (eve && look !== 4 && (yield* eveSky(x, p, P, eve, w, y0, y1))) return c; // the squares of the margin walk past, see backdrop.ts
   const mid = (y0 + y1) / 2;
   if (look === 5) {
     // three wet bands that ran into each other
@@ -277,9 +287,9 @@ export function* buildSky(look: Look, w: number, H: number, y0: number, y1: numb
   } else for (let i = 0; i < 46; i++) { const sx = hash(i, 1) * w, sy = lerp(y0, y1, hash(i, 2)); p.begin(i); const r = 1.4 + hash(i, 3) * 2.6; p.line({ p: [sx - r, sy - r, sx, sy, sx + r, sy + r], closed: false }, 1.3, i % 3 ? '#fff' : '#ff9a3a'); if (i % 2) p.line({ p: [sx + r, sy - r, sx, sy, sx - r, sy + r], closed: false }, 1.3, i % 3 ? '#fff' : '#ff9a3a'); }
   return c;
 }
-const moonShape = (x: number, y: number, r: number): Shape => spline([[x - r * 0.2, y - r, 1], [x + r * 0.7, y - r * 0.6], [x + r, y + r * 0.2], [x + r * 0.5, y + r * 0.9], [x - r * 0.4, y + r, 1], [x + r * 0.15, y + r * 0.4], [x + r * 0.25, y - r * 0.3]], true);
+export const moonShape = (x: number, y: number, r: number): Shape => spline([[x - r * 0.2, y - r, 1], [x + r * 0.7, y - r * 0.6], [x + r, y + r * 0.2], [x + r * 0.5, y + r * 0.9], [x - r * 0.4, y + r, 1], [x + r * 0.15, y + r * 0.4], [x + r * 0.25, y - r * 0.3]], true);
 // where he skipped: the ends of the strokes on either side, at the angle he was working in
-function missed(x: Ctx, cx: number, cy: number, w: number, h: number, ang: number, seed: number): void {
+export function missed(x: Ctx, cx: number, cy: number, w: number, h: number, ang: number, seed: number): void {
   x.beginPath(); const n = 11, C = Math.cos(ang), N = Math.sin(ang), nx = -N, ny = C, gap = (w * 2) / n;
   for (let i = 0; i < n; i++) { const o = -w + i * gap + gap / 2, r = Math.sqrt(Math.max(0, 1 - (o / w) * (o / w))), a = -h * r * (0.6 + 0.7 * hash(seed, i)), b = h * r * (0.6 + 0.7 * hash(seed, i, 2)), g = gap * 0.62, X = cx + nx * o, Y = cy + ny * o; x.moveTo(X + C * a - nx * g, Y + N * a - ny * g); x.quadraticCurveTo(X + C * (a - 7), Y + N * (a - 7), X + C * a + nx * g, Y + N * a + ny * g); x.lineTo(X + C * b + nx * g, Y + N * b + ny * g); x.quadraticCurveTo(X + C * (b + 7), Y + N * (b + 7), X + C * b - nx * g, Y + N * b - ny * g); x.closePath(); }
 }

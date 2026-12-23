@@ -1,60 +1,15 @@
-// Everything else that can be heard: the band's instruments and the things in the street.
+// The things in the street, by name. Each call gives a slightly different one. Who plays what is in instruments.ts, lids are in lids.ts.
 import { VOICES } from './voices';
 import { between, clamp, creak, mix, noise, pick, sing, strike, through, unit, hz, type Curve, type Modes } from './dsp';
 
-/** Instruments are rendered at a lower rate: they are on the other side of a wall. */
-export const LO = 24000;
+export { INST, LO, type Inst } from './instruments';
+import { LO } from './instruments';
+import { RATTLES } from './tin';
 export const HI = 44100;
 
 type Buf = Float32Array;
 const mm = [280, 1080, 2250];
 const u = unit;
-
-// ---------- the band. Each takes a pitch in Hz.
-export type Inst = 'hik' | 'hum' | 'bom' | 'reed' | 'house' | 'still' | 'trumpet' | 'crack' | 'horn' | 'clarinet' | 'recorder' | 'squeal' | 'piano' | 'choir' | 'man';
-export const INST: Record<Inst, (f: number) => Buf> = {
-  // Hik, singing along. He slides up into every note because he is not sure of any of them, and lets go of it early.
-  hik: (f) => sing(LO, { d: 1.1, f0: [0, f * 0.9, 0.09, f * 1.012, 0.5, f, 1, f * 0.95], a: [0, 0, 0.03, 0.5, 0.08, 1, 0.5, 0.7, 1, 0], f: [[0, 320, 0.07, 330, 0.14, 610, 0.6, 540, 1, 330], [0, 1250, 0.1, 1200, 0.2, 1080, 1, 1000], 3100], bw: [80, 130, 240], br: 0.045, vib: [4.2, 0.3], jit: 0.022, tilt: 2700, oq: 0.5 }),
-  // The neighbours, mouths shut.
-  hum: (f) => sing(LO, { d: 1.5, f0: [0, f * 0.92, 0.06, f * 1.008, 0.12, f], a: [0, 0, 0.035, 1, 0.3, 0.8, 1, 0.6], f: mm, bw: [90, 160, 240], br: 0.02, vib: [5.1, 0.22], jit: 0.012, tilt: 2600, oq: 0.5 }),
-  // A tuba, if a tuba were somebody saying "bom".
-  bom: (f) => u(mix(LO, [
-    [u(strike(LO, 0.05, [[430, 1, 0.03], [860, 0.4, 0.02]])), 0, 0.3],
-    [u(sing(LO, { d: 0.5, f0: [0, f * 1.12, 0.09, f, 1, f * 0.985], a: [0, 0, 0.03, 1, 0.35, 0.6, 1, 0], f: [[0, 520, 0.3, 430, 0.6, 290], [0, 900, 0.5, 780, 1, 950], 2300], bw: [70, 110, 260], oq: 0.4, tilt: 1700 })), 0, 1]])),
-  // Harmonium: two reeds that disagree by a hair, and a leak in the bellows.
-  reed: (f) => u(mix(LO, [
-    [u(reed(f)), 0, 1], [u(reed(f * 1.0045)), 0.004, 0.8], [u(noise(LO, 1.4, [0, 0, 0.1, 1, 0.6, 0.6, 1, 0], [0, 700, 1, 1000], 0.8)), 0, 0.055]])),
-  // ---- the neighbours' instruments
-  trumpet: (f) => u(brassy(f, 1.1, 1)),
-  // The note he never gets: it breaks, falls off, and he takes the thing from his mouth.
-  crack: (f) => u(mix(LO, [[u(brassy(f * 1.26, 0.09, 0.8)), 0, 0.8], [u(brassy(f * 0.94, 0.13, 0.9)), 0.08, 1], [u(noise(LO, 0.12, [0, 1, 1, 0], [0, 1600, 1, 600], 1.5)), 0.17, 0.2]])),
-  horn: (f) => u(brassy(f, 0.6, 0.45)),
-  clarinet: (f) => u(partials(1, f, [1, 0.04, 0.55, 0.05, 0.3, 0.04, 0.14], (x) => Math.min(1, x * 25) * (1 - x * 0.5), 0.004)),
-  recorder: (f) => u(mix(LO, [[u(partials(1, f, [1, 0.12, 0.1, 0.02], (x) => Math.min(1, x * 30) * (0.9 + 0.1 * Math.sin(x * 40)), 0.004)), 0, 1], [u(noise(LO, 0.05, [0, 1, 1, 0], f * 2.4, 3)), 0, 0.2], [u(noise(LO, 1, 0.5, f, 6)), 0, 0.08]])),
-  squeal: (f) => u(partials(0.26, f * 2.09, [1, 0.3, 0.35, 0.1], (x) => Math.min(1, x * 20) * (1 - x), 0.03)),
-  piano: (f) => u(mix(LO, [[strike(LO, 1.5, [1, 2, 3, 4, 5, 6, 7].map((k) => [f * k * Math.sqrt(1 + 0.0006 * k * k), 1 / k ** 1.1, 1.5 / Math.sqrt(k)]), 0.001), 0, 1], [strike(LO, 0.05, [[180, 1, 0.04], [420, 0.7, 0.03]]), 0, 0.12]])),
-  choir: (f) => u(mix(LO, [0.994, 1.003, 1.009].map((k, i): [Buf, number, number] => [u(sing(LO, { d: 1.6, f0: [0, f * k * 0.985, 0.08, f * k], a: [0, 0, 0.09, 1, 0.7, 0.9, 1, 0], f: [650, 1080, 2750], bw: [90, 120, 200], br: 0.03, vib: [4.8 + i * 0.5, 0.25], tilt: 2800, oq: 0.55 })), i * 0.02, 0.7]))),
-  man: (f) => u(sing(LO, { d: 1.8, f0: [0, f * 0.93, 0.05, f, 0.75, f, 1, f * 0.955], a: [0, 0, 0.04, 1, 0.6, 1, 0.9, 0.5, 1, 0], f: [[0, 420, 0.05, 700, 0.7, 640, 1, 430], [0, 900, 0.05, 1150, 1, 850], 2650], bw: [70, 100, 170], br: 0.03, vib: [5.3, 0.5], tilt: 3300, oq: 0.4 })),
-  // The house. In tune, always.
-  house: (f) => u(through(LO, sing(LO, { d: 2.4, f0: [0, f * 0.97, 0.05, f], a: [0, 0, 0.08, 1, 0.5, 0.8, 1, 0], f: [400, 900, 1700], bw: [90, 130, 220], oq: 0.34, tilt: 3000, vib: [3.4, 0.12] }), [[185, 0.2, 0.08], [370, 0.8, 0.08], [555, 1, 0.06], [742, 0.8, 0.05], [1130, 0.4, 0.04]], 0.3)),
-  // The same note without a breath of vibrato: at the door she stands still, so that he can hear how far off he is.
-  still: (f) => u(sing(LO, { d: 2.6, f0: f, a: [0, 0, 0.05, 1, 0.9, 0.9, 1, 0], f: [400, 900, 1700], bw: [90, 130, 220], oq: 0.34, tilt: 3000, jit: 0 })),
-};
-/** Overtones with a common shape in time; wob is how unsteady the pitch is. */
-function partials(d: number, f: number, amps: number[], env: (x: number) => number, wob: number, bright?: (k: number, x: number) => number): Buf {
-  const n = Math.floor(d * LO), b = new Float32Array(n); let ph = 0;
-  const w = between(4.5, 6);
-  for (let i = 0; i < n; i++) {
-    const x = i / n, s = i / LO, e = env(x) * Math.min(1, (1 - x) * 25); ph += (6.28318 * f * (1 + wob * Math.sin(6.28 * w * s) * Math.min(1, s * 4))) / LO;
-    let y = 0; for (let k = 0; k < amps.length; k++) if (f * (k + 1) < LO * 0.45) y += amps[k]! * (bright ? bright(k + 1, x) : 1) * Math.sin(ph * (k + 1));
-    b[i] = y * e;
-  }
-  return b;
-}
-/** Brass gets brighter as it gets louder. */
-const brassy = (f: number, d: number, bold: number): Buf => partials(d, f, Array.from({ length: 11 }, (_, k) => 1 / (1 + k * 0.35)), (x) => Math.min(1, (x * d) / 0.045) * (1 - 0.35 * x), 0.005,
-  (k, x) => Math.exp(-(k - 1) * (0.62 - 0.36 * bold * Math.min(1, (x * d) / 0.07) * (1 - 0.4 * x))));
-const reed = (f: number): Buf => sing(LO, { d: 1.4, f0: f, a: [0, 0, 0.06, 1, 0.5, 0.8, 0.9, 0.9, 1, 0], f: [620, 1500, 2700], bw: [180, 260, 400], oq: 0.22, tr: [5.6, 0.12], jit: 0.003, tilt: 3000 });
 
 // ---------- materials
 const WOOD: Modes = [[210, 1, 0.12], [345, 0.9, 0.1], [520, 0.8, 0.08], [810, 0.6, 0.06], [1240, 0.35, 0.04]];
@@ -91,7 +46,6 @@ export function twoNotes(cents: number): Buf {
   return u(b);
 }
 
-// ---------- the street, by name. Each call gives a slightly different one.
 export const KIT = {
   // feet
   shoe: () => { const k = between(0.93, 1.07); return M([hit(0.06, [[330 * k, 1, 0.03], [760 * k, 0.8, 0.022], [1480 * k, 0.55, 0.014], [2600 * k, 0.3, 0.008]]), 0, 1], [air(0.035, [0, 0.6, 0.3, 1, 1, 0], [0, 1900, 1, 1100], 1), 0.028, 0.32]); },
@@ -102,9 +56,8 @@ export const KIT = {
   land: () => M([hit(0.16, [[120, 1, 0.12], [205, 0.9, 0.09], [410, 0.8, 0.05], [760, 0.3, 0.025]], 0.001), 0, 1], [air(0.09, [0, 1, 1, 0], [0, 1500, 1, 500], 0.8), 0, 0.4], [air(0.05, [0, 0, 0.3, 1, 1, 0], 900, 0.8), 0.045, 0.3]),
   oof: () => say(0.14, [0, 330, 1, 190], [[0, 520, 1, 330], [0, 900, 1, 700], 2400], [0, 0, 0.1, 1, 1, 0], { br: 0.15 }),
   scuff: () => air(0.19, [0, 0, 0.15, 1, 0.6, 0.5, 1, 0], [0, 2300, 1, 700], 1, 260),
-  // percussion the band has: teeth, tongue, wall
-  tk: () => air(0.026, [0, 1, 0.3, 0.4, 1, 0], [0, 3600, 1, 2500], 2),
-  chh: () => air(0.09, [0, 0, 0.15, 1, 1, 0], [0, 2300, 1, 3200], 1.2),
+  // he trips: a toe, and then the feet try to catch up with the rest of him
+  stagger: () => { const p: [Buf, number, number][] = [[hit(0.09, [[540, 1, 0.03], [1220, 0.8, 0.02], [2050, 0.5, 0.012]]), 0, 1], [air(0.1, [0, 0, 0.15, 1, 1, 0], [0, 2300, 1, 900], 1, 260), 0.02, 0.4]]; let t = 0.1; for (let i = 0; i < 4; i++) { const k = i % 2 ? 0.8 : 1.05; p.push([hit(0.06, [[330 * k, 1, 0.03], [760 * k, 0.8, 0.02], [1480 * k, 0.5, 0.012]]), t, 0.75 - i * 0.13]); t += [0.07, 0.11, 0.19, 0][i]! * between(0.85, 1.15); } return M(...p); },
   gasp: () => air(0.24, [0, 0, 0.75, 1, 1, 0], [0, 800, 1, between(1500, 2100)], 2.4),
   relay: () => M([hit(0.03, [[1330, 1, 0.012], [2450, 0.8, 0.01], [3900, 0.4, 0.006]]), 0, 1], [hit(0.03, [[1090, 1, 0.012], [2050, 0.7, 0.01]]), 0.07, 0.5]),
   plank: () => knock(1.35),
@@ -113,7 +66,6 @@ export const KIT = {
   stroke: () => air(0.26, [0, 0, 0.08, 1, 0.7, 0.7, 1, 0], [0, 2100, 0.8, 3100, 1, 2600], 1.3, 700),
   strokelet: () => air(0.09, [0, 0, 0.2, 1, 1, 0], [0, 3000, 1, 2200], 1.3, 800),
   chirp: () => { const f = between(2700, 3300), p: [Buf, number, number][] = []; for (let i = 0; i < pick([2, 3, 3, 5]); i++) p.push([say(0.06, [0, f, 0.4, f * 1.25, 1, f * 0.9], [f * 1.1], [0, 0, 0.3, 1, 1, 0], { oq: 0.8, br: 0, tilt: 4000 }), i * 0.1, 1 - i * 0.12]); return M(...p); },
-  snore: () => M([say(0.8, [0, 95, 0.6, 118, 1, 80], [[0, 430, 0.6, 620, 1, 400], 1150, 2100], [0, 0, 0.5, 1, 1, 0], { tr: [27, 0.9], br: 0.3, oq: 0.3 }), 0, 1], [say(0.5, [0, 420, 1, 300], [330, 760], [0, 0, 0.3, 1, 1, 0], { br: 0.35 }), 1.05, 0.3]),
   // the red pencil
   circle: () => M([air(0.33, [0, 0.3, 0.1, 1, 0.45, 0.5, 0.6, 1, 0.95, 0.8, 1, 0], [0, 2000, 0.3, 3700, 0.55, 1900, 0.85, 3600, 1, 2600], 1.6, 620), 0, 1], [air(0.09, [0, 0.5, 0.3, 1, 1, 0], [0, 2500, 1, 3600], 1.5, 700), 0.37, 0.8], [hit(0.03, [[1500, 1, 0.01], [2900, 0.6, 0.008]]), 0.45, 0.6]),
   tear: () => air(0.42, [0, 0.2, 0.2, 0.7, 0.8, 1, 1, 0], [0, 1500, 1, 4300], 0.9, 340),
@@ -176,7 +128,6 @@ export const KIT = {
   buzz: () => u(through(HI, say(0.5, [0, 100, 1, 100], [900, 2300, 3500], [0, 0, 0.1, 1, 0.3, 0.2, 0.5, 1, 1, 0], { oq: 0.2, jit: 0.002 }), [[900, 1, 0.01], [2300, 1, 0.01]], 0.2)),
   // Things that say sorry: "mm-hm", in whatever they are made of.
   sorryBin: () => sorryFrom(BIN, 0.8), sorryWood: () => sorryFrom(WOOD, 1), sorryLamp: () => sorryFrom(LAMP, 1.15), sorryIron: () => sorryFrom(IRON, 1.3),
-  sway: () => M([u(creak(HI, 0.34, [0, 16, 0.5, 34, 1, 14], [0, 0, 0.4, 1, 1, 0], by(HINGE, 1.5, 0.6))), 0, 1], [air(0.2, [0, 0, 0.4, 1, 1, 0], 1500, 1, 150), 0.1, 0.25]), // a word on two strings
   splat: () => M([air(0.13, [0, 1, 0.3, 0.6, 1, 0], [0, 1600, 1, 420], 1.4, 160), 0, 1], [hit(0.09, [[260, 1, 0.05], [480, 0.7, 0.04]], 0.002), 0, 0.7]),
   glug: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 3; i++) p.push([say(0.075, [0, 260 + i * 25, 0.5, 420 + i * 40, 1, 620 + i * 50], [[0, 350, 1, 900], 1500], [0, 0, 0.3, 1, 1, 0], { oq: 0.8, tilt: 1500 }), i * 0.155, 1]); p.push([hit(0.4, GLASS), 0.52, 0.3], [say(0.36, [0, 330, 0.3, 350, 1, 220], [[0, 780, 1, 600], 1250, 2500], [0, 0, 0.2, 1, 1, 0], { br: 0.3 }), 0.66, 0.5]); return M(...p); },
   // people and animals
@@ -189,6 +140,16 @@ export const KIT = {
   mmYes: () => M([say(0.12, [0, 280, 1, 330], mm), 0, 0.8], [say(0.24, [0, 370, 1, 300], mm), 0.15, 1]),
   mmHm: () => say(0.3, [0, 260, 0.4, 240, 1, 390], mm),
   hey: () => M([say(0.16, [0, 330, 1, 370], [[0, 480, 1, 560], [0, 900, 1, 1000], 2500]), 0, 0.8], [say(0.5, [0, 440, 0.1, 445, 1, 425], [[0, 560, 1, 480], [0, 950, 1, 850], 2500], [0, 0, 0.06, 1, 0.6, 0.7, 1, 0], { vib: [5.5, 0.3] }), 0.19, 1], [say(0.5, [0, 294, 1, 290], [[0, 560, 1, 480], 950, 2500], [0, 0, 0.06, 1, 0.6, 0.7, 1, 0], { vib: [4.8, 0.3] }), 0.2, 0.7]),
+  // ---- the street answers
+  clap: () => M(...[0, between(0.008, 0.02)].map((t): [Buf, number, number] => [air(0.045, [0, 1, 0.15, 0.4, 1, 0], between(950, 1500), 1.1), t, 0.8])),
+  claps: () => { const p: [Buf, number, number][] = []; for (const [at, gap, n] of [[0, 0.19, 5], [0.09, 0.23, 3]] as const) for (let i = 0; i < n; i++) p.push([air(0.04, [0, 1, 0.2, 0.4, 1, 0], between(900, 1500), 1.2), at + i * gap * between(0.92, 1.08), 1 - i * 0.16]); return M(...p); }, // somebody means it, and somebody joins in
+  spray: () => air(2.1, [0, 0, 0.25, 1, 0.75, 1, 1, 0], [0, 3300, 0.5, 3900, 1, 3400], 0.5, 420),
+  shh: () => air(0.45, [0, 0, 0.12, 1, 0.7, 0.75, 1, 0], [0, 2700, 1, 3300], 1.1),
+  meow: () => { const f = between(520, 650); return u(through(HI, say(0.5, [0, f * 0.8, 0.35, f * 1.25, 1, f * 0.7], [[0, 330, 0.4, 950, 1, 420], [0, 2300, 0.45, 1500, 1, 900], 3100], [0, 0, 0.12, 0.7, 0.4, 1, 1, 0], { oq: 0.35, tilt: 5000 }), [[520, 1, 0.02], [860, 0.8, 0.02], [1350, 0.5, 0.015]], 0.05)); },
+  // a lamp post that has been shouted at stands up straight and clears its throat
+  ahem: () => { const k = between(0.95, 1.1), f = 205 * k; return M([u(creak(HI, 0.16, [0, 70, 1, 260], [0, 0, 0.3, 1, 1, 0], by(LAMP, 1.3, 0.25), 0.2)), 0, 0.7], [hit(0.3, by(LAMP, 1.6, 0.35)), 0.15, 0.25],
+    [u(through(HI, M([say(0.09, [0, f * 1.1, 1, f * 0.95], mm, [0, 0.2, 0.2, 1, 1, 0], { br: 0.35, tr: [38, 0.6] }), 0, 0.8], [say(0.2, [0, f * 1.25, 0.6, f * 1.2, 1, f], [[0, 420, 1, 280], 1100, 2300], [0, 0.2, 0.15, 1, 0.7, 0.8, 1, 0], { br: 0.25, tr: [44, 0.35] }), pick([0.13, 0.17]), 1]), LAMP.map(([a, b]) => [a, b, 0.05]), 0.5)), between(0.4, 0.5), 1]); },
+  ...RATTLES,
   ...VOICES,
 } satisfies Record<string, () => Buf>;
 export type Name = keyof typeof KIT;

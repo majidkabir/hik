@@ -57,7 +57,7 @@ export function createTalk(desk: Desk, budget: Budget) {
         else if (!sorry.has(o.key)) { sorry.add(o.key); if (budget.fair(MADE_OF[o.id])) desk.hit(MADE_OF[o.id], MIX.talk + 2, { t: 0.22, pan: 0.2 }); }
         const far = o.x + o.w / 2 - x;
         if (o.id === 'hammock' && !o.word && far > -3 && far < 7 && o.act < 0.1 && t > prebenAt) { // two breaths a visit is enough to know who it is
-          if (t - prebenAt > 9) breaths = 0;
+          if (t - prebenAt > 9) breaths = budget.fair('presleep', 60) ? 0 : 1;
           if (breaths++ < 2) desk.hit('presleep', MIX.asleep - Math.abs(far) * 0.8, { pan: clamp(far / 8, -0.5, 0.6), rate: 0.94 + 0.12 * rnd() });
           prebenAt = t + 2.9;
         }

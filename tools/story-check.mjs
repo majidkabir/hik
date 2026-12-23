@@ -1,17 +1,7 @@
 // Checks docs/STORY.md against the real rules in src/core.   node tools/story-check.mjs [players]   (about half a minute)
-import { rolldown } from 'rolldown';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
+import { loadCore } from './core.mjs';
 
-const core = join(fileURLToPath(new URL('..', import.meta.url)), 'src/core/'), dir = mkdtempSync(join(tmpdir(), 'hik-'));
-const names = ['tuning', 'physics', 'gaps', 'street', 'game', 'bot', 'pace', 'way', 'sizes', 'things'];
-const entry = join(dir, 'entry.ts');
-const bundle = await rolldown({ input: 'entry', platform: 'node', plugins: [{ name: 'entry', resolveId: id => (id === 'entry' ? entry : null), load: id => (id === entry ? names.map(n => `export * from ${JSON.stringify(core + n)};`).join('\n') : null) }] });
-await bundle.write({ file: join(dir, 'core.mjs') });
-const c = await import(pathToFileURL(join(dir, 'core.mjs')).href);
-rmSync(dir, { recursive: true });
+const c = await loadCore();
 
 const f = (n, d = 2) => n.toFixed(d), ms = s => `${Math.round(s * 1000)} ms`, N = +process.argv[2] || 60;
 const problems = [], check = (ok, what) => { console.log(ok ? '  ok      ' : '  PROBLEM ', what); if (!ok) problems.push(what); };
@@ -39,6 +29,11 @@ for (const id of ['bin', 'cone', 'barrier', 'crossout', 'ducks', 'jogger']) {
   check(Math.min(...t) >= c.COMING.least, `${id}: ${t.map(q => f(q)).join(' and ')} s`);
 }
 
+console.log('\n   Once he knows the way: in any place from the second door on, the first evening. What leaves too little time there is not offered');
+{ const least = new Map(); let n = 0;
+  for (let i = 1; i <= 100; i++) { const s = c.createStreet(i, { later: true, rows: true });
+    for (let x = 0; x < 500; x = s.at(x).door) for (const t of s.at(x).things) if (!c.hangs(t) && t.id !== 'bikes' && !t.row) { n++; const w = c.bestWindow(t.id, t, s.speed(t.x)); if (w < (least.get(t.id)?.w ?? 9)) least.set(t.id, { w, x: t.x }); } }
+  for (const [id, { w, x }] of least) check(w >= GAP.window - 0.01, `${id}: never less than ${ms(w)} (at ${f(x, 0)} m), in ${n} things`); }
 console.log('\n2. Loaded pairs: time to let go between the first and the second');
 for (const [pair, gap] of Object.entries(PAIR_GAP)) {
   const [a, b] = pair.split('+'), v = b === 'ducks' ? c.walkSpeed(390) * (1 - LEAN.part) : c.walkSpeed(170);
@@ -48,8 +43,8 @@ for (const [pair, gap] of Object.entries(PAIR_GAP)) {
 }
 
 console.log('\n3. The gift: how high the middle of his feet and his front edge meet the kerb');
-for (const d of [0, ...c.PLACE_ENDS.map(e => e + c.HOUSE.landing)]) {
-  const s = c.createStreet(1), st = s.at(d), pace = new c.Pace(st.start, s.speed), own = c.ownHicAt(pace, 0), k = st.things[0];
+for (const [later, d] of [...[0, ...c.PLACE_ENDS.map(e => e + c.HOUSE.landing)].map(d => [false, d]), ...c.LATER.ends.map(e => [true, e + c.HOUSE.landing])]) {
+  const s = c.createStreet(1, { later }), st = s.at(d), pace = new c.Pace(st.start, s.speed), own = c.ownHicAt(pace, 0), k = st.things[0];
   const y = c.hopY(HIC.low, pace.timeAt(k.x - BODY.half) - own), out = c.hopY(HIC.low, pace.timeAt(k.x + k.w + BODY.half) - own);
   check(k.id === 'kerb' && y > k.hi && out > k.hi, `after ${f(st.start, 1)} m: kerb at ${f(k.x, 1)}, his own hic at ${f(pace.xAt(own), 1)}, ${f(y)} m up over the front, ${f(out)} m over the back`);
 }
@@ -59,15 +54,15 @@ console.log('\n4. Been here, in 200 streets');
   check(len.length >= 190 && last <= -c.HOUSE.gate - 0.5, `fits in ${len.length} of 200, ${f(Math.min(...len), 1)} to ${f(Math.max(...len), 1)} m long, ends ${f(-last, 1)} m or more before the door`); }
 
 console.log('\n   A second go: seconds from the restart to the first thing that counts, 200 streets');
-{ const t = Array.from({ length: 200 }, (_, i) => { const s = c.createStreet(i + 1, { again: true }); return c.DROP.time + new c.Pace(0, s.speed).timeAt(s.at(0).things[1].x - BODY.half); }).sort((a, b) => a - b); check(t[100] <= 5, `middle ${f(t[100], 1)} s, longest ${f(t[199], 1)} s`); }
+{ const t = Array.from({ length: 200 }, (_, i) => { const s = c.createStreet(i + 1, { again: true, later: i % 2 === 0 }); return c.DROP.time + new c.Pace(0, s.speed).timeAt(s.at(0).things[1].x - BODY.half); }).sort((a, b) => a - b); check(t[100] <= 5, `middle ${f(t[100], 1)} s, longest ${f(t[199], 1)} s`); }
 
 console.log('\n5. The first run ever');
 { const s = c.createStreet(5, { firstRun: true }); for (const x of [0, 100, 200]) console.log('  ', s.at(x).things.map(t => `${t.id} ${f(t.x, 1)}`).join(', '), '|', s.at(x).zones.map(z => `${z.ids} ${f(z.from, 0)} to ${f(z.to, 0)}`).join(', ')); }
 
 console.log('\n6. Players with a thumb, on the real game');
-const play = (who, first, seed, max) => { const g = c.createGame({ seed, firstRun: first }), b = c.createBot(g, who, seed); while (!g.over && g.run.t < max) { b.play(); g.step(); } const x = g.run.fallen; return { t: g.run.t - (x?.t ?? 0), d: g.run.body.x, by: x?.by ?? 'still walking' }; };
-for (const [name, who, first, n, max] of [['clumsy, first run ever', c.CLUMSY, true, N, 240], ['clumsy, later runs', c.CLUMSY, false, N, 240], ['perfect', c.PERFECT, false, Math.ceil(N / 5), 240]]) {
-  const r = Array.from({ length: n }, (_, i) => play(who, first, i + 1, max)).sort((a, b) => a.t - b.t), q = p => r[Math.floor(p * (n - 1))], by = {};
+const play = (who, first, seed, max, later) => { const g = c.createGame({ seed, firstRun: first, later, rows: later }), b = c.createBot(g, who, seed); while (!g.over && g.run.t < max) { b.play(); g.step(); } const x = g.run.fallen; return { t: g.run.t - (x?.t ?? 0), d: g.run.body.x, by: x?.by ?? 'still walking' }; };
+for (const [name, who, first, n, max, later = false] of [['clumsy, first run ever', c.CLUMSY, true, N, 240], ['clumsy, the next runs', c.CLUMSY, false, N, 240], ['clumsy, who knows the way', c.CLUMSY, false, N, 240, true], ['perfect', c.PERFECT, false, Math.ceil(N / 5), 240, true]]) {
+  const r = Array.from({ length: n }, (_, i) => play(who, first, i + 1, max, later)).sort((a, b) => a.t - b.t), q = p => r[Math.floor(p * (n - 1))], by = {};
   r.forEach(k => { by[k.by] = (by[k.by] ?? 0) + 1; });
   const line = `${name}, ${n} runs: middle ${f(q(.5).t, 0)} s / ${f(q(.5).d, 0)} m, half between ${f(q(.25).t, 0)} and ${f(q(.75).t, 0)} s (${f(q(.25).d, 0)} to ${f(q(.75).d, 0)} m), ${r.filter(k => k.t < 30).length} under 30 s, ${JSON.stringify(by)}`;
   if (name === 'perfect') check(!r.some(k => k.by !== 'still walking'), line); else console.log('  ', line);

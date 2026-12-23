@@ -2,6 +2,8 @@
 // tools/art-film.html?dist=60&play=w1.5,p,w0.9,r&from=1.4&gap=0.07&n=12&cols=6&crop=0,300,390,844   gag=lace  bot=1  hold=0.6 (hold like this at every door)
 import { createGame } from '../src/core/game';
 import { createBot, PERFECT } from '../src/core/bot';
+import { wake } from '../src/core/live';
+import { sizeOf } from '../src/core/sizes';
 import { STEP } from '../src/core/tuning';
 import { createProgress } from '../src/core/run';
 import { createArt } from '../src/art/index';
@@ -13,9 +15,18 @@ const n = num('n', 12), cols = num('cols', 6), lang = q.get('lang') === 'da' ? '
 const pictures: HTMLCanvasElement[] = [], born = document.createElement.bind(document); let most = 0; // every canvas the art makes, to add up what they weigh
 if (q.has('bench')) (document as unknown as { createElement: (t: string) => HTMLElement }).createElement = (t: string) => { const e = born(t); if (t === 'canvas') pictures.push(e as HTMLCanvasElement); return e; };
 const weigh = (): number => { const b = pictures.reduce((a, x) => a + (x.width > 0 ? x.width * x.height * 4 : 0), 0) / 1e6; most = Math.max(most, b); return b; };
-const save = createProgress(); const game = createGame({ seed: num('seed', 7), dist: q.has('dist') ? num('dist', 0) : undefined, firstRun: q.has('first'), trick: (q.get('trick') ?? undefined) as TrickId | undefined, save });
+const save = createProgress(); const game = createGame({ seed: num('seed', 7), dist: q.has('dist') ? num('dist', 0) : undefined, firstRun: q.has('first'), trick: (q.get('trick') ?? undefined) as TrickId | undefined, save, rows: q.has('rows') || undefined });
+if (q.has('put')) { // put=bin@4,cone@6: only these, metres from where he starts
+  for (const x of [game.run.body.x, game.run.body.x + 120]) { const s = game.run.street.at(x); s.things.length = 0; s.treats.length = 0; }
+  game.run.live = q.get('put')!.split(',').map((s, i) => { const [id, d] = s.split('@') as ['bin', string]; return wake({ key: 900 + i, id, x: game.run.body.x + Number(d), ...sizeOf(id, game.view(1).place) }); });
+}
+if (q.has('tonight') || q.has('sight')) { // evenings and sights, before the rules know about them: ?tonight=snow  ?sight=1 (all of them, one after the other)
+  const real = game.view.bind(game), SIGHTS = ['cat', 'twins', 'pianist', 'photo', 'bath', 'aerial', 'goldfish', 'portrait', 'chess', 'balcony', 'plant', 'clock', 'snail', 'baby', 'duck', 'tuba', 'ladder', 'curtain', 'lovers', 'post', 'moonlight', 'knitting', 'statue', 'housePhoto'] as const; let hic = -1; const first = game.view(1).nextPlace && game.view(1).placeBlend > 0.5 ? game.view(1).nextPlace! : game.view(1).place;
+  game.view = (p: number) => { const v = real(p); if (q.has('tonight')) v.tonight = q.get('tonight') as 'snow'; if (v.hik.fall) v.after = { place: first, night: 1, tonight: v.tonight }; if (q.has('sight')) { const i = Math.floor(v.camX / 15), d = v.camX - i * 15; if (d < 3) hic = -1; else if (hic < 0 && v.hik.sinceHic < 0.05) hic = v.t; v.sights = [{ id: SIGHTS[((i % 24) + 24) % 24]!, x: i * 15, t: d / 3.6, hic: hic < 0 ? undefined : v.t - hic }]; } return v; };
+}
+if (q.has('hats')) game.run.hats = num('hats', 0);
 if (q.has('gag')) { game.run.gag = q.get('gag') as GagId; if (game.run.visit) game.run.visit.gag = game.run.gag; }
-const bot = q.has('bot') ? createBot(game, { ...PERFECT, brave: true }, 3) : undefined;
+const bot = q.has('bot') ? createBot(game, { ...PERFECT, brave: true, showy: q.has('showy') ? 1 : undefined }, 3) : undefined;
 const plan = (q.get('play') ?? '').split(',').filter(Boolean); let wait = 0, t = 0; const art = createArt();
 let held = 0; const door = num('door', -1); // door=0.6: press on the mat, let go after 0.6 s
 function step(): void {
@@ -25,8 +36,9 @@ function step(): void {
   if (q.has('gag') && !v) game.run.gag = q.get('gag') as GagId;
   bot?.play(); game.step(); game.drainEvents(); t += STEP;
 }
+// when=lid&chain=3: the moment he leaves his third lid in a row
 const until = (at: number, f?: () => boolean): void => { while (t < at && !f?.()) step(); };
-if (q.get('when') === 'door') until(120, () => !!game.run.visit && game.run.visit.since === undefined && game.view(1).house!.keyCm! < num('cm', 250) && game.run.t > num('after', 0));
+if (q.get('when') === 'lid') until(400, () => (game.view(1).lids ?? []).some((l) => l.n >= num('chain', 1) && l.t < 0.02)); else if (q.get('when') === 'door') until(120, () => !!game.run.visit && game.run.visit.since === undefined && game.view(1).house!.keyCm! < num('cm', 250) && game.run.t > num('after', 0));
 else if (q.get('when') === 'hic') until(120, () => game.run.visit?.since !== undefined && t > 1); else if (q.get('when') === 'fall') until(200, () => !!game.run.fallen); else if (q.get('when') === 'by') { let last = game.run.fallen; for (let i = 0; i < 40; i++) { until(t + 60, () => !!game.run.fallen && game.run.fallen !== last); last = game.run.fallen; if (last?.by === q.get('by')) break; until(t + 0.5); game.press(); game.release(); } } // fall until it is over this
   else if (q.get('when') === 'near') until(300, () => !!game.view(1).nears?.some((m) => m.t < 0.1)); else if (q.get('when') === 'sign') until(200, () => game.run.body.x > num('at', 0) && !!game.view(1).coming?.some((s) => s.id === q.get('by'))); else if (q.get('when') === 'dist') until(400, () => game.run.body.x > num('at', 0));
 until(t + num('from', 0));

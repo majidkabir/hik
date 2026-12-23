@@ -16,6 +16,10 @@ export function releaseWindow(id: ObstacleId, s: Size, hold: number, v: number):
   if (isPit(s)) return airTime(h) - s.w / c;
   return h <= s.hi ? 0 : Math.max(0, 2 * Math.sqrt(2 * (h - s.hi) / HIC.gravity) - (s.w + WIDE) / c);
 }
+/** The same with the best hold there is. Always enough for what hangs, or falls over by itself. */
+export function bestWindow(id: ObstacleId, s: Size, v: number): number {
+  return hangs(s) || id === 'bikes' ? Infinity : releaseWindow(id, s, HIC.full, v);
+}
 export function shortestHold(id: ObstacleId, s: Size, v: number): number {
   for (let t = HIC.tap; t < HIC.full; t += 0.01) if (releaseWindow(id, s, t, v) >= GAP.window) return t;
   return HIC.full;
@@ -36,9 +40,10 @@ export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId
   const hold = shortestHold(id, s, v);
   return hold + rise(hicHeight(hold), s) + (id !== 'cone' ? GAP.spare : after === 'cone' ? GAP.coneAgain : GAP.coneSpare);
 }
-export function slackAt(x: number): number {
-  const d = Math.max(0, x);
-  return 1 + GAP.slack * Math.exp(-d / GAP.slackOver) + GAP.early * Math.exp(-d / GAP.earlyOver);
+/** `part`: how far it is from one door to the next. The street fills up on the way. */
+export function slackAt(x: number, part = 0.25): number {
+  const d = Math.max(0, x), slack = 1 + GAP.slack * Math.exp(-d / GAP.slackOver) + GAP.early * Math.exp(-d / GAP.earlyOver);
+  return Math.max(GAP.floor, slack * (GAP.rising.find(([to]) => part <= to) ?? GAP.rising[2])[1]);
 }
 /** Seconds between first knowing about a thing and the last moment to touch. */
 export function timeToDecide(id: ObstacleId, s: Size, x: number, v: number): number {

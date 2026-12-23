@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent } from '../contract';
 import { airTime, hicHeight, ownEvery, upSpeed } from './physics';
-import { BODY, HIC, STEP, WATER } from './tuning';
+import { BODY, HIC, LID, STEP, WATER } from './tuning';
 
 export interface Body {
   x: number; y: number; vy: number;
@@ -61,6 +61,24 @@ export function letOut(b: Body, hic: Hic): void {
   if (hic.how === 'after') b.afters--;
   b.waiting = 0; b.clock = 0; b.sinceHic = 0;
   launch(b, hic.height);
+}
+
+/**
+ * He comes down on something `top` metres high and it throws him on. A hic that was waiting for his feet comes out here, as if it were the pavement.
+ * With a finger down he only bobs, and goes on holding: then nothing comes out, and nobody hears it.
+ */
+export function throwOn(b: Body, top: number): Hic | undefined {
+  const height = b.holding ? LID.held : b.waiting || LID.plain, up = upSpeed(height);
+  b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+  fly(b, top, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * top)) / HIC.gravity);
+  if (b.holding) return undefined;
+  b.sinceHic = 0;
+  return { how: 'let', height };
+}
+/** He trips. It shakes one loose: his own hic comes a second later, unless he is holding it, or cannot have any. */
+export function shake(b: Body): void {
+  if (b.holding || b.waiting || b.water > 0 || b.cured > 0) return;
+  b.afters = Math.max(1, b.afters); b.clock = 0;
 }
 
 /** The highest point of the flight he is in. */

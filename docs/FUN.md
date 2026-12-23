@@ -171,6 +171,37 @@ Save: `chain`, `lids`, `walks` (goes since `firstDone`), all counts, all missing
 4. For 200 flights: where the o was at the release is where he touched down, lid or pavement, within 0.05 m.
 5. `fun-check`: the table in section 2.
 
+**Built, and what turned out different**
+
+Table of section 2 on the finished game (`node tools/fun-check.mjs 180`; the third player aims for lids and lets out big ones in the open):
+
+| Measure | clumsy / practised / shows off | Target |
+|---|---|---|
+| Touches in 10 s | 4.0 / 4.1 / 4.6 | 4.2 / 4.5 `!` ≥ 3.9 |
+| Things in 10 s | 4.4 / 4.5 / 4.6 | 4.3 |
+| Waits of over 4 s | 34 / 32 / 15 % | ≤ 25 % (**not reached** by who only survives) |
+| Things in 10 s, four quarters | 2.8, 6.0, 6.3, 6.7 | rising `!` |
+| Visible skill a minute | 2.7 / 1.8 / 9.2 | 2 / 6 |
+| First 25 s the same as last run | 19 / 19 / 20 % | ≤ 30 `!` |
+| Falls over a kerb | 0 | 0 `!` |
+| Goes without a door | 7 / 3 / 7 % | ≤ 8 % |
+| Doors a minute | 2.2 | 2.2 to 2.6 |
+| Middle go, clumsy | 60 to 90 s, from one hundred to the next | 50 to 80 s |
+| Over within 10 s | 6 / 2 / 5 % | ≤ 6 % |
+
+- **Gaps:** with "never under 1.0" the street had 3.5 touches in 10 s. Now slack 0.4 / 0.75, notice 0.20, spread 0.18, never under 0.7. The proof still holds with every release 0.05 s early or late.
+- **The 1-in-30 death** was two mistakes in the search, not in the street: a jogger who was already running was thought to be up to a second further on, and her "Morning!" was forgotten when he flew over her together with something else. 330 perfect goes of four minutes since then: none fell.
+- **Holding on a lid is no hic.** He bobs and keeps it in, and nobody hears it. Otherwise holding would mean two things, and the x would lie.
+- **Cones in a row catch nothing.** Otherwise the first throw sends the third one up into his face.
+- **A startled lamp stays up until he has gone,** not 1.4 s. On a slope it would have come down on his head.
+- **The row** can be ridden from 0.18 s early to 0.12 s late if touch and release are off together. If the touch was right and only the release is off, it is 0.10 and 0.06 s.
+- **Deliberate landings:** 100, 99, 91 and 56 % at 0, 0.05, 0.10 and 0.15 s off; no fall after any of 564. At 0.15 s a cone is simply missed. The limit for that one is 50 %.
+- **Places:** no go begins with either of the first two places of the go before (that took "the same start" from 29 to 19 %). Opening the app is always in Our street, where his gate is.
+- **Second trick slot** at 54 m, not 62: the stretches are shorter.
+- **Not offered:** whatever would leave less than 0.16 s at the speed he has there (a horse on a slope at 60 m).
+- **No plan of the generator** uses a hold within 0.07 s of 1.15 s.
+- **Old saves** of somebody who has been past the door count as knowing the way at once.
+
 **Then people.** Three thumbs, no help: do they find a lid within five runs? If not, let the o jump to the lid with a little hop of its own.
 
 ---

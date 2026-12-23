@@ -2,8 +2,11 @@
 """Is our song somebody else's? Compares every phrase, interval by interval and beat by beat, with well-known openings
 (typed from memory as scale degrees, only as much as is needed to recognise them) and, if given, with folders of ABC files.
    python3 tools/audio-tunes.py [--abc DIR]        e.g. the folk song folders that come with the Python package music21
-A tune is reported when 4 intervals in a row are the same, or 3 in a row with the same rhythm,
-or 3 in a row that are the first notes of the known tune, whatever the rhythm: an opening is recognised by its notes alone."""
+Our own song is reported when 4 intervals in a row are the same, or 3 in a row with the same rhythm,
+or 3 in a row that are the first notes of the known tune, whatever the rhythm: an opening is recognised by its notes alone.
+The neighbours play whole tunes of eight bars and more, and there "5 4 3 2" is not a quotation but a scale. They are reported when
+5 in a row are the same, or 4 with the same rhythm, or 4 (3 with the same rhythm) from the first note of the known tune,
+or 3 of those when they begin a bar of ours, where they would be heard as an opening."""
 import argparse, glob, json, os, re, subprocess
 from fractions import Fraction as F
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,17 +54,34 @@ def degrees(s):
     return out
 
 def ours():
+    """The song, and the neighbours' tunes with where their bars begin."""
     src = "import {PHRASES} from '%s/src/audio/song.ts';console.log(JSON.stringify(Object.fromEntries(Object.entries(PHRASES).map(([k,p])=>[k,p.bars.flatMap((b,i)=>b.map(([x,m,l])=>[i*3+x,m,l]))]))))" % ROOT
     r = json.loads(subprocess.run(['node', '--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', src], capture_output=True, text=True, check=True).stdout)
     # from one start to the next, so that a hole counts as length
     seq = lambda p: [(m, (p[i + 1][0] - x) if i + 1 < len(p) else l) for i, (x, m, l) in enumerate(p)]
     src = "import {TUNES} from '%s/src/audio/tunes.ts';console.log(JSON.stringify(TUNES))" % ROOT
     t = json.loads(subprocess.run(['node', '--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', src], capture_output=True, text=True, check=True).stdout)
-    def sung(s): # a rest belongs to the note before it, for whoever is listening
+    def sung(s): # chords and bar lines are for the band; a rest belongs to the note before it, for whoever is listening
         out = []
-        for m, l in degrees(s): out.append((m, l)) if m is not None else out.__setitem__(-1, (out[-1][0], out[-1][1] + l))
+        for m, l in degrees(' '.join(w for w in s.split() if ':' in w)): out.append((m, l)) if m is not None else out.__setitem__(-1, (out[-1][0], out[-1][1] + l))
         return [(m + 7, l) for m, l in out]
+    for w, both in t.items():
+        for i, x in enumerate(both):
+            at = 0; BARS[f'{w} {i + 1}'] = {0}
+            for bar in x.split(' | '):
+                BARS[f'{w} {i + 1}'].add(at); at += sum(1 for n in bar.split() if ':' in n and n[0] != '0')
     return {**{k: seq(p) for k, p in r.items()}, **{f'{w} {i + 1}': sung(x) for w, both in t.items() for i, x in enumerate(both)}}
+BARS = {} # for each tune, the numbers of the notes that begin a bar
+
+def begins(a, b, starts):
+    """The known tune's opening, looked for only where a bar of ours begins: how many intervals, and how many with the rhythm."""
+    best = bestr = 0
+    for i in starts:
+        k = r = 0; same = True
+        while i + k + 1 < len(a) and k + 1 < len(b) and None not in (b[k][0], b[k + 1][0]) and a[i + k + 1][0] - a[i + k][0] == b[k + 1][0] - b[k][0]:
+            same = same and abs(b[k][1] / a[i + k][1] - b[0][1] / a[i][1]) < .02; k += 1; r = k if same else r
+        best, bestr = max(best, k), max(bestr, r)
+    return best, bestr
 
 def opening(a, b):
     """How many intervals from the very first note of b are found somewhere in a."""
@@ -122,7 +142,10 @@ if __name__ == '__main__':
         close = sorted(((*runs(p, degrees(t))[::-1], n) for n, t in KNOWN.items()), reverse=True)
         for r, i, n in close:
             o = opening(p, degrees(KNOWN[n]))
-            if i >= 4 or r >= 3 or o >= 3: hits += 1; print(f'   !! {n}: {i} intervals in a row, {r} with the same rhythm, {o} from its first note')
+            if k in BARS:
+                h, hr = begins(p, degrees(KNOWN[n]), BARS[k]); near = i >= 5 or r >= 4 or o >= 4 or h >= 3
+            else: near = i >= 4 or r >= 3 or o >= 3
+            if near: hits += 1; print(f'   !! {n}: {i} intervals in a row, {r} with the same rhythm, {o} from its first note')
         r, i, n = close[0]; print(f'   nearest of {len(KNOWN)} well-known tunes: {n} ({i} intervals, {r} with rhythm)')
     if a.abc:
         songs = [(t, n, os.path.basename(f)) for f in glob.glob(os.path.join(a.abc, '**', '*.abc'), recursive=True) for t, n in abc(f)]; print(f'{len(songs)} tunes in ABC')
@@ -131,6 +154,7 @@ if __name__ == '__main__':
             print(f'   {k}: with rhythm, longest', full[:3], '| intervals only, longest', sorted(full, key=lambda x: -x[1])[:3])
         # the same three intervals open some folk tune somewhere, always; five or more, with the rhythm, would be a copy
         for k, p in mine.items():
+            if k in BARS: hits += sum(runs(p, n)[0] >= 9 or runs(p, n)[1] >= 7 for _, n, _ in songs); continue # whole tunes share scales with everybody
             same = [(o, t, f) for t, n, f in songs for o in [opening(p, n)] if o >= 5]; copy = [(t, f) for t, n, f in songs if runs(p, n)[1] >= 5]
             hits += len(same) + len(copy); print(f'   {k}: {len(same)} that open with 5 of our intervals {same[:3]}, {len(copy)} with 5 in a row and the same rhythm {copy[:3]}')
     print('CLEAR' if not hits else f'{hits} TOO CLOSE')

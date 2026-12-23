@@ -3,19 +3,22 @@ import type { GameView, HikMode, HikView, HouseView, ObstacleView } from '../con
 import { hitHeight } from './body';
 import { camera } from './camera';
 import { asleep } from './ending';
-import { bikeFlat, type Live } from './live';
+import { bikeFlat, shy, type Live } from './live';
 import { marksOf } from './marks';
-import { clamp, lerp, smooth, spotAt } from './physics';
+import { clamp, lerp, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, COMING, FALL, FIRST, GAP, GHOST, HIC, HOUSE, JOGGER, LAMP, TEXT } from './tuning';
+import { BIKES, BOO, COMING, FALL, FIRST, GAP, GHOST, HIC, HOUSE, JOGGER, LAMP, LID, TEXT } from './tuning';
 import { keyMetres } from './visit';
 
+const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
+
 export function viewOf(run: Run, progress: Progress, part: number): GameView {
-  const { body: b, street } = run, x = lerp(run.wasX, b.x, part), spot = spotAt(x), { left, width } = camera(run), streetW = lerp(run.wasWidth, width, part), camX = lerp(run.wasLeft, left, part), right = camX + streetW;
-  const lifted = b.cured > 0 ? Math.min((BOO.lasts - b.cured) / BOO.blink, 1) : 0, stretch = street.at(x);
+  const { body: b, street } = run, x = lerp(run.wasX, b.x, part), { left, width } = camera(run), streetW = lerp(run.wasWidth, width, part), camX = lerp(run.wasLeft, left, part), right = camX + streetW;
+  const spot = street.spot(camX - TORN * streetW); // the place at the left edge: where one place is torn off and the next begins goes by like everything else, and is gone before the old one is
+  const lifted = b.cured > 0 ? Math.min((BOO.lasts - b.cured) / BOO.blink, 1) : 0, stretch = street.at(x), next = street.spot(spot.door);
   return {
     t: run.t, dist: Math.max(0, x), night: spot.night, place: spot.place,
-    placeBlend: clamp((right - spot.door) / streetW),
+    placeBlend: clamp((right - spot.door) / streetW, 0, 1 + TORN),
     tricks: run.tricks, camX, streetW,
     hik: hikView(run, x, part),
     obstacles: run.live.flatMap(q => thingViews(run, q, part)),
@@ -26,8 +29,8 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     boo: lifted, hitStop: run.fallen?.t ?? 0,
     slopeAt: street.ground,
     seed: run.seed, missed: progress.missed,
-    nears: run.nears, coming: comingUp(run, x, right),
-    nextPlace: spotAt(spot.door).place,
+    nears: run.nears, lids: run.lids, coming: comingUp(run, x, right),
+    nextPlace: next.place, nextNight: next.night, placeFrom: spot.from, placeTo: spot.door, doorAt: stretch.door,
     dejaVu: stretch.dejaVu,
     thumb: run.thumb && { x: run.thumb.x, xEnd: run.thumb.xEnd, down: x >= run.thumb.x && x < run.thumb.xEnd },
   };
@@ -60,6 +63,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     slope: -run.street.lean(x), hatOff: run.hatOff,
     sandwich: run.sandwich, safe: run.safe,
     fall: fallen && { kind: fallen.kind, t: fallen.t, by: fallen.by },
+    hats: run.hats, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
   };
 }
@@ -68,10 +72,11 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
     key: q.key, id: q.id, x: lerp(q.wasX, q.x, part), w: q.w,
-    lo: q.id === 'lamp' ? lerp(LAMP.straight, q.lo, smooth(q.act)) : q.lo, hi: q.hi, t: q.t,
+    lo: q.id !== 'lamp' ? q.lo : lerp(LAMP.straight, q.lo, shy(q) ? 0 : smooth(q.act)), hi: q.hi, t: q.t,
     y: y || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
     fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
     asleep: q.asleep, wet: q.wet, word: q.word, aside: q.aside || undefined, plank: q.plank || undefined,
+    squash: q.squash ? 1 - q.squash / LID.squash : undefined, startled: shy(q) || undefined, gone: q.gone || undefined,
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
   };
   if (q.ghost === undefined) return [real];

@@ -114,6 +114,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       found ? tr('fridgeCount', { n: found }) : tr('fridgeEmpty'),
       ...(p.best ? [tr('best', { n: p.best })] : []),
       ...(p.closest ? [tr('closest', { n: p.closest })] : []),
+      ...(p.chain > 1 ? [tr('bestChain', { n: p.chain })] : []),
       ...(p.missed ? [p.missed === 1 ? tr('missedCountOne') : tr('missedCount', { n: p.missed })] : []),
     ];
   }

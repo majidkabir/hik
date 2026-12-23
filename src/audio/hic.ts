@@ -70,16 +70,35 @@ function plain(sr: number, p: number, shape: Shape = nextShape(), size = between
 type Part = [Float32Array, number, number];
 type Buf = Float32Array;
 
-/** Hardly a sound at all: something shuts in the throat and the chest gives a jerk. This is what happens when nobody has saved anything up. */
+/** Something shuts in the throat and the chest gives a jerk. This is what happens when nobody has saved anything up.
+ *  No ring to it and nothing to remember, but all of it where a small loudspeaker can push air, so that it is felt. */
 function small(sr: number): Buf {
-  const f = between(190, 330), way = Math.floor(rnd() * 5), tick = (at: number, g = 0.6): Part => [unit(noise(sr, 0.014, [0, 1, 0.3, 0.5, 1, 0], between(900, 2100), 1.8)), at, g];
-  const chest: Part = [unit(strike(sr, 0.09, CHEST.map(([a, b, c]) => [a * between(0.95, 1.3), b, c * 0.7]), 0.002)), 0.03, 0.8];
-  const mouth = (d: number, up: number, br: number): Buf => unit(sing(sr, { d, f0: [0, f, 1, f * up], a: [0, 0.2, 0.3, 1, 0.9, 0.8, 1, 0], f: [300, 1050, 2200], tilt: 1500, oq: 0.55, br }));
-  if (way === 0) return mix(sr, [tick(0), chest]);                                              // only the throat
-  if (way === 1) return mix(sr, [[mouth(0.045, 1.35, 0.1), 0, 1], chest, tick(0.045, 0.35)]);    // mouth shut
-  if (way === 2) return mix(sr, [[unit(noise(sr, 0.05, [0, 0, 0.7, 1, 1, 0], [0, 800, 1, 1700], 2)), 0, 0.5], tick(0.048), chest]); // a sip of air
-  if (way === 3) return mix(sr, [chest, [mouth(0.035, 0.8, 0.2), 0.012, 0.6]]);                  // stomach
-  return mix(sr, [tick(0, 0.4), [mouth(0.06, 1.7, 0.05), 0.008, 0.8], chest]);                   // nearly a hic
+  const f = between(215, 330), way = Math.floor(rnd() * 5), tick = (at: number, g = 0.6): Part => [unit(noise(sr, 0.018, [0, 1, 0.3, 0.6, 1, 0], between(1000, 2000), 1.6)), at, g];
+  const k = between(0.92, 1.15), chest: Part = [unit(strike(sr, 0.12, [[228 * k, 0.5, 0.07], [415 * k, 1, 0.075], [640 * k, 0.75, 0.06], [905 * k, 0.4, 0.04]], 0.003)), 0.028, 0.7];
+  const mouth = (d: number, up: number, br: number): Buf => unit(sing(sr, { d, f0: [0, f, 0.7, f * up, 1, f * up * 0.96], a: [0, 0.3, 0.2, 1, 0.85, 0.9, 1, 0], f: [[0, 380, 1, 520], [0, 1050, 1, 1300], 2300], tilt: 1900, oq: 0.5, br }));
+  if (way === 0) return mix(sr, [tick(0), chest, [mouth(0.05, 1.1, 0.3), 0.02, 0.45]]);         // the throat
+  if (way === 1) return mix(sr, [[mouth(0.075, 1.4, 0.1), 0, 1], chest, tick(0.075, 0.35)]);     // mouth shut
+  if (way === 2) return mix(sr, [[unit(noise(sr, 0.05, [0, 0, 0.7, 1, 1, 0], [0, 800, 1, 1700], 2)), 0, 0.4], tick(0.048), chest, [mouth(0.05, 1.25, 0.2), 0.045, 0.6]]); // a sip of air
+  if (way === 3) return mix(sr, [chest, [mouth(0.065, 0.78, 0.2), 0.012, 0.8]]);                 // stomach
+  return mix(sr, [tick(0, 0.4), [mouth(0.085, 1.75, 0.05), 0.008, 0.9], chest]);                 // nearly a hic
+}
+
+/** The biggest there is: held until he stood quite still, and then all of it at once. What happens to so much air afterwards, nobody can say. */
+export const HUGE = 7;
+function huge(sr: number, n: number): Buf {
+  const k = between(0.93, 1.08), d = between(0.24, 0.32), size = between(0.92, 1.02), m = MOUTHS[Math.floor(rnd() * MOUTHS.length)]!, up = gulp(sr, d, 185 * k, 1080 * k, m, size, 0.36, 1.2, n === 4 ? 'leap' : pick(['leap', 'crack', 'stairs'] as const)), e = 0.03 + up.length / sr;
+  const hat = PLASTIC.map(([f, g, t]): [number, number, number] => [f * 0.7, g, t * 2.2]), all: Part[] = [
+    [unit(noise(sr, 0.05, [0, 0.2, 0.2, 1, 1, 0], [0, 400, 1, 1500], 1.1)), 0, 0.4], [up, 0.03, 1], [unit(sing(sr, { d, f0: [0, 118 * k, 0.8, 330 * k, 1, 300 * k], a: [0, 0.3, 0.1, 1, 0.9, 1, 1, 0], f: [[0, 420, 1, 700], [0, 900, 1, 1300], 2400], oq: 0.35, tilt: 3600, drive: 2 })), 0.03, 0.6],
+    [unit(strike(sr, 0.3, CHEST.map(([f, g, t]) => [f * 1.3, g, t * 1.8]), 0.001)), 0.03, 0.9], [unit(through(sr, mix(sr, [[up, 0, 1], [new Float32Array(9000), up.length / sr, 0]]), hat)), 0.03, 0.4], [stop(sr, m.tail, 0.85), e, 0.7]];
+  const hic = (h: number, len = 0.1): Buf => gulp(sr, len, 260 * h, 640 * h, m, 1.1, 0.45, 1, 'leap');
+  if (n === 0) [0.34, 0.74, 1.2].forEach((t, i) => all.push([unit(through(sr, up.slice(), [[500 - i * 70, 1, 0.03], [880 - i * 160, 0.8, 0.03]], 0.02)), e + t, 0.42 * 0.62 ** i]));           // over the roofs, and over the next ones
+  if (n === 1) { const f = pick([466, 523, 554]); all.push([voice(sr, 1.0, [0, 1000, 0.07, f, 0.9, f * 1.01, 1, f * 1.1], [0, 520, 0.2, 780, 1, 700], [0, 1700, 0.2, 1220, 1, 1150], { vib: [5.7, 0.8], tilt: 4400, a: [0, 0, 0.05, 1, 0.8, 1, 1, 0] }), e + 0.01, 0.8], [speak('hik', [['m', 6, 11, 0.16]]), e + 1.22, 0.3]); } // a tenor, who is surprised himself
+  if (n === 2) { let t = 0.2, g = 0.27; for (let i = 0; i < 8; i++) { all.push([hic(1.5 - i * 0.07, 0.09 - i * 0.006), e + t, 0.7 * 0.8 ** i]); t += g; g *= 0.74; } }                         // it falls down and bounces
+  if (n === 3) all.push([voice(sr, 0.95, [0, 1120, 0.1, 1060, 1, 150], [0, 760, 1, 330], [0, 1800, 1, 700], { vib: [7, 0.5] }), e, 0.8], [unit(strike(sr, 0.14, CHEST.map(([f, g, t]) => [f * 1.5, g, t]))), e + 0.99, 0.8], [hic(0.8, 0.06), e + 1.24, 0.3]); // up, and all the way down
+  if (n === 4) { const f = between(330, 370); [1, 1.5, 1.25, 2, 1.68, 2.52].forEach((h, i) => all.push([voice(sr, i === 5 ? 0.4 : 0.1, [0, f * h * 0.96, 0.2, f * h, 1, f * h * (i === 5 ? 0.8 : 1)], i % 2 ? 430 : 720, i % 2 ? 2000 : 1250), e + i * 0.105, 0.8])); }  // from one mountain to the next
+  if (n === 5) all.push([unit(through(sr, sing(sr, { d: 0.95, f0: [0, 128, 0.1, 139, 0.9, 139, 1, 120], a: [0, 0, 0.08, 1, 0.85, 1, 1, 0], f: [440, 880, 1900], oq: 0.25, tilt: 4000, drive: 3 }), [[417, 1, 0.08], [695, 0.8, 0.06], [973, 0.5, 0.05]], 0.3)), e + 0.04, 0.75], [hic(1.6, 0.06), e + 1.18, 0.28]); // a ship leaves the harbour
+  if (n === 6) { const r = up.slice().reverse(); all.push([r, e + 0.12, 0.5], [stop(sr, 'p', 0.8), e + 0.1 + r.length / sr, 0.5], [gulp(sr, 0.2, 300, 1500, MOUTHS[0]!, 1, 0.4, 1, 'leap'), e + 0.28 + r.length / sr, 1]); } // he gets it back. For a moment
+  return mix(sr, all.map(([x, t, g]): Part => [x, t, t > e + 0.001 ? g * 1.4 : g]));
 }
 
 const far = (sr: number, x: Buf): Buf => unit(through(sr, x, [[520, 1, 0.02], [860, 0.8, 0.02], [1350, 0.4, 0.015]], 0.02));
@@ -169,9 +188,10 @@ export type Kind = keyof typeof KINDS;
 export const RARE: readonly Kind[] = ['opera', 'street', 'late', 'beeps', 'applause'];
 export const COMMON: readonly Kind[] = (Object.keys(KINDS) as Kind[]).filter((k) => !RARE.includes(k));
 
-/** 'small', 'mid', 'slip', 'cone', 'itself' (the house's own), 'answer1' to 'answer4' (what she says to his) or one of the kinds. */
+/** 'small', 'mid', 'huge0' to 'huge6', 'slip', 'cone', 'itself' (the house's own), 'answer1' to 'answer4' (what she says to his) or one of the kinds. */
 export function hiccup(sr: number, what: string): Float32Array {
   if (what === 'small') return small(sr);
+  if (what.startsWith('huge')) return huge(sr, Number(what[4]));
   if (what === 'mid') return mix(sr, plain(sr, 0.35).parts);
   if (what === 'slip') { // between the lips: a leak that flutters, and then it goes round with him
     const l = between(0.13, 0.18), a = plain(sr, 0.5, 'croak');

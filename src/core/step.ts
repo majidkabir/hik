@@ -1,22 +1,26 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { drink, forget, letOut, press, stepBody, topOf, untilOwn, type Hic } from './body';
+import { drink, forget, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, forgiving, goRound, teach } from './first';
-import { clearance, gone, hear, stepThing, touch, wake, type Live } from './live';
-import { clamp, hicPower, spotAt } from './physics';
+import { clearance, fallKind, gone, hear, lidUnder, stepThing, touch, wake, type Live } from './live';
+import { clamp, hicPower, isBig } from './physics';
 import { say, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, FIRST, GAP, HAT, HIC, HOUSE, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, FIRST, GAP, HAT, HATS, HIC, HOUSE, LID, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
   const { body, visit } = run;
-  run.hicX = body.x;
+  run.hicX = body.x; run.hicY = undefined;
   if (visit && visit.since === undefined) { missDoor(run, s, hic); return; }
   letOut(body, hic);
-  s.emit({ type: 'hic', how: hic.how, power: hicPower(hic.height) });
-  for (const q of run.live) hear(q, body.x + BODY.half, s.emit);
+  tell(run, s, hic);
+}
+/** It is heard. */
+function tell(run: Run, s: Session, { how, height }: Hic): void {
+  s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
+  for (const q of run.live) hear(q, run.body.x + BODY.half, s.emit, height);
 }
 
 export function step(run: Run, s: Session): void {
@@ -24,6 +28,8 @@ export function step(run: Run, s: Session): void {
   for (const t of run.texts) t.t += STEP;
   for (const n of run.nears) n.t += STEP;
   run.nears = run.nears.filter(n => n.t < NEAR.shows);
+  for (const n of run.lids) n.t += STEP;
+  run.lids = run.lids.filter(n => n.t < LID.shows);
   if (run.fallen) {
     stepFallen(run, s);
     for (const q of run.live) {
@@ -50,6 +56,7 @@ function walk(run: Run, s: Session): void {
   if (fell && !b.flying) {
     run.dropping = false;
     s.emit({ type: 'land', power: clamp(fell / HIC.high) });
+    if (run.chain) backOnThePavement(run, s);
     if (visit && passing(visit)) {
       visit.landed = true; b.x = visit.door + HOUSE.landing;
       land(run);
@@ -65,6 +72,7 @@ function walk(run: Run, s: Session): void {
   }
   if (visit?.landed && sinceDoor(visit) > CAMERA.narrows) run.visit = undefined;
   if (b.holding && b.hold >= HIC.full && !run.full) { run.full = true; s.emit({ type: 'full' }); }
+  if (b.holding && b.hold >= HIC.bigFrom && !run.still) { run.still = true; s.emit({ type: 'big' }); }
   footsteps(run, s, speed);
 }
 
@@ -122,6 +130,8 @@ function takeSnacks(run: Run, s: Session): void {
 
 function meetThings(run: Run, s: Session): void {
   const b = run.body;
+  const lid = lidUnder(run.live, b);
+  if (lid) bounce(run, s, lid);
   if (run.safe > 0) { run.safe = Math.max(0, run.safe - STEP); return; }
   for (const q of run.live) {
     q.nearest = Math.min(q.nearest, clearance(q, b));
@@ -130,12 +140,45 @@ function meetThings(run: Run, s: Session): void {
     const at = touch(q, b);
     if (at === 'hat' && !run.hatOff) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
-    if (q.gift) { q.harmless = true; run.stumble = STEP; s.emit({ type: 'stumble' }); }
+    if (q.id === 'kerb') stumble(run, s, q);
+    else if (run.hats && fallKind(q) === 'bonk') loseHat(run, s, q);
     else if (run.sandwich) saveWithSandwich(run, s, q);
     else if (forgiving(run)) { apologise(run, s, q); run.hatOff = STEP; s.emit({ type: 'hat' }); }
     else fall(run, s, q);
     return;
   }
+}
+
+/** The thing that kills him also throws him. */
+function bounce(run: Run, s: Session, q: Live): void {
+  const b = run.body, y = q.hi + q.y, x = q.x + q.w / 2, hic = throwOn(b, y), n = ++run.chain, p = s.progress;
+  q.harmless = true; q.squash = STEP; q.nearest = 9;
+  run.dropping = false;
+  run.lids.push({ x, y, n, t: 0 });
+  if (run.touched) { p.lids++; p.chain = Math.max(p.chain, n); }
+  s.emit({ type: 'bounce', id: q.id, n, power: hic ? hicPower(hic.height) : 0 });
+  if (q.id === 'cone' && run.hats < HATS) { q.gone = true; s.emit({ type: 'hatOn', n: ++run.hats }); }
+  if (!hic) return; // he is still holding it in
+  run.hicX = b.x; run.hicY = y;
+  tell(run, s, hic);
+}
+/** So many lids without the pavement. It is said when it is worth saying. */
+function backOnThePavement(run: Run, s: Session): void {
+  const n = run.chain, best = n > run.bestChain;
+  run.chain = 0; run.bestChain = Math.max(run.bestChain, n);
+  if (n < 2) return;
+  s.emit({ type: 'pavement', n });
+  if (best || n >= LID.told) say(run, 'note', 'noPavement', run.body.x + TEXT.ahead, { n }, LID.stays);
+}
+/** A kerb is trouble, and never the end. The one that is a present says nothing at all. */
+function stumble(run: Run, s: Session, q: Live): void {
+  q.harmless = true; run.stumble = STEP; s.emit({ type: 'stumble' });
+  if (!q.gift) { run.tripped = run.t; shake(run.body); }
+}
+/** The top one takes it. */
+function loseHat(run: Run, s: Session, q: Live): void {
+  q.harmless = true;
+  s.emit({ type: 'hatLost', left: --run.hats });
 }
 
 function leaveBehind(run: Run, s: Session, q: Live): void {
@@ -150,7 +193,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
 
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {
-  const x = run.body.x, { place, night, from } = spotAt(x), stretch = run.street.at(x), best = run.bestWas;
+  const x = run.body.x, { place, night, from } = run.street.spot(x), stretch = run.street.at(x), best = run.bestWas;
   if (run.hatOff) { run.hatOff += STEP / HAT.spin; if (run.hatOff >= 1) run.hatOff = 0; }
   if (run.stumble) { run.stumble += STEP; if (run.stumble > GAP.stumble) run.stumble = 0; }
   if (run.thumb && x > run.thumb.xEnd + TEXT.ahead) run.thumb = undefined;
@@ -159,7 +202,7 @@ function notice(run: Run, s: Session): void {
     run.place = place; s.emit({ type: 'place', place });
     const at = from + HOUSE.landing + TEXT.place;
     say(run, 'place', place === 5 && night > 1 ? 'place5b' : `place${place}`, at);
-    if (place === 1) say(run, 'place', 'night', at + TEXT.night, { n: night });
+    if (night !== run.night) { run.night = night; say(run, 'place', 'night', at + TEXT.night, { n: night }); }
   }
   const tricks = stretch.zones.filter(z => x >= z.from && x < z.to).flatMap(z => z.ids);
   for (const id of tricks) if (!run.tricks.includes(id)) s.emit({ type: 'trick', id, on: true });

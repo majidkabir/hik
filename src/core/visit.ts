@@ -62,7 +62,7 @@ export function missDoor(run: Run, s: Session, hic: Hic): void {
   }
   const high = gag.path === 'over' ? HOUSE.high : gag.path === 'through' ? HOUSE.through : 0, T = HOUSE.flight;
   fly(b, 0, 4 * high / T, 8 * high / T ** 2, T);
-  forget(b); b.sinceHic = 0;
+  forget(b); b.sinceHic = 0; run.chain = 0;
   if (counts) {
     if (s.taught && v.door > 0) p.firstDone = true; // he has seen how it goes
     p.missed++;

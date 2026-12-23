@@ -6,7 +6,7 @@ import numpy as np
 from scipy import signal
 from scipy.io import wavfile
 from playwright.sync_api import sync_playwright
-ap = argparse.ArgumentParser(); ap.add_argument('--out', default='/tmp/hik-audio'); ap.add_argument('--seed', type=int, default=7, help='another evening, for the gags'); A = ap.parse_args(); O = A.out
+ap = argparse.ArgumentParser(); ap.add_argument('--out', default='/tmp/hik-audio'); ap.add_argument('--seed', type=int, default=7, help='another evening, for the gags'); ap.add_argument('--fast', action='store_true', help='without 5c, the gags, which take five minutes'); A = ap.parse_args(); O = A.out
 SR = 44100
 def db(x): return 20 * np.log10(max(float(x), 1e-9))
 def load(n):
@@ -53,8 +53,8 @@ for t, e in log:
 print(f'   steps rise {np.median(d):.0f} dB above what was there (worst tenth {np.percentile(d, 10):.0f}); small hiccups {np.median(small):.0f} dB, big ones {np.median(big):.0f} dB')
 print('4. The hum')
 m, log = load('hold to the slip'); t0 = next(t for t, e in log if 'holdStart' in e); q = phone(m)
-trk = [round(f0(m[int((t0 + x) * SR):int((t0 + x + .05) * SR)], 190, 480)[0]) for x in np.arange(.05, 1.35, .1)]
-print('   pitch every 0.1 s from the touch:', trk, 'Hz '); print(f'   on a phone: at 0.1 s {rms(q, t0+.08, t0+.18):.1f}, at 0.8 s {rms(q, t0+.75, t0+.85):.1f}, just before it slips {rms(q, t0+1.2, t0+1.3):.1f} dB')
+trk = [round(f0(m[int((t0 + x) * SR):int((t0 + x + .05) * SR)], 190, 480)[0]) for x in np.arange(.05, 1.1, .1)]
+print('   pitch every 0.1 s from the touch:', trk, 'Hz '); print(f'   on a phone: at 0.1 s {rms(q, t0+.08, t0+.18):.1f}, at 0.8 s {rms(q, t0+.75, t0+.85):.1f}, at full power {rms(q, t0+1.02, t0+1.12):.1f}, and when he stands still {rms(q, t0+1.2, t0+1.3):.1f} dB')
 
 print('5. The door: how fast the house and Hik beat against each other after the measurement')
 for cm in (3, 11):
@@ -76,7 +76,7 @@ with sync_playwright() as p:
         r = pg.evaluate('([n, w, s]) => window.hikRender(n, s, w)', [name, without, A.seed]); x = sum(np.frombuffer(base64.b64decode(c), '<f4').astype(float) for c in r['ch']) / 2
         assert any('"measure"' in e for _, e in r['log']), 'no measurement in ' + name
         return phone(x), next(t for t, e in r['log'] if '"house"' in e and '"hic"' in e)
-    for g, d in GAGS.items():
+    for g, d in ({} if A.fast else GAGS).items():
         out = []
         full = {pl: heard(f'visit {g} {pl}') for pl in (1, 3)}
         for i, c in enumerate(d['cues']):
@@ -96,19 +96,19 @@ print('7. Cured: level in the middle of it'); m, log = load('cured'); print(f'  
 
 print('8. An evening on the sofa: 15 minutes of real runs, one after the other. Times per minute, and in all')
 import collections, statistics
-OFTEN = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'land', 'hic small', 'hic mid', 'the four steps'}   # his body, and what the player has to know
+OFTEN = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'land', 'hic small', 'hic mid', 'the four steps', 'lid bin', 'lid plank', 'lid cone', 'lid tick', 'lidBin', 'lidPlank', 'lidCone', 'stagger'}   # his body, and what the player has to know
 MADE_UP = {'mumble'}                                                                                        # new every time, twice a minute
-TOGETHER = {'hop', 'clatter', 'bell', 'pane', 'scuff', 'peep', 'leaves', 'drag', 'tip', 'tomp', 'politely', 'stone', 'paper', 'tock', 'plank', 'knock', 'pop'}  # several at a time belong to one moment
+TOGETHER = {'hop', 'clatter', 'bell', 'pane', 'scuff', 'peep', 'leaves', 'drag', 'tip', 'tomp', 'politely', 'stone', 'paper', 'tock', 'plank', 'knock', 'pop', 'quack', 'clap'}  # several at a time belong to one moment
 bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(); pg.goto(f'file://{os.path.abspath(O)}/board.html?render'); pg.wait_for_function('!!window.hikNotes')
     for seed in (21, 22, 23):
         r = pg.evaluate('(s) => window.hikEvening(15, s)', seed); H = r['heard']; C = collections.Counter(); last = {}; gaps = collections.defaultdict(list)
         songs = [(h[0], h[1], h[3]) for h in H if h[0].startswith(('song', 'world'))]; inside = lambda t: any(a - .3 <= t <= a + l + 1.5 for _, a, l in songs)
-        body = [(t, t + l) for slot, t, _, l in H if slot.split('#')[0] not in {'kit:' + x for x in OFTEN} | {'hic:small', 'hic:mid'} and not slot.startswith(('cluck', 'inst', 'leak'))]
+        body = [(t, t + l) for slot, t, _, l in H if slot.split('#')[0] not in {'kit:' + x for x in OFTEN} | {'hic:small', 'hic:mid'} and not slot.startswith(('cluck', 'inst', 'leak', 'lid'))]
         for slot, t, _, _ in sorted(H, key=lambda h: h[1]):
-            k = slot.split('#')[0].split(':'); k = {'kit': k[-1], 'hic': 'hic ' + k[-1], 'cluck': 'the four steps', 'bell': 'bell', 'song': ' '.join(k), 'world': ' '.join(k), 'two': 'measurement'}.get(k[0])
-            if k is None or (not k.startswith(('song', 'world', 'hic')) and k in ('plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough') and inside(t)): continue
+            k = slot.split('#')[0].split(':'); k = {'kit': k[-1], 'hic': 'hic ' + k[-1], 'cluck': 'the four steps', 'lid': 'lid ' + k[1], 'bell': 'bell', 'song': ' '.join(k), 'world': ' '.join(k), 'two': 'measurement'}.get(k[0])
+            if k is None or (not k.startswith(('song', 'world', 'hic')) and k in ('plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough', 'spray', 'clap') and inside(t)): continue
             if k in TOGETHER and t - last.get(k, -9) < 3: last[k] = t; continue
             if k in last: gaps[k].append(t - last[k])
             last[k] = t; C[k] += 1
@@ -137,3 +137,16 @@ print('   ' + ', '.join(f"{k[6:]} {v['over300']}" for k, v in rep.items() if k.s
 print('10. Sounds that were not ready and had to be made in the frame that needed them (there is no worker here, so the first seconds do not count)')
 for n in ('game sofa', 'game from 60', 'game from 170', 'game from 280', 'game from 390', 'game from 560'):
     m, log = load(n); L = [(round(t, 1), json.loads(e)['late']) for t, e in log if '"late"' in e and t > 12]; print(f'   {n}: {len(L)} {L[:8]}')
+print('11. Lids: the loudest tone of each, as a note, and how loud it is on a phone. It has to climb every time (an octave down is still up), and never be a G')
+NAMES = 'C C# D D# E F F# G G# A A# B'.split(); wrong = 0
+for n in ('lids 5', 'lids 5 cones', 'lids 5 mixed', 'lids 8', 'lids 14'):
+    m, log = load(n); q = phone(m); T = [t for t, e in log if '"bounce"' in e]; out, notes = [], []
+    for t in T:
+        s = m[int((t + .06) * SR):int((t + .2) * SR)]; F = np.abs(np.fft.rfft(s * np.hanning(len(s)), 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1 / SR); k = (f > 430) & (f < 1700)
+        w = [(F[(f > 440 * 2 ** ((x - 69.4) / 12)) & (f < 440 * 2 ** ((x - 68.6) / 12))].max(), x) for x in range(69, 93)]; notes.append(max(w)[1]); out.append(f'{NAMES[max(w)[1] % 12]}{max(w)[1] // 12 - 1} {max(rms(q, t + a, t + a + .1) for a in (0, .05)):.0f}')
+    up = [(b - a) % 12 for a, b in zip(notes, notes[1:])]; bad = sum(x not in (1, 2, 3) for x in up) + sum(x % 12 == 7 for x in notes); wrong += bad; print(f'   {n}: ' + ', '.join(out) + (f'   {bad} NOT A STEP' if bad else ''))
+m, log = load('a really big one'); q = phone(m); t = next(t for t, e in log if '"big"' in e and '"hic"' not in e); h = next(t for t, e in log if '"hic"' in e and '"big"' in e)
+print(f'12. The really big one: humming {rms(m, t - .15, t - .01):.0f} dB, in the silence {rms(m, t + .03, h):.0f} dB, then {max(rms(q, h + x, h + x + .1) for x in np.arange(0, .6, .05)):.0f} dB on a phone; an ordinary big one {max(rms(phone(load("hic let full")[0]), .1 + x, .2 + x) for x in np.arange(0, .5, .05)):.0f}, a small one {max(rms(phone(load("hic own")[0]), .1 + x, .2 + x) for x in np.arange(0, .2, .03)):.0f}')
+print('13. More windows for every door: loudness in the middle of it, by how many have joined in')
+for n in sorted(os.listdir(O)):
+    if n.startswith('neighbour') and n.endswith('.wav') and '-with-' in n: m, _ = load(n[:-4]); a, _ = load(n[:n.index('-with')]); print(f'   {n[10:-4]}: {rms(phone(m), 4, 9):.0f} dB, alone {rms(phone(a), 4, 9):.0f}; the last seconds of it {rms(phone(m), 12, 15):.0f}')

@@ -1,10 +1,10 @@
 // How things behave while Hik comes past: they bend, fall over, catch hiccups, step aside, and get walked into.
 import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, type Body } from './body';
-import { airTime, clamp, hopY, lerp, smooth } from './physics';
+import { airTime, clamp, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { sitting } from './way';
-import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CONE, DUCKS, FIRST, HAT, JOGGER, LAMP, NOD, STEP } from './tuning';
+import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CONE, DUCKS, FIRST, HAT, JOGGER, LAMP, LID, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   t: number;              // seconds alive
@@ -15,6 +15,9 @@ export interface Live extends Thing {
   running: boolean;       // the jogger
   away: boolean; aside: number; // stepping out of his way
   harmless: boolean; plank: boolean;
+  squash: number;         // seconds since he came down on it, 0 = he did not
+  startled: number;       // seconds since he shouted at it, 0 = he did not
+  gone: boolean;          // a cone that is on his head now
   shoved?: number;        // first run: seconds since it said sorry
   shovedFrom: number;
   passed: boolean;
@@ -24,15 +27,16 @@ export interface Live extends Thing {
 export type Emit = (e: GameEvent) => void;
 export type Touch = 'body' | 'hat' | undefined;
 
-export const wake = (t: Thing): Live => ({ ...t, t: 0, y: 0, wasX: t.x, wasY: 0, act: 0, running: false, away: false, aside: 0, harmless: false, plank: false, shovedFrom: t.x, passed: false, nearest: 9, lies: t.hi });
+export const wake = (t: Thing): Live => ({ ...t, t: 0, y: 0, wasX: t.x, wasY: 0, act: 0, running: false, away: false, aside: 0, harmless: false, plank: false, squash: 0, startled: 0, gone: false, shovedFrom: t.x, passed: false, nearest: 9, lies: t.hi });
 
-/** A hic is heard along the street: bicycles fall over, cones catch it, sleeping bins sit up. */
-export function hear(q: Live, front: number, emit: Emit): void {
-  if (q.caught !== undefined || q.away) return;
+/** A hic is heard along the street: bicycles fall over, cones catch it, sleeping bins sit up. A lamp post is startled if it was loud. */
+export function hear(q: Live, front: number, emit: Emit, height: number): void {
+  if (q.caught !== undefined || q.away || q.harmless) return;
   const ahead = q.x - front;
+  if (q.id === 'lamp' && !q.word && !q.startled && isLoud(height) && ahead > 0 && ahead < STARTLE.hears) { q.startled = STEP; emit({ type: 'startle' }); }
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
-  if (q.id === 'cone' && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
+  if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
 export const bikeFlat = (q: Live, i: number): number => clamp(((q.caught ?? 0) - i * BIKES.apart) / BIKES.fall);
 
@@ -40,6 +44,8 @@ export function stepThing(q: Live, front: number, emit: Emit): void {
   q.t += STEP; q.wasX = q.x; q.wasY = q.y;
   const ahead = q.x - front, over = ahead < 0 && ahead > -(q.w + 2 * BODY.half);
   if (q.away) q.aside = Math.min(1, q.aside + STEP / ASIDE.time);
+  if (q.squash) q.squash = q.squash >= LID.squash ? 0 : q.squash + STEP;
+  if (q.startled && (shy(q) > STARTLE.atLeast || ahead < -(q.w + 2 * BODY.half))) q.startled += STEP; // it looks the other way until he has gone
   if (q.shoved !== undefined) {
     q.shoved += STEP;
     q.x = lerp(q.shovedFrom, q.shovedFrom + FIRST.shove, smooth(q.shoved / FIRST.shoveTime));
@@ -88,9 +94,18 @@ function stepCone(q: Live): void {
   if (q.caught >= CONE.puff + airTime(CONE.high)) { q.caught = undefined; q.y = 0; }
 }
 
+/** 1 when he shouts at it, down to 0 when it has got over it. Not solid until then. */
+export const shy = (q: Live): number => (q.startled ? Math.max(0, 1 - q.startled / STARTLE.time) : 0);
+
+/** The thing whose lid he comes down on in this step, if there is one. People, ducks, mistakes and words have none. */
+export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
+  if (!b.flying || b.vy > 0) return undefined;
+  return live.find(q => LID.ids.includes(q.id) && !q.word && (q.shoved === undefined || q.shoved >= FIRST.shoveTime) && b.y >= q.hi + q.y - LID.grace && touch(q, b) === 'body');
+}
+
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
-  if (q.harmless || q.away) return undefined;
+  if (q.harmless || q.away || shy(q) > 0) return undefined;
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
   if (b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w) return undefined;
   if (q.id === 'bikes') {
@@ -117,4 +132,4 @@ export function fallKind(q: Live): FallKind {
   if (q.id === 'hammock') return 'woken';
   return hangs(q) || q.y > 0.05 ? 'bonk' : 'trip';
 }
-export const gone = (q: Live, left: number): boolean => q.x + q.w < left - ALIVE.behind;
+export const gone = (q: Live, left: number): boolean => q.x + q.w + Math.max(0, q.ghost ?? 0) < left - ALIVE.behind; // with its false copy

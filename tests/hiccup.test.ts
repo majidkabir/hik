@@ -5,7 +5,7 @@ import { streetWidth } from '../src/core/camera';
 import { emptyStreet, hics, hold, pass, until } from './play';
 
 describe('the table in section 2', () => {
-  it.each([[0.05, 0.8, 0.52], [0.1, 0.8, 0.52], [0.3, 1.25, 0.65], [0.5, 1.7, 0.75], [0.7, 2.15, 0.85], [0.9, 2.6, 0.93], [1.3, 2.6, 0.93]])('a hold of %f s throws him %f m up for %f s', (seconds, high, long) => {
+  it.each([[0.05, 0.8, 0.52], [0.1, 0.8, 0.52], [0.3, 1.25, 0.65], [0.5, 1.7, 0.75], [0.7, 2.15, 0.85], [0.9, 2.6, 0.93], [1.1, 2.6, 0.93], [1.2, 3.4, 1.06], [1.3, 3.4, 1.06]])('a hold of %f s throws him %f m up for %f s', (seconds, high, long) => {
     expect(hicHeight(seconds)).toBeCloseTo(high, 5);
     expect(airTime(high)).toBeCloseTo(long, 2);
     const g = emptyStreet(); let top = 0;

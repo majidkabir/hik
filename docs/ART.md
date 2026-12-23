@@ -20,6 +20,25 @@
 - The strip 0 to 0.95 m behind the pavement line stays one quiet tone, so obstacles stand out. Pavement is light in every place.
 - `boo` is the opposite of all this: ruler lines, brown and grey, empty sky, the far side gone.
 
+## Lids, hats and the big one (`juice.ts`)
+- **A lid is a drum skin.** Two pictures flat (he and the thing, eyes shut on both), one picture pulled long, then the acting. The thing goes on by itself: the bin claps its lid twice and something it keeps comes up and goes back in, the barrier bends and its digger drops his spade, a cone comes along.
+- **His face is the score.** 1 cannot believe it, 2 looks who did it, 3 hand on hip, 4 eyes shut and proud, 5 a grand jeté, 6 lying down (`RIDE` in `hik.ts`; after that 5 and 6 take turns). Two or more end like a gymnast. The beer goes up and all of it comes back.
+- 1 knocks, 3 bangs, 5 is a firework: size of the star, number and colours of the scraps, size of the number, and from 3 on the page jumps. Everything that flies goes to the left and stays where it happened. Nothing is ever drawn over what is ahead, x or o.
+- The number waits behind him at the left edge, because a lid is gone in a third of a second. 3 is underlined, 5 twice, with a tick. Never a ring: a ring means let go here.
+- The o lies flat on the lid it will land on, and hops once when it gets there.
+- **Going still:** at 1.15 s nothing shakes, not even the lines of the page (`step` stands still). Both eyes wide and level, hats straight up, white paper all round him, second ring round the o.
+- **The biggest there is** (over 3 m, `isBig()`): every light goes on for a second, on both ends of the page, with somebody in it, black, bolt upright. Cones wake up, the sun opens its eyes, the margin has no windows and gets exclamation marks.
+- **Hats** are `HAT_SIZE`, each half a beat later than the one below. The newest comes up behind his back. The top one has a face. When he takes his hat off there is another one under it. When he falls they fly on over the thing and wait on the other side, biggest first, asleep.
+- Calm: same poses and numbers, half the squash, no star, no scraps, no jump of the page.
+
+## Tonight, sights and rare things
+- **Every evening is another page of the same book.** Colours in `eve-colours.ts` (`keep`: how much of the place stays; the hat's family has a night for each), sky, props and windows in `eves.ts`, pavement and things in `eve-ground.ts`. Recognisable within a second, or it is not an evening.
+- dark: white pencil on black, candles in the windows, colour only while a hiccup gives light; when he falls the power comes back. snow: paper left bare, prints stay. turned: one mirrored page, `drawText` turns itself back (`turned`, `unturn` in `lettering.ts`). bed: pencil lines, colour stops halfway. glasses: printed twice. hush: one hic wakes one window. other: the blue one does everything 0.4 s later and simply goes in. swapped, none: `swap.ts`.
+- **Sights** (`sights.ts`): one narrow house or one thing on the wall, one person who minds his own business, one answer. Never below the top of the wall, in the pens of the place.
+- **Rare** (`rare.ts`): `late` stays below the line, `gust` above everything, `friend` on the wall: nothing covers what is in the way.
+- Look at them with `?tonight=snow`, `?sight=cat@4.7@0.5` (metres since it was born, seconds since it answered), `?rare=horse@1.1@ride@0.5`, `?play=bed`, `?play=door&gag=spoon`, `?tonight=none&nd=2`; in the film tool `&tonight=`, `&sight=1`.
+- The next page is drawn while he lies there (`view.after`). Without it a restart costs one frame of 50 to 90 ms.
+
 ## Places
 | | Hand | Sky | Pavement | Loud | Lines |
 |---|---|---|---|---|---|
@@ -60,7 +79,7 @@ In a slip, the first canvas is `sticker('magnet', 22)`, the second `sticker(gag 
 Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water sandwich`, `gear fridge pause play back`, `hik house x o magnet` (eight different ones, in turn), `icon` (square, full bleed) and `icon-source` (see-through).
 
 ## Gallery
-`art.html` takes everything from the address, for example `?place=3&obs=cone@2:1,undrawn@4&hik=hold`, `?gag=lace&phase=tag&p=0.3`, `?place=5&fall=bonk&by=lamp`, `?stickers=icon&size=500`, `?ui=fridge`, `&hik=stumble`, `&calm`, `&run`, `&bench`. `tools/art-shots.py` makes contact sheets in `/tmp/hik-art`.
+`art.html` takes everything from the address, for example `?place=3&obs=cone@2:1,undrawn@4&hik=hold`, `?gag=lace&phase=tag&p=0.3`, `?place=5&fall=bonk&by=lamp`, `?stickers=icon&size=500`, `?ui=fridge`, `&hik=stumble`, `&calm`, `&run`, `&bench`. Without the rules: `?play=ride&n=5&thing=bin` (or `barrier`, `cone`, `asleep`), `?play=fly&up=3.4`, `?play=hold`, `?play=shout`, with `&at=` seconds, `&hats=3`, `&lost=0.1`, and `&strip=8&gap=0.04&near=200,260&zoom=1.5` for a film strip in one picture. `tools/art-shots.py` makes contact sheets in `/tmp/hik-art`.
 
 **Judge movement in the real game:** `tools/art-film.py` steps the real rules and puts frames side by side, for example `python3 tools/art-film.py hic "dist=9&play=w0.8,p,w0.9,r&from=1.6&gap=0.04&n=12&near=150,220"`. `&bench=20` measures 20 s of play: milliseconds and shapes a frame.
 

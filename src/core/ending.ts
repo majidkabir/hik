@@ -5,7 +5,7 @@ import { fallKind, type Live } from './live';
 import { upSpeed } from './physics';
 import { pickOne } from './random';
 import { say, type Progress, type Run, type Session } from './run';
-import { FALL, HIC, SANDWICH, STEP, TEXT } from './tuning';
+import { FALL, GAP, HIC, SANDWICH, STEP, TEXT } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -32,6 +32,7 @@ export function fall(run: Run, s: Session, q: Live): void {
   say(run, 'score', 'score', x, { n });
   say(run, 'score', 'homeWas', x, { n: Math.max(1, Math.ceil(street.at(body.x).door - body.x)) });
   if (run.bestWas > 0) { if (n > run.bestWas) say(run, 'score', 'newBest', x); else say(run, 'score', 'best', x, { n: run.bestWas }); }
+  if (progress.firstDone && run.touched) progress.walks++;
   bank(run, progress);
 }
 /** Keeps the distance so far, also when the game is closed in the middle of a walk. */
@@ -44,7 +45,8 @@ function chooseExcuse(run: Run, s: Session, q: Live): string {
   const trick = run.street.at(x).zones.filter(z => x >= z.from && x <= z.to).flatMap(z => z.ids).find(id => EXCUSED.includes(id));
   const special = run.body.slipped ? 'slipped' : trick;
   if (special && (!seen.includes(special) || s.random() < FALL.excuseAgain)) return special;
-  const lines = [`${q.id}.1`, `${q.id}.2`], fresh = lines.filter(id => !seen.includes(id));
+  const id = run.t - run.tripped < GAP.stumbled ? 'kerb' : q.id; // it was really the kerb
+  const lines = [`${id}.1`, `${id}.2`], fresh = lines.filter(id => !seen.includes(id));
   return pickOne(s.random, fresh.length ? fresh : lines);
 }
 

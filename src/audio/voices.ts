@@ -102,4 +102,13 @@ export const VOICES = {
   // The cones, 1100 to 1900 Hz: three of them, never quite together. D, F sharp, A.
   cones: () => { const l = pick<Syl[]>([[['hi', 0, 0, 0.08], ['hi', 0, 0, 0.08], ['i', 1, 0, 0.16]], [['e', -1, 0, 0.1], ['i', 2, 0, 0.2]], [['ji', 0, 2, 0.14]]]);
     return M(...[0, 4, 7].map((s, i): [Buf, number, number] => [speak('cone', l.map(([x, a, b, d]) => [x, a + s, b + s, d])), i * between(0.015, 0.05), 1 - i * 0.15])); },
+  // A cone on a hat meets a cone on a hat. The new one says it first, the others answer, each from where it sits
+  hat1: () => greet([[4, 0], [0, 0.17]]), hat2: () => greet([[7, 0], [4, 0.15], [0, 0.23]]), hat3: () => greet([[12, 0], [7, 0.13], [4, 0.2], [0, 0.26]]),
+  hatBye: () => speak('cone', [['i', 9, 8, 0.09], ['e', 7, 5, 0.12], ['i', 4, -12, between(0.38, 0.5), 0.8]], { vib: [9, 0.5] }), // on its way
+  // His feet have gone without him
+  whoa: () => { const k = between(-1, 2); return speak('hik', pick<Syl[]>([[['vu', 3 + k, 8 + k, 0.13], ['o', 8 + k, 1 + k, 0.2]], [['o', 5 + k, 6 + k, 0.08], ['o', 6 + k, 7 + k, 0.08], ['o', 8 + k, 2 + k, 0.17]], [['hø', 9 + k, 2 + k, 0.2]]])); },
 } satisfies Record<string, () => Buf>;
+function greet(who: [semis: number, at: number][]): Buf {
+  const way = pick<Syl[]>([[['hi', 0, 0, 0.12]], [['h3', -3, -3, 0.07], ['i', 2, 0, 0.12]], [['ji', -2, 2, 0.13]]]);
+  return M(...who.map(([s, t], i): [Buf, number, number] => [speak('cone', way.map(([x, a, b, d]): Syl => [x, a + s, b + s + (i ? -1 : 2), d])), t * between(0.9, 1.15), i ? 0.75 : 1]));
+}

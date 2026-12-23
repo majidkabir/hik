@@ -44,8 +44,9 @@ describe.each([['slow', 0], ['fast', 1020]] as const)('every thing can be beaten
     const dist = at(id), v = walkSpeed(dist) + (id === 'jogger' ? 1 : 0), hop = id === 'cone' ? 0.45 : 0.85, mid = (SIZE[id].w + (id === 'undrawn' ? 0 : 0.5)) / v / 2;
     const take = airTime(hicHeight(hop)) / 2 - mid - (id === 'undrawn' ? BODY.half / v : 0);
     expect(meet(id, dist, take + hop, take).run.fallen).toBeUndefined();
-    const still = emptyStreet(dist); put(still, id, still.run.body.x + 3); pass(still, 1.3);
-    expect(still.run.fallen?.by).toBe(id);
+    const still = emptyStreet(dist); put(still, id, still.run.body.x + 3); const events = pass(still, 1.3);
+    if (id === 'kerb') { expect(events.some(e => e.type === 'stumble')).toBe(true); expect(still.run.fallen).toBeUndefined(); } // trouble, never the end
+    else expect(still.run.fallen?.by).toBe(id);
   });
   it('lamp: under it with bent knees, not upright', () => {
     const dist = at('lamp'), need = underTime(SIZE.lamp, walkSpeed(dist));

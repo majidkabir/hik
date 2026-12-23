@@ -12,12 +12,21 @@ export const NEAR = { within: 0.45, shows: 1.2 };
 export const HIC = {
   gravity: 24,
   tap: 0.1, full: 0.9, low: 0.8, high: 2.6,
+  bigFrom: 1.15, big: 3.4, // held on the ground past the shaking, until he is completely still
   limit: 1.35, limitWater: 2.0,
   slip: 1.4, afters: 2, afterEvery: 1.0, after: 0.8,
   own: 2.6, ownFast: 2.0, ownFastAt: 500,
   markFrom: 1.2,
 };
 export const PACE = { slow: 3.0, gain: 1.7, over: 350, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
+
+/** Come down on one of these and it throws you on. `grace`: a toe on the edge counts. Metres above the lid: untouched, and with a finger down. */
+export const LID = { ids: ['bin', 'barrier', 'cone'] as ObstacleId[], grace: 0.25, plain: 0.8, held: 0.5, squash: 0.35, shows: 1.2, told: 3, stays: 1.2 };
+/** Bins front to front exactly one plain throw apart. Only for somebody who has landed on a lid before. */
+export const ROW = { lids: 3, from: 60, chance: 0.45, bins: [3, 5] as const, cones: 4 };
+export const HATS = 3;
+/** A big enough hic close by, and the lamp stands up straight until he has gone. */
+export const STARTLE = { height: 1.7, hears: 4.2, time: 1.4, atLeast: 0.2 };
 
 /** Section 3. */
 export const LEAN = { part: 0.12, wave: 9, ease: 4, hill: 0.45 };
@@ -29,7 +38,8 @@ export const TRICK = {
   clearBefore: 0.5, clearAfter: 1.5,
   pairs: [['oneEye', 'lean'], ['dejaVu', 'catching'], ['dejaVu', 'words'], ['dejaVu', 'lean']] as TrickId[][],
   chance: 0.75, pairChance: 0.5, againChance: 0.5,
-  slots: [14, 62] as const, // metres into a place
+  slots: [14, 62] as const, slotsLater: [14, 54] as const, // metres into a place
+  least: 15, // shorter than this it is not worth it
   repeats: 3, repeatLength: 52, repeatMiddle: 30,
 };
 
@@ -44,10 +54,12 @@ export const HOUSE = {
 /** Section 5. */
 export const NIGHT = 500;
 export const PLACE_ENDS = [60, 170, 280, 390, 500];
+/** Once he knows the way (so many goes after the first door): doors sooner, places in any order, tricks anywhere, and an easy stretch to begin with. */
+export const LATER = { goes: 3, ends: [45, 140, 245, 350, 500], notYet: ['jogger', 'ducks', 'barrier', 'crossout', 'undrawn'] as ObstacleId[], instead: ['lamp', 'bin'] as ObstacleId[] };
 
 /** Section 6. Hit sizes. `lo` is the underside of things that hang. */
 export interface Size { w: number; lo: number; hi: number }
-const HANG = 3.4;
+const HANG = 5; // higher than he can go
 export const SIZE: Record<ObstacleId, Size> = {
   kerb: { w: 0.3, lo: 0, hi: 0.2 },
   bin: { w: 0.7, lo: 0, hi: 1.0 },
@@ -67,6 +79,8 @@ export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 export const BIN_SITS = { hears: 3, high: 1.0, time: 0.5 };
 export const WASHING_HOLE = { chance: 0.4, at: 0.3 };
 export const UNDRAWN_WIDE = { w: 2.4, fromPlace: 4 as PlaceId };
+/** Walking slower than this he would have no time for the whole family. */
+export const DUCKLINGS = { w: 1.4, below: 4.0 };
 export const WASHING_KERB = 0.75;
 export const LAMP = { bendFrom: 4.2, bentAt: 3, straight: 2.6 };
 export const BIKES = { n: 6, hears: 5, apart: 0.08, fall: 0.15 };
@@ -79,7 +93,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks';
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row';
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
@@ -89,19 +103,21 @@ export const POOL: Record<PlaceId, Pick[]> = {
 };
 export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4 };
 export const GAP = {
-  notice: 0.3, spread: 0.25, slack: 0.7, slackOver: 220, early: 0.6, earlyOver: 30, // the first 60 m are kind
+  notice: 0.2, spread: 0.18, slack: 0.4, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
+  rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack
+  floor: 0.7, // the tightest there is, just before a door. What stands there has been proved like everything else
   window: 0.16, spare: 0.1, coneSpare: 0.2, coneAgain: 0.15, // a cone after a cone: he is thinking of cones already
  
   hangExit: 0.1, hangSpare: 0.25, hangEntry: 0.3,
   bikesExit: 0.1, bikesEntry: 0.45, washingExit: 0.35, washingEntry: 0.35,
-  gift: 0.1, giftRoom: 0.6, stumble: 0.3, beforeDoor: 10,
+  gift: 0.1, giftRoom: 0.6, stumble: 0.3, stumbled: 1.5, beforeDoor: 10,
   room: 6, // metres left free in front of a been-here, so that it can begin on time; and how early a pick-up may come
 };
 /** The generator tests itself: a way through with every release this far from failing, else a longer gap. */
 export const PROOF = { margin: 0.05, wider: 0.3, tries: 12, settle: 0.1 };
 
 /** Section 7. */
-export const WATER = { from: 60, y: 2.1, lasts: 8, entry: 0.75, exit: 0.45, after: 2, between: [0.15, 0.75] as const, early: 0.4 }; // early: where a been-here needs the rest of the place
+export const WATER = { from: 40, y: 2.1, lasts: 8, entry: 0.75, exit: 0.45, after: 2, between: [0.15, 0.75] as const, early: 0.4 }; // early: where a been-here needs the rest of the place
 export const BOO = { from: 170, first: 60, every: [200, 300] as const, y: 0.9, lasts: 4, safe: 1.0, clear: 1.6, blink: 0.12, entry: 0.4, exit: 0.3 };
 export const SANDWICH = { pop: 1.0, safe: 1.0 };
 

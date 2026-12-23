@@ -1,57 +1,90 @@
 // x and o. Nothing is estimated: a copy of Hik walks ahead with the same code, and we look where he hics and lands.
 import type { Mark } from '../contract';
-import { letOut, release, stepBody, type Body } from './body';
+import { letOut, release, shake, stepBody, throwOn, type Body, type Hic } from './body';
 import { clamp } from './physics';
-import { touch, type Live } from './live';
+import { hear, lidUnder, stepThing, touch, type Live } from './live';
 import type { Run } from './run';
 import { hangs } from './things';
-import { CONE, HIC, STEP } from './tuning';
-import { doormatOf, gateOf } from './visit';
+import { BODY, CONE, HIC, HOUSE, LID, STEP } from './tuning';
+import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
-export interface Ahead { x: number; after: number }
 type Speed = (x: number) => number;
+export interface Ahead { x: number; y?: number; after: number } // y: on a lid
 
-/** Where and when the next hic comes out if the player changes nothing. */
-export function nextHic(body: Body, speed: Speed, within: number, gate = Infinity): Ahead | 'gate' | undefined {
-  const b = { ...body };
+/** A copy of him and of everything he could come down on or bump into. It goes on with the same code as the real ones, in the same order. */
+class Copy {
+  private readonly near: Live[];
+  constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed) {
+    this.b = { ...b }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || hangs(q))).map(q => ({ ...q }));
+  }
+  private comeOut(hic: Hic): void { letOut(this.b, hic); this.heard(hic); }
+  private heard(hic: Hic): void { for (const q of this.near) hear(q, this.b.x + BODY.half, quiet, hic.height); }
+  /** He lets go. True if it comes out now, false if it waits for his feet. */
+  letGo(): boolean {
+    const hic = release(this.b);
+    if (hic) this.comeOut(hic);
+    return !!hic;
+  }
+  /** One step. `down`: his feet are on something again. `top`: how high that is, if it is a lid. */
+  step(): { hic?: Hic; down: boolean; top?: number; bump: boolean } {
+    const { b, near } = this, flew = b.flying, hic = stepBody(b, this.speed(b.x)), down = flew && !b.flying;
+    if (hic) this.comeOut(hic);
+    for (const q of near) stepThing(q, b.x + BODY.half, quiet);
+    const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');
+    if (kerb) { kerb.harmless = true; if (!kerb.gift) shake(b); }
+    const lid = lidUnder(near, b), bump = b.flying && near.some(q => hangs(q) && touch(q, b) === 'body');
+    if (!lid) return { hic, down, bump };
+    const top = lid.hi + lid.y, thrown = throwOn(b, top);
+    lid.harmless = true;
+    if (thrown) this.heard(thrown);
+    return { hic: thrown, down: true, top, bump };
+  }
+}
+const quiet = (): void => {};
+
+/** Where and when the next hic comes out if the player changes nothing. It may be on a lid. */
+export function nextHic(body: Body, speed: Speed, within: number, gate = Infinity, live: readonly Live[] = []): Ahead | 'gate' | undefined {
+  const c = new Copy(body, live, speed);
   for (let t = STEP; t <= within; t += STEP) {
-    if (stepBody(b, speed(b.x))) return { x: b.x, after: t };
-    if (b.x >= gate) return 'gate';
+    const { hic, top } = c.step();
+    if (hic) return { x: c.b.x, y: top, after: t };
+    if (c.b.x >= gate) return 'gate';
   }
   return undefined;
 }
 /**
- * Where he lands if the player lets go now. In the air the hic waits for his feet, so that is the landing after this one.
+ * Where he comes down if the player lets go now: on the pavement, or `y` metres up on a lid. In the air the hic waits for his feet, so that is the landing after this one.
  * `bump`: he would hit something that hangs on the way.
  */
-export function landing(body: Body, speed: Speed, hanging: Live[] = []): { x: number; bump: boolean } {
-  const b = { ...body }, now = release(b);
-  let bump = false;
-  if (now) letOut(b, now);
+export function landing(body: Body, speed: Speed, live: readonly Live[] = []): { x: number; y?: number; bump: boolean } {
+  const c = new Copy(body, live, speed);
+  let out = c.letGo(), bump = false;
   for (;;) {
-    const hic = stepBody(b, speed(b.x));
-    bump ||= b.flying && hanging.some(q => touch(q, b) === 'body');
-    if (hic) letOut(b, hic); else if (!b.flying) return { x: b.x, bump };
+    const s = c.step();
+    bump ||= s.bump;
+    if (out && s.down) return { x: c.b.x, y: s.top, bump };
+    out ||= !!s.hic;
   }
 }
 
 export function marksOf(run: Run): Mark[] {
   const { body: b, street, visit } = run, out: Mark[] = [];
   for (const q of run.live) if (q.id === 'cone' && q.caught !== undefined && q.caught < CONE.puff) out.push({ kind: 'coneX', x: q.x + q.w / 2, strength: q.act });
-  if (run.fallen) return run.hicX === undefined ? out : [...out, { kind: 'x', x: run.hicX, strength: 1 }]; // where it went wrong
+  if (run.fallen) return run.hicX === undefined ? out : [...out, { kind: 'x', x: run.hicX, y: run.hicY, strength: 1 }]; // where it went wrong
   if (visit && visit.since === undefined) return [...out, { kind: 'x', x: doormatOf(visit.door), strength: 1 }];
-  const door = street.at(b.x).door, sleepy = b.water > 0;
+  const over = visit && passing(visit) ? visit.door + HOUSE.landing : -Infinity; // on his way over the house he goes at her pace, as far as the landing
+  const speed: Speed = x => (visit && x < over ? visitSpeed(visit, x, 0) : street.speed(x)), door = street.at(Math.max(b.x, over)).door, sleepy = b.water > 0;
   if (b.waiting || b.holding) {
-    const next = nextHic(b, street.speed, HIC.limitWater + 1, gateOf(door));
-    if (next) out.push({ kind: 'x', x: next === 'gate' ? doormatOf(door) : next.x, strength: 1, sleepy });
+    const next = nextHic(b, speed, HIC.limitWater + 1 + HOUSE.flight, gateOf(door), run.live);
+    if (next) out.push({ kind: 'x', ...(next === 'gate' ? { x: doormatOf(door) } : { x: next.x, y: next.y }), strength: 1, sleepy });
     if (b.holding) {
-      const { x, bump } = landing(b, street.speed, run.live.filter(hangs));
-      out.push({ kind: 'o', x, strength: 1, bump: bump || undefined });
+      const { x, y, bump } = landing(b, speed, run.live);
+      out.push({ kind: 'o', x, y, strength: 1, bump: bump || undefined, big: b.hold >= HIC.bigFrom || undefined });
     }
     return out;
   }
-  const next = nextHic(b, street.speed, HIC.markFrom, gateOf(door));
+  const next = nextHic(b, speed, HIC.markFrom, gateOf(door), run.live);
   if (next === 'gate') out.push({ kind: 'x', x: doormatOf(door), strength: 1 });
-  else if (next) out.push({ kind: 'x', x: next.x, strength: clamp(1.25 - next.after / HIC.markFrom), sleepy });
+  else if (next) out.push({ kind: 'x', x: next.x, y: next.y, strength: clamp(1.25 - next.after / HIC.markFrom), sleepy });
   return out;
 }

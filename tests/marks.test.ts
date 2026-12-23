@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Mark } from '../src/contract';
 import type { Game } from '../src/core/game';
+import { marksOf } from '../src/core/marks';
 import { HIC, STEP } from '../src/core/tuning';
 import { emptyStreet, hold, offer, pass, put, until } from './play';
 
@@ -94,4 +95,13 @@ it('water keeps his own hiccups away for eight seconds', () => {
   const events = pass(g, 8);
   expect(events.filter(e => e.type === 'hic')).toHaveLength(0);
   expect(pass(g, 3).filter(e => e.type === 'hic').length).toBeGreaterThan(0);
+});
+it.each([0.1, 0.4, 0.8])('on his way over the house, held from %f s on, x and o already know where he lands', from => {
+  const g = emptyStreet(162), at = (kind: Mark['kind']): number => marksOf(g.run).find(m => m.kind === kind)!.x; // also where the screen ends before it
+  until(g, () => (g.run.visit?.since ?? 0) > from); g.press(); g.step();
+  const x = at('x'); let off = 0;
+  pass(g, 0.35, () => { off = Math.max(off, Math.abs(at('x') - x)); });
+  expect(off).toBeLessThan(0.05); expect(x).toBeGreaterThan(g.run.visit!.door);
+  const o = at('o'); g.release(); if (!g.run.visit!.landed) landsAt(g);
+  expect(landsAt(g)).toBeCloseTo(o, 1);
 });

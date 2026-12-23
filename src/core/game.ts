@@ -43,9 +43,10 @@ export function createGame(o: GameOptions): Game {
     press() {
       if (run.fallen) { if (run.fallen.t >= FALL.lock) restart(); return; }
       run.finger = run.touched = true;
-      if (press(run.body)) {
-        if (run.visit && !run.visit.landed) run.body.limit = HIC.limit;
-        run.full = false; s.emit({ type: 'holdStart' }); }
+      if (!press(run.body)) return;
+      if (run.visit && run.visit.since === undefined) run.body.limit = HIC.limit; // at the door water does not help
+      run.full = false;
+      s.emit({ type: 'holdStart' });
     },
     release() {
       run.finger = false;
@@ -68,7 +69,9 @@ function launch(s: Session, seed: number, first: boolean, trick?: TrickId): Run 
   const run = begin(s, seed, first, trick);
   run.body = createBody(FIRST.start); run.wasX = FIRST.start; run.wasY = 0; run.touched = false;
   startAtGate(run, s);
+  run.texts = run.texts.filter(t => t.style !== 'place');
   say(run, 'title', 'title', FIRST.start + TEXT.title);
+  say(run, 'place', `place${run.place}`, TEXT.place);
   return run;
 }
 

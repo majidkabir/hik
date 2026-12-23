@@ -12,7 +12,10 @@ export function cameraLeft(run: Run, x = run.body.x): number {
 function place(run: Run, x: number): number {
   const v = run.visit;
   if (!v) return CAMERA.hik;
-  if (v.landed) return lerp(CAMERA.atHouse, CAMERA.hik, smooth(run.body.sinceLand / CAMERA.back));
+  if (v.landed) {
+    const t = run.body.sinceLand;
+    return t < CAMERA.stay ? lerp(CAMERA.atHouse, CAMERA.follow, t / CAMERA.stay) : lerp(CAMERA.follow, CAMERA.hik, smooth((t - CAMERA.stay) / (CAMERA.back - CAMERA.stay)));
+  }
   if (v.since !== undefined) return lerp(start(run, v.hicAt), CAMERA.atHouse, smooth((x - v.hicAt) / (v.door + HOUSE.landing - v.hicAt)));
   return start(run, x);
 }

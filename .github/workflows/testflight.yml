@@ -23,13 +23,13 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - name: Check secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           missing=0
           for s in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
@@ -53,7 +53,6 @@ jobs:
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       BUILD_NUMBER: ${{ github.run_number }}
     steps:
@@ -80,7 +79,10 @@ jobs:
           npx cap sync ios
           echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
+      # The key comes only now: no npm package has run or will run while it is on this machine.
       - name: Write API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
           grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/AuthKey.p8" \
@@ -92,7 +94,9 @@ jobs:
         run: |
           pip3 install --quiet --break-system-packages pyjwt cryptography 2>/dev/null || pip3 install --quiet pyjwt cryptography
           if [ "${{ inputs.revoke_old_ci_certs }}" = "true" ]; then python3 .github/scripts/asc_certs.py revoke-ci; fi
-          python3 .github/scripts/asc_certs.py list > "$RUNNER_TEMP/certs-before.txt"
+          # Through a second file: if listing fails, there is no list, and the clean-up below revokes nothing.
+          python3 .github/scripts/asc_certs.py list > "$RUNNER_TEMP/certs.tmp"
+          mv "$RUNNER_TEMP/certs.tmp" "$RUNNER_TEMP/certs-before.txt"
           echo "Certificates before: $(wc -l < "$RUNNER_TEMP/certs-before.txt")"
 
       - name: Archive (signed by Xcode with the API key)
@@ -146,7 +150,7 @@ jobs:
       - name: Revoke certificates this run created
         if: always()
         run: |
-          [ -f "$RUNNER_TEMP/certs-before.txt" ] || exit 0
+          [ -s "$RUNNER_TEMP/certs-before.txt" ] || { echo "No list from before this run; nothing is revoked."; exit 0; }
           python3 .github/scripts/asc_certs.py revoke-new "$RUNNER_TEMP/certs-before.txt" || true
 
       - name: Remove API key

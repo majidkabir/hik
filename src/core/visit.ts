@@ -5,7 +5,7 @@ import { fly, forget, type Hic } from './body';
 import { lerp } from './physics';
 import { pickOne } from './random';
 import { say, type Run, type Session, type Visit } from './run';
-import { FIRST, GAG_ORDER, HIC, HOUSE, STEP, TEXT } from './tuning';
+import { FIRST, GAG_ORDER, HIC, HOUSE, STEP } from './tuning';
 
 export const gateOf = (door: number): number => door - HOUSE.gate;
 /** Where he stands when the key is a metre from the lock. The doormat. */
@@ -70,20 +70,23 @@ export function missDoor(run: Run, s: Session, hic: Hic): void {
   run.lastGag = v.gag; run.gag = run.touched ? nextGag(s) : pickOne(s.random, GAG_ORDER.filter(id => id !== v.gag));
   s.emit({ type: 'hic', power: 1, how: 'house' });
   s.emit({ type: 'gag', id: v.gag, phase: 'turn' });
-  const x = v.door + HOUSE.landing + TEXT.measure;
-  if (v.cm !== undefined) {
-    const near = v.cm <= 100, key = near ? gag.measured : 'fromDoorM';
-    say(run, 'measure', key, x, { n: near ? v.cm : Math.round(v.cm / 100) });
-    if (near && run.touched && v.cm < (p.closest ?? Infinity)) {
-      if (p.closest !== undefined) say(run, 'measure', 'newClosest', x);
-      p.closest = v.cm;
-    }
-    if (v.cm <= HOUSE.sandwichCm) {
-      const [dx, y] = HOUSE.sandwichFrom;
-      run.snacks.push({ key: -p.missed, id: 'sandwich', x: v.door + dx, y, t: 0, taken: 0 });
-    }
-  } else say(run, 'measure', 'slipped', x);
-  say(run, 'note', `miss.${v.gag}`, v.door + HOUSE.landing + TEXT.note);
+  if (v.cm !== undefined && v.cm <= HOUSE.sandwichCm) {
+    const [dx, y] = HOUSE.sandwichFrom;
+    run.snacks.push({ key: -1 - run.snacks.length, id: 'sandwich', x: v.door + dx, y, t: 0, taken: 0 });
+  }
+  if (v.cm === undefined || v.cm > 100 || !run.touched || v.cm >= (p.closest ?? Infinity)) return;
+  v.closest = p.closest !== undefined; p.closest = v.cm;
+}
+
+/** He is down. The number is written on the pavement, the house answers, and a sandwich may be on its way since the hic. */
+export function land(run: Run): void {
+  const v = run.visit!, x = run.body.x - HOUSE.landing;
+  run.texts = run.texts.filter(t => t.style !== 'title');
+  if (v.cm === undefined) say(run, 'measure', 'slipped', x);
+  else if (v.cm > 100) say(run, 'measure', 'fromDoorM', x, { n: Math.round(v.cm / 100) });
+  else say(run, 'measure', GAGS[v.gag].measured, x, { n: v.cm });
+  if (v.closest) say(run, 'measure', 'newClosest', x);
+  run.texts.push({ style: 'note', key: `miss.${v.gag}`, x, t: 0, stay: 0, still: 0 });
 }
 
 /** The sandwich leaves the window and meets him on his way over. */

@@ -1,18 +1,32 @@
 #!/usr/bin/env bash
-# Installs the debug APK, starts it, plays for a moment and checks that it drew something and is still alive.
+# Installs the debug APK, starts it, plays for a moment, and checks that it drew something, that the back button
+# pauses it, and that it is still alive.
 set -eu
+app=com.majidkabir.hik
 mkdir -p emulator
+fail() { echo "::error::$1"; adb logcat -d > emulator/log.txt; exit 1; }
+shot() { adb exec-out screencap -p > "emulator/$1.png"; }
+in_front() { adb shell dumpsys activity activities | grep -E "(top|m)ResumedActivity" | grep -q "$app"; }
+
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
-adb shell am start -W -n com.majidkabir.hik/.MainActivity
-sleep 1; adb exec-out screencap -p > emulator/1-start.png
-sleep 8; adb exec-out screencap -p > emulator/2-running.png
-for _ in 1 2 3; do adb shell input swipe 500 1600 500 1600 700; sleep 1; done   # three held hiccups
-adb exec-out screencap -p > emulator/3-played.png
-adb shell input keyevent KEYCODE_BACK
-sleep 1; adb exec-out screencap -p > emulator/4-back-is-pause.png
-adb logcat -d > emulator/log.txt
-adb shell pidof com.majidkabir.hik || { echo "::error::The game is not running any more"; exit 1; }
-if grep -E "net::ERR_|FATAL EXCEPTION|Uncaught" emulator/log.txt; then echo "::error::See emulator/log.txt"; exit 1; fi
+adb shell am start -W -n "$app/.MainActivity"
+sleep 1; shot 1-start
+sleep 8; shot 2-running
 # A page that never loaded is one flat colour and packs down to almost nothing.
-[ "$(stat -c %s emulator/2-running.png)" -gt 60000 ] || { echo "::error::The screen is empty"; exit 1; }
+[ "$(stat -c %s emulator/2-running.png)" -gt 60000 ] || fail "The screen is empty"
+
+for _ in 1 2 3; do adb shell input swipe 500 1600 500 1600 700; sleep 1; done   # three held hiccups
+shot 3-played
+
+# Back must pause: the game stays in front and the picture stands still. The tap first, in case he has fallen
+# (after a fall there is nothing to pause, and back leaves the app).
+adb shell input tap 500 1600; sleep 0.8
+adb shell input keyevent KEYCODE_BACK; sleep 1.5
+in_front || fail "Back closed the game instead of pausing it"
+shot 4-back; sleep 2; shot 5-back-later
+cmp -s emulator/4-back.png emulator/5-back-later.png || fail "The picture still moves after back, so it did not pause"
+
+adb logcat -d > emulator/log.txt
+adb shell pidof "$app" || fail "The game is not running any more"
+if grep -E "net::ERR_|FATAL EXCEPTION|Uncaught" emulator/log.txt; then fail "See emulator/log.txt"; fi

@@ -1,0 +1,43 @@
+// A film strip of the real game: the real rules, stepped by hand, drawn by the real art. Never part of the build.
+// tools/art-film.html?dist=60&play=w1.5,p,w0.9,r&from=1.4&gap=0.07&n=12&cols=6&crop=0,300,390,844   gag=lace  bot=1  hold=0.6 (hold like this at every door)
+import { createGame } from '../src/core/game';
+import { createBot, PERFECT } from '../src/core/bot';
+import { STEP } from '../src/core/tuning';
+import { createProgress } from '../src/core/run';
+import { createArt } from '../src/art/index';
+import { translate } from '../src/content/strings';
+import type { GagId, TrickId } from '../src/contract';
+const q = new URLSearchParams(location.search), num = (k: string, d: number): number => (q.has(k) ? Number(q.get(k)) : d);
+const w = num('w', 390), h = num('h', 844), k = num('scale', 1), near = q.get('near')?.split(',').map(Number), [cx, cy, cw, ch] = near ? [0, 0, near[0]!, near[1]!] : (q.get('crop') ?? `0,0,${w},${h}`).split(',').map(Number) as [number, number, number, number]; // near=170,230: a window that size that follows him
+const n = num('n', 12), cols = num('cols', 6), lang = q.get('lang') === 'da' ? 'da' as const : 'en' as const;
+const save = createProgress(); const game = createGame({ seed: num('seed', 7), dist: q.has('dist') ? num('dist', 0) : undefined, firstRun: q.has('first'), trick: (q.get('trick') ?? undefined) as TrickId | undefined, save });
+if (q.has('gag')) { game.run.gag = q.get('gag') as GagId; if (game.run.visit) game.run.visit.gag = game.run.gag; }
+const bot = q.has('bot') ? createBot(game, { ...PERFECT, brave: true }, 3) : undefined;
+const plan = (q.get('play') ?? '').split(',').filter(Boolean); let wait = 0, t = 0; const art = createArt();
+let held = 0; const door = num('door', -1); // door=0.6: press on the mat, let go after 0.6 s
+function step(): void {
+  while (plan.length && wait <= 0) { const c = plan.shift()!; if (c === 'p') game.press(); else if (c === 'r') game.release(); else wait += Number(c.slice(1)); }
+  wait -= STEP; const v = game.run.visit;
+  if (door >= 0 && v && v.since === undefined) { if (!held && game.view(1).house!.keyCm! < 104) { game.press(); held = 1e-9; } else if (held) { held += STEP; if (held >= door) game.release(); } } else if (held) held = 0;
+  if (q.has('gag') && !v) game.run.gag = q.get('gag') as GagId;
+  bot?.play(); game.step(); game.drainEvents(); t += STEP;
+}
+const until = (at: number, f?: () => boolean): void => { while (t < at && !f?.()) step(); };
+if (q.get('when') === 'door') until(120, () => !!game.run.visit && game.run.visit.since === undefined && game.view(1).house!.keyCm! < num('cm', 250) && game.run.t > num('after', 0));
+else if (q.get('when') === 'hic') until(120, () => game.run.visit?.since !== undefined && t > 1); else if (q.get('when') === 'fall') until(200, () => !!game.run.fallen); else if (q.get('when') === 'by') { let last = game.run.fallen; for (let i = 0; i < 40; i++) { until(t + 60, () => !!game.run.fallen && game.run.fallen !== last); last = game.run.fallen; if (last?.by === q.get('by')) break; until(t + 0.5); game.press(); game.release(); } } // fall until it is over this
+  else if (q.get('when') === 'dist') until(400, () => game.run.body.x > num('at', 0));
+until(t + num('from', 0));
+const out = document.createElement('canvas'), rows = Math.ceil(n / cols), G = 4; out.width = (cols * (cw - cx + G)) * k; out.height = rows * (ch - cy + G) * k; document.body.append(out); const o = out.getContext('2d')!;
+const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; const c = cv.getContext('2d')!; art.resize(w, h, k);
+if (q.has('bench')) { // every frame of a walk at 60 a second: how long the drawing code takes, how many shapes it fills
+  let shapes = 0; for (const m of ['fill', 'stroke'] as const) { const was = CanvasRenderingContext2D.prototype[m] as (...a: unknown[]) => void; (CanvasRenderingContext2D.prototype as unknown as Record<string, unknown>)[m] = function (this: unknown, ...a: unknown[]): void { if (this === c) shapes++; was.apply(this, a); }; }
+  const ms: number[] = [], count: number[] = [], slow: string[] = []; const frames = num('bench', 60) * 60;
+  for (let i = 0; i < frames; i++) { until(t + 1 / 60); shapes = 0; const v = game.view(1), a = performance.now(); c.setTransform(k, 0, 0, k, 0, 0); art.render(c, v, { w, h, safeTop: 40, safeBottom: 20, calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }); const d = performance.now() - a; if (i > 3) { ms.push(d); if (d > 12) slow.push(`${v.dist.toFixed(0)}m ${d.toFixed(0)}ms`); } count.push(shapes); if (i % 6 === 5) c.getImageData(0, 0, 1, 1); if (game.over) { game.press(); game.release(); } }
+  const at = (l: number[], f: number): number => [...l].sort((x, y) => x - y)[Math.floor((l.length - 1) * f)]!; console.log(`${frames} frames to ${game.view(1).dist.toFixed(0)} m. code ms: median ${at(ms, 0.5).toFixed(1)}, 95% ${at(ms, 0.95).toFixed(1)}, worst ${at(ms, 1).toFixed(1)}. shapes: median ${at(count, 0.5)}, most ${at(count, 1)}. over 12 ms: ${slow.slice(0, 12).join(', ')}`);
+}
+for (let i = 0; i < n; i++) {
+  c.setTransform(k, 0, 0, k, 0, 0); art.render(c, game.view(1), { w, h, safeTop: num('safe', 40), safeBottom: 20, calm: q.has('calm'), lang, tr: (key, vars) => translate(lang, key, vars) });
+  const v = game.view(1), X = near ? (v.hik.x - v.camX) * w / v.streetW - cw * 0.45 : cx, Y = near ? h * 0.715 - ch + 26 : cy;
+  o.fillStyle = '#777'; o.fillRect((i % cols) * (cw - cx + G) * k, Math.floor(i / cols) * (ch - cy + G) * k, (cw - cx) * k, (ch - cy) * k); o.drawImage(cv, X * k, Y * k, (cw - cx) * k, (ch - cy) * k, (i % cols) * (cw - cx + G) * k, Math.floor(i / cols) * (ch - cy + G) * k, (cw - cx) * k, (ch - cy) * k); until(t + num('gap', 0.07));
+}
+(window as unknown as { ready: boolean }).ready = true;

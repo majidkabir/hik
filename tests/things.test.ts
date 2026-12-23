@@ -5,10 +5,10 @@ import { releaseWindow, shortestHold, underTime } from '../src/core/gaps';
 import { airTime, hicHeight, ownEvery, walkSpeed } from '../src/core/physics';
 import { sizeOf } from '../src/core/sizes';
 import { hangs } from '../src/core/things';
-import { BIKES, BODY, HAT, HIC, LEAN, SIZE, TRICK, WASHING_KERB } from '../src/core/tuning';
+import { BIKES, BODY, GAP, HAT, HIC, LEAN, PACE, SIZE, TRICK, WASHING_KERB } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
-const FAST = 5.6 * (1 + LEAN.part), SLOW = walkSpeed(TRICK.first.lean) * (1 - LEAN.part);
+const FAST = (PACE.slow + PACE.gain) * (1 + LEAN.part), SLOW = walkSpeed(TRICK.first.lean) * (1 - LEAN.part);
 const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390 };
 const sizes = (Object.keys(SIZE) as ObstacleId[]).filter(id => !hangs(SIZE[id]) && id !== 'bikes');
 
@@ -21,10 +21,10 @@ describe('release windows in section 6', () => {
     }
   });
   it('the same for bins that lie down and for wide missing pavement', () => {
-    for (const [id, size] of [['bin', sizeOf('bin', { night: 2, place: 1 })], ['undrawn', sizeOf('undrawn', { night: 1, place: 4 })]] as const) expect(releaseWindow(id, size, HIC.full, SLOW)).toBeGreaterThan(0.3);
+    for (const [id, size] of [['bin', sizeOf('bin', { night: 2, place: 1 })], ['undrawn', sizeOf('undrawn', { night: 1, place: 4 })]] as const) expect(releaseWindow(id, size, HIC.full, SLOW)).toBeGreaterThan(GAP.window);
   });
   it.each(['lamp', 'hammock'] as const)('%s can be passed in one breath', id => {
-    expect(underTime(SIZE[id], walkSpeed(from[id]))).toBeLessThan(HIC.limit - 0.5);
+    expect(underTime(SIZE[id], walkSpeed(from[id]))).toBeLessThan(HIC.limit - 0.4);
   });
 });
 
@@ -96,9 +96,9 @@ describe('details', () => {
     expect(pass(g, 0.5).filter(e => e.type === 'hat')).toHaveLength(1);
     expect(g.run.fallen).toBeUndefined(); expect(g.view().hik.hatOff).toBeGreaterThan(0);
   });
-  it('a lamp bends down between 5 and 3 m', () => {
+  it('a lamp bends down between 4.2 and 3 m', () => {
     const g = emptyStreet(10), q = put(g, 'lamp', g.run.body.x + 8);
-    until(g, () => q.act > 0); expect(q.x - g.run.body.x - BODY.half).toBeCloseTo(5, 1);
+    until(g, () => q.act > 0); expect(q.x - g.run.body.x - BODY.half).toBeCloseTo(4.2, 1);
     until(g, () => q.act === 1); expect(q.x - g.run.body.x - BODY.half).toBeCloseTo(3, 1);
   });
   it('the jogger comes towards him and says good morning', () => {

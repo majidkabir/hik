@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { airTime, hicHeight, ownEvery, walkSpeed } from '../src/core/physics';
-import { BODY, HIC, STEP } from '../src/core/tuning';
+import { BODY, CAMERA, HIC, PACE, STEP } from '../src/core/tuning';
+import { streetWidth } from '../src/core/camera';
 import { emptyStreet, hics, hold, pass, until } from './play';
 
 describe('the table in section 2', () => {
@@ -15,9 +16,13 @@ describe('the table in section 2', () => {
     expect(g.run.t - start).toBeCloseTo(long, 1);
     expect(events.some(e => e.type === 'land')).toBe(true);
   });
+  it('always sees 1.2 s of street or more', () => {
+    for (let x = 0; x < 3000; x += 10) expect(streetWidth(x) * (1 - CAMERA.hik) / walkSpeed(x)).toBeGreaterThan(1.24);
+  });
   it('covers the distances at the slowest and fastest speed', () => {
-    expect(airTime(0.8) * 3.2).toBeCloseTo(1.7, 1); expect(airTime(2.6) * 5.6).toBeCloseTo(5.2, 1);
-    expect(walkSpeed(0)).toBeCloseTo(3.2); expect(walkSpeed(500)).toBeCloseTo(5.0, 1); expect(walkSpeed(1e5)).toBeCloseTo(5.6);
+    const { slow, gain } = PACE;
+    expect(walkSpeed(0)).toBe(slow); expect(walkSpeed(500)).toBeCloseTo(slow + gain * 0.76, 2); expect(walkSpeed(1e5)).toBeCloseTo(slow + gain);
+    expect(airTime(0.8) * slow).toBeCloseTo(1.5, 1); expect(airTime(2.6) * (slow + gain)).toBeCloseTo(4.4, 1);
   });
 });
 

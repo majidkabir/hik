@@ -19,6 +19,7 @@ const PLACES: Record<PlaceId, string> = { 1: 'Our street', 2: 'Nearly our street
 const TRICKS: TrickId[] = ['oneEye', 'dejaVu', 'catching', 'words', 'lean'];
 const FALLS: [FallKind, ObstacleId][] = [['trip', 'bin'], ['trip', 'bikes'], ['trip', 'ducks'], ['trip', 'jogger'], ['bonk', 'lamp'], ['bonk', 'washing'], ['woken', 'hammock'], ['out', 'undrawn']];
 const now = (...e: GameEvent[]): Timed[] => e.map((x) => [0.1, x]);
+const measured = (cm: number): Timed[] => now({ type: 'measure', cm }, { type: 'land', power: 1 });
 const bikes = [0, 1, 2, 3, 4, 5].map((i): Timed => [0.1 + i * 0.08, { type: 'bikeFall', i }]);
 
 /** Everything that can be pressed or rendered, by name. */
@@ -36,6 +37,7 @@ export const EVENTS: Record<string, Scene> = {
   steps: { d: 1.6, events: [0, 1, 2, 3, 4, 5].map((i): Timed => [0.1 + i * 0.22, { type: 'step', pitch: 0 }]) },
   land: { d: 0.5, events: now({ type: 'land', power: 0.2 }) }, 'land hard': { d: 0.6, events: now({ type: 'land', power: 1 }) },
   full: { d: 0.4, events: now({ type: 'full' }) },
+  stumble: { d: 0.5, events: now({ type: 'stumble' }) },
   near: { d: 0.7, events: now({ type: 'near' }) }, hat: { d: 0.9, events: now({ type: 'hat' }) },
   bikes: { d: 2.2, events: bikes }, 'lamp bends': { d: 1.3, events: now({ type: 'lampBend' }) },
   'cone catches it': { d: 1.4, events: [[0.1, { type: 'coneCaught' }], [0.7, { type: 'hic', how: 'cone', power: 0.6 }]] },
@@ -43,12 +45,12 @@ export const EVENTS: Record<string, Scene> = {
   water: { d: 1.5, events: now({ type: 'pickup', id: 'water' }) }, boo: { d: 1.2, events: now({ type: 'pickup', id: 'boo' }) },
   sandwich: { d: 1.4, events: now({ type: 'pickup', id: 'sandwich' }) }, 'sandwich used': { d: 0.8, events: now({ type: 'sandwichUsed' }) },
   gate: { d: 1.3, events: now({ type: 'gate' }) },
-  'measure 3 cm': { d: 2.2, events: now({ type: 'measure', cm: 3 }) }, 'measure 11 cm': { d: 2.2, events: now({ type: 'measure', cm: 11 }) },
-  'measure 64 cm': { d: 2.2, events: now({ type: 'measure', cm: 64 }) }, 'measure 3 m': { d: 2.2, events: now({ type: 'measure', cm: 300 }) },
+  'measure 3 cm': { d: 3.2, events: measured(3) }, 'measure 11 cm': { d: 3.2, events: measured(11) },
+  'measure 64 cm': { d: 3.2, events: measured(64) }, 'measure 3 m': { d: 3.2, events: measured(300) },
   record: { d: 1.2, events: now({ type: 'record' }) }, restart: { d: 0.8, events: now({ type: 'restart' }) },
   ...Object.fromEntries(TRICKS.map((id) => [`trick ${id}`, { d: 1.2, events: now({ type: 'trick', id, on: true }) } satisfies Scene])),
   ...Object.fromEntries(FALLS.map(([kind, by]) => [`fall ${kind} ${by}`, { d: 2, events: now({ type: 'fall', kind, by }) } satisfies Scene])),
-  ...Object.fromEntries((Object.keys(GAGS) as GagId[]).map((id) => [`gag ${id}`, { d: 4, events: [[0.1, { type: 'gag', id, phase: 'turn' }], [0.1, { type: 'hic', how: 'house', power: 1 }], [0.9, { type: 'gag', id, phase: 'tag' }]] } satisfies Scene])),
+  ...Object.fromEntries((Object.keys(GAGS) as GagId[]).map((id) => [`gag ${id}`, { d: 4, events: [[0.1, { type: 'hic', how: 'house', power: 1 }], [0.1, { type: 'gag', id, phase: 'turn' }], [0.45, { type: 'gag', id, phase: 'tag' }], [1.3, { type: 'land', power: 1 }]] } satisfies Scene])),
 };
 
 /** A player who hiccups about as often as people do: [press, release]. */
@@ -62,11 +64,15 @@ export const WALKS: Record<string, Scene> = {
   'hold to the slip': { d: 5, walk: { place: 1 }, press: [[0.6, 2.4]] },
   'hold and let go': { d: 4, walk: { place: 1 }, press: [[0.6, 1.5]] },
   'door 11 cm': { d: 6, walk: { place: 1, gag: 'overRoof', doorAt: 2 }, press: [[1.7, 2.945]] },
+  ...Object.fromEntries([64, 30, 11].map((cm) => [`door at ${cm} cm`, { d: 3, each: (v) => { // time stands still, with the key this far away
+    v.hik.mode = 'visit'; v.hik.holding = true; v.hik.hold = 1.2; v.hik.strain = 0.6; v.house = { x: v.hik.x + 0.5, gag: 'spoon', phase: 'approach', p: 1, keyCm: cm };
+  } } satisfies Scene])),
   'door own': { d: 6, walk: { place: 1, gag: 'houseHasIt', doorAt: 2 } },
   'house behind': { d: 6, walk: { place: 1 }, each: (v, t) => { v.house = t > 1 && t < 4 ? { x: v.hik.x + 5, gag: 'spoon', phase: 'behind', p: (t - 1) / 3 } : undefined; } },
   'cured': { d: 9, walk: { place: 1 }, events: [[3, { type: 'pickup', id: 'boo' }], [7, { type: 'cureEnd' }]], each: (v, t) => { if (t > 3 && t < 7) v.hik.mode = 'cured'; else if (v.hik.mode === 'cured') v.hik.mode = 'walk'; } },
   'trip while walking': { d: 7, walk: { place: 1 }, events: [[4, { type: 'fall', kind: 'trip', by: 'bin' }]], each: (v, t) => { if (t > 4) v.hik.mode = t > 4.3 ? 'sit' : 'fall'; } },
-  'asleep': { d: 14, walk: { place: 1 }, each: (v, t) => { v.hik.mode = t > 1 ? 'asleep' : 'walk'; } },
+  'asleep': { d: 14, walk: { place: 1 }, each: (v, t) => { v.hik.mode = t > 1 ? 'asleep' : 'walk'; v.house = t > 1 ? { x: v.hik.x - 2, gag: 'overRoof', phase: 'waiting', p: Math.min(1, (t - 1) / 2.6) } : undefined; } },
+  'bin says sorry': { d: 3, walk: { place: 1 }, each: (v, t) => { v.obstacles = [{ key: 1, id: 'bin', x: v.hik.x + 1, w: 0.7, lo: 0, hi: 1, t, act: 0, ...(t > 1 ? { shoved: Math.min(1, t - 1) } : {}) }]; } },
 };
 /** The real game with the test player's thumb. This is the one that counts. */
 const GAMES: Record<string, Scene> = {
@@ -82,7 +88,9 @@ function real(o: NonNullable<Scene['game']>): Walk {
 }
 const SPEECH: Record<string, Scene> = Object.fromEntries((Object.keys(VOICES) as Name[]).map((n) => [`voice ${n}`, { d: 1.8, sound: n }]));
 const spoken = (c: BaseAudioContext, n: Name): void => { const x = level(KIT[n](), HI), b = c.createBuffer(1, x.length, HI), s = c.createBufferSource(); b.getChannelData(0).set(x); s.buffer = b; s.connect(c.destination); s.start(c.currentTime + 0.1); };
-const ALL: Record<string, Scene> = { ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
+/** Only the hiccup at the door, to compare the gags with. */
+const BARE: Record<string, Scene> = { 'door hic': { d: 4, events: [[0.1, { type: 'hic', how: 'house', power: 1 }], [1.3, { type: 'land', power: 1 }]] } };
+const ALL: Record<string, Scene> = { ...BARE, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
 const idle = (): Walk => { const w = createWalk({ place: 1 }); w.view.hik.mode = 'sit'; return w; };
 
 function play(scene: Scene, walk: Walk, from: number, to: number, fire: (e: GameEvent[]) => void, wander: boolean): void {
@@ -123,12 +131,12 @@ async function render(name: string, seed = 7): Promise<{ sr: number; ch: string[
 /** Every note the band would play in one place, without playing it: the check that G is really missing. */
 function notes(place: PlaceId, tricks: TrickId[]): number[] {
   const all: number[] = [], b = createBand({ note: (_i, m) => all.push(Math.round(m)), hit: () => {} });
-  b.place = place; b.tricks = tricks; b.sings = true;
+  b.place = place; b.tricks = tricks; b.sings = true; b.stepTime = 0.25;
   for (let t = 0, land = 0; t < 400; t += 0.05) { if (t > land) { b.start(t, land === 0); land += 2.1 + (t % 3); } b.run(t); }
   for (let round = 0; round < 40; round++) { const from = 400 + round * 9; b.start(from, false); for (let t = from; t < from + 5; t += 0.05) { b.due = from + 2.3; b.run(t); } b.stop(); b.due = undefined; b.lullaby(from + 5); }
   return all;
 }
-Object.assign(window, { hikRender: render, hikNotes: notes, hikHic: hiccup, hikScenes: { events: Object.keys(EVENTS), walks: Object.keys(WALKS), games: Object.keys(GAMES), voices: Object.keys(SPEECH) } });
+Object.assign(window, { hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikScenes: { events: Object.keys(EVENTS), walks: Object.keys(WALKS), games: Object.keys(GAMES), voices: Object.keys(SPEECH) } });
 
 // ---------- the board
 const audio = createAudio();

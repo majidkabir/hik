@@ -62,9 +62,9 @@ export interface HouseView {
   resultCm?: number;     // the measurement, once there is one
 }
 
-export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; strength: number; sleepy?: boolean }
+export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; strength: number; sleepy?: boolean; edge?: boolean } // edge: its place is beyond the right edge of the screen; it waits there, half size
 
-export interface PavementText { key: string; vars?: Record<string, string | number>; x: number; t: number; style: 'title' | 'place' | 'note' | 'excuse' | 'score' | 'record' | 'measure' }
+export interface PavementText { key: string; vars?: Record<string, string | number>; x: number; t: number; style: 'title' | 'place' | 'note' | 'excuse' | 'score' | 'record' | 'measure'; still?: number } // still: hangs still on the screen, not on the street (the house's note, `miss.*`); 0..1 through its time
 
 export interface GameView {
   t: number; dist: number; night: number; place: PlaceId;

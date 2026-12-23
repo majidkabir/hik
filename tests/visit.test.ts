@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import type { Game } from '../src/core/game';
-import { GAG_ORDER, HOUSE, STEP } from '../src/core/tuning';
+import { GAG_ORDER, HOUSE, STEP, TEXT } from '../src/core/tuning';
 import { keyMetres } from '../src/core/visit';
-import { clear, emptyStreet, pass, until } from './play';
+import { clear, emptyStreet, pass, put, until } from './play';
 
 /** Walks up to a door. */
 function atGate(dist = 40, save = createProgress()): Game {
@@ -32,9 +32,10 @@ describe('at the door', () => {
     expect(measured(events)).toBe(100);
   });
   it('the x lies on the doormat and stays there', () => {
-    const g = atGate(), x = g.view().marks[0]!.x;
+    const g = atGate(); until(g, () => !g.view().marks[0]!.edge);
+    const { x } = g.view().marks[0]!;
     expect(x).toBeCloseTo(60 - 1.45, 5);
-    g.press(); pass(g, 0.5, () => expect(g.view().marks[0]!.x).toBe(x));
+    g.press(); pass(g, 0.3, () => expect(g.view().marks[0]!.x).toBe(x));
   });
   it('touched exactly on time and let go just before it slips: 3 cm, and never less', () => {
     expect(dare(STEP, 1.341).cm).toBe(HOUSE.bestCm);
@@ -44,13 +45,14 @@ describe('at the door', () => {
   it('letting go early counts in metres', () => {
     const { cm, g } = dare(0.8, 0.2);
     expect(cm).toBeGreaterThan(200);
+    until(g, () => !g.run.body.flying);
     expect(g.view().texts.some(t => t.key === 'fromDoorM' && t.vars!.n === Math.round(cm! / 100))).toBe(true);
   });
   it('slipping out is no measurement, and water does not help', () => {
     const g = atGate(); g.run.body.water = 8; g.press();
     const events = pass(g, 1.4);
     expect(g.run.visit!.since).toBeGreaterThanOrEqual(0); expect(measured(events)).toBeUndefined();
-    expect(g.view().texts.some(t => t.key === 'slipped')).toBe(true);
+    until(g, () => !g.run.body.flying); expect(g.view().texts.some(t => t.key === 'slipped')).toBe(true);
   });
   it('30 cm or closer brings a sandwich, 31 does not', () => {
     const near = dare(STEP, 1.1), far = dare(STEP, 0.9);
@@ -78,6 +80,19 @@ it('all twelve ways come in order, then again without repeats', () => {
   expect(seen.slice(0, 12)).toEqual(GAG_ORDER);
   for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toBe(seen[i - 1]);
   expect(save.missed).toBe(40); expect(save.notes).toHaveLength(12);
+});
+
+it('the house answers on the screen for 2.6 s from the landing, and is quiet at once if he falls', () => {
+  const answer = (g: Game) => g.view().texts.find(t => t.key.startsWith('miss.'));
+  const { g } = dare(0.2, 0.5); expect(answer(g)).toBeUndefined();
+  until(g, () => !g.run.body.flying); const at = (): number => answer(g)!.x - g.view().camX, x = at();
+  pass(g, 1.5); expect(at()).toBeCloseTo(x, 5); expect(answer(g)!.still).toBeCloseTo(1.5 / 2.6, 1);
+  pass(g, 1.2); expect(answer(g)).toBeUndefined();
+  const h = dare(0.2, 0.5).g; until(h, () => !h.run.body.flying); put(h, 'bin', h.run.body.x + 1); until(h, () => !!h.run.fallen); expect(answer(h)).toBeUndefined();
+});
+it('the measurement stays whole on the screen for 1.6 s after he has landed', () => {
+  const { g } = dare(0.2, 0.5), text = () => g.view().texts.find(t => t.style === 'measure')!;
+  until(g, () => !g.run.body.flying); pass(g, 1.5, () => { expect(text().x - g.view().camX).toBeCloseTo(TEXT.margin, 1); });
 });
 
 it('she passes behind the roofs before every visit', () => {

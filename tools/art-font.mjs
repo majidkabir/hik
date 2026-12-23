@@ -1,10 +1,9 @@
 // Turns the handwriting in src/art/glyphs.ts into real font files, three versions of every letter.
 //   node tools/art-font.mjs     (needs python3 with fonttools and brotli)
-import { createServer } from 'vite';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
-const { glyph } = await vite.ssrLoadModule('/src/art/lettering.ts'), { ribbon } = await vite.ssrLoadModule('/src/art/pen.ts'), { GLYPHS, FALLBACK } = await vite.ssrLoadModule('/src/art/glyphs.ts');
+import { load } from './art-bundle.mjs';
+const [{ glyph }, { stroke }, { GLYPHS, FALLBACK }] = await load('src/art/lettering.ts', 'src/art/pen.ts', 'src/art/glyphs.ts');
 const thin = (p, tol) => { // Ramer-Douglas-Peucker
   if (p.length < 3) return p; const [a, b] = [p[0], p[p.length - 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let d = 0, k = 0;
   for (let i = 1; i < p.length - 1; i++) { const e = Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / l; if (e > d) { d = e; k = i; } }
@@ -16,9 +15,9 @@ const make = (weight) => {
   for (const ch of [...Object.keys(GLYPHS), ...Object.keys(FALLBACK)]) out[ch] = [0, 1, 2].map((v) => {
     const g = glyph(ch), contours = [], n = ch.codePointAt(0), rot = hash(n, v) * 0.075, up = hash(n, v + 5) * 6, cs = Math.cos(rot), sn = Math.sin(rot);
     const ctx = { cur: [], beginPath() { this.cur = []; }, moveTo(x, y) { this.cur.push([x, y]); }, lineTo(x, y) { this.cur.push([x, y]); }, closePath() {}, fill() { contours.push(this.cur); } };
-    g.strokes.forEach((s, i) => ribbon(ctx, s.p, false, weight * 100, n * 3 + v * 101 + i, 0.8, 0.72));
-    const left = 11 * 0.27 + weight * 31 - g.x0;
-    return { adv: Math.round((g.w + 11 * 0.75 + weight * 64) * 10), c: contours.map((c) => { const half = Math.floor(c.length / 2); return [...thin(c.slice(0, half), 0.35), ...thin(c.slice(half), 0.35)].map(([x, y]) => [Math.round((x * cs - y * sn + left) * 10), Math.round((-(x * sn + y * cs) + up) * 10)]); }) };
+    g.strokes.forEach((s, i) => stroke(ctx, s.p, weight * 100, n * 3 + v * 101 + i, 0.8, 0.72));
+    const left = 11 * 0.27 + weight * 31 - g.x0 - ('.,:;!…'.includes(ch) ? 5 : 0);
+    return { adv: Math.round((g.w + 11 * 0.75 + weight * 64) * 10), c: contours.map((c) => { if (c.length < 12) return c.map(([x, y]) => [Math.round((x * cs - y * sn + left) * 10), Math.round((-(x * sn + y * cs) + up) * 10)]).reverse(); const half = Math.floor(c.length / 2); return [...thin(c.slice(0, half), 0.35), ...thin(c.slice(half), 0.35)].map(([x, y]) => [Math.round((x * cs - y * sn + left) * 10), Math.round((-(x * sn + y * cs) + up) * 10)]); }) };
   });
   return out;
 };
@@ -27,4 +26,3 @@ for (const [file, name, weight, css] of [['hik-hand', 'Regular', 0.118, 400], ['
   const r = spawnSync('python3', ['tools/art-font.py', `src/art/fonts/${file}.woff2`, name, String(css)], { input: JSON.stringify(make(weight)), encoding: 'utf8' });
   process.stdout.write(r.stdout + r.stderr);
 }
-await vite.close();

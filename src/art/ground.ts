@@ -4,6 +4,7 @@ import { canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, po
 import { drawText, layout, measureText, type TextOpts } from './lettering';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
 
+const WORD = '#a80a1c'; // red for words: x, o and the ring are brighter
 export interface Cam { w: number; h: number; ppm: number; ground: number; camX: number; dpr: number; bottom: number; calm: boolean; step: number }
 export const sx = (c: Cam, x: number): number => (x - c.camX) * c.ppm;
 
@@ -79,7 +80,11 @@ export function hole(ctx: Ctx, p: Pen, a: number, b: number, ya: number, yb: num
 const BITS = ['M0,0 26,-3! 27,17! 1,20! 0,0!|26,-3 52,-6! 53,14! 27,17!|52,-6 78,-9! 79,11! 53,14!|7,5 16,3! 11,16!|33,2 42,0! 37,13!|59,-1 68,-3! 63,10!', 'M0,4 6,-6 24,-8 32,2 26,11 8,12 0,4 z|8,-5 9,10|16,-7 17,11|24,-7 25,10', 'M0,8 28,8|10,6 8,-4 17,-9 24,-2 20,5 14,2 16,-3|0,8 -3,0|3,7 2,-1', 'M0,0 5,6|5,6 -1,9|5,6 9,-1|22,8 27,14|27,14 21,17|27,14 31,7|44,2 49,8|49,8 43,11|49,8 53,1', 'M0,0 9,4 6,12 -3,9 0,0 z|4,6 14,14'].map((s) => s.slice(1).split('|').map(parse));
 function litter(ctx: Ctx, p: Pen, c: Cam, look: Look, m0: number, m1: number, D: number, free: (x: number) => boolean): void {
   p.halo = 0; p.mono = ''; p.amp = 0.4;
-  for (let i = m0; i <= m1; i++) { if (hash(i, 61) > 0.4) continue; const X = sx(c, i * 1.4 + 0.3), k = Math.floor(hash(i, 62) * 5); if (!free(X + 20) || !free(X + 70)) continue; const y = c.ground + D * (0.42 + 0.24 * hash(i, 63)); ctx.save(); ctx.translate(X, y); p.begin(i); for (const q of BITS[k]) p.line(q, k === 0 ? 3.4 : 2.6, k === 0 && look !== 4 ? '#fff' : PAL[look].paveMark, 0.8); ctx.restore(); }
+  for (let i = m0 - 3; i <= m1; i++) { // one dry thing every 15 m, and a snail or some feet in between
+    const slot = ((i % 11) + 11) % 11; if (slot !== 0 && slot !== 6) continue; const X = sx(c, i * 1.4 + 0.3), hop = slot === 0; if (!free(X + 10) || !free(X + (hop ? 190 : 70))) continue; const y = c.ground + D * (hop ? 0.5 : 0.62);
+    if (!hop) { const k = 1 + Math.floor(hash(i, 62) * 4); ctx.save(); ctx.translate(X, y); p.begin(i); for (const q of BITS[k]) p.line(q, 2.6, PAL[look].paveMark, 0.8); ctx.restore(); continue; }
+    const ink = PAL[look].paveMark; '12777'.split('').forEach((n, j) => { const z = 34 * (c.w / 390), x = X + j * z, yy = y - j * 3; p.begin(i + j); p.line(poly([x, yy, x + z, yy - 3, x + z + 1, yy + z - 4, x + 1, yy + z]), 3, ink, 0.9); drawText(ctx, n, x + z * 0.5, yy + z * 0.72, z * 0.72, { color: ink, weight: 0.13, align: 'center', seed: i + j }); });
+  }
 }
 // a shadow is a zigzag too, and it always leans the same way
 export function shadow(ctx: Ctx, c: Cam, look: Look, x: number, w: number, y: number, k = 1): void {
@@ -90,6 +95,7 @@ export function shadow(ctx: Ctx, c: Cam, look: Look, x: number, w: number, y: nu
 }
 
 export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
+  if (m.edge) { const X = sx(c, m.x); ctx.save(); ctx.translate(X, y + 20); ctx.scale(0.5, 0.5); ctx.translate(-X, -y - 20); drawMark(ctx, p, c, { ...m, edge: false }, y); ctx.restore(); return; } // still to come: waits at the edge, half size
   const x = sx(c, m.x), s = clamp(m.strength), k = (m.kind === 'coneX' ? 10 : 13) * (0.78 + 0.3 * s) * (c.w / 390), cy = y + 20 * (c.w / 390);
   p.halo = 0; p.amp = c.calm ? 0 : 0.8;
   const X = [[-k, -k * 0.8, 0, 0, k, k * 0.86], [k, -k * 0.86, 0, 0, -k * 1.02, k * 0.8]].map((q) => ({ closed: false, p: q.map((v, i) => v + (i % 2 ? cy : x)) }));
@@ -111,33 +117,35 @@ export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
 
 // ---------- writing ----------
 const STYLE: Record<PavementText['style'], { size: number; weight: number; color: string; top: number; stick: boolean; double?: boolean; max: number }> = {
-  title: { size: 148, weight: 0.19, color: INK, top: 0.24, stick: false, max: 9 }, place: { size: 43, weight: 0.17, color: INK, top: 0.295, stick: false, max: 9 }, note: { size: 24, weight: 0.12, color: INK, top: 0.15, stick: false, max: 0.9 },
-  excuse: { size: 30, weight: 0.13, color: INK, top: 0.14, stick: true, max: 0.92 }, score: { size: 54, weight: 0.18, color: INK, top: 0.3, stick: true, max: 0.94 },
-  record: { size: 20, weight: 0.13, color: INK, top: 0.42, stick: false, max: 0.5 }, measure: { size: 31, weight: 0.14, color: RED, top: 0.15, stick: false, double: true, max: 0.92 },
+  title: { size: 148, weight: 0.19, color: INK, top: 0.24, stick: false, max: 9 }, place: { size: 43, weight: 0.17, color: INK, top: 0.33, stick: false, max: 9 }, note: { size: 24, weight: 0.12, color: INK, top: 0.15, stick: false, max: 0.9 },
+  excuse: { size: 29, weight: 0.13, color: INK, top: 0.2, stick: true, max: 0.92 }, score: { size: 54, weight: 0.142, color: INK, top: 0.3, stick: true, max: 0.94 },
+  record: { size: 20, weight: 0.13, color: INK, top: 0.42, stick: false, max: 0.5 }, measure: { size: 31, weight: 0.14, color: WORD, top: 0.17, stick: false, double: true, max: 0.92 },
 };
 const cache = new Map<string, HTMLCanvasElement>();
 interface Row { t: PavementText; text: string; x: number; y: number; w: number; h: number; size: number; st: (typeof STYLE)['title']; opts: TextOpts }
 export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, tr: (k: string, v?: Record<string, string | number>) => string): void {
   const u = Math.min(c.w / 390, (c.h - c.ground) / 255), D = c.h - c.ground, m = 16, floor = Math.min(c.h - c.bottom - 2, c.ground + D * 0.885); let rows: Row[] = []; if (texts.some((t) => t.style === 'excuse')) texts = texts.filter((t) => t.style === 'excuse' || t.style === 'score'); // he has the page to himself
-  for (const shrink of [1, 0.92, 0.84, 0.76, 0.68]) { // the longest excuse, in Danish, on the shortest phone, still fits
+  for (const shrink of [1, 0.92, 0.84, 0.76, 0.68, 0.62]) { // the longest excuse, in Danish, on the shortest phone, still fits
     rows = [];
+    const measured = texts.some((t) => t.style === 'measure' && t.key !== 'sandwich' && sx(c, t.x) > -c.w * 0.5 && sx(c, t.x) < c.w * 0.9);
     for (const t of texts) {
-      if (t.key.startsWith('miss.')) continue; // houseNotes()
+      if (t.key.startsWith('miss.') || t.key === 'sandwich') continue; // on paper: houseNotes()
+      if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
       const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 } : STYLE[t.style], text = tr(t.key, t.vars), size = st.size * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK ? '#101a50' : st.color, maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
       const L = layout(text, size, opts); let x = sx(c, t.x);
       if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, Math.max(m, c.w - L.width - m)); // what matters stays on the page
       if (x > c.w + 10 || x + L.width < -20) continue;
-      rows.push({ t, text, x, y: c.ground + D * (t.style === 'excuse' && under ? 0.335 : st.top), w: L.width, h: L.height, size, st, opts });
+      rows.push({ t, text, x, y: c.ground + D * (t.style === 'excuse' && under ? 0.315 : st.top), w: L.width, h: L.height, size, st, opts });
     }
     const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); for (const r of stuck) r.x = x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
-      for (let again = 0; again < 6; again++) for (let j = 0; j < i; j++) { const q = rows[j]; if (r.x < q.x + q.w + 8 && q.x < r.x + r.w + 8 && r.y < q.y + q.h && q.y < r.y + r.h) r.y = q.y + q.h + 2 * u; }
+      for (let again = 0; again < 6; again++) for (let j = 0; j < i; j++) { const q = rows[j]; if (r.x < q.x + q.w + 8 && q.x < r.x + r.w + 8 && r.y < q.y + q.h && q.y < r.y + r.h) r.y = q.y + q.h + (r.t.key === 'score' ? 0.36 * r.size * 0.77 : q.t.key === 'score' ? 6 * u : 2 * u); }
     });
     if (rows.every((r) => r.t.style === 'title' || r.y + r.h <= floor)) break;
   }
   for (const r of rows) {
     if (r.t.style === 'record') { recordLine(p, c, sx(c, r.t.x)); r.x += 14; }
-    const dur = Math.max(0.25, r.text.length * 0.022), rev = r.t.t < 0 ? 0 : clamp(r.t.t / dur + (c.calm ? 1 : 0)), base = r.y + r.size * 0.8;
+    const dur = Math.max(0.25, r.text.length * 0.022), rev = r.t.t < 0 ? 0 : clamp(r.t.t / dur + (c.calm ? 1 : r.t.style === 'title' ? 0.45 : 0)), base = r.y + r.size * 0.8;
     if (r.t.style === 'title') { titleMark(ctx, r.text, r.x, base, r.size, rev); continue; }
     if (rev < 1) { drawText(ctx, r.text, r.x, base, r.size, { ...r.opts, reveal: rev }); continue; }
     const key = r.text + '|' + r.size.toFixed(1) + r.opts.color + c.dpr + r.opts.maxWidth!.toFixed(0);
@@ -160,22 +168,28 @@ export function undrawnNote(ctx: Ctx, c: Cam, o: ObstacleView, text: string, loo
   const w = o.w * c.ppm, size = clamp(w / 4.1, 13, 19) * (c.w / 390), L = layout(text, size, { weight: 0.1, maxWidth: w + 8, lineHeight: 0.98 });
   drawText(ctx, text, sx(c, o.x) + w / 2, c.ground - 9 - (L.lines.length - 1) * size * 0.98, size, { color: look === 3 ? '#ffe2b8' : '#343a55', weight: 0.1, align: 'center', maxWidth: w + 8, seed: 5, lineHeight: 0.98 });
 }
-// The house answers. The same slip of paper that will hang on the fridge, pinned to the wall behind him, where no thumb can cover it.
-// It goes by at the speed of the houses, so there is time to read it.
-export function houseNotes(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], hikX: number, look: Look, tr: (k: string) => string): void {
-  for (const t of texts) {
-    if (!t.key.startsWith('miss.')) continue; const u = c.w / 390, x = sx(c, hikX) + (t.x - hikX) * c.ppm * 0.52 - 30 * u; if (x > c.w + 30 || x < -c.w * 0.75) continue;
-    const text = tr(t.key), key = 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key), W = 0, H = 0;
-    const size = 24 * u, o: TextOpts = { weight: 0.125, maxWidth: 186 * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }, L = layout(text, size, o); W = Math.max(110 * u, L.width + 30 * u); H = L.height + 36 * u;
+// The house answers: the same slip of paper that will hang on the fridge, slapped on the wall, still on the screen for as long as it takes to read.
+// The one about the sandwich comes on a smaller piece, thrown with it.
+export function houseNotes(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, tr: (k: string) => string): void {
+  const u = c.w / 390, sand = texts.find((t) => t.key === 'sandwich'), note = texts.find((t) => t.key.startsWith('miss.') && t.still !== undefined);
+  const paper = (text: string, size: number, max: number, small: boolean): [HTMLCanvasElement, number, number] => {
+    const o: TextOpts = { weight: 0.125, maxWidth: max * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }, L = layout(text, size, o), W = Math.max(110 * u, L.width + 34 * u), H = L.height + 38 * u, key = 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key);
     if (!img) {
       img = canvas((W + 20) * c.dpr, (H + 24) * c.dpr); const g = img.getContext('2d')!, was = p.ctx; g.scale(c.dpr, c.dpr); g.translate(8, 14); p.ctx = g; p.halo = 0; p.mono = ''; p.amp = 0; p.begin(2);
       const slip = poly([1, 2, W * 0.5, 0, W, 3, W - 2, H * 0.5, W + 1, H - 1, W * 0.55, H, 0, H - 3, 2, H * 0.5]);
-      p.fill(moved(slip, 3, 4), look === 3 ? '#0f0b38' : 'rgba(60,40,70,.28)'); p.fill(slip, look === 4 ? '#fff' : '#ffe98f'); if (look !== 4) { g.globalAlpha = 0.5; p.scrib(slip, '#ffdc5e', 5, 17, 1.12, 8); g.globalAlpha = 1; } p.line(slip, 1.8 * u, look === 4 ? BIRO : INK);
-      p.shape(circle(W / 2, 1, 7.5 * u), RED, 1.8 * u); p.line(S(`${W / 2 - 3},-1 ${W / 2 - 1},-3 ${W / 2 + 2},-3`), 1.8, '#fff');
-      drawText(g, text, 15 * u, 14 * u + size * 0.86, size, o); p.ctx = was; if (cache.size > 40) cache.clear(); cache.set(key, img);
+      p.fill(moved(slip, 3, 4), look === 3 ? '#0f0b38' : 'rgba(60,40,70,.28)'); p.fill(slip, look === 4 || small ? '#fff' : '#ffe98f'); if (look !== 4 && !small) { g.globalAlpha = 0.5; p.scrib(slip, '#ffdc5e', 5, 17, 1.12, 8); g.globalAlpha = 1; } p.line(slip, 1.8 * u, look === 4 ? BIRO : INK);
+      if (!small) { p.shape(circle(W / 2, 1, 7.5 * u), RED, 1.8 * u); p.line(S(`${W / 2 - 3},-1 ${W / 2 - 1},-3 ${W / 2 + 2},-3`), 1.8, '#fff'); }
+      drawText(g, text, 17 * u, 15 * u + size * 0.86, size, o); p.ctx = was; if (cache.size > 40) cache.clear(); cache.set(key, img);
     }
-    ctx.save(); ctx.translate(x, c.ground - 1.32 * c.ppm - H); ctx.rotate(-0.025); ctx.drawImage(img, -8, -14, img.width / c.dpr, img.height / c.dpr); ctx.restore();
+    return [img, W, H];
+  };
+  const put = (img: HTMLCanvasElement, W: number, H: number, x: number, y: number, rot: number, k: number): void => { if (k <= 0.02) return; ctx.save(); ctx.translate(x + W / 2, y); ctx.rotate(rot); ctx.scale(k, k); ctx.drawImage(img, -W / 2 - 8, -14, img.width / c.dpr, img.height / c.dpr); ctx.restore(); void H; };
+  let low = c.ground - 3.05 * c.ppm;
+  if (note) {
+    const s = note.still!, [img, W, H] = paper(tr(note.key), 27 * u, 236, false), x = c.w - W - 14 * u, y = Math.max(c.h * 0.16, low - H), out = seg(s, 0.94, 1); low = y + H + 12 * u;
+    put(img, W, H, x, y - out * out * 60, -0.03 + out * 0.35, c.calm ? 1 : s < 0.05 ? 1.35 - 0.35 * clamp(s / 0.05) : 1);
   }
+  if (sand && sand.t < 4.2) { const [img, W, H] = paper(tr('sandwich'), 20 * u, 170, true), k = c.calm ? 1 : clamp(sand.t / 0.2), off = seg(sand.t, 3.9, 4.2); put(img, W, H, 16 * u, Math.min(low, c.ground - 1.5 * c.ppm - H) - (1 - k) * 70 - off * 90, 0.05 + (1 - k) * 1.4 - off, k); }
 }
 
 // ---------- the red pencil: this is what it was, and this is where it went wrong ----------

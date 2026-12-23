@@ -4,7 +4,8 @@ import { createProgress, type Progress } from '../core/run';
 import { GAG_ORDER } from '../core/tuning';
 import { isTextKey } from '../content/strings';
 
-const KEY = 'hik', VERSION = 1;
+export const KEY = 'hik';
+const VERSION = 1;
 
 export interface Settings { sound: boolean; vibration: boolean; calm?: boolean; language?: Lang } // not set: as the phone has it
 export interface Save { progress: Progress; settings: Settings }

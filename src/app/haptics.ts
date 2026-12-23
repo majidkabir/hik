@@ -1,7 +1,7 @@
-// The only file that knows how this device shakes. The app version replaces it with Capacitor's.
 export interface Haptics { tick(): void; thump(): void }
 
-export const haptics: Haptics = {
+/** How a browser shakes. The app has its own, in phone.ts. */
+export const browserHaptics: Haptics = {
   tick: () => buzz(8),
   thump: () => buzz(26),
 };

@@ -43,6 +43,7 @@ function meetJogger(pace: Pace, thing: Thing): Meeting {
   return { thing, from: when(thing.x - BODY.half), to: when(thing.x + thing.w + BODY.half) };
 }
 
+const hearing = (t: Thing): boolean => t.id === 'bikes' || t.id === 'cone';
 const heard = (pace: Pace, thing: Thing, t: number, within: number): boolean => {
   const front = pace.xAt(t) + BODY.half;
   return front > thing.x - within && front < thing.x;
@@ -79,7 +80,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
 }
 
 function hopPasses(pace: Pace, near: Meeting[], from: Foothold, press: number, hop: Hop): boolean {
-  const land = hop.t + airTime(hop.height), hics = [...from.hics, hop.t];
+  const land = hop.t + airTime(hop.height), hics = near.some(m => hearing(m.thing)) ? [...from.hics, hop.t] : from.hics;
   const held = (t: number): boolean => t >= press + BODY.duckTime && t <= hop.t;
   return near.every(m => m.to < from.land || m.from > land || passes(pace, m, hop, held, hics));
 }

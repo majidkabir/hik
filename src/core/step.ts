@@ -7,7 +7,7 @@ import { gone, hear, stepThing, touch, wake } from './live';
 import { clamp, hicPower, spotAt } from './physics';
 import { say, type Run, type Session } from './run';
 import { ALIVE, ASIDE, BODY, BOO, CAMERA, FIRST, GAP, HAT, HIC, HOUSE, PACE, SNACK_TIME, STEP, TEXT } from './tuning';
-import { arrive, dropSandwich, gateOf, missDoor, passing, stepVisit, visitSpeed } from './visit';
+import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
@@ -43,7 +43,10 @@ function walk(run: Run, s: Session): void {
   const wants = stepBody(b, speed, !visit || !!visit.landed), hic = (visit && stepVisit(run, s)) ?? wants;
   if (fell && !b.flying) {
     s.emit({ type: 'land', power: clamp(fell / HIC.high) });
-    if (visit && passing(visit)) { visit.landed = true; b.x = visit.door + HOUSE.landing; }
+    if (visit && passing(visit)) {
+      visit.landed = true; b.x = visit.door + HOUSE.landing;
+      land(run);
+    }
   }
   const back = wasCured && b.cured === 0; // the hiccups are
   if (back) { s.emit({ type: 'cureEnd' }); say(run, 'note', 'curedEnd', b.x + TEXT.ahead); }
@@ -77,7 +80,11 @@ function comeAlive(run: Run): void {
   }
   run.live = run.live.filter(q => !gone(q, left));
   run.snacks = run.snacks.filter(q => q.x > left - ALIVE.behind && q.taken < 1);
-  run.texts = run.texts.filter(t => t.x > left - TEXT.stays);
+  run.texts = run.texts.filter(t => (t.still === undefined ? t.x > left - TEXT.stays : t.still < 1));
+  for (const t of run.texts) {
+    if (t.still !== undefined) t.still = t.t / TEXT.houseNote;
+    if (t.stay > 0 && t.x < left + TEXT.margin && (t.stay -= STEP) <= 0) t.x = left + TEXT.margin;
+  }
 }
 
 /** While he is cured, and for a moment after, nothing is in his way. */
@@ -101,7 +108,7 @@ function takeSnacks(run: Run, s: Session): void {
     s.emit({ type: 'pickup', id: q.id });
     if (q.id === 'water') { drink(b); say(run, 'note', 'water', b.x + TEXT.ahead); }
     if (q.id === 'boo') { forget(b); b.cured = BOO.lasts; say(run, 'note', 'cured', b.x + TEXT.ahead); }
-    if (q.id === 'sandwich') { run.sandwich = true; say(run, 'measure', 'sandwich', run.visit!.door + HOUSE.landing + TEXT.measure); }
+    if (q.id === 'sandwich') { run.sandwich = true; say(run, 'note', 'sandwich', run.visit!.door + HOUSE.landing + TEXT.sandwich); }
   }
 }
 

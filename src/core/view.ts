@@ -7,7 +7,7 @@ import { bikeFlat, type Live } from './live';
 import { marksOf } from './marks';
 import { clamp, lerp, smooth, spotAt } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HIC, HOUSE, LAMP, STEP } from './tuning';
+import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HIC, HOUSE, LAMP, STEP, TEXT } from './tuning';
 import { keyMetres } from './visit';
 
 export function viewOf(run: Run, progress: Progress, part: number): GameView {
@@ -21,7 +21,8 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     obstacles: run.live.flatMap(q => thingViews(run, q, part)),
     pickups: run.snacks,
     house: houseView(run, x, camX, streetW),
-    marks: marksOf(run), texts: run.texts,
+    marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
+    texts: run.texts.map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
     boo: lifted, hitStop: run.fallen?.t ?? 0,
     slopeAt: street.ground,
     seed: run.seed, missed: progress.missed,
@@ -68,7 +69,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
   if (q.ghost === undefined) return [real];
   // holding shuts one eye, and the copy goes
   const seen = clamp(body.holding ? 1 - body.hold / GHOST.fade : body.sinceHeld / GHOST.fade);
-  return [real, { ...real, key: -q.key, x: real.x + q.ghost, ghost: seen }];
+  return [real, { ...real, key: -q.key, x: real.x + q.ghost, ghost: seen, act: 0, y: undefined, lo: q.id === 'lamp' ? LAMP.straight : q.lo }];
 }
 
 function houseView(run: Run, x: number, camX: number, streetW: number): HouseView | undefined {

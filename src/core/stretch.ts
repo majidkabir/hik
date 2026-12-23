@@ -46,7 +46,7 @@ export function buildStretch(spot: Spot, start: number, r: Random, o: StretchOpt
     ...sizeOf(id, spot), key: Math.round(spot.from) * 100 + ++count, id, x, asleep: id === 'bin' && spot.night > 1, ...extra,
   });
   /** One block at x, dressed for the zone it stands in. The washing line always has its kerb. */
-  function blockAt(b: Block, x: number, zone: Zone | undefined, extra: Partial<Thing> = {}): Thing[] {
+  function blockAt(b: Block, x: number, zone: Zone | undefined, extra: Partial<Thing> = {}, speed = walkSpeed(x)): Thing[] {
     const look = { ...extra }, out: Thing[] = [];
     if (zone?.ids.includes('oneEye')) look.ghost = r() < 0.5 ? -GHOST.apart : GHOST.apart;
     for (const id of b.ids) {
@@ -54,7 +54,7 @@ export function buildStretch(spot: Spot, start: number, r: Random, o: StretchOpt
       if (id === 'jogger') t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
       out.push(t);
       if (id === 'washing') out.push(make('kerb', x + WASHING_KERB, { ...look, word }));
-      x += t.w + b.pairGap * walkSpeed(x);
+      x += t.w + b.pairGap * speed;
     }
     return out;
   }
@@ -69,7 +69,7 @@ export function buildStretch(spot: Spot, start: number, r: Random, o: StretchOpt
     s.ways = ways; near = n; s.things.push(...list);
     return true;
   }
-  const width = (b: Block): number => b.ids.reduce((w, id) => w + sizeOf(id, spot).w, 0) + b.pairGap * v() * (b.ids.length - 1);
+  const width = (b: Block, speed = v()): number => b.ids.reduce((w, id) => w + sizeOf(id, spot).w, 0) + b.pairGap * speed * (b.ids.length - 1);
   const enter = (id: ObstacleId): number => entryTime(id, sizeOf(id, spot), v());
   function leaveAfter(b: Block, x: number): void {
     const id = b.ids[b.ids.length - 1]!;
@@ -104,7 +104,7 @@ export function buildStretch(spot: Spot, start: number, r: Random, o: StretchOpt
     for (const [d, a, b] of usable) {
       const two = blockOf(d), one = [blockOf(a), blockOf(b)] as const, first = two.ids[0]!, tail = two.ids[two.ids.length - 1]!;
       const x = Math.max(back + v() * (leave + GAP.notice + enter(first)), zone.from + TRICK.clearBefore);
-      const w1 = width(two), w2 = Math.max(...one.map(width));
+      const w1 = width(two, speed), w2 = Math.max(...one.map(o => width(o)));
       const g1 = speed * (secs(exitTime, tail) + GAP.notice + Math.max(...one.map(o => secs(entryTime, o.ids[0]!))));
       const g2 = speed * (Math.max(...one.map(o => secs(exitTime, o.ids[0]!))) + GAP.notice + secs(entryTime, first));
       const n = TRICK.repeats, room = Math.min(end, x + TRICK.repeatLength) - x - n * (w1 + w2);
@@ -113,7 +113,7 @@ export function buildStretch(spot: Spot, start: number, r: Random, o: StretchOpt
         const period = w1 + w2 + k * (g1 + g2), list: Thing[] = [];
         for (let i = 0; i < n; i++) {
           const at = x + i * period, swapped = i === n - 1;
-          list.push(...blockAt(two, at, zone), ...blockAt(one[swapped ? 1 : 0], at + w1 + k * g1, zone, swapped ? { wet: true } : {}));
+          list.push(...blockAt(two, at, zone, {}, speed), ...blockAt(one[swapped ? 1 : 0], at + w1 + k * g1, zone, swapped ? { wet: true } : {}));
         }
         const final = x + n * period - k * g2 - w2;
         move(zone, x - TRICK.clearBefore, final + w2 + TRICK.clearBefore);
@@ -132,32 +132,37 @@ export function buildStretch(spot: Spot, start: number, r: Random, o: StretchOpt
     if (o.nextBoo < end) list.push({ id: 'boo', x: Math.max(start + 5, o.nextBoo) });
     return list.sort((a, b) => a.x - b.x);
   }
-  function putTreat(t: { id: Treat['id'] }): void {
+  /** Is it dealt with? If not, it may come a little further on. */
+  function putTreat(t: { id: Treat['id'] }): boolean {
     const kind = t.id === 'boo' ? BOO : WATER, x = back + gapTo(kind.entry);
     const after = t.id === 'boo' ? (BOO.lasts + BOO.safe + BOO.clear) * v() : 2;
     const zone = zones.find(z => x >= z.from && x < z.to);
-    if (x + after > end || (t.id === 'boo' && zone && zone.ids[0] !== 'catching')) return; // the next stretch will have it
+    if (x + after > end) return true; // the next stretch will have it
+    if (t.id === 'boo' && zone && zone.ids[0] !== 'catching') return false;
     s.treats.push({ key: Math.round(spot.from) * 100 + 90 + s.treats.length, id: t.id, x, y: kind.y });
     back = x; leave = kind.exit;
+    return true;
   }
 
   /** Free street, then a zone, then free street, and so on to the door. */
   function fill(): void {
+    let clear = start; // of the trick before
     for (const zone of [...zones]) {
       if (zone.to <= back) continue;
       const repeats = zone.ids.includes('dejaVu');
-      walkTo(zone.from - (repeats ? ROOM : TRICK.clearBefore), start);
-      if (repeats) { dejaVu(zone); continue; }
+      walkTo(zone.from - (repeats ? ROOM : TRICK.clearBefore), clear);
+      if (repeats) { dejaVu(zone); clear = back; continue; }
       const late = Math.max(0, back + TRICK.clearBefore - zone.from), next = zones[zones.indexOf(zone) + 1];
       move(zone, zone.from + late, Math.min(zone.to + late, end, next ? next.from - ROOM : end));
       walkTo(zone.to, zone.from + TRICK.clearAfter, zone);
+      clear = zone.to + TRICK.clearBefore;
     }
-    walkTo(end, Math.max(start, ...zones.map(z => z.to + TRICK.clearBefore)));
+    walkTo(end, clear);
   }
   function walkTo(limit: number, notBefore: number, zone?: Zone): void {
     for (;;) {
       const treat = due.findIndex(t => back >= t.x - ROOM && (t.id === 'water' || !zone || zone.ids[0] === 'catching'));
-      if (treat >= 0) { putTreat(due.splice(treat, 1)[0]!); continue; }
+      if (treat >= 0 && putTreat(due[treat]!)) { due.splice(treat, 1); continue; }
       const opens = zone?.ids.includes('catching') && back < zone.from;
       const p = opens ? 'cone' : choose(zone?.ids ?? []), b = blockOf(p);
       if (!putFrom(b, Math.max(notBefore, back + gapTo(enter(b.ids[0]!))), zone, limit)) return;

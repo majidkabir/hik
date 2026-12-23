@@ -31,27 +31,7 @@ The version is the one in `package.json`, for all three. The build number is the
 | Android | by hand, or a tag like `v1.0.0` | debug APK; signed bundle if the `ANDROID_…` secrets exist |
 | TestFlight | by hand | a build on your iPhone, see [docs/RELEASE.md](docs/RELEASE.md) |
 
-What the shells expect from `src/app` (all of it also works in a browser):
-
-```ts
-// haptics.ts
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
-tick:  () => { void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); },
-thump: () => { void Haptics.impact({ style: ImpactStyle.Heavy }).catch(() => {}); },
-
-// main.ts: Android keeps running behind other apps, and its back button should pause
-import { App } from '@capacitor/app';
-void App.addListener('pause', stop);
-void App.addListener('backButton', () => { if (screens.open) void App.minimizeApp(); else stop(); });
-
-// saves.ts: phones may clear localStorage, so keep a copy where they do not
-import { Preferences } from '@capacitor/preferences';
-void Preferences.set({ key: 'hik', value: json });                 // in keep(), after localStorage
-const { value } = await Preferences.get({ key: 'hik' });           // at start, before load(),
-if (value && !localStorage.getItem('hik')) localStorage.setItem('hik', value); // if localStorage is empty
-```
-
-`index.html` needs `<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">` and, inline in the head, `html, body { background: #fbf6e6; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }`. `vite.config.ts` needs `base: './'`.
+Everything that only exists in the app (vibration, the back button, a safe copy of the save) is in `src/app/phone.ts`.
 
 ## Store
 
@@ -72,6 +52,6 @@ Needs Python with `pillow` and `playwright`. Texts and answers are in `store/`.
 | `src/app` | loop, touch, screens, saves |
 | `src/contract.ts` | the types between them |
 | `ios`, `android` | the two shells |
-| `store` | listings, answers for the forms, picture plan |
+| `store` | listings, answers for the forms, picture plan, public pages |
 | `tools` | checks, icons, store pictures |
 | `docs` | brief, story, [privacy](docs/PRIVACY.md), release |

@@ -1,16 +1,68 @@
 {
   "sizes": {
-    "iphone-6.9": { "w": 440, "h": 956, "scale": 3, "to": "app-store", "note": "1320 x 2868, large iPhone" },
-    "iphone-6.3": { "w": 402, "h": 874, "scale": 3, "to": "app-store", "note": "1206 x 2622, medium iPhone, the one Apple requires" },
-    "android": { "w": 360, "h": 640, "scale": 3, "to": "google-play", "note": "1080 x 1920, phone" }
+    "iphone-6.9": {
+      "w": 440,
+      "h": 956,
+      "scale": 3,
+      "to": "app-store",
+      "note": "1320 x 2868, large iPhone"
+    },
+    "iphone-6.3": {
+      "w": 402,
+      "h": 874,
+      "scale": 3,
+      "to": "app-store",
+      "note": "1206 x 2622, medium iPhone"
+    },
+    "android": {
+      "w": 360,
+      "h": 640,
+      "scale": 3,
+      "to": "google-play",
+      "note": "1080 x 1920, phone"
+    }
   },
   "shots": [
-    { "id": "1-hold", "scene": "hold", "en": "He has the hiccups.\nYou hold them in.", "da": "Han har hikke.\nDu holder den inde." },
-    { "id": "2-home", "scene": "home", "en": "He was\nnearly home.", "da": "Han var\nnæsten hjemme." },
-    { "id": "3-preben", "scene": "preben", "en": "Do not\nwake Preben.", "da": "Væk ikke\nPreben." },
-    { "id": "4-hat", "scene": "hat", "en": "The hat\nhas family.", "da": "Hatten\nhar familie." },
-    { "id": "5-margin", "scene": "margin", "en": "Here the artist\ngave up drawing.", "da": "Her gad tegneren ikke\ntegne mere." },
-    { "id": "6-excuse", "scene": "excuse", "en": "He has an excuse\nfor every fall.", "da": "Han har en undskyldning\ntil hvert fald." }
+    {
+      "id": "1-home",
+      "scene": "home",
+      "en": "He lives here.",
+      "da": "Han bor her."
+    },
+    {
+      "id": "2-hold",
+      "scene": "hold",
+      "en": "He has the hiccups.\nYou hold them in.",
+      "da": "Han har hikke.\nDu holder den inde."
+    },
+    {
+      "id": "3-hat",
+      "scene": "hat",
+      "en": "The hat\nhas family.",
+      "da": "Hatten\nhar familie."
+    },
+    {
+      "id": "4-preben",
+      "scene": "preben",
+      "en": "Do not\nwake Preben.",
+      "da": "Væk ikke\nPreben."
+    },
+    {
+      "id": "5-excuse",
+      "scene": "excuse",
+      "en": "He has an excuse\nfor every fall.",
+      "da": "Han har en undskyldning\ntil hvert fald."
+    },
+    {
+      "id": "6-word",
+      "scene": "word",
+      "en": "This is also\nPreben.",
+      "da": "Det her er også\nPreben."
+    }
   ],
-  "feature": { "w": 1024, "h": 500, "scene": "feature" }
+  "feature": {
+    "w": 1024,
+    "h": 500,
+    "scene": "feature"
+  }
 }

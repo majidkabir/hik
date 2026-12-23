@@ -25,6 +25,7 @@ export function fall(run: Run, s: Session, q: Live): void {
   run.fallen = { kind, by: q.id, t: 0, vy: Math.min(0, body.vy) };
   body.holding = false;
   s.emit({ type: 'fall', kind, by: q.id });
+  run.texts = run.texts.filter(t => t.still === undefined);
   const excuse = chooseExcuse(run, s, q), x = body.x;
   if (!progress.excuses.includes(excuse)) progress.excuses.push(excuse);
   say(run, 'excuse', 'sorry', x); say(run, 'excuse', `fall.${excuse}`, x);

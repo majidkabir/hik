@@ -50,6 +50,11 @@ const HINGE: Modes = [[430, 1, 0.05], [780, 0.9, 0.05], [1240, 0.6, 0.04]];
 /** She is a house: a board gives before she speaks, and the whole front room speaks with her. */
 const house = (line: Syl[]): Buf => M(
   [unit(creak(SR, 0.16, [0, 40, 1, 75], [0, 0, 0.5, 1, 1, 0], HINGE)), 0, 0.3], [unit(through(SR, speak('house', line, { vib: [3.2, 0.1] }), TIMBER, 0.12)), 0.09, 1]);
+/** One of the ways of saying it, up to two semitones and 15 % away from the last time. */
+const home = (ways: Syl[][]): Buf => {
+  const k = between(-2, 2), end = between(-1.5, 1.5), s = between(0.85, 1.15), way = pick(ways);
+  return house(way.map(([x, a, b, d, l], i): Syl => [x, a + k, b + k + (i === way.length - 1 ? end : 0), d * s, l ?? 1]));
+};
 const breath = (d: number, from: number, to: number, q = 1.5): Buf => unit(noise(SR, d, [0, 0, 0.4, 1, 1, 0], [0, from, 1, to], q));
 
 /** Talking to himself. Limping: a long one, a short one. The end falls, or asks. */
@@ -70,17 +75,24 @@ export const VOICES = {
   ohq: () => speak('hik', [['o', between(-1, 1), between(5, 8), between(0.12, 0.16)]]),
   proud: () => pick([
     () => speak('hik', [['m', 0, 0, 0.09, 0.7], ['hø', 7, 5, 0.24]]), () => speak('hik', [['mm', 2, 7, 0.13], ['m', 9, 4, 0.2]]), () => speak('hik', [['h3', 4, 5, 0.09], ['h3', 4, 5, 0.09], ['ho', 7, 2, 0.2]])])(),
-  // The rhythm of "sorry I'm late" and of nothing else: LONG short short LOOONG
-  sorry: () => { const s = between(0.9, 1.12), k = between(-1, 2); return speak('hik', [['ho', 5 + k, 4 + k, 0.21 * s], ['l3', 2 + k, 1 + k, 0.11 * s, 0.6], ['3m', k, k, 0.12 * s, 0.6], ['løe', 3 + k, -6 + k, 0.4 * s, 0.9]]); },
+  // The rhythm of "sorry I'm late" and of nothing else: LONG short short LOOONG. He has three ways of putting it.
+  sorry: () => {
+    const s = between(0.88, 1.14), k = between(-1.5, 2);
+    const [a, b, c, d] = pick([[[5, 4], [2, 1], [0, 0], [3, -6]], [[0, 1], [3, 3], [3, 4], [7, -2]], [[7, 6], [5, 5], [2, 2], [-1, 3]]] as const); // sighs it, pleads, asks
+    const e = pick(['løe', 'le', 'lø'] as const);
+    return speak('hik', [['ho', a[0] + k, a[1] + k, 0.21 * s], ['l3', b[0] + k, b[1] + k, 0.11 * s, 0.6], ['3m', c[0] + k, c[1] + k, 0.12 * s, 0.6], [e, d[0] + k, d[1] + k, 0.4 * s, 0.9]]);
+  },
   hiksnore: () => M([speak('hik', [['3', -9, -6, 0.5]], { tr: [24, 0.9] }), 0, 1], [breath(0.5, 1500, 900, 5), 0.85, 0.25], [speak('hik', [['u', 9, 7, 0.4, 0.5]]), 0.9, 0.12]),
   proper: () => speak('proper', [['da', 0, 0, 0.17, 0.5], ['me', 2, 2, 0.17, 1.2], ['di', 4, 4, 0.17, 1.4]]), // D, E, F sharp, exactly
-  // The house, 140 to 280 Hz
-  hHmm: () => house([['m', -1, -3, 0.25], ['um', -3, 0, 0.38]]),
-  hWorry: () => house([['o', 0, 3, 0.2], ['um', 4, -1, 0.5]]),
-  hQ: () => house([['m', -1, 0, 0.26], ['o', 0, 7, 0.3]]),
-  hYes: () => house([['m', 2, 0, 0.2], ['mo', 0, 0, 0.42]]),
-  hSigh: () => house([['ho', 3, 0, 0.45], ['um', 0, -2, 0.5, 0.7]]),
-  hOh: () => house([['o', -4, 0, 0.28]]),
+  // The house, 130 to 290 Hz. Three ways of saying each thing, and never at quite the same height or speed.
+  hHmm: () => home([[['m', -1, -3, 0.25], ['um', -3, 0, 0.38]], [['um', 2, -2, 0.55]], [['m', -4, -4, 0.16], ['m', -4, -4, 0.16], ['om', -1, -4, 0.4]]]),
+  hWorry: () => home([[['o', 0, 3, 0.2], ['um', 4, -1, 0.5]], [['ho', 5, 2, 0.24], ['ho', 4, 0, 0.24], ['um', 2, -2, 0.34]], [['om', -2, 5, 0.62]]]),
+  hQ: () => home([[['m', -1, 0, 0.26], ['o', 0, 7, 0.3]], [['ho', 3, 6, 0.42]], [['m', 2, 2, 0.13], ['m', 2, 2, 0.13], ['ho', 0, 6, 0.3]]]),
+  hYes: () => home([[['m', 2, 0, 0.2], ['mo', 0, 0, 0.42]], [['mo', 5, 2, 0.24], ['m', 0, -2, 0.36]], [['ho', 4, -3, 0.5]]]),
+  hSigh: () => home([[['ho', 3, 0, 0.45], ['um', 0, -2, 0.5, 0.7]], [['m', 0, 2, 0.3, 0.7], ['ho', 5, -4, 0.7]], [['hu', 2, -5, 0.8]]]),
+  hOh: () => home([[['o', -4, 0, 0.28]], [['ho', 4, 3, 0.2]], [['o', 2, -3, 0.34]]]),
+  hDizzy: () => house([['o', between(-3, 0), 5, 0.17], ['o', 5, -3, 0.17], ['o', -2, 4, 0.18], ['um', 3, -5, 0.36]]), // still going round
+  hEvening: () => home([[['ho', 0, 0, 0.16], ['mo', 5, 4, 0.22], ['m', 2, -2, 0.34]], [['mu', -2, -1, 0.15], ['ho', 3, 5, 0.26], ['mo', 3, -2, 0.3]], [['m', 0, 0, 0.14], ['mo', 4, 2, 0.2], ['um', 0, -4, 0.36]]]),
   // Preben, 75 to 165 Hz, with enough mouth on top for a telephone
   presleep: () => M([speak('preben', [['3', -5, -3, 0.7]], { tr: [17, 0.75] }), 0, 1], [breath(0.55, 1300, 700, 2.5), 0.95, 0.4], [unit(strike(SR, 0.05, [[620, 1, 0.025], [1240, 0.3, 0.012]], 0.002)), 0.97, 0.3]),
   preben: () => M([speak('preben', [['m', 0, 8, 0.24]]), 0, 1], [speak('preben', [['nø', 5, 3, 0.2], ['ha', 7, 6, 0.13], ['ja', 5, -2, 0.34]]), 0.36, 1]),

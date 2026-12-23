@@ -44,13 +44,13 @@ The small print:
 - Water sets the limit to 2.0 s, at the touch or, if he is already holding, when he drinks it. The shaking still starts at 0.90 s and builds more slowly.
 - While he is cured (section 7) touches do nothing. A finger still down when it ends counts from that moment.
 
-| Hold (s) | Height (m) | In the air (s) | Distance at 3.2 / 5.6 m/s |
+| Hold (s) | Height (m) | In the air (s) | Distance at 3.0 / 4.7 m/s |
 |---|---|---|---|
-| tap, up to 0.10 | 0.80 | 0.52 | 1.7 / 2.9 |
-| 0.30 | 1.25 | 0.65 | 2.1 / 3.6 |
-| 0.50 | 1.70 | 0.75 | 2.4 / 4.2 |
-| 0.70 | 2.15 | 0.85 | 2.7 / 4.7 |
-| 0.90 | 2.60 | 0.93 | 3.0 / 5.2 |
+| tap, up to 0.10 | 0.80 | 0.52 | 1.5 / 2.4 |
+| 0.30 | 1.25 | 0.65 | 1.9 / 3.0 |
+| 0.50 | 1.70 | 0.75 | 2.3 / 3.5 |
+| 0.70 | 2.15 | 0.85 | 2.5 / 4.0 |
+| 0.90 | 2.60 | 0.93 | 2.8 / 4.4 |
 
 Height is a straight line from 0.10 s to 0.90 s. Gravity 24 m/s². Up-speed at release is `sqrt(2 × 24 × height)`. Walking speed is never changed by holding or hopping, except at his own door.
 
@@ -64,6 +64,7 @@ Height is a straight line from 0.10 s to 0.90 s. Gravity 24 m/s². Up-speed at r
 - Not touching: x marks his own next hic. It is drawn from 1.2 s before.
 - Holding: x marks the place where it will slip out. An o marks where he lands if you let go now, and it slides forward as you hold.
 - In the air with a hic waiting: x is on the landing spot.
+- If the x lies beyond the right edge, it waits at the edge, half size, until its place comes into view.
 
 It looks like somebody's noughts and crosses. It is the whole tutorial, and it is why a death is never a mystery. x and o differ in shape, not only colour.
 
@@ -84,16 +85,17 @@ Five tricks.
 - **First night:** each trick once, at the distance in the table. In places 3, 4 and 5 there is an even chance of one older trick (never `dejaVu`) from 62 m into the place.
 - **From 500 m:** two slots in each place, 14 and 62 m into it. Each is used three times in four, half of those by a pair. Allowed pairs: `oneEye`+`lean`, `dejaVu`+`catching`, `dejaVu`+`words`, `dejaVu`+`lean`. Our street is too short for any.
 - A trick changes what a place is made of only by leaving out things it cannot use. `catching` adds cones. No trick runs into the last 10 m before a door.
+- A trick is only used where at least two different things are left to stand in it. So `words` never comes in The hat's family.
 
 | # | Trick and first use | Rule | How you can tell | Calm motion version |
 |---|---|---|---|---|
-| 1 | **One eye shut** `oneEye`, 85 m (first run ever: 83 m) | Things are drawn twice, 1.6 m apart. One is not there. Holding makes Hik shut one eye, as people do, and the false one fades in 0.12 s for as long as you hold. Looking costs you a hiccup. Only `kerb`, `bin`, `lamp`, `cone`, `barrier`, `crossout` and `jogger` are doubled, and only they stand here. The false one is before or after, at random. | The real one has a shadow and touches the ground (for a lamp: the foot of the post). The false one floats 0.1 m up with no shadow, always. | Same pairs, same distance. They stand still instead of drifting 0.05 m. |
+| 1 | **One eye shut** `oneEye`, 85 m (first run ever: 83 m) | Things are drawn twice, 1.6 m apart. One is not there. Holding makes Hik shut one eye, as people do, and the false one fades in 0.12 s for as long as you hold. Looking costs you a hiccup. Only `kerb`, `bin`, `lamp`, `cone`, `barrier`, `crossout` and `jogger` are doubled, and only they stand here. The false one is before or after, at random. It does nothing: a false cone catches nothing, a false lamp does not bend, a false jogger says nothing. | The real one has a shadow and touches the ground (for a lamp: the foot of the post). The false one floats 0.1 m up with no shadow, always. | Same pairs, same distance. They stand still instead of drifting 0.05 m. |
 | 2 | **Been here** `dejaVu`, 121 m | A washing line or a loaded pair, then one plain thing. The group comes three times with identical gaps and background, down to the same cat in the same window. The third time the plain thing has been swapped. The gaps fit the harder of the two, with less slack than elsewhere but never under 1.0. On the first night it is about 38 m long. If it does not fit before the door, it is left out. | The swapped one is still wet: thick ink and drips, visible as soon as it is on screen. The cat has turned its head. | No change needed. Drips are drawn, not moving. |
 | 3 | **It's catching** `catching`, 170 m | Cones catch his hiccups, always, everywhere, whether the trick is on or not. The trick is a stretch with extra cones, opening with one. A cone less than 4 m ahead when he hics does one of its own 0.6 s later, 1.9 m high, in the air for 0.80 s. Hic late and you are over it before it goes. Hic early and you stroll underneath. In between, you meet. A cone already in the air cannot catch another. | A cone that has caught it opens its eyes, puffs up for the full 0.6 s and shows its own x. | Same timing. The puff is one changed drawing, no shaking. |
 | 4 | **Couldn't be bothered** `words`, 280 m | The artist stops drawing things and writes what they are. BIN is a bin. LAMP hangs where a lamp hangs. It hits just as hard. Only `bin`, `lamp`, `kerb`, `washing` and `hammock` are written, and only they stand here. | The word is stretched to fill the hit size, inside a dashed box. Hanging words start exactly at the underside: LAMP is 0.6 m tall, WASHING and PREBEN 1.0 m. Two pencil strings go up from each out of the picture, because it is solid all the way up. | Same. Nothing moves. |
 | 5 | **Ask the mug** `lean`, 390 m | The street slopes gently up and down, and he walks up to 12 % slower uphill and faster downhill: `speed × (1 + 0.12 × ease × sin(x / 9))`. `ease` goes smoothly from 0 to 1 over the first 4 m and back over the last 4, so it begins and ends flat. | The beer in the mug is always level, so its tilt against the glass shows the slope. x and o already include it. | The view does not tilt. The pavement is drawn as low hills, with small arrow strokes on the downhill parts. Same speeds. |
 
-The opposite trick is a pick-up, `boo` (section 7): for four seconds he has no hiccups and the world is drawn properly. Straight lines, correct colours, no music. It is so tidy that he keeps apologising to it.
+The opposite trick is a pick-up, `boo` (section 7): for four seconds he has no hiccups and the world is drawn properly. Straight lines, correct colours, no music. It is so tidy that he wipes his feet on it.
 
 Everything else that wobbles is only looks and must never move a hit box or change its apparent place by more than 0.05 m.
 
@@ -103,7 +105,7 @@ The house visit is a small game of nerve, not a cut scene. The player holds; the
 
 **The house:** 3.2 m wide, 3.6 m tall, number 7, door in the side facing Hik, porch light on, standing on one large blue lace-up shoe. It hops, turns, bends and looks worried with its two upstairs windows.
 
-**How a visit runs** (2.5 to 4.8 s from the gate, by speed and nerve)
+**How a visit runs** (2.5 to 4.8 s from the gate: 3.4 s untouched the first time, 3.2 s at 60 m, 2.7 s at 500 m, and up to 1.35 s more for nerve)
 
 | When | What happens |
 |---|---|
@@ -112,18 +114,18 @@ The house visit is a small game of nerve, not a cut scene. The player holds; the
 | T0 onwards, holding | He creeps. Key to lock shrinks 72 cm per second. The number is written beside the key. The 1.35 s limit still counts from the touch, and water does not help: nerves. |
 | Let go | That is the measurement: "11 cm from the door". |
 | Slips out | No measurement. |
-| The hic | Normally over the house: 5.0 m high, 1.2 s, gravity 27.8 for this one flight. Gags 4, 5, 7 and 8 send him under, through, past or round instead, in the same 1.2 s. The turn and tag play meanwhile. From wherever he was, he lands 4.5 m past the door, walking, and control is back at once. |
+| The hic | Normally over the house: 5.0 m high, 1.2 s, gravity 27.8 for this one flight. Gags 4, 5, 7 and 8 send him under, through, past or round instead, in the same 1.2 s. The turn and tag play meanwhile. From wherever he was, he lands 4.5 m past the door, walking, and control is back at once. A touch during the flight works like any touch in the air. A slip at the door gives no aftershocks. |
 
 - Letting go early, before T0, is a hic there and then. The flight stretches to the same landing, and it is measured in metres ("3 m from the door").
 - **30 cm or closer:** the house has packed him a sandwich and throws it after him from the window. It is in his hand before he lands, whichever way he went (section 7). To get there, touch no more than 0.38 s before T0 and let go in the last moment.
 - Best possible is 3 cm. Touch exactly on time, let go exactly before it slips. Never 0. Nobody gets in.
-- **The house answers.** The measurement is written on the pavement 0.6 m past the landing. The house's note is written 4.6 m past it, every time, not only the first, and scrolls away with the street. The gift kerb is at least 8 m on, so the note never covers anything.
+- **The house answers.** As he lands the measurement is written on the pavement at the left edge of the screen. It waits there for 1.6 s, so that it is always read whole, and then scrolls away. The house's note comes after him like the sandwich: a slip of paper out of the window. As he lands it settles high up against the wall, clear of the thumb, and hangs still **on the screen**, not on the street, for 2.6 s. Then the wind takes it. It comes every time, not only the first. At most three lines, never over Hik, the x or an obstacle. If he falls while it hangs there, it goes at once. Calm motion: it appears and disappears.
 
 **The twelve gags.** Same control, same timing, different disaster. Unseen ones come first, in this order; after that, shuffled without repeats. "Turn" is at the hic, "tag" is during the flight and the first metres after.
 
 | # | id | On the way in | Turn | Tag |
 |---|---|---|---|---|
-| 1 | `overRoof` | Key out, tongue out, concentrating | Straight up and over | The house looks up, then behind it, then takes its porch lamp and looks underneath itself |
+| 1 | `overRoof` | Key out, tongue out, concentrating | Straight up and over | The house looks up, then behind it, then bends down and shines its porch light underneath itself |
 | 2 | `spoon` | Holds the key up proudly. It is a spoon. | He stirs the lock | The house checks its own keyhole. The real key was on his nose. |
 | 3 | `turnsRound` | The house turns to give him the door | The door is now on the far side; he hics against bare wall | It keeps turning to find him, one full lap |
 | 4 | `doormat` | He wipes his feet, one shoe, one sock, very thoroughly | The doormat shoots off under the house with him on it (he goes under, not over) | He surfs out of the back, steps off, wipes his feet again |
@@ -132,11 +134,11 @@ The house visit is a small game of nerve, not a cut scene. The player holds; the
 | 7 | `houseHasIt` | The house is holding its breath. Red gutters. | *House* hics, right over him | He walks on underneath, looking for a door. The house lands behind him. |
 | 8 | `otherSide` | No house. Just a tree with a porch light behind it. He tries the key in a knot in the bark. | He looks round the left as it looks round the right | Two heads round the same tree, twice, always the wrong side |
 | 9 | `birdBox` | A house far away in the distance. He gets there. It is a bird box. | His nose is in the hole | The real house tiptoes past behind him, not to disturb |
-| 10 | `highDoor` | The artist has put the door upstairs, 2.6 m up. The house pretends this is normal. | On the way up he passes it at arm's length and rings. Ding. | The house spins round to open. On the way down he passes it again and rings. Dong. |
+| 10 | `highDoor` | The artist has put the door upstairs, 2.6 m up. The house pretends this is normal. He holds the key straight up. | On the way up he passes it at arm's length and rings. Ding. | The house spins round to open. On the way down he passes it again and rings. Dong. |
 | 11 | `goodEvening` | He does not know it. He lifts his hat to it. | Hics in the middle of the bow | The house lifts its chimney back |
 | 12 | `lace` | Its lace is undone. He kneels to help. | Hic, with the bow half tied | It is tied to a lamp post. The house hops off, and so does the lamp post. |
 
-Up to 100 cm, gag 5 measures "from the bed", 8 "from the wrong tree" and 9 "from the bird". Everything else, and everything over 100 cm, says "from the door".
+Up to 100 cm, gag 5 measures "from the bed", 8 "from the wrong tree" and 9 "from the bird". Everything else, and everything over 100 cm, says "from the door". The number is always measured along the pavement.
 
 **Build it as a kit, not twelve films.** One house with poses (hop, turn, bend, squash, door open, lights, chimney lift), Hik's existing poses, and one prop slot. Each gag is a row of timed poses in `src/content/`. Calm motion: same poses, cut between them, no shake or zoom.
 
@@ -162,7 +164,7 @@ A night is 500 m. Each place ends at a door. Then it is the same street again, l
 | The margin | The artist has started correcting himself: notes crossed out and written again, still wrong |
 | Tomorrow | It is called The day after tomorrow. The jogger has yesterday's shirt on, and still comes towards him. |
 
-Place names are written on the pavement 11 m past the landing. When Our street begins again, "Night 2" is written 4 m further on. They never stop play.
+Place names are written on the pavement 13 m past the landing (5.5 m after a restart), and wait at the left edge for 1 s before they scroll away. When Our street begins again, "Night 2" is written 4 m further on. They never stop play.
 
 ## 6. Obstacles
 
@@ -170,20 +172,20 @@ Twelve. "From" is the place it first appears. The windows are for the slowest sp
 
 | id | What | Size w × h (m) | What it does | How to beat it | From | Window at the best hold | The joke |
 |---|---|---|---|---|---|---|---|
-| `kerb` | A kerb | 0.3 × 0.2 | Nothing | Any hic, often his own | 1 | 0.64 s | He looks at it with respect. |
-| `bin` | Wheelie bin, put out a day early | 0.7 × 1.0 | Lid nods as he passes over | Hold 0.6 s or more | 1 | 0.35 s | It is the most reliable person on the street. |
-| `lamp` | Street lamp | 0.6 wide, underside 0.7, up out of reach | Stands straight, then bends down from 5 m away to see if he is all right. Fully down at 3 m. | Hold to duck, at least 0.42 s | 1 | 0.93 s spare | It is concerned. It shines in his face. |
-| `washing` | Washing line, always with a `kerb` under it, 0.75 m in | 1.8 wide, underside 2.0 | Sheets swing, underside does not move | Small hic only: tap to 0.25 s | 2 | 0.33 s | The pants are his. He does not say so. |
-| `bikes` | Six parked bicycles | 3.0 × 1.0 | Too long to clear on the first night. Later it can be done, just. Any hic less than 5 m away tips the first one, then the rest, 0.08 s apart, each flat 0.15 s after it starts. Flat ones he walks over. | Hic within the last 5 m, but at least 0.2 s before. Do not arrive quietly. | 2 | 1.2 s (0.6 s at top speed) | Every bell rings as he walks across. |
-| `hammock` | Preben, asleep between two trees | 2.4 wide, underside 1.05 | Clear if Hik walks. Not if he hics. | If the x is under Preben, hold until you are out | 2 | 0.54 s spare | Preben is never angry. |
-| `undrawn` | A hole in the drawing. The artist rubbed the pavement out until the paper tore: ragged dark edge, near-black inside, the pavement line stopping in an ink blot on both sides. The same in every place. | 1.2 wide, 2.4 from place 4 | He falls out of the drawing | Hic across. Wide one: hold 0.5 s or more | 3 | 0.64 / 0.35 s | A pencil note above it: "remember pavement". |
-| `cone` | Traffic cone, a relative of the hat | 0.5 × 0.7 | Catches hiccups (trick 3) | Late: hold 0.3 s or more, over it. Early: under it. | 3 | 0.55 s | It and the hat greet each other. |
-| `barrier` | Roadworks barrier with a lamp | 0.3 × 1.6 | Lamp blinks once a second | Hold 0.65 s or more | 3 | 0.38 s | Sign shows a man digging. Behind it, no digging. |
-| `crossout` | A mistake the artist scribbled out | 0.9 × 1.5 | Scribble redraws itself in place | Hold 0.75 s or more | 4 | 0.27 s | You can just see it was a horse. |
-| `ducks` | A duck and four ducklings, in a row | 2.0 × 0.35 | They stop and look at him. They are never hurt: if he fails, he sits down and they walk round him. | Hold 0.65 s or more, for length not height | 5 | 0.27 s | The last one has a small cone on. |
-| `jogger` | Someone out running | 0.5 × 1.25 | Comes in from the right edge, 8.6 m ahead, towards him at 1.0 m/s. The gap is measured where they meet, so nobody runs through another obstacle. | Hold 0.5 s or more | 5 | 0.48 s | Says "Morning!" whatever happens. |
+| `kerb` | A kerb | 0.3 × 0.2 | Nothing | Any hic, often his own | 1 | 0.62 s | He looks at it with respect. |
+| `bin` | Wheelie bin, put out a day early | 0.7 × 1.0 | Lid nods as he passes over | Hold 0.65 s or more | 1 | 0.32 s | It is the most reliable person on the street. |
+| `lamp` | Street lamp | 0.6 wide, underside 0.7, up out of reach | Stands straight. From 4.2 m away it bends down to see if he is all right, and is fully down at 3 m. | Hold to duck, at least 0.45 s | 1 | 0.90 s spare | It is concerned. It shines in his face. |
+| `washing` | Washing line, always with a `kerb` under it, 0.75 m in | 1.8 wide, underside 2.0 | Sheets swing, underside does not move | Small hic only: tap to 0.25 s | 2 | 0.32 s | The pants are his. He does not say so. |
+| `bikes` | Six parked bicycles | 3.0 × 1.0 | Too long to clear before the second night is well on. Any hic less than 5 m away tips the first one, then the rest, 0.08 s apart, each flat 0.15 s after it starts. Flat ones he walks over. | Hic within the last 5 m, but at least 0.2 s before. Do not arrive quietly. | 2 | 1.4 s (0.8 s at top speed) | Every bell rings as he walks across. |
+| `hammock` | Preben, asleep between two trees | 2.4 wide, underside 1.05 | Clear if Hik walks. Not if he hics. | If the x is under Preben, hold until you are out | 2 | 0.46 s spare | Preben is never angry. |
+| `undrawn` | A hole in the drawing. The artist rubbed the pavement out until the paper tore: ragged dark edge, near-black inside, the pavement line stopping in an ink blot on both sides. The same in every place. | 1.2 wide, 2.4 from place 4 | He falls out of the drawing | Hic across. Wide one: hold 0.65 s or more | 3 | 0.60 / 0.27 s | A pencil note above it: "remember pavement". |
+| `cone` | Traffic cone, a relative of the hat | 0.5 × 0.7 | Catches hiccups (trick 3) | Late: hold 0.3 s or more, over it. Early: under it. | 3 | 0.52 s | It and the hat greet each other. |
+| `barrier` | Roadworks barrier with a lamp | 0.3 × 1.6 | Lamp blinks once a second | Hold 0.65 s or more | 3 | 0.35 s | Sign shows a man digging. Behind it, no digging. |
+| `crossout` | A mistake the artist scribbled out | 0.9 × 1.5 | Scribble redraws itself in place | Hold 0.85 s or more | 4 | 0.21 s | You can just see it was a horse. |
+| `ducks` | A duck and four ducklings, in a row | 2.0 × 0.35 | They stop and look at him. They are never hurt: if he fails, he sits down and they walk round him. | Hold 0.9 s, for length not height | 5 | 0.18 s | The last one has a small cone on. |
+| `jogger` | Someone out running | 0.5 × 1.25 | Sets off 8.6 m ahead, off the screen, and comes in from the right edge at 1.0 m/s. The gap is measured where they meet, so nobody runs through another obstacle. | Hold 0.5 s or more | 5 | 0.45 s | Says "Morning!" whatever happens. |
 
-After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7, hold 0.45 s or more.
+After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7, hold 0.5 s or more.
 
 `lamp`, `hammock` and `washing` hang from above and are solid as high as he can go. They cannot be jumped.
 
@@ -200,7 +202,8 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7, hold 0.45 s 
 **Gaps.** Gaps are measured in time, then turned into metres at the walking speed at that spot. From the back edge of A to the front edge of B:
 
     gap = speed × (exit(A) + 0.30 + entry(B)) × slack × random(1.00 to 1.25)
-    slack = 1 + 0.7 × e^(−distance / 220)        1.7 at the start, 1.2 at 280 m, close to 1.0 from 900 m
+    slack = 1 + 0.7 × e^(−distance / 220) + 0.6 × e^(−distance / 30)
+                                                 2.3 at the start, 1.6 at 60 m, 1.2 at 280 m, close to 1.0 from 900 m
 
 | | exit(A): time until he can be back on his feet | entry(B): time needed before it |
 |---|---|---|
@@ -210,7 +213,7 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7, hold 0.45 s 
 | `washing` | 0.35 | 0.35 + 0.75 / speed |
 
 - The 0.30 is time to notice. Holding in the air is a bonus the formula does not count on.
-- **Loaded pairs** break the rule on purpose: the hic you held under the first clears the second. `lamp` then `barrier` 0.76 s later (from 170 m, release window 0.38 s). `hammock` then `ducks` 0.40 s later (from 390 m, release window 0.25 s).
+- **Loaded pairs** break the rule on purpose: the hic you held under the first clears the second. `lamp` then `barrier` 0.76 s later (from 170 m, release window 0.36 s). `hammock` then `ducks` 0.40 s later (from 390 m, release window 0.18 s, set by the length of the ducks and not by the gap).
 - **Gift:** after every house, and at every start, the first obstacle is a `kerb`. Its front edge is 0.25 m + 0.10 s × speed past the x of his own first hic. Leave him alone and he clears it. It can never end a run: if he walks into it he stumbles for 0.3 s, says nothing, and goes on at the same speed.
 - **The generator tests itself.** Nothing is put down until a way past it has been found with every release 0.05 s early or late. If there is none, it moves 0.3 s further on and is tested again, up to 12 times. A pair moves as one; its inner gap is fixed.
 - Never the same obstacle twice running, except `cone`.
@@ -230,7 +233,7 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 
 **The fridge.** The only thing kept between runs, and it is not a currency.
 - Every way of falling gives an **excuse**, a note from Hik to the house. There are 29.
-- Every gag gives a **note**, from the house to Hik. There are 12. He has already read it on the pavement; the fridge is where they are kept.
+- Every gag gives a **note**, from the house to Hik. There are 12. He has already had it on a slip of paper; the fridge is where they are kept.
 - The first time you get one, it goes up on the fridge door with a magnet. Empty magnets show how many are missing. That is all it does.
 - Together they read as a very patient marriage. For excuses, one not yet seen is always picked first.
 
@@ -266,67 +269,67 @@ Pause: a small button at the top, or leaving the app. Touching to carry on also 
 There is no title screen in front of the game. The game is running and the name is written on the pavement he walks on.
 
 - **Every launch opens at the gate**, 3.5 m before the first door, as below. A restart after a fall opens at 0 m, dropping from above.
-- **Before the first touch of a launch nothing can go wrong.** Whatever he walks into says sorry (`shoved`) and shuffles 4 m on. Things behind it make room, always at least 1.9 s apart. In the last 10 m before a door they step aside instead. If nobody has touched by the door at 60 m, he lands at 0 m again. So an untouched phone shows a man apologising to a bin all evening, and no record is set.
-- **First run ever:** the layout to 170 m is fixed, and after the first touch two more mistakes are free in the same way. With the sorry comes a pencil thumb on the pavement: it presses where to press and lifts where to let go.
+- **Before the first touch of a launch nothing can go wrong.** Whatever he walks into says sorry (`shoved`) and shuffles 4 m on. Things behind it make room, always at least 1.9 s apart. In the last 10 m before a door they step aside instead. If nobody has touched by the door at 60 m, he lands at 0 m again. So an untouched phone shows a bin apologising to a man all evening. Apart from the very first visit of a launch, none of it counts: no record, no missed door, nothing on the fridge, no gag used up.
+- **First run ever:** the layout to 170 m is fixed, and after the first touch two more mistakes are free in the same way. Inside `dejaVu` the thing steps aside instead of moving on. With the sorry comes a pencil thumb on the pavement: it presses where to press and lifts where to let go.
 
 | Second | Metres | What happens | What the player learns |
 |---|---|---|---|
 | 0 | −8 | He is at his own gate. Key out. The house is lit. He tiptoes. | He wants to go in there |
 | 2.2 | −6 | Not touched: *hic*. Over the roof. First laugh. (Touched: he puffs up, creeps, and then the same.) | The hiccup is the problem |
-| 3.4 | 0 | Lands. "Too far" starts to count. "You went over me. I was the one with the light on." | Further is the score. The house talks. |
-| 5 | 5 | An x appears on the pavement ahead, footsteps climb | Something will happen there |
-| 6 | 8.4 | He hics on the x, over the gift kerb, alone | He does it himself, at the x |
-| 9 | 18 | A bin, taller than that hop. The x is under the far end of it: his own hic will come too late. Any touch makes his cheeks fill and an o slide forward. | Touch holds it, letting go throws him, o is where he lands |
-| 12 | 29 | A lamp bends down. Holding ducks. Letting go after it: the biggest hic so far, over nothing, for fun. | Holding is also ducking, and it has to come out |
-| 15 | 38 | A bin, then a kerb at 47 | Repeat it properly |
-| 17 to 19 | 44 to 51 | Behind the roofs, the house overtakes him on one shoe | It is looking for him |
-| 19 | 52 | The gate. The key. The number beside the lock counts down. | Hold as long as you dare |
-| 22 to 23 | 60 to 64.5 | "64 cm from the door." The real key was on his nose. | He nearly had it |
-| 26 | 74 | Nearly our street. Gift kerb. | |
-| 27 | 79 | Six bicycles. They fall over at his hic. | Things hear him |
-| 28 to 35 | 83 to 106 | One eye shut: bin 88, lamp 94, bin 102.3, each with a false twin. It fades while you hold. | Holding is also looking |
-| 36 | 112.5 | Preben. Land normally after the last bin, do nothing, and the x is under him. | Now do not let go |
-| 39 to 48 | 122 to 160 | Been here, been here, been here. Third time, one is wet. | Look, don't only remember |
-| 49 to 53 | 162 to 174.5 | Third house. By now there may be a sandwich. | Being brave pays |
-| 56 | 184 | Gift kerb. The hat's family. | |
-| 59 | about 195 | The first cone opens its eyes | He is contagious |
+| 3.4 | 0 | Lands. "Too far" starts to count. The slip of paper: "You went over me. I was the one with the light on." | Further is the score. The house talks. |
+| 5 | 4 | An x appears on the pavement ahead, footsteps climb | Something will happen there |
+| 6 | 7.8 | He hics on the x, over the gift kerb, alone | He does it himself, at the x |
+| 9 | 16.8 | A bin, taller than that hop. The x (17.3 m) is under the far end of it: his own hic will come too late. Any touch makes his cheeks fill and an o slide forward. | Touch holds it, letting go throws him, o is where he lands |
+| 13 | 29 | A lamp stands there. It bends down. Holding ducks. Letting go after it: the biggest hic so far, over nothing, for fun. | Holding is also ducking, and it has to come out |
+| 16 | 38 | A bin, then a kerb at 47 | Repeat it properly |
+| 17 to 20 | 44 to 51 | Behind the roofs, the house overtakes him on one shoe | It is looking for him |
+| 20 | 52 | The gate. The key. The number beside the lock counts down. | Hold as long as you dare |
+| 23 to 25 | 60 to 64.5 | "64 cm from the door." The real key was on his nose. | He nearly had it |
+| 27 | 73 | Nearly our street. Gift kerb. | Home was not here either |
+| 28 | 78 | Six bicycles. They fall over at his hic. | Things hear him |
+| 29 to 36 | 83 to 106 | One eye shut: bin 88, lamp 94, bin 102.3, each with a false twin. It fades while you hold. | Holding is also looking |
+| 38 | 112.5 | Preben. Land normally after the last bin, do nothing, and the x (about 113 m) is under him. | Now do not let go |
+| 40 to 51 | 121 to 160 | Been here, been here, been here. Third time, one is wet. | Look, don't only remember |
+| 51 to 56 | 162 to 174.5 | Third house. By now there may be a sandwich. | Being brave pays |
+| 58 | 184 | Gift kerb. The hat's family. | Even the hat has somewhere to go |
+| just over 60 | about 195 | The first cone opens its eyes | He is contagious |
 
-From 170 m the street is random. About one first run in five ends before 30 s (section 10). The next go starts at 0 m and in half a second.
+From 170 m the street is random. The next go starts at 0 m and in half a second.
 
 ## 10. Difficulty
 
-    speed = 3.2 + 2.4 × (1 − e^(−distance / 350))   m/s
+    speed = 3.0 + 1.7 × (1 − e^(−distance / 350))   m/s
 
 | Distance (m) | Walking time (s) | Speed | His own hic every | Slack in gaps | Street seen ahead | New |
 |---|---|---|---|---|---|---|
-| 0 | 0 | 3.2 | 2.6 s | 1.70 | 6.0 m, 1.9 s | hop, hold, duck |
-| 60 | 18 | 3.6 | 2.5 s | 1.53 | 6.2 m, 1.7 s | don't hic, small hic, `oneEye`, `dejaVu` |
-| 170 | 46 | 4.1 | 2.4 s | 1.32 | 6.5 m, 1.6 s | pits, `catching`, loaded pair |
-| 280 | 72 | 4.5 | 2.3 s | 1.20 | 6.9 m, 1.5 s | wide pits, `words` |
-| 390 | 95 | 4.8 | 2.1 s | 1.12 | 7.2 m, 1.5 s | length, oncoming, `lean`, second loaded pair |
-| 500 | 118 | 5.0 | 2.0 s | 1.07 | 7.6 m, 1.5 s | night 2: two tricks together |
-| 1000 | 212 | 5.5 | 2.0 s | 1.01 | 7.6 m, 1.4 s | nothing. He is just tired. |
+| 0 | 0 | 3.0 | 2.6 s | 2.30 | 5.0 m, 1.7 s | hop, hold, duck |
+| 60 | 19 | 3.3 | 2.5 s | 1.61 | 5.1 m, 1.6 s | don't hic, small hic, `oneEye`, `dejaVu` |
+| 170 | 51 | 3.7 | 2.4 s | 1.33 | 5.3 m, 1.5 s | pits, `catching`, loaded pair |
+| 280 | 80 | 3.9 | 2.3 s | 1.20 | 5.5 m, 1.4 s | wide pits, `words` |
+| 390 | 107 | 4.1 | 2.1 s | 1.12 | 5.7 m, 1.4 s | length, oncoming, `lean`, second loaded pair |
+| 500 | 133 | 4.3 | 2.0 s | 1.07 | 5.8 m, 1.4 s | night 2: two tricks together |
+| 1000 | 245 | 4.6 | 2.0 s | 1.01 | 5.8 m, 1.3 s | nothing. He is just tired. |
 
-The screen shows 7.5 m of street at the start and 9.5 m from 500 m. Hik stands one fifth in from the left. The camera moves back slowly, so he starts large.
+The screen shows 5.8 m of street at the start and 6.8 m from 500 m. Hik stands 14 % in from the left. The camera moves back slowly, so he starts large. At his house he runs ahead to 80 % and a little more, and the house stays in the picture until 0.7 s after the landing. The street has caught up 2.3 s after it.
 
 Obstacles do not need finer timing as it gets faster (windows get wider with speed). It gets harder because there is less time to think, less gap to recover in, and one hic starts to decide the next.
 
 His own hic: `max(2.0, 2.6 − 0.6 × distance / 500)` seconds.
 
-**Checked** with `node tools/story-check.mjs` (about half a minute). It runs the real rules in `src/core`, not a copy. The results below are with the changes in section 13 made.
+**Checked by calculation**, on the rules in `src/core` with the speed above, the first bin at 16.8 m and the lamp from 4.2 m:
 
-- **Single things:** all can be beaten at every speed they are met at, slope included. The best hold gives 0.27 s or more, the shortest hold given at least 0.16 s.
-- **Loaded pairs:** 0.38 s and 0.25 s to let go. The tightest in the game is the second.
-- **Gift:** with the middle of his feet as origin, his own hop is 0.50 m up at the front of the kerb and 0.64 m or more over the back. The kerb is 0.20 m.
-- **Been here:** fits in 198 of 200 streets on the first night, 38 m long. In the other two it is left out.
+- **Single things:** all can be beaten at the slowest speed they are met at, slope included, and it only gets wider from there. The best hold gives 0.18 s or more (`ducks` uphill, then `crossout` with 0.21), the shortest hold given at least 0.16 s.
+- **Loaded pairs:** 0.36 s and 0.18 s to let go.
+- **Gift:** with the middle of his feet as origin, his own hop is 0.50 m up at the front of the kerb and 0.67 m or more over the back. The kerb is 0.20 m.
+- **Been here:** 36 to 39 m on the first night, and it fits in 200 of 200 streets.
 
-| Player (60 runs each, model) | Middle run | Half of all runs | Under 30 s |
-|---|---|---|---|
-| Clumsy, first run ever | 43 s, 145 m | 33 to 105 s | 11 of 60 |
-| Clumsy, later runs | 43 s, 153 m | 10 to 95 s | 19 of 60 |
-| Perfect | all 12 still walking at 240 s, 1150 m, where the test stops | | none |
+**Whole streets and players** belong to `node tools/story-check.mjs`. Its output is the answer, and is not copied here, because copies go stale. It has to show:
 
-Clumsy means 0.2 s to react, 0.05 s of tremble, and one hold in twelve badly wrong. It is a model, not a person. The false twin and the wet swap change what you know and not what you hit, so no simulated player can tell us whether they are fair. People have to.
+- no PROBLEM line, and no perfect player falling;
+- the middle run of a clumsy player between 30 and 120 s;
+- fewer than one in four clumsy later runs ending within 10 s. On the old speed it was one in four.
+
+The false twin and the wet swap change what you know and not what you hit, so no simulated player can tell us whether they are fair. People have to.
 
 ## 11. All text
 
@@ -356,6 +359,8 @@ Hik writes the excuses. The house writes the notes. The artist writes everything
 | `calm` | Calm motion | Rolige bevægelser |
 | `language` | Language | Sprog |
 | `on` / `off` | On / Off | Til / Fra |
+| `privacy` | Privacy | Privatliv |
+| `privacyText` | Hik collects nothing about you. Your records stay on this phone. | Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen. |
 | `back` | Back | Tilbage |
 | `fridge` | The fridge | Køleskabet |
 | `fridgeCount` | {n} of 41 | {n} af 41 |
@@ -412,12 +417,12 @@ Hik writes the excuses. The house writes the notes. The artist writes everything
 |---|---|---|
 | `overRoof` | You went over me. I was the one with the light on. | Du røg lige hen over mig. Det var mig med lys i. |
 | `spoon` | That was a spoon. | Det var en ske. |
-| `turnsRound` | I was only turning so you could reach. | Jeg vendte mig bare, så du bedre kunne nå døren. |
+| `turnsRound` | I turned to help. Then I couldn't stop. | Jeg vendte mig for at hjælpe. Så kunne jeg ikke stoppe. |
 | `doormat` | I would like the doormat back. | Jeg vil gerne have min dørmåtte tilbage. |
 | `straightThrough` | You were home. For 0.8 seconds. | Du var hjemme. I 0,8 sekunder. |
 | `withThePost` | You came with the post. And left with it. | Du kom med posten. Og gik med den igen. |
-| `houseHasIt` | Now I've got them too. | Nu har jeg også fået hikke. |
-| `otherSide` | I said stay there. So did you. | Jeg sagde: Bliv der. Det sagde du også. |
+| `houseHasIt` | Now I've got them too. All the pictures are crooked. | Nu har jeg også fået hikke. Billederne hænger skævt. |
+| `otherSide` | I said stay there. So did you. | Jeg sagde: Bliv, hvor du er. Det sagde du også. |
 | `birdBox` | That was the bird box. They were asleep. | Det var fuglekassen. De sov. |
 | `highDoor` | You rang twice. I was on my way. | Du ringede på to gange. Jeg var på vej. |
 | `goodEvening` | We have met. I'm your house. | Vi har mødt hinanden før. Jeg er dit hus. |
@@ -430,14 +435,14 @@ Hik writes the excuses. The house writes the notes. The artist writes everything
 | `kerb.1` | The kerb was higher than we agreed. | Kantstenen var højere, end vi havde aftalt. |
 | `kerb.2` | There was a step. There wasn't one yesterday. | Der var et trin. Det var der ikke i går. |
 | `bin.1` | I got talking to a bin. | Jeg faldt i snak med en skraldespand. |
-| `bin.2` | The bin was there first. | Skraldespanden var der først. |
+| `bin.2` | The bin was there first. It always is. | Skraldespanden var der først. Det er den altid. |
 | `lamp.1` | A lamp post wanted a word. | Der var en lygtepæl, der lige ville tale med mig. |
 | `lamp.2` | The lamp post bowed. I should have bowed too. | Lygtepælen bukkede. Det skulle jeg også have gjort. |
 | `washing.1` | I have found my trousers. | Jeg har fundet mine bukser. |
 | `washing.2` | I am in somebody's sheets. Not like that. | Jeg ligger i fremmede lagner. Altså dem på tørresnoren. |
 | `bikes.1` | I only touched one bicycle. | Jeg rørte kun ved den ene cykel. |
 | `bikes.2` | The bicycles say I should have coughed. | Cyklerne siger, at jeg skulle have hostet. |
-| `hammock.1` | I woke Preben. He says hello. | Jeg kom til at vække Preben. Han hilser. |
+| `hammock.1` | I woke Preben. He sends his love. | Jeg kom til at vække Preben. Jeg skulle hilse. |
 | `hammock.2` | Preben is up now. It's quite cosy. | Nu er Preben også oppe. Det er meget hyggeligt. |
 | `undrawn.1` | The pavement isn't finished. I am. | Fortovet er ikke færdigt. Det er jeg. |
 | `undrawn.2` | I have fallen out of the drawing. It's quiet here. | Jeg er faldet ud af tegningen. Her er meget stille. |
@@ -464,7 +469,7 @@ Which excuse: if a trick was running, or the hic had slipped out by itself, use 
 **Version 1**
 - The hiccup exactly as in section 2, with x and o. This gets the most time: the hum, the red, the squash and the release must feel good on an empty street before anything else is built.
 - 12 obstacles, 5 tricks, 3 pick-ups, 5 places, the night 2 changes.
-- The house's notes on the pavement from the very first visit, long before there is a fridge.
+- The house's notes on a slip of paper from the very first visit, long before there is a fridge.
 - The house visit with measurement, and all 12 gags from the pose kit.
 - The fridge as one scrolling screen of notes.
 - Fixed first run, chalk record line, settings, two languages, calm motion.
@@ -483,65 +488,19 @@ Which excuse: if a trick was running, or the hic had slipped out by itself, use 
 
 **For the store.** Never sell it as "drunk man walks home"; there are several of those. Sell the hiccup you can only postpone and the house that is out looking for him. Never use the words sober, cured or drunk in store text. The age rating form must declare alcohol references: the mug is always in the picture.
 
-## 13. Changes since round 1
+## 13. What changed in this pass
 
-"Review" numbers are those in `docs/reviews/story-1.md`.
+From `docs/reviews/story-2.md` and the product owner. The earlier developer changes are in the code. For the earlier artist changes, see `docs/reviews/art-1.md`.
 
-**Developer** (against `src/` as it was on 23 December)
-
-| # | File | Change | Review |
-|---|---|---|---|
-| D1 | `core/tuning.ts` | `PAIR_GAP['hammock+ducks']`: 0.25 becomes 0.40 | 1 |
-| D2 | `core/body.ts` | In the air `hold` stops at `HIC.full` and goes on after landing. Now it runs on and can slip the moment he lands. | 12 |
-| D3 | `core/stretch.ts`, `core/live.ts` | Mark the gift kerb. Walking into it is a 0.3 s stumble at full speed: never a fall, and it never uses up a sandwich or a free mistake. | 28 |
-| D4 | `core/tricks.ts` | `oneEye` pool by list, not by width: `kerb`, `bin`, `lamp`, `cone`, `barrier`, `crossout`, `jogger`. This drops `washing` and `undrawn`. | 11 |
-| D5 | `core/tuning.ts` | `FIRST.eye`: to 106, lamp at 94, third bin at 102.3. Then Preben hangs over his own hic after a normal landing (about 114 m). | 6 |
-| D6 | `core/visit.ts` | Own hic at the doormat: `cm = 100`, measured and written like any other | 15 |
-| D7 | `content/gags.ts` | `otherSide` is measured with `fromTree` | 31 |
-| D8 | `core/game.ts` | Every launch starts at the gate, as `startAtGate` does. Restart as now. | 26 |
-| D9 | `core/game.ts`, `core/first.ts` | Until the first touch of a launch: `forgive` without counting. In the last 10 m before a door, step aside instead. Untouched at the door at 60 m: land at 0 m, no record. In the first run ever the two free mistakes count from the first touch. | 26, 27 |
-| D10 | `core/first.ts` | Write `shoved` on the pavement in front of the thing that says sorry | 27 |
-| D11 | `core/stretch.ts` | `boo` never inside a trick, except `catching` | 23 |
-| D12 | `core/game.ts`, `content/strings.ts` | `place5c` is gone. Every Tomorrow from night 2 is `place5b`. | 29 |
-| D13 | `content/strings.ts` | New: `noteList`, `shoved`, `fromTree`. Changed: `recordLine`, `water`, `curedEnd`, `slipped`; notes `overRoof`, `turnsRound`, `doormat`, `otherSide`, `highDoor`, `goodEvening`, `lace`; excuses `kerb.1`, `bin.2`, `washing.2`, `bikes.1`, `bikes.2`, `undrawn.1`, `cone.1`, `cone.2`, `barrier.2`, `dejaVu`, `lean`, `slipped`. Section 11 is the source. | 27, 29, 31, 32, 34, 35 |
-| D14 | `core/body.ts` or `core/visit.ts` | From the gate to the door the limit is 1.35 s, also with water. A hold that began before the gate is counted the same way. | found on the way |
-
-Not changed; the document now follows the code: one line of metres with the first door at −4.5, `lean` with its ease, `dejaVu` at 121 m with a washing line or loaded pair in the group, trick slots, shuffling things, what water does in the middle of a hold, how the generator tests itself.
-
-**Artist**
-
-| # | Change | Review |
-|---|---|---|
-| A1 | `undrawn` is torn: ragged dark edge, near-black inside, an ink blot where the pavement line stops. Never squared paper inside. Check it in The margin first. Fridge sticker too. | 7 |
-| A2 | `oneEye`: the false copy floats 0.1 m up, no shadow. For `lamp` it is the post that floats. | 11 |
-| A3 | Hanging words (LAMP, WASHING, PREBEN): two pencil strings up out of the picture | 25 |
-| A4 | `highDoor`: door 2.6 m up in an ordinary house, no steps. The house spins half round during the flight, so the door is there again on his way down. Two rings. | 30 |
-| A5 | `otherSide`: tree with a knot at key height | 31 |
-| A6 | `overRoof` tag: the house looks up, behind, then holds its porch lamp down and looks underneath itself | humour |
-| A7 | The margin: shopping list with `noteList` | 32 |
-| A8 | Sandwich thrown after him, also when he goes under, through or round | 31 |
-| A9 | Gift kerb stumble: trip pose for 0.3 s, still moving | 28 |
-| A10 | Night 2 jogger: another shirt, same direction as before | 24 |
-| A11 | With water, the x is drawn lying down | clearer |
-
-**Sound**
-
-| # | Change | Review |
-|---|---|---|
-| S1 | `highDoor`: ding at 0.18 s, dong at 1.02 s after the hic, the second one lower | 30 |
-| S2 | Gift kerb stumble: one soft scuff, not the fall sound | 28 |
-
-**Taken otherwise, or not taken**
-
-| Review | What and why |
-|---|---|
-| 2 | The code already fits three rounds in 38 m by testing them, with a group of two parts. Kept, at 121 m. |
-| 5 | Metres do not stop at the door. The code has one unbroken line with the first door at −4.5, which gives the same clean 0 at the first landing and no special case anywhere. |
-| 6 | Preben is not hung live. A fixed place that suits a normal landing does the same, and the layout can be tested. |
-| 10 | `words` and `catching` may come back in other places from 500 m. The code can do it, and a cone in Tomorrow is a guest, not an error. Cones still always catch. |
-| 12 | With water the shaking starts at 0.90 s as always, because that is where height stops growing. It only builds more slowly. |
-| 19 | The code's `ease` cures the same jump in speed. |
-| 25 | Word boxes keep the drawn heights, 0.6 and 1.0 m, which read better. Strings show that they go on up. |
-| 27 | The whole street does not move, only what is in the way. The house stays put. |
-| 30 | The door went down, not the house up. Then the bell can be reached twice, and the note is better for it. |
-| 34, 35 | All taken, except `highDoor` and `slipped`, which have new jokes in both languages. So have five lines the review called fine but not memorable: `kerb.1`, `undrawn.1`, `lean`, `otherSide`, `water`. |
+- **Speed:** `3.0 + 1.7 × (1 − e^(−d / 350))`. **Camera:** 5.8 to 6.8 m of street, Hik 14 % in. All windows, holds, times and tables follow.
+- **Gaps:** wider in the first 60 m (`GAP.early`, already in the code), so that a clumsy walk does not end in ten seconds.
+- **Developer:** first bin at 16.8 m (`FIRST.things`, was 18).
+- **Developer, artist:** the lamp bends from 4.2 m (`LAMP.bendFrom`, was 5), fully down at 3 m, so that it is first seen standing straight.
+- **Developer, artist:** the house's note (`miss.*`) is a slip of paper, still on the screen, high against the wall and clear of the thumb, for 2.6 s from the landing. Gone at once if he falls. No longer on the pavement.
+- **Developer, artist:** an x beyond the right edge waits at the edge, half size.
+- **Developer:** false copies in `oneEye` do nothing. The copy in `core/view.ts` still takes over the bend and the puff of the real one (`act`); it should stay at 0.
+- **Developer:** a free mistake inside `dejaVu` makes the thing step aside, not move on.
+- **Developer:** a touch during the flight over the house counts as in any flight. (A slip at the door already gives no aftershocks.)
+- **Artist:** `highDoor`: he holds the key straight up. `overRoof`: the house bends and shines its porch light underneath itself. `boo`: he wipes his feet on the tidy street.
+- **Text, done in `src/content/strings.ts`:** `miss.turnsRound`, `miss.houseHasIt`, `miss.otherSide` (Danish only), `fall.bin.2`, `fall.hammock.1`.
+- **Cleared up, no work:** `words` never comes in The hat's family; what an untouched phone counts; measurements run along the pavement.

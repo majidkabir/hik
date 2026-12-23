@@ -3,7 +3,7 @@
 import type { PlaceId, TrickId } from '../contract';
 import { between, clamp, pick, rnd } from './dsp';
 import type { Inst, Name } from './sounds';
-import { CHORDS, ENDING, ENDING_CHORDS, HELD, SONG, wrongInk, type Bar } from './song';
+import { CHORDS, ENDING, ENDING_CHORDS, FIFTH, HELD, PHRASES, SONG, wrongInk, type Bar } from './song';
 
 export interface Out {
   note(inst: Inst, midi: number, t: number, len: number, db: number, pan?: number): void;
@@ -12,7 +12,8 @@ export interface Out {
 
 export interface Band {
   stepTime: number;                     // seconds per footstep, measured
-  place: PlaceId; night: number; tricks: readonly TrickId[]; holding: boolean; lean: number; full: boolean;
+  place: PlaceId; night: number; tricks: readonly TrickId[]; lean: number;
+  held: number;                         // seconds he has been holding it in; 0 when he is not
   /** When he will be at the lock. Until then everybody plays the end of the song, together and in tune, so that the held note falls there. */
   due?: number;
   sings: boolean;                       // Hik has been going for a while, and joins in
@@ -31,19 +32,20 @@ const SLIPS: Slip[] = ['lateBass', 'sharp', 'oldChord', 'alone', 'eager', 'none'
 
 export function createBand(out: Out): Band {
   let next = 0, beat = 0, bar = 0, taken = 0, perBeat = 1, slip: Slip = 'none', lastSlip: Slip = 'none', playing = false, last = 0;
-  let loopFrom = -1, loopN = 0, breath = true;
+  let loopFrom = -1, loopN = 0, breath = true, again = false;
 
   const b: Band = {
-    stepTime: 0.25, place: 1, night: 1, tricks: [], holding: false, full: false, lean: 0, sings: false,
+    stepTime: 0.25, place: 1, night: 1, tricks: [], held: 0, lean: 0, sings: false,
     get playing() { return playing; },
     get bar() { return bar; },
     start(now, fresh) {
       if (fresh) { bar = 0; loopFrom = -1; } else if (taken > 0) {
         // Three bars and a hiccup make a phrase: the flight is the fourth bar, where home would have been.
+        // Knocked off it sooner than that, they go back to where it began, once, as people do who have lost their place.
         const inPhrase = bar % 4;
-        bar = inPhrase >= 2 ? bar - inPhrase + 4 : bar + 1;
+        if (inPhrase >= 2) { bar += 4 - inPhrase; again = false; } else if (!again) { bar -= inPhrase; again = true; } else { bar++; again = false; }
       }
-      perBeat = b.stepTime * perBeat < 0.235 ? perBeat + 1 : perBeat > 1 && b.stepTime * (perBeat - 1) > 0.26 ? perBeat - 1 : perBeat;
+      perBeat = b.stepTime * perBeat < 0.2 ? perBeat + 1 : perBeat > 1 && b.stepTime * (perBeat - 1) > 0.22 ? perBeat - 1 : perBeat;
       next = now + 0.004; beat = 0; taken = 0; playing = true;
       do slip = pick(SLIPS); while (slip === lastSlip && slip !== 'none');
       if (fresh) slip = 'none';
@@ -64,7 +66,7 @@ export function createBand(out: Out): Band {
         const t = next;
         if (b.due !== undefined) ending(t, d, b.due); else play(t, d);
         last = t; next += d; beat++;
-        if (beat === 3) { beat = 0; taken++; bar++; loopN++; breath = rnd() < 0.55; }
+        if (beat === 3) { beat = 0; taken++; bar++; loopN++; breath = rnd() < 0.6; }
       }
     },
     chord: () => (b.due !== undefined ? CHORDS.D7 : chordAt(place())),
@@ -81,13 +83,13 @@ export function createBand(out: Out): Band {
   function ending(t: number, d: number, due: number): void {
     const k = HELD - Math.round((due - t) / d);
     next += clamp((due - t - (HELD - k) * d) * 0.4, -0.12 * d, 0.12 * d);
-    if (k >= HELD) return; // held; index.ts does the rest, by the centimetre
+    if (k >= HELD) return; // held; door.ts does the rest, by the centimetre
     let id = ENDING_CHORDS[0]![1];
     for (const [x, c] of ENDING_CHORDS) if (x <= k) id = c;
     const c = CHORDS[id], third = ((k % 3) + 3) % 3, now = ENDING.filter(([x]) => x === k);
     for (const [, m, len] of now) {
       out.note('house', m - 12, t, len * d * 0.95, -22, 0.25);
-      if (!b.holding) out.note('hik', m, t + 0.03, len * d * 0.8, -26 + (b.sings ? 2 : 0));
+      if (!b.held) out.note('hik', m, t + 0.03, len * d * 0.8, -26 + (b.sings ? 2 : 0));
       out.note(({ 1: 'hum', 2: 'whistle', 3: 'cone', 4: 'hum', 5: 'whistle' } as const)[b.place], m + (b.place === 2 || b.place === 5 ? 12 : 0), t, len * d * 0.9, -30, -0.3);
     }
     if (k === -1) return; // the stair is missing here too
@@ -107,13 +109,14 @@ export function createBand(out: Out): Band {
 
   function play(t: number, d: number): void {
     const n = place(), mel = phraseOf(n).bars[n & 3]!, wet = loopFrom >= 0 && loopN % 6 >= 4;
-    const first = taken === 0, quiet = b.holding;
+    // While he holds it in, they hold their breath: the chords stop, and the tune only gets as far as it takes to notice.
+    const first = taken === 0, quiet = b.held > 0, mute = b.held > 0.3, softer = quiet ? 12 : 0;
     // The missing stair: where the tune has no note, nobody plays.
     if (!sounding(mel, beat)) return;
     const c = slip === 'oldChord' && first && beat < 2 ? chordAt(Math.max(0, n - 1)) : chordAt(n);
     const alone = slip === 'alone' && first, said = b.tricks.includes('words');
     const tune = mel.filter(([at]) => at >= beat && at < beat + 1);
-    const bassM = ink(c[0]! + (taken % 2 ? 7 : 0)) - (taken % 2 && c[0]! > 50 ? 12 : 0); // root, then the fifth
+    const bassM = ink(taken % 2 ? FIFTH[phraseOf(n).chords[n & 3]!] : c[0]!);
     const tired = Math.min(2, b.night - 1) * 1.5;
 
     if (said) {
@@ -122,8 +125,9 @@ export function createBand(out: Out): Band {
       if (beat && !alone) out.note('bla', 57, t, d * 0.45, -33);
       return;
     }
-    const lead = (inst: Inst, up: number, db: number, pan = 0, late = 0): void => {
-      if (quiet) return;
+    const lead = (inst: Inst, up: number, loud: number, pan = 0, late = 0): void => {
+      const db = loud - softer;
+      if (mute) return;
       for (const [at, m, len] of tune) {
         let p = ink(m) + (wet ? 1 : 0);
         if (p % 12 === 7) p += 1;
@@ -144,7 +148,7 @@ export function createBand(out: Out): Band {
     const asleep = b.night > 1 && n % 4 === 1; // from the second night one of them nods off every fourth bar
 
     // The beginning is the bit he remembers. The end of each note, less so. Quiet again before the four steps.
-    if (b.sings && phraseOf(n) === SONG[0] && taken < 2 && !quiet && b.place !== 4)
+    if (b.sings && phraseOf(n) === PHRASES.A && taken < 2 && !quiet && b.place !== 4)
       for (const [at, m, len] of tune) if (rnd() < 0.9) out.note('hik', ink(m) + between(-0.4, 0.3), t + (at - beat) * d + between(0.02, 0.09), len * d * between(0.5, 0.8), -25, -0.1);
 
     switch (b.place) {
@@ -173,13 +177,14 @@ export function createBand(out: Out): Band {
         }
         inner('cone', 0.2, -36 - tired, 0.45);
         low('granny', 0, -25);
-        if (beat === 0) out.hit('relay', t, -34, 1, 0.5);
+        if (beat === 0) out.hit('relay', t, -38, 1, 0.5);
         if (beat === 2) out.hit('plank', t, -37, 1, -0.4);
         if (asleep && beat === 1) out.hit('snore', t, -36, 1.9, -0.3);
         break;
       }
       case 4: { // the margin: a pencil keeps the time, and he hums when he remembers to
-        if (breath && !quiet) for (const [at, m, len] of tune) if (at === 0 || rnd() < 0.4) out.note('hik', m + between(-0.25, 0.2), t, len * d * 0.6, -34);
+        const knows = phraseOf(n) === PHRASES.A; // this bit he always remembers
+        if ((knows || breath) && !quiet) for (const [at, m, len] of tune) if (knows || at === 0 || rnd() < 0.5) out.note('hik', m + between(-0.25, 0.2), t, len * d * 0.75, -31);
         if (beat === 0) out.hit('stroke', t, -39, 1, -0.2);
         else if (beat === 2 && n % 2) out.hit('strokelet', t, -42, 1, 0.2);
         if (n % 4 === 3 && beat === 1) out.hit('pen', t, -40, 1, 0.3);

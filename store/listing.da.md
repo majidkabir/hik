@@ -8,7 +8,7 @@ Hver blok er klar til at sætte ind. Grænsen står i parentes.
 ```
 Hik
 ```
-Hvis navnet er taget: `Hik: Næsten hjemme`
+Hvis navnet er taget: `Hik: Næsten hjemme`. Så er undertitlen `Han har hikke.`
 
 **Undertitel** (30)
 ```
@@ -17,18 +17,22 @@ Næsten hjemme. Igen.
 
 **Kampagnetekst** (170)
 ```
-Hik bor i nummer 7. Huset har taget en sko på og er gået ud for at lede efter ham. De går hele tiden fejl af hinanden.
+Hik bor i nummer 7. Huset blev bekymret og gik ud for at lede efter ham. De går hele tiden fejl af hinanden.
 ```
 
 **Søgeord** (100)
 ```
-hikke,sjov,endeløst,løbespil,tegning,fuld,uden net,offline,hop,humor,hus,tommelfinger,fortov,dansk
+hikke,sjov,endeløst,løbespil,tegning,uden net,offline,hop,humor,hus,tommelfinger,fortov,dansk,komik
 ```
 
 **Nyheder** (4000)
 ```
 Første version. Han er ikke kommet hjem endnu.
 ```
+
+**Support-adresse**: den offentlige adresse på `store/site/index.html`
+**Privatlivspolitik**: den offentlige adresse på `store/site/privacy.html`
+Begge er klar, men ikke lagt ud endnu.
 
 ## Google Play
 
@@ -49,13 +53,13 @@ Første version. Han er ikke kommet hjem endnu.
 
 ## Beskrivelse, begge butikker (4000)
 ```
-Hik skal bare have nøglen i låsen. Det tager fire sekunder, hvis man kan stå stille, og han har hikke.
+Hik skal bare have nøglen i låsen. Det tager fire sekunder, hvis man kan stå stille. Det kan han ikke. Han har hikke.
 
-Hold tommelfingeren på skærmen, så holder han hikken inde. Slip, så kommer den ud, og han ryger til vejrs. Jo længere du holder, jo højere kommer han op. Holder du for længe, kommer den af sig selv, som regel under en hængekøje med nogen i.
+Hold tommelfingeren på skærmen, så holder han hikket inde. Slip, så kommer det ud, og han ryger til vejrs. Jo længere du holder, jo højere kommer han op. Holder du for længe, kommer det af sig selv, som regel under en hængekøje med nogen i.
 
-Hver gang nøglen næsten er i, ryger han hen over taget i stedet for. Så får du at vide, hvor tæt han var på. 11 cm er flot.
+Hver gang nøglen næsten er i, hikker han. Så ryger han over taget, ind under huset eller ind ad fordøren og ud på den anden side. Man kan gå forbi sin egen dør på tolv måder. Bagefter får du at vide, hvor tæt han var på. 11 cm er flot.
 
-Undervejs er der skraldespande, seks parkerede cykler, en lygtepæl, der er bekymret for ham, og Preben, som sover. Vejen er skæv, dobbelt og gentager sig selv. Et sted gad tegneren ikke mere og har bare skrevet SKRALD.
+Undervejs er der skraldespande, seks parkerede cykler, en lygtepæl, der er bekymret for ham, og Preben, som sover. Vejen hælder, står dobbelt og gentager sig selv. Et sted gad tegneren ikke mere og skrev bare SKRALD.
 
 Når han falder, skriver han hjem og siger undskyld. Når han misser døren, skriver huset tilbage. Det hele bliver hængt op på køleskabet.
 
@@ -65,10 +69,10 @@ Når han falder, skriver han hjem og siger undskyld. Når han misser døren, skr
 - På dansk og engelsk
 - Lyd, vibration og rolige bevægelser kan slås til og fra
 
-Hik er en voksen mand, der har fået en tår over tørsten. Der er ingen, der drikker i spillet, og det hjælper ham ikke at være fuld. Det gør et glas vand.
+Hik er en voksen mand, der har fået en tår over tørsten. Ingen drikker alkohol i spillet, og det hjælper ham ikke at være fuld. Det gør et glas vand.
 ```
 
 ## Tekst til skærmlæsere (Google, 140)
 
-- Banner: `En lyserød tegnet figur med en trafikkegle på hovedet flyver over et lille rødt hus, der står på én stor blå sko.`
+- Banner: `En lyserød tegnet figur med en trafikkegle på hovedet flyver over et lille rødt hus. Huset kigger op.`
 - Billedtekster: se `shots.json`.

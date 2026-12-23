@@ -2,8 +2,8 @@
 import type { HikView } from '../contract';
 import { circle, clamp, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline, trace } from './pen';
 
-export type Eyes = 'droop' | 'pop' | 'squeeze' | 'oneShut' | 'shut' | 'cross' | 'level' | 'down';
-export type Mouth = 'grin' | 'puff' | 'hic' | 'wavy' | 'sleep' | 'flat' | 'think' | 'smile' | 'dots';
+export type Eyes = 'apart' | 'droop' | 'pop' | 'squeeze' | 'oneShut' | 'shut' | 'cross' | 'level' | 'down';
+export type Mouth = 'roar' | 'grin' | 'puff' | 'hic' | 'wavy' | 'sleep' | 'flat' | 'think' | 'smile' | 'dots';
 export interface Pose {
   legs: number;            // hip height
   body: number;            // body height, 70 standing
@@ -14,15 +14,16 @@ export interface Pose {
   elbowL: number; elbowR: number;
   hat: [number, number, number]; hatOver: boolean; noHat: boolean; hatLook: number;
   eyes: Eyes; mouth: Mouth; lookX: number; lookY: number;
-  red: number; cheeks: number;
+  red: number; cheekL: number; cheekR: number; // cheeks: radius in cm, 0 = none
+  held: number; cover: number; face: number; roar: number; tint: string; thin: number; // held: 0..1 pulled-together face. cover: hand over the mouth. face: size of the face. thin: arm at the door
   sandwich: boolean; noMug: boolean; item: '' | 'key' | 'spoon'; tie: boolean;
-  mugL: boolean; keyNose: boolean; hatHand: boolean; letters: boolean; flatX: number; flatY: number; // for the visits
+  noArms: boolean; mugL: boolean; keyUp: boolean; keyNose: boolean; hatHand: boolean; letters: boolean; flatX: number; flatY: number; // for the visits
 }
 export const stand = (): Pose => ({
   legs: 28, body: 71, wide: 1, lean: 0, bend: 0, rot: 0, pivot: 0, dx: 0, dy: 0,
   footL: [-12, 0, 0], footR: [12, 0, 0], handL: [-19, 24], handR: [20, 14], mug: 0, elbowL: -11, elbowR: 13,
   hat: [0, 0, 0.2], hatOver: false, noHat: false, hatLook: 0, eyes: 'droop', mouth: 'grin', lookX: 0.3, lookY: 0.3,
-  red: 0, cheeks: 0, sandwich: false, noMug: false, item: '', tie: false, mugL: false, keyNose: false, hatHand: false, letters: false, flatX: 1, flatY: 1,
+  red: 0, cheekL: 0, cheekR: 0, held: 0, cover: 0, face: 1, roar: 0, tint: '', thin: 0, sandwich: false, noMug: false, item: '', tie: false, noArms: false, mugL: false, keyUp: false, keyNose: false, hatHand: false, letters: false, flatX: 1, flatY: 1,
 });
 
 export const HC = { pink: '#ff8ab3', pinkD: '#e8427c', pinkL: '#ffc2d8', red: '#f5222d', nose: '#e8112d', hat: '#ff5b04', hatD: '#c43600', sock: '#ffffff', green: '#00884f', shoe: '#2742e8', beer: '#ffb400', beerD: '#e07b00', mouth: '#5c0a2c', tongue: '#ff4b6e' };
@@ -95,8 +96,9 @@ function hand(p: Pen, x: number, y: number, rot: number, open: boolean, col: str
 function drawKey(p: Pen, x: number, y: number, lw: number): void {
   p.line(circle(x + 5, y, 4), lw * 0.95); p.line({ p: [x + 9, y, x + 14, y, x + 19, y], closed: false }, lw); p.line({ p: [x + 17, y, x + 17, y + 5], closed: false }, lw);
 }
-function drawSpoon(p: Pen, x: number, y: number, lw: number): void {
-  p.line({ p: [x, y, x + 7, y - 3, x + 12, y - 5], closed: false }, lw * 1.2); p.shape(moved(S('-6,0 0,-4 7,0 0,4 z'), x + 17, y - 7, -0.4), '#dfe7ee', lw * 0.9);
+function drawSpoon(p: Pen, x: number, y: number, lw: number): void { // a soup spoon. 60 cm, and proud of it
+  const c = p.ctx; c.save(); c.translate(x, y); c.rotate(-0.95); p.line({ p: [-9, 0, 14, -1, 36, 0], closed: false }, lw * 2.3); if (p.halo <= 0) p.line({ p: [-7, 0, 14, -1, 36, 0], closed: false }, lw * 1.05, '#dfe7ee', 1);
+  p.shape(S('32,0 36,-8 45,-10.5 54,-6 57,0 54,6 45,10.5 36,8 z'), '#dfe7ee', lw * 1.05); if (p.halo <= 0) { p.line(S('40,-4 46,-6 51,-3'), lw * 1.1, '#fff'); p.line(S('40,5 47,6 52,3'), lw * 0.7, '#8fa3b5'); } c.restore();
 }
 export function drawSandwich(p: Pen, x: number, y: number, s: number, lw: number): void {
   p.shape(moved(S('-13,3! 13,3! 12,9! -12,9! z'), x, y, 0, s), '#7a4526', lw * 0.8);
@@ -112,11 +114,10 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
   if (o.letters) { p.shape(poly([30, -84, 62, -94, 67, -72, 35, -62]), '#fff', lw * 0.9); p.line({ closed: false, p: [30, -84, 51, -76, 62, -94] }, lw * 0.7); p.shape(poly([-62, -40, -32, -34, -36, -13, -66, -20]), '#fff', lw * 0.9); p.line({ closed: false, p: [-62, -40, -50, -25, -32, -34] }, lw * 0.7); }
   if (o.flatX !== 1 || o.flatY !== 1) { c.translate(0, -50); c.scale(o.flatX, o.flatY); c.translate(0, 50); }
   const hip = o.legs, H = o.body / 71, W = o.wide;
-  const pink = mix(HC.pink, HC.red, o.red * 0.86), pinkD = mix(HC.pinkD, '#a30016', o.red);
+  const pink = o.tint || mix(HC.pink, HC.red, o.red * 0.86), pinkD = o.tint ? '#6f7fb0' : mix(HC.pinkD, '#a30016', o.red);
   // body space: x right, y up from the hip
   const bx = (x: number, y: number): number => { const f = y / 71; return x * W + (o.lean * 71 * f + o.bend * 30 * f * f) * H; };
   const by = (y: number): number => -(hip + y * H);
-  const bulge = (y: number): number => o.cheeks * Math.exp(-(((y - 33) / 13) ** 2)) * 10;
   // legs behind the body
   const leg = (side: number, f: [number, number, number], sock: boolean): void => {
     const hx = bx(side * 11, 4), hy = by(4), fx = f[0], fy = -f[1] - 8, d = Math.hypot(fx - hx, fy - hy), slack = clamp((hip + 6 - d) * 0.8, 1, 16);
@@ -131,51 +132,59 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
   };
   // far arm
   const sLx = bx(-21, 42), sLy = by(42), hLx = sLx + o.handL[0], hLy = sLy - o.handL[1];
-  { p.tube(noodle(sLx + 3, sLy, hLx, hLy, o.elbowL), 6.2, pink, lw * 0.78); hand(p, hLx, hLy, o.handL[0] * -0.02, !o.sandwich, pink, lw); }
+  if (!o.cover && !o.noArms) { p.tube(noodle(sLx + 3, sLy, hLx, hLy, o.elbowL), 6.2, pink, lw * 0.78); hand(p, hLx, hLy, o.handL[0] * -0.02, !o.sandwich, pink, lw); }
   if (o.sandwich) drawSandwich(p, hLx - 1, hLy - 5, 1, lw);
   if (o.mugL && !o.sandwich) drawMug(p, hLx - 3, hLy - 8, o.mug - o.rot, lw);
   leg(-1, o.footL, true); leg(1, o.footR, false);
   // body
-  const pts = BODY.map(([x, y]) => { const b = bulge(y); return [bx(x + Math.sign(x) * b * (Math.abs(x) > 15 ? 1 : 0), y), by(y)]; });
+  const pts = BODY.map(([x, y]) => [bx(x, y), by(y)]);
   const body = spline(pts, true);
   p.shape(body, pink, lw * 1.15);
   if (p.halo <= 0) {
     // shaded with the same marker, a second time over
-    p.line(spline([[bx(19, 60), by(60)], [bx(17, 40), by(40)], [bx(22 + bulge(20) * 0.4, 20), by(20)], [bx(18, 6), by(6)]], false), lw * 1.7, pinkD, 0.7);
+    p.line(spline([[bx(19, 60), by(60)], [bx(17, 40), by(40)], [bx(22, 20), by(20)], [bx(18, 6), by(6)]], false), lw * 1.7, pinkD, 0.7);
     p.line(spline([[bx(13, 5), by(5)], [bx(15, 14), by(14)], [bx(13, 21), by(21)]], false), lw * 1.3, pinkD, 0.6);
     p.fill(moved(S('-16,0 -4,-8 9,-3 8,7 -5,9 z'), bx(-6, 12), by(12), 0.1, 1, H), mix(HC.pinkL, '#ff8f8f', o.red));
     // the belly button is an x. so is the place where it will happen
-    const nx = bx(-2, 12), ny = by(12);
-    p.line({ p: [nx - 3.4, ny - 3.2, nx, ny, nx + 3.6, ny + 3.4], closed: false }, lw * 0.75); p.line({ p: [nx + 3.4, ny - 3.4, nx, ny, nx - 3.2, ny + 3.4], closed: false }, lw * 0.75);
+    const nx = bx(-2, 12 - o.held * 6), ny = by(12 - o.held * 6), kx = 3.5 + o.held * 3.5, ky = 3.3 - o.held * 1.5; // pulled flat while he holds
+    p.line({ p: [nx - kx, ny - ky, nx, ny, nx + kx, ny + ky], closed: false }, lw * 0.75); p.line({ p: [nx + kx, ny - ky, nx, ny, nx - kx, ny + ky], closed: false }, lw * 0.75);
     if (o.tie) { p.shape(moved(S('0,0 -8,-5! -8,5! 0,0! 8,-5! 8,5! z'), bx(0, 22), by(22)), p.ink, lw * 0.4); }
-    face(p, o, bx, by, lw, pink, pinkD);
+  }
+  // cheeks: two real ones, outside the line of the body
+  const cy = by(lerp(31, 27, o.held)), light = mix('#ffb3cd', '#ff7d74', o.red);
+  for (const [d, r] of [[-1, o.cheekL], [1, o.cheekR]] as const) if (r > 0.5) { const cx = bx(d * 23, 28) + d * r * 0.42, q = circle(cx, cy, r * 1.04, r); p.shape(q, light, lw); if (p.halo <= 0) p.line(spline([[cx - r * 0.45, cy - r * 0.25], [cx - r * 0.25, cy - r * 0.52], [cx + r * 0.1, cy - r * 0.6]], false), lw * 0.95, '#fff', 0.9); }
+  if (p.halo <= 0) face(p, o, bx, by, lw, pink, pinkD);
+  if (o.cover && !o.sandwich) { // the free hand, over the mouth. everybody knows this one
+    const mx = bx(1, 27), my = by(20) + (1 - o.cover) * 12, ax = bx(-25, 12), ay = by(12);
+    p.tube(noodle(ax, ay, mx - 8, my + 3, 9), 6.2, pink, lw * 0.78); p.shape(moved(S('-9,-1 -6,-6 -1,-5.5 4,-7 10,-5 13,-1 11,4 3,7 -6,6 z'), mx, my), pink, lw * 0.9);
+    if (p.halo <= 0) for (const k of [0, 1, 2]) p.line({ closed: false, p: [mx + 0.5 + k * 4, my - 5 + k * 0.4, mx + 1 + k * 3.8, my - 2, mx + 0.8 + k * 3.6, my + 0.6] }, lw * 0.6);
   }
   // hat
   if (!o.noHat) {
     const drop = o.hatOver ? 25 : 0, hx = bx(1, 69) + o.hat[0], hy = by(69 - drop) - o.hat[1] + 1;
     drawHat(p, hx, hy, o.hat[2] + o.lean * 0.5 + o.bend * 0.5, lw, o.hatLook);
   }
-  if (o.keyNose) drawKey(p, bx(4, 36), by(36), lw * 0.9);
+  if (o.keyNose) { p.ctx.save(); p.ctx.translate(bx(3, 37), by(37)); p.ctx.rotate(1.45); drawKey(p, -2, 0, lw * 0.95); p.ctx.restore(); }
   // near arm and the mug
   const sRx = bx(22, 38), sRy = by(38), hRx = sRx + o.handR[0], hRy = sRy - o.handR[1];
   {
     if (!o.noMug) drawMug(p, hRx + 3, hRy - 7, o.mug - o.rot, lw);
-    if (o.item === 'key') drawKey(p, hRx + 2, hRy - 1, lw); if (o.hatHand) drawHat(p, hRx + 6, hRy - 6, 0.9, lw); if (o.item === 'spoon') drawSpoon(p, hRx + 2, hRy - 2, lw);
-    p.tube(noodle(sRx - 3, sRy, hRx, hRy, o.elbowR), 6.2, pink, lw * 0.78); hand(p, hRx, hRy, 0, false, pink, lw);
+    if (o.item === 'key') { if (o.keyUp) { p.ctx.save(); p.ctx.translate(hRx, hRy - 2); p.ctx.rotate(-Math.PI / 2); drawKey(p, 2, 0, lw); p.ctx.restore(); } else drawKey(p, hRx + 2, hRy - 1, lw); } if (o.hatHand) drawHat(p, hRx + 6, hRy - 6, 0.9, lw); if (o.item === 'spoon') drawSpoon(p, hRx + 2, hRy - 2, lw);
+    if (!o.noArms) { p.tube(noodle(sRx - 3, sRy, hRx, hRy, o.elbowR), 6.2 - 3.4 * o.thin, pink, lw * 0.78); hand(p, hRx, hRy, 0, false, pink, lw); }
   }
   c.restore();
 }
 
 function face(p: Pen, o: Pose, bx: (x: number, y: number) => number, by: (y: number) => number, lw: number, pink: string, pinkD: string): void {
-  const E: [number, number, number][] = [[-7.5, 50, 10.8], [10.5, 52, 8.2]];
+  const F = o.face, up = o.held * 4, E: [number, number, number][] = [[-7.5, 50 + up, 10.8 * F * (1 - o.held * 0.12)], [10.5, 52 + up, 8.2 * F]];
   const c = p.ctx;
   E.forEach(([x, y, r0], i) => {
     if (o.hatOver) return;
-    let m = o.eyes; if (m === 'oneShut') m = i === 0 ? 'squeeze' : 'pop';
-    const r = r0 * (m === 'pop' ? 1.12 : 1), X = bx(x, y), Y = by(y), L = lw * 0.72;
+    let m = o.eyes; if (m === 'oneShut') m = i === 0 ? 'squeeze' : 'pop'; if (m === 'apart') m = 'pop';
+    const two = o.eyes === 'apart', r = r0 * (two ? 1.3 : m === 'pop' ? 1.12 : 1), X = bx(x, y), Y = by(y), L = lw * 0.72;
     if (m === 'squeeze') {
       const d = i ? -1 : 1;
-      p.line(spline([[X - 7 * d, Y - 6], [X + 5 * d, Y, 1], [X - 7 * d, Y + 5]], false), lw * 1.05); return;
+      p.line(spline([[X - 7.5 * F * d, Y - 6 * F], [X + 6 * F * d, Y, 1], [X - 7.5 * F * d, Y + 5 * F]], false), lw * 1.25); return;
     }
     if (m === 'shut') { p.shape(circle(X, Y, r, r * 0.92), pink, L); p.line(spline([[X - r * 0.9, Y + 1], [X, Y + r * 0.5], [X + r * 0.9, Y + 0.5]], false), lw * 0.9); return; }
     p.shape(circle(X, Y, r, r * 0.97), '#fff', L, p.ink, 0, 0);
@@ -183,6 +192,7 @@ function face(p: Pen, o: Pose, bx: (x: number, y: number) => number, by: (y: num
     const pr = m === 'pop' ? r * 0.25 : r * 0.34;
     // crossed: each eye looks at the nose first and at the world second
     const inX = m === 'level' ? 0.1 : i ? -0.3 : 0.3, sag = m === 'level' ? 0 : m === 'pop' ? -0.05 : 0.2;
+    if (two) { p.fill(circle(X + (i ? 0.46 : -0.46) * r, Y + (i ? -0.4 : 0.36) * r, r * 0.22), p.ink); return; } // one to each side of the street
     p.fill(circle(X + (inX + o.lookX * 0.4) * r, Y + clamp(sag + o.lookY * 0.35, -0.6, 0.5) * r, pr, pr * 1.1), p.ink);
     if (m === 'droop' || m === 'down') {
       const cut = m === 'down' ? 0.25 : i ? -0.12 : 0.02, tl = i ? 0.22 : -0.2; // lids hang at different heights
@@ -194,13 +204,14 @@ function face(p: Pen, o: Pose, bx: (x: number, y: number) => number, by: (y: num
     }
   });
   // cheeks: three quick strokes each
-  if (!o.cheeks) for (const k of [0, 1, 2]) { p.line({ p: [bx(-19 + k * 3.4, 33), by(33), bx(-17 + k * 3.4, 37), by(37)], closed: false }, lw * 0.6, HC.nose); if (k < 2) p.line({ p: [bx(17.5 + k * 3.2, 35), by(35), bx(19 + k * 3.2, 39), by(39)], closed: false }, lw * 0.6, HC.nose); }
-  const my = by(o.mouth === 'puff' ? 21 : 29), mx = bx(2, 29);
+  if (!o.held) for (const k of [0, 1, 2]) { p.line({ p: [bx(-19 + k * 3.4, 33), by(33), bx(-17 + k * 3.4, 37), by(37)], closed: false }, lw * 0.6, HC.nose); if (k < 2) p.line({ p: [bx(17.5 + k * 3.2, 35), by(35), bx(19 + k * 3.2, 39), by(39)], closed: false }, lw * 0.6, HC.nose); }
+  const my = by(29), mx = bx(2, 29);
   switch (o.hatOver && o.mouth === 'grin' ? 'wavy' : o.mouth) {
     case 'grin':
       p.shape(moved(S('-14,-6 0,-2 16,-9 15,2 5,10 -6,9 -13,2 z'), mx, my), HC.mouth, lw * 0.8);
       p.shape(moved(S('3,2 11,0 14,8 11,16 6,14 z'), mx, my), HC.tongue, lw * 0.66); p.shape(moved(S('-8,-4! -3,-3! -4,2! -8,1! z'), mx, my), '#fff', lw * 0.4); break;
-    case 'puff': p.line(moved(S('-5,1 -2,-1.5 1,1 4,-1.5 7,0.5'), mx, my), lw); { const k = o.cheeks; p.line(spline([[bx(-15 - 5 * k, 38), by(38)], [bx(-10 - 3 * k, 31), by(31)], [bx(-14 - 5 * k, 24), by(24)]], false), lw * 0.72); p.line(spline([[bx(18 + 5 * k, 38), by(38)], [bx(14 + 3 * k, 31), by(31)], [bx(18 + 5 * k, 24), by(24)]], false), lw * 0.72); } break;
+    case 'roar': { const R = o.roar, w = (13 + 6 * R) * F * o.wide * 1.2, h = (13 + 12 * R) * F, y = my + 2; p.shape(circle(mx, y, w, h), HC.mouth, lw * 1.1); p.fill(spline([[mx - w * 0.62, y + h * 0.5], [mx, y + h * 0.22], [mx + w * 0.62, y + h * 0.5], [mx + w * 0.3, y + h * 0.86], [mx - w * 0.3, y + h * 0.86]], true), HC.tongue); p.shape(poly([mx - w * 0.42, y - h * 0.86, mx - w * 0.02, y - h * 0.94, mx - w * 0.06, y - h * 0.58, mx - w * 0.36, y - h * 0.54]), '#fff', lw * 0.5); break; }
+    case 'puff': { const y = by(30.5); p.line(spline([[mx - 8, y + 3.2, 1], [mx - 4, y], [mx + 4, y - 0.3], [mx + 8.5, y + 2.8, 1]], false), lw * 1.5, p.ink, 0.95); break; }
     case 'hic': p.shape(circle(mx + 1, my + 2, 7, 9.5), HC.mouth, lw * 0.85); p.fill(circle(mx + 2, my + 7, 4, 3), HC.tongue); break;
     case 'wavy': p.line(moved(S('-10,2 -5,-2 0,3 5,-2 11,2'), mx, my), lw); break;
     case 'sleep': p.shape(circle(mx + 3, my, 5, 4), HC.mouth, lw * 0.7); p.shape(moved(S('0,0 3,5 0,9 -3,5 z'), mx + 9, my + 5), '#bfe8ff', lw * 0.45); break;
@@ -210,12 +221,16 @@ function face(p: Pen, o: Pose, bx: (x: number, y: number) => number, by: (y: num
     case 'think': p.line(moved(S('-9,-1 0,1 9,-4'), mx, my), lw * 0.9); p.shape(moved(S('3,0 10,-2 13,5 8,9 4,6 z'), mx, my), HC.tongue, lw * 0.6); break;
   }
   // the nose stands out over everything, also over the edge of the eyes
-  const nx = bx(3, 41), ny = by(41);
-  p.shape(circle(nx, ny, 7.2 + o.red * 1.2, 6.2 + o.red), HC.nose, lw * 0.75); p.line(moved(S('-3,-2 -1,-3.6 2,-3.4'), nx, ny), lw * 0.7, '#fff', 0.9);
+  const nx = bx(3, 41 + o.held * 3), ny = by(41 + o.held * 3);
+  p.shape(circle(nx, ny, (7.2 - o.held * 0.8) * F, (6.2 - o.held * 0.9) * F), HC.nose, lw * 0.75); p.line(moved(S('-3,-2 -1,-3.6 2,-3.4'), nx, ny), lw * 0.7, '#fff', 0.9);
 }
 
+// 0..1, how big the hic was: read back from how fast he left the ground
+export function powerOf(v: HikView): number {
+  if (v.mode === 'visit') return 1; const v0 = v.vy + 24 * v.sinceHic, h = v.mode === 'air' ? (v0 * v0) / 48 : 3 * (v.sinceHic - v.sinceLand) ** 2; return clamp((h - 0.8) / 1.8);
+}
 // ---------- from the simulation to a pose ----------
-export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye: boolean; family: number }): Pose {
+export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye: boolean; family: number; face: number }): Pose {
   const o = stand(), s = v.stride;
   const n = Math.floor(s / Math.PI), odd = hash(n, 5) - 0.5, slope = v.slope;
   const swing = (ph: number, amp: number): [number, number, number] => { // one foot: half the time on the pavement, half in the air
@@ -236,31 +251,47 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
     o.handR = [19 + Math.cos(s * 0.5) * 3, 13 + Math.sin(s + 1.1) * 3]; o.mug = slope * 0.62 + (Math.abs(slope) > 0.02 ? 0 : Math.sin(s * 0.5 + 0.8) * 0.13);
     o.lookX = 0.35 + Math.sin(s * 0.2) * 0.3; o.lookY = 0.15;
   };
+  // Three drawings that grow into each other: caught it, full, too late.
   const holdFace = (): void => {
-    const k = clamp(v.hold / 0.08), full = clamp(v.hold / 0.9), st = v.strain, shake = calm ? 0 : st;
-    o.body = lerp(o.body, 46, k); o.legs = lerp(o.legs, 14.5, k); o.wide = lerp(o.wide, 1.1 + full * 0.1, k); o.lean *= 0.5; o.bend *= 0.5;
-    o.cheeks = clamp(k * 0.35 + full * 0.65 + st * 0.25); o.red = clamp(full * 0.62 + st * 0.5); o.mouth = 'puff';
-    o.eyes = extra.oneEye ? 'oneShut' : v.hold < 0.12 ? 'droop' : st > 0.02 ? 'pop' : 'squeeze'; if (st > 0.55 && !extra.oneEye) o.eyes = 'squeeze';
-    o.lookX = 0; o.lookY = -0.2;
-    const j = (a: number): number => (hash(Math.floor(v.hold * 30), a) - 0.5) * shake;
-    o.hat = [j(1) * 5, st * 11 + full * 1.5, 0.12 + j(2) * 0.5]; o.dx = j(3) * 3; o.handL = [-13 - full * 3, 3 + full * 5 + j(4) * 6]; o.elbowL = -8 - full * 4;
-    o.handR = [16, 11 + full * 6]; o.elbowR = 12; if (Math.abs(slope) < 0.02) o.mug = j(5) * 0.4;
+    const k = clamp(v.hold / 0.08), full = clamp(v.hold / 0.9), st = v.strain, gulp = v.hold < 0.14 ? Math.sin(clamp(v.hold / 0.14) * Math.PI) : 0;
+    const t30 = Math.floor(v.hold * 24), j = (a: number): number => (calm ? 0 : (hash(t30, a) - 0.5) * (full > 0.75 ? 0.35 + st * 1.2 : 0)), throb = calm ? 0 : Math.sin(v.hold * (14 + 16 * st)) * (0.4 + st);
+    o.held = k; o.lean *= 0.35; o.bend *= 0.35; o.mouth = 'puff'; o.cover = k;
+    o.body = lerp(o.body, 44 + full * 4.5 - gulp * 6, k); o.legs = lerp(o.legs, 13 + full * 2.5 - gulp * 3, k); // the last centimetres are on tiptoe
+    o.wide = lerp(o.wide, 1.04 + full * 0.27 + gulp * 0.12 + st * 0.05, k);
+    const r = k * (4.5 + 8.2 * full); o.cheekL = r + st * 3.2 + throb * 0.8; o.cheekR = r - st * 1.2 - throb * 0.9;
+    o.red = clamp(0.12 + full * 0.6 + st * 0.4) * k;
+    o.eyes = extra.oneEye ? 'oneShut' : v.hold < 0.3 ? 'oneShut' : st > 0.02 ? 'apart' : 'squeeze'; o.lookX = 0.15; o.lookY = -0.5;
+    if (extra.oneEye && st > 0.02) { o.lookX = 0.9; }
+    if (full > 0.55) { const q = (full - 0.55) / 0.45; o.footL[2] += 0.42 * q; o.footR[2] += 0.42 * q; o.footL[1] += 2.5 * q; o.footR[1] += 2.5 * q; }
+    o.hat = [j(1) * 5, full * 1.5 + st * 11 + Math.abs(j(6)) * 3, 0.14 + j(2) * 0.5 - gulp * 0.1]; o.dx = j(3) * 2.6;
+    o.handL = [-14, 6]; o.handR = [15 + full * 5, 13 + full * 17]; o.elbowR = 10 + full * 5; // shoulders come up
+    if (Math.abs(slope) < 0.02) o.mug = j(5) * 0.5;
   };
   switch (v.mode) {
     case 'visit': case 'walk':
       if (v.speed > 0.05 || v.mode === 'walk') walk(v.mode === 'visit' ? 0.6 : 1); else { o.lean = Math.sin(step * 0.3) * 0.05; }
-      if (v.sinceLand < 0.16 && v.mode === 'walk') { const q = 1 - v.sinceLand / 0.16; o.body -= 13 * q; o.legs -= 7 * q; o.wide += 0.16 * q; o.hat[1] += 5 * q; }
       if (v.holding) holdFace();
+      if (v.sinceLand < 0.3 && v.mode === 'walk') { // flat, and the hat comes down a moment later, too far
+        const fell = clamp((v.sinceHic - v.sinceLand) / 0.93, 0.5, 1), q = 1 - smooth((v.sinceLand - 0.07) / 0.13), z = v.sinceLand;
+        o.body = lerp(o.body, 41, q); o.legs = lerp(o.legs, 11, q); o.wide = Math.max(o.wide, 1 + 0.42 * q * fell); if (q > 0.3) { o.lean *= 1 - q; o.bend = 0; if (!v.holding) { o.eyes = 'squeeze'; o.mouth = 'wavy'; o.handL = [-20, -6]; } o.handR = [22, 2]; o.footL = [-18, 0, 0]; o.footR = [18, 0, 0]; }
+        o.hat[1] = z < 0.08 ? 27 * fell * (1 - z / 0.08) + 1 : -13 * fell * (1 - smooth((z - 0.12) / 0.17)); o.hat[2] = 0.16;
+      }
       break;
     case 'air': {
-      const t = v.airT, up = smooth(1 - t * 2.4), dn = smooth((t - 0.5) * 2.2);
-      o.body = 71 + up * 9 - dn * 2; o.wide = 1 - up * 0.1 + dn * 0.03; o.legs = 26 + up * 6 - dn * 3;
+      const t = v.airT, up = smooth(1 - t * 2.4), dn = smooth((t - 0.5) * 2.2), pw = powerOf(v), z = v.sinceHic;
+      o.body = 71 + up * 12 - dn * 2; o.wide = 1 - up * 0.13 + dn * 0.03; o.legs = 26 + up * 6 - dn * 3;
       o.footL = [-13 - up * 3 + dn * 3, -2 * up + dn * 7 + 3, 0.7 * up - 0.3]; o.footR = [11 + dn * 8, 3 + dn * 3 - up * 4, 0.7 * up - 0.45 * dn];
       o.handL = [-20, lerp(-12, 27, smooth(t * 3)) - dn * 4]; o.handR = [19, 17 + dn * 5]; o.elbowL = -9;
-      o.lean = -0.05 + dn * 0.1; o.hat = [-1 - up * 2, 3 + Math.sin(clamp(t) * Math.PI) * 11, 0.2 - Math.sin(t * Math.PI) * 0.28];
-      const fresh = v.sinceHic < 0.22; o.eyes = fresh || v.vy > 2 ? 'pop' : 'droop'; o.mouth = fresh || t < 0.3 ? 'hic' : t < 0.75 ? 'dots' : 'grin'; o.red = fresh ? 0.35 * (1 - v.sinceHic / 0.22) : 0; o.lookY = v.vy > 0 ? -0.5 : 0.5;
+      o.lean = -0.05 + dn * 0.1; o.hat = [-1 - up * 2, 4 + Math.sin(clamp(t) * Math.PI) * (10 + 12 * pw), 0.2 - Math.sin(t * Math.PI) * (0.2 + 0.5 * pw)];
+      const loud = 0.12 + 0.16 * pw; o.eyes = z < loud || v.vy > 2 ? 'pop' : 'droop'; o.lookY = v.vy > 0 ? -0.5 : 0.5; o.red = 0.6 * pw * (1 - clamp(z / 0.3));
+      if (z < loud) { o.mouth = 'roar'; o.roar = pw * (1 - 0.5 * clamp(z / loud)); } else o.mouth = t < 0.4 ? 'hic' : t < 0.75 ? 'dots' : 'grin';
+      const pull = z < 0.075 ? 1 : 1 - smooth((z - 0.075) / 0.06); // for a moment his feet have not heard yet
+      if (pull > 0 && !v.spin) {
+        const d = Math.min(v.y * 100, 78) * pull, a = pull * (0.35 + 0.65 * pw);
+        o.legs = 26 + 4 * a; o.body = lerp(o.body, 71 * (1 + 0.62 * a), pull); o.wide = lerp(o.wide, 1 - 0.32 * a, pull); o.footL = [-12, -d, 0.35 * a]; o.footR = [12, -d, 0.35 * a]; o.handL = [-13, -34 * a]; o.elbowL = -4; o.handR = [15, -8 - 14 * a]; o.lean = 0.1 * a; o.hat = [-3 * a, 10 + 24 * a, 0.05 - 0.4 * a];
+      }
       o.mug = clamp(v.vy * 0.03, -0.3, 0.3) + slope * 0.6;
-      if (v.holding) { const f = clamp(v.hold / 0.9); o.cheeks = 0.35 + f * 0.65; o.red = f * 0.6; o.mouth = 'puff'; o.eyes = extra.oneEye ? 'oneShut' : 'squeeze'; o.body -= 8 * f; o.wide += 0.1 * f; }
+      if (v.holding) { const f = clamp(v.hold / 0.9); o.held = 0.6; o.cover = 1; o.cheekL = 4.5 + 7 * f; o.cheekR = 4.5 + 6 * f; o.red = 0.1 + f * 0.55; o.mouth = 'puff'; o.eyes = extra.oneEye || v.hold < 0.3 ? 'oneShut' : 'squeeze'; o.body = 62 - 9 * f; o.wide = 1.02 + 0.18 * f; }
       if (v.spin) { o.rot = v.spin; o.pivot = 60; o.eyes = 'cross'; o.mouth = 'wavy'; o.handL = [-24, 20]; o.handR = [22, 22]; o.footL = [-22, 8, 0.5]; o.footR = [20, 6, -0.5]; }
       break;
     }
@@ -272,6 +303,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
     case 'fall': fallPose(o, v, step, calm); break;
   }
   if (v.hatOff > 0 && v.hatOff < 1) { const t = v.hatOff, a = Math.sin(t * Math.PI); o.hat = [o.hat[0] - a * 9, o.hat[1] + a * 46, o.hat[2] - t * Math.PI * 2]; o.lookY = -0.9; o.eyes = v.holding ? o.eyes : 'pop'; }
+  o.face = extra.face;
   return o;
 }
 export function sit(o: Pose, step: number, calm: boolean): void {

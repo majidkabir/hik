@@ -5,7 +5,7 @@ import type { Game } from '../src/core/game';
 import { HIC, STEP } from '../src/core/tuning';
 import { emptyStreet, hold, pass, until } from './play';
 
-const mark = (g: Game, kind: Mark['kind']): number | undefined => g.view().marks.find(m => m.kind === kind)?.x;
+const mark = (g: Game, kind: Mark['kind']): number | undefined => g.view().marks.find(m => m.kind === kind && !m.edge)?.x;
 const nextHicAt = (g: Game): number => { g.step(); until(g, () => g.run.body.sinceHic === 0); return g.run.body.x; };
 const landsAt = (g: Game): number => { g.step(); until(g, () => g.run.body.sinceLand === 0); return g.run.body.x; };
 
@@ -52,6 +52,11 @@ describe.each(places)('%s', (_, make) => {
   });
 });
 
+it('an x beyond the right edge waits at the edge', () => {
+  const g = emptyStreet(900); g.press(); pass(g, 0.02);
+  const { marks, camX, streetW } = g.view(), x = marks.find(m => m.kind === 'x')!;
+  expect(x.edge).toBe(true); expect(x.x).toBeLessThan(camX + streetW);
+});
 it('o slides forward as he holds', () => {
   const g = emptyStreet(); g.press(); let last = -1;
   pass(g, 1.3, () => { const o = mark(g, 'o')!; expect(o).toBeGreaterThan(last); last = o; });

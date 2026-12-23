@@ -126,6 +126,12 @@ export function ribbon(ctx: Ctx, p: ArrayLike<number>, closed: boolean, w: numbe
   ctx.closePath();
   ctx.fill();
 }
+// a stroke, or, when it is too short to be one, a dot: pressed hard, 1.3 pens wide
+export function stroke(ctx: Ctx, p: ArrayLike<number>, w: number, seed: number, amp: number, taper: number, from = 0, to = 1): void {
+  const n = p.length, dx = p[n - 2] - p[0], dy = p[n - 1] - p[1];
+  if (n < 14 && Math.hypot(dx, dy) < 8.5) { const x = p[0] + dx / 2, y = p[1] + dy / 2, r = w * 0.66 + 0.8; ctx.beginPath(); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.3, q = r * (0.9 + 0.2 * hash(seed, i)); if (i) ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.95); else ctx.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.95); } ctx.closePath(); ctx.fill(); return; }
+  ribbon(ctx, p, false, w, seed, amp, taper, from, to);
+}
 export function trace(ctx: Ctx, s: Shape, seed: number, amp: number, dx = 0, dy = 0, fr = 1): void {
   const p = s.p;
   ctx.beginPath();

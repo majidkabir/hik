@@ -4,7 +4,8 @@ import sys, io, os
 from playwright.sync_api import sync_playwright
 from PIL import Image
 OUT = '/tmp/hik-art'; os.makedirs(OUT, exist_ok=True)
-args = sys.argv[1:]; opt = {'--size': '390x844', '--cols': '6', '--scale': '1', '--port': '5199', '--thumb': '0'}
+import subprocess; PORT = subprocess.run(['bash', '-c', 'for p in 5299 5199; do curl -s -o /dev/null --max-time 3 http://localhost:$p/art.html && echo $p && break; done'], capture_output=True, text=True).stdout.strip() or '5199'
+args = sys.argv[1:]; opt = {'--size': '390x844', '--cols': '6', '--scale': '1', '--port': PORT, '--thumb': '0'}
 pos = []
 while args:
     a = args.pop(0)

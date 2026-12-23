@@ -1,5 +1,5 @@
 // Writes text in the artist's hand on a canvas. The same letters are also a font file (tools/art-font.mjs).
-import { type Ctx, hash, parse, ribbon, type Shape } from './pen';
+import { type Ctx, hash, parse, ribbon, type Shape, stroke } from './pen';
 import { FALLBACK, GLYPHS } from './glyphs';
 
 export interface TextOpts {
@@ -16,7 +16,7 @@ export interface TextOpts {
 }
 interface Glyph { strokes: Shape[]; w: number; x0: number }
 const cache = new Map<string, Glyph>();
-const PENW = 11;
+const PENW = 11, CLOSE = '.,:;!…'; // stops stand close to the word they end
 
 export function glyph(ch: string): Glyph | undefined {
   let g = cache.get(ch);
@@ -72,11 +72,11 @@ export function drawText(ctx: Ctx, text: string, x: number, y: number, size: num
           const h1 = hash(seed, i, 1) - 0.5, h2 = hash(seed, i, 2) - 0.5, h3 = hash(seed, i, 3) - 0.5;
           ctx.save();
           ctx.translate(cx + (PENW * 0.27 + wt * 31) * k, y + li * lh + (h1 * 7 + Math.sin(i * 0.9 + seed) * 1.6) * drunk * k);
-          ctx.rotate(h2 * 0.09 * drunk); const sc = k * (1 + h3 * 0.09 * drunk); ctx.scale(sc, sc); ctx.translate(-g.x0, 0);
+          ctx.rotate(h2 * 0.09 * drunk); const sc = k * (1 + h3 * 0.09 * drunk); ctx.scale(sc, sc); ctx.translate(-g.x0 - (CLOSE.includes(ch) ? 5 : 0), 0);
           const part = Math.min(1, upto - i), ns = g.strokes.length;
           g.strokes.forEach((s, si) => {
             const f = Math.min(1, Math.max(0, part * ns - si)); if (f <= 0) return;
-            ribbon(ctx, s.p, false, wt * 100 + (halo ? 14 : 0), seed * 7 + i * 13 + si, 0.9, 0.72, 0, f);
+            stroke(ctx, s.p, wt * 100 + (halo ? 14 : 0), seed * 7 + i * 13 + si, 0.9, 0.72, 0, f);
             if (o.double && !halo) { ctx.save(); ctx.translate(2.4, -1.8); ctx.globalAlpha *= 0.6; ribbon(ctx, s.p, false, wt * 60, seed * 9 + i * 5 + si, 2.4, 0.4, 0, f); ctx.restore(); }
           });
           ctx.restore();

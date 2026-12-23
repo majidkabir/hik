@@ -1,6 +1,6 @@
 // "Trinnet der mangler" (The missing stair), a waltz for people with one shoe.
 // The last note is G. It is not in the tune, the chords, the bass, the bells or the voices, and nobody in the game ever reaches it.
-// Hik remembers the beginning (A), the band has the middle, the house has the end (D).
+// Hik remembers the beginning (A), the band has the middle (B, C, E), the house has the end (D).
 // See docs/SOUND.md.
 
 /** F sharp, the last note but one. This is as far as anybody gets. */
@@ -17,18 +17,23 @@ export const CHORDS: Record<ChordId, number[]> = {
   B7: [47, 57, 63, 66], E5: [52, 59, 64, 71], A7: [45, 57, 61, 64],
 };
 
-const P1: Phrase = { chords: ['D7', 'Bm', 'Am', 'D7'], bars: [
-  [[0, 69, 1.5], [1.5, 71, 0.5], [2, 69, 1]], [[0, 66, 2], [2, 62, 1]], [[0, 64, 1], [1, 66, 1]], [[0, 69, 3]]] };
-const P2: Phrase = { chords: ['D7', 'Am', 'Fo', 'B7'], bars: [
-  [[0, 69, 1.5], [1.5, 71, 0.5], [2, 69, 1]], [[0, 72, 2], [2, 71, 1]], [[0, 69, 1], [2, 66, 1]], [[0, 63, 3]]] };
-const P3: Phrase = { chords: ['Bm', 'Am', 'D7', 'B7'], bars: [
-  [[0, 71, 1.5], [1.5, 72, 0.5], [2, 71, 1]], [[0, 69, 2], [2, 64, 1]], [[0, 66, 1], [2, 69, 1]], [[0, 71, 3]]] };
-const P4: Phrase = { chords: ['D7', 'Bm', 'A7', 'D7'], bars: [
-  [[0, 74, 1], [1, 72, 1], [2, 69, 1]], [[0, 71, 2], [2, 66, 1]], [[0, 64, 1], [1, 66, 1]], [[0, 62, 3]]] };
-const P5: Phrase = { chords: ['B7', 'E5', 'Am', 'D7'], bars: [
-  [[0, 75, 1.5], [1.5, 76, 0.5], [2, 75, 1]], [[0, 71, 2], [2, 69, 1]], [[0, 71, 1], [1, 72, 1], [2, 69, 1]], [[1, 66, 2]]] };
+// The limp: short LONG, LONG short. The tune starts with a hiccup of its own (F sharp up to C), and then finds its feet.
+const A: Phrase = { chords: ['D7', 'Bm', 'Am', 'D7'], bars: [
+  [[0, 66, 1], [1, 72, 2]], [[0, 71, 2], [2, 69, 1]], [[0, 64, 1], [1, 66, 1]], [[0, 69, 3]]] };
+const B: Phrase = { chords: ['D7', 'Bm', 'Fo', 'B7'], bars: [
+  [[0, 66, 1], [1, 72, 2]], [[0, 71, 1], [1, 74, 2]], [[0, 72, 1], [1, 69, 1]], [[0, 66, 3]]] };
+const C: Phrase = { chords: ['E5', 'Am', 'Bm', 'D7'], bars: [
+  [[0, 76, 2], [2, 74, 1]], [[0, 72, 1], [1, 76, 2]], [[0, 71, 1], [1, 69, 1]], [[0, 66, 3]]] };
+const D: Phrase = { chords: ['D7', 'Bm', 'A7', 'D7'], bars: [
+  [[0, 74, 1], [1, 72, 2]], [[0, 69, 2], [2, 71, 1]], [[0, 64, 1], [1, 66, 1]], [[0, 62, 3]]] };
+const E: Phrase = { chords: ['Bm', 'Am', 'D7', 'D7'], bars: [
+  [[0, 71, 1], [1, 66, 2]], [[0, 69, 1], [1, 64, 2]], [[0, 62, 1], [1, 66, 1]], [[0, 72, 3]]] };
 
-export const SONG: Phrase[] = [P1, P2, P1, P4, P3, P5, P1, P4];
+export const PHRASES = { A, B, C, D, E };
+export const SONG: Phrase[] = [A, B, A, D, C, E, A, D];
+
+/** The bass alternates between the root and this. */
+export const FIFTH: Record<ChordId, number> = { D7: 45, Bm: 54, Am: 52, Fo: 48, B7: 54, E5: 47, A7: 52 };
 
 /** Nearly our street is printed with the wrong ink: same tune, F natural for F sharp. */
 export const wrongInk = (m: number): number => { const p = m % 12; return p === 6 || p === 3 || p === 1 ? m - 1 : m; };
@@ -41,6 +46,6 @@ export const climb = (pitch: number): number => CLIMB[Math.min(3, Math.max(0, Ma
 export const BELLS = [74, 78, 81, 84, 88, 95];
 
 /** The end of the song, which the house knows. Beat 7 is the note before the last, and it is held until something happens. [beat, midi, beats] */
-export const ENDING: Bar = [[-3, 64, 1], [-2, 66, 1], [0, 74, 1], [1, 72, 1], [2, 69, 1], [3, 71, 2], [5, 66, 1], [6, 64, 1]];
+export const ENDING: Bar = [[-3, 64, 1], [-2, 66, 1], [0, 74, 1], [1, 72, 2], [3, 69, 2], [5, 71, 1], [6, 64, 1]];
 export const ENDING_CHORDS: [number, ChordId][] = [[-3, 'Am'], [0, 'D7'], [3, 'Bm'], [6, 'A7'], [7, 'D7']];
 export const HELD = 7;

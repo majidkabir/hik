@@ -27,28 +27,48 @@
   clip-path: polygon(0 0, 100% 0, 100% 83%, 96% 88%, 91% 84%, 87% 96%, 80% 91%, 76% 99%, 69% 94%, 64% 87%, 58% 90%, 53% 100%, 45% 95%, 41% 88%, 34% 92%, 28% 86%, 22% 98%, 15% 93%, 10% 99%, 4% 89%, 0 94%); }
 .page > header .icon { width: 52px; height: 52px; display: grid; place-items: center; flex: none; }
 
-/* settings: a list, ruled by hand */
-.rows { padding: 0 16px; }
-.page .row { display: flex; align-items: center; width: 100%; min-height: 66px; gap: 6px; text-align: left; font-size: 27px; padding: 6px 2px; background: linear-gradient(var(--ink), var(--ink)) 0 100% / 97% 3px no-repeat; }
-.rows .row:nth-child(even) { background-position: 60% 100%; background-size: 93% 2.4px; }
-.row > span { flex: 1 1 auto; background: var(--paper); box-shadow: 0 0 0 3px var(--paper); max-width: max-content; margin-right: auto; }
-.row > b, .page .row > button { flex: none; min-width: 58px; min-height: 44px; display: grid; place-items: center; padding: 0 12px; font-size: 25px; font-weight: 700; background: var(--paper); }
-.row > b.on, .page .row > button.chosen { background: var(--strokes), var(--butter); clip-path: polygon(3% 12%, 31% 3%, 64% 9%, 99% 0, 96% 47%, 100% 91%, 58% 96%, 22% 91%, 0 100%, 4% 55%); }
-.row > b.off { font-weight: 400; clip-path: polygon(0 8%, 98% 0, 100% 94%, 3% 100%); box-shadow: inset 0 0 0 3px var(--ink); }
-.page .row > button:not(.chosen) { font-weight: 400; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+/* settings: the wall inside the front door of number 7. The bell, the washing machine, the house itself, and two doormats */
+.page[data-screen='settings'] { background:
+  repeating-linear-gradient(90.6deg, transparent 0 25px, rgb(255 255 255 / .55) 25px 31px, transparent 31px 52px), var(--strokes), #ffe58c; }
+.page[data-screen='settings'] > header { background: var(--strokes), #cf3a26; color: #fff; padding-bottom: 32px; }
+.page[data-screen='settings'] > header .icon { background: #fff; clip-path: polygon(6% 10%, 92% 3%, 98% 90%, 4% 97%); }
+.rows { position: relative; z-index: 0; overflow: clip; box-sizing: border-box; min-height: calc(100% - 100px); padding: 6px 18px 40px 16px; }
+.page[data-screen='settings'] { padding-bottom: 0; }
+.page .row { position: relative; display: flex; align-items: center; width: 100%; min-height: 104px; gap: 14px; text-align: left; font-size: 28px; padding: 6px 0; }
+.page .row[data-key]::before { content: ''; flex: none; width: 88px; height: 88px; background: center / contain no-repeat; }
+.page .row[data-key='sound']::before { background-image: url('./ui/sound-off.svg'); } .page .row[data-key='sound'][aria-checked='true']::before { background-image: url('./ui/sound-on.svg'); }
+.page .row[data-key='vibration']::before { background-image: url('./ui/vibration-off.svg'); } .page .row[data-key='vibration'][aria-checked='true']::before { background-image: url('./ui/vibration-on.svg'); }
+.page .row[data-key='calm']::before { background-image: url('./ui/calm-off.svg'); } .page .row[data-key='calm'][aria-checked='true']::before { background-image: url('./ui/calm-on.svg'); }
+.page button.row:not([data-key]) { min-height: 60px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.page .row:active::before { transform: rotate(-5deg) translateY(3px); }
+.row > span { flex: 1 1 auto; }
+.row > b { flex: none; min-width: 62px; min-height: 46px; display: grid; place-items: center; padding: 0 12px; font-size: 26px; font-weight: 700; background: #fff; }
+.row > b.on { background: var(--strokes), #5fd3a2; clip-path: polygon(3% 12%, 31% 3%, 64% 9%, 99% 0, 96% 47%, 100% 91%, 58% 96%, 22% 91%, 0 100%, 4% 55%); }
+.row > b.off { font-weight: 400; background: linear-gradient(#fff, #fff) center / calc(100% - 7px) calc(100% - 7px) no-repeat, var(--ink); clip-path: polygon(0 8%, 98% 0, 100% 94%, 3% 100%); }
+/* the doormats lie on the floor */
+.page div.row { flex-wrap: wrap; gap: 4px 10px; margin-top: 12px; padding-top: 30px; } .page div.row > span { flex: 1 0 100%; }
+.page div.row::before { content: ''; position: absolute; z-index: -1; inset: 0 -18px -100vh -16px; background: linear-gradient(#fff 0 17px, var(--ink) 17px 21px, transparent 21px), linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(1deg, transparent 0 37px, rgb(122 69 38 / .45) 37px 40px), var(--strokes), #edbd84; }
+.page .row > button { flex: 1 1 0; min-height: 88px; padding: 58px 4px 4px; font-size: 24px; background: center 4px / auto 56px no-repeat; }
+.page .row > button[lang='en'] { background-image: url('./ui/mat-en.svg'); } .page .row > button[lang='da'] { background-image: url('./ui/mat-da.svg'); }
+.page .row > button.chosen { font-weight: 700; text-decoration: underline; text-decoration-thickness: 5px; text-decoration-color: var(--red); text-underline-offset: 6px; } .page .row > button:not(.chosen) { font-weight: 400; }
 
-/* pause: the whole page is the button */
-.page[data-screen='pause'] { display: grid; grid-template-rows: 1fr auto; background: var(--strokes), var(--butter); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+/* pause: the street stays where it is, and a strip of paper is torn across it */
+.page[data-screen='pause'] { display: grid; align-content: center; gap: 12px; background: none; padding: 0; overflow: hidden; }
 .page[data-screen='pause'][hidden] { display: none; }
-.carry-on { display: grid; place-content: center; justify-items: center; gap: 22px; margin: 22px 16px 14px; background: var(--squares); clip-path: polygon(4% 3%, 21% 0, 46% 2%, 73% 0, 97% 4%, 100% 27%, 97% 58%, 99% 86%, 95% 98%, 66% 96%, 39% 100%, 12% 97%, 1% 99%, 3% 71%, 0 42%); }
-.carry-on h1 { font-size: 76px; transform: rotate(-3deg); }
-.page button.big { font-size: 34px; font-weight: 700; padding: 8px 26px 10px; background: var(--strokes), var(--pink); clip-path: polygon(2% 9%, 38% 2%, 71% 8%, 100% 0, 97% 52%, 99% 95%, 60% 91%, 27% 100%, 0 93%, 3% 48%); }
-.page > footer { display: flex; justify-content: space-around; gap: 10px; padding: 0 16px; }
-.page > footer button { font-size: 26px; padding: 6px 16px; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.carry-on { position: relative; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 2px 22px; margin: 0 -14px; padding: 44px 24px 46px; transform: rotate(-3.2deg); cursor: pointer; }
+.carry-on::before, .carry-on::after { content: ''; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 11%, 5% 6%, 9% 10%, 15% 4%, 22% 9%, 27% 5%, 34% 11%, 41% 6%, 47% 9%, 55% 3%, 61% 8%, 68% 4%, 74% 10%, 82% 5%, 88% 9%, 94% 4%, 100% 8%, 100% 90%, 95% 95%, 89% 90%, 83% 97%, 76% 92%, 69% 96%, 63% 90%, 56% 95%, 48% 91%, 42% 97%, 35% 92%, 28% 96%, 21% 90%, 14% 95%, 8% 91%, 0 96%); }
+.carry-on::before { background: var(--squares); } .carry-on::after { z-index: -2; background: var(--ink); transform: translate(0, 5px) scaleY(1.035); }
+.carry-on h1 { font-size: 72px; grid-column: 1; }
+.carry-on > canvas { grid-column: 2; grid-row: 1 / span 2; transform: rotate(4deg); }
+.page button.big { grid-column: 1; font-size: 34px; font-weight: 700; padding: 8px 22px 10px; background: var(--strokes), var(--pink); clip-path: polygon(2% 9%, 38% 2%, 71% 8%, 100% 0, 97% 52%, 99% 95%, 60% 91%, 27% 100%, 0 93%, 3% 48%); }
+.page > footer { display: flex; justify-content: center; gap: 16px; transform: rotate(-3.2deg) translate(26px, 6px); }
+.page > footer button { font-size: 25px; padding: 8px 18px 10px; background: var(--paper); clip-path: polygon(0 10%, 9% 3%, 18% 9%, 30% 2%, 44% 8%, 57% 1%, 71% 8%, 85% 2%, 100% 9%, 98% 92%, 86% 98%, 70% 91%, 52% 99%, 36% 92%, 20% 99%, 2% 93%); }
 
 /* the fridge: enamel, magnets, and a very patient marriage */
 .page[data-screen='fridge'] { background: linear-gradient(90deg, #dfe8ea 0 12px, var(--ink) 12px 15px, #f3f7f6 15px calc(100% - 8px), var(--ink) calc(100% - 8px) calc(100% - 5px), #dfe8ea calc(100% - 5px)); }
 .page[data-screen='fridge'] > header { background: var(--strokes), var(--mint); }
+/* the handle, worn where he holds on to it */
+.page[data-screen='fridge']::after { content: ''; position: fixed; right: 0; bottom: 12vh; width: 17px; height: 168px; background: linear-gradient(90deg, var(--ink) 0 3px, #fff 3px 8px, #b9c9ce 8px 14px, var(--ink) 14px); clip-path: polygon(20% 0, 100% 2%, 100% 98%, 0 100%, 8% 50%); }
 .facts { padding: 0 24px 10px 34px; } .facts p { margin: 0 0 5px; } .facts p:first-child { font-size: 30px; font-weight: 700; }
 .door { list-style: none; margin: 0; padding: 14px 18px 30px 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 26px 14px; align-items: start; }
 .slip { position: relative; padding: 24px 10px 14px; font-size: 20px; line-height: 1.08; text-align: center; overflow-wrap: break-word; hyphens: auto; }
@@ -60,5 +80,5 @@
 .slip.hik::before { background: var(--squares); clip-path: polygon(0 3%, 9% 0, 17% 3%, 26% 0, 37% 2%, 48% 0, 59% 3%, 70% 0, 81% 3%, 91% 0, 100% 2%, 98% 60%, 100% 99%, 52% 97%, 1% 100%, 3% 44%); }
 .slip.hik { filter: none; } .slip.hik::after, .slip.house::after { content: ''; position: absolute; z-index: -1; inset: 5px -4px -5px 5px; background: #a9bcc4; clip-path: polygon(0 2%, 100% 0, 98% 98%, 2% 100%); }
 .slip:nth-child(3n) { transform: rotate(1.7deg); } .slip:nth-child(3n + 1) { transform: rotate(-1.6deg); } .slip:nth-child(5n + 2) { transform: rotate(2.6deg) translateY(5px); }
-.slip.empty { min-height: 40px; padding: 0; }
-@media (max-width: 370px) { .page h1 { font-size: 40px; } .page .row { font-size: 24px; } .door { padding-left: 24px; gap: 24px 10px; } .slip { font-size: 18.5px; } }
+.slip.empty { min-height: 58px; padding: 0; } .slip.empty > canvas:first-child { top: 14px; transform: scale(1.75) rotate(-8deg); } .slip.empty:nth-child(even) > canvas { transform: scale(1.75) rotate(11deg); }
+@media (max-width: 370px) { .page h1 { font-size: 40px; } .carry-on h1 { font-size: 60px; } .page .row { font-size: 25px; min-height: 92px; } .page .row[data-key]::before { width: 76px; height: 76px; } .door { padding-left: 24px; gap: 24px 10px; } .slip { font-size: 18.5px; } }

@@ -1,6 +1,6 @@
 // Section 6, "Gaps": how much time one thing leaves, and how much the next one needs.
 import type { ObstacleId } from '../contract';
-import { airTime, clamp, hicHeight } from './physics';
+import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { BODY, GAP, HIC, JOGGER, WASHING_KERB, type Size } from './tuning';
 
@@ -35,4 +35,7 @@ export function entryTime(id: ObstacleId, s: Size, v: number): number {
   const hold = shortestHold(id, s, v);
   return hold + rise(hicHeight(hold), s) + (id === 'cone' ? GAP.coneSpare : GAP.spare);
 }
-export const slackAt = (x: number): number => 1 + GAP.slack * Math.exp(-clamp(x, 0, 1e6) / GAP.slackOver);
+export function slackAt(x: number): number {
+  const d = Math.max(0, x);
+  return 1 + GAP.slack * Math.exp(-d / GAP.slackOver) + GAP.early * Math.exp(-d / GAP.earlyOver);
+}

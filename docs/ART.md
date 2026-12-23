@@ -5,11 +5,15 @@
 ## Line rules
 - One pen: a cut marker held at a fixed angle, so lines are thick one way and thin the other (`pen.ts`). It overshoots where it started. No even strokes, no perfect circles, no gradients, no soft shadows.
 - Line on things that matter: 2.35 px at 390 wide. Backdrop lines are never black and never as thick.
+- **The hiccup comes first.** Held: three drawings that grow into each other. *Caught it*: crouched, hand over the mouth, one eye open. *Full*: cheeks past the brim, on tiptoe. *Too late*: uneven cheeks, hat lifted, eyes pointing two ways. Let out: 0.08 s of body pulled to 1.6 times its length with the feet still on the pavement. Landing: flat, and the hat comes down a moment later, too far. All of it scales with `powerOf()`.
+- **The word is the hiccup** (`words.ts`). hik, HIK or, when it slipped out, KIH, as big as the hold was long, in one pale colour behind everything in the way. It stays where it was said.
+- Nothing but Hik and real obstacles between 0 and 1.8 m above the pavement in The margin.
+- The house reacts while he is in the air. Every punchline is over before he lands.
 - No white rims. The black line separates things from the backdrop; by day there is only a 1.5 px sliver of missed paper on one side, and in place 3, where black on black would vanish, a thin warm scratched rim.
 - A hole (`undrawn`) is torn: white fibres, the page below, then near-black, with an ink blot on both sides. Dark in every place, never squares.
-- The house answers on a butter-yellow slip pinned to the wall behind him (white in place 4), above the thumb, going by at the speed of the houses. The same slip hangs on the fridge.
+- The house answers on a butter-yellow slip pinned to the wall (white in place 4), still on the screen for 2.6 s, clear of the thumb. The same slip hangs on the fridge.
 - Lines boil on 9 drawings a second, at most 0.6 px. Calm: one drawing, no boil, no shake.
-- Red `#cf1126` on the pavement means "this is true". Do not use it there for anything else.
+- Red `#cf1126` means "this is true": x, o, the ring, the measuring line at the door. Red words are `#a80a1c`, for contrast. Red is never used for anything else on the pavement.
 - The strip 0 to 0.95 m behind the pavement line stays one quiet tone, so obstacles stand out. Pavement is light in every place.
 - `boo` is the opposite of all this: ruler lines, brown and grey, empty sky, the far side gone.
 
@@ -34,8 +38,9 @@ All in `PAL` in `places.ts`. Hik: pink `#ff8ab3`, hat `#ff5b04`, shoe `#2742e8`,
 |---|---|
 | `.top` | small buttons, top right, on the far pavement. Buttons inside are `.icon` |
 | `.page[data-screen=settings / fridge / pause]` | a page over the street. `header` with an `.icon` and `h1` first |
-| `.rows` > `.row` | a setting. State in `b.on` or `b.off`; language buttons, the picked one `.chosen` |
-| `.carry-on`, `.big`, `footer` | the pause page |
+| `.rows` > `.row[data-key=sound / vibration / calm][aria-checked]` | a thing on the wall inside the front door; its picture follows `aria-checked`. State also in words, `b.on` or `b.off` |
+| `.rows` > `div.row` > `button[lang=en / da]` | the two doormats; the picked one `.chosen` |
+| `.carry-on`, `.big`, `footer` | pause: a strip torn across the street, which stays visible behind it |
 | `.facts`, `.door` > `.slip.house`, `.slip.hik`, `.slip.empty` | the fridge: paper from the house, paper from Hik, a lone magnet |
 | `.unseen` | for screen readers only |
 
@@ -49,8 +54,12 @@ All in `PAL` in `places.ts`. Hik: pink `#ff8ab3`, hat `#ff5b04`, shoe `#2742e8`,
 In a slip, the first canvas is `sticker('magnet', 22)`, the second `sticker(gag or cause, 84)`.
 
 ## Stickers
-Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water sandwich`, `gear fridge pause play back`, `hik house x o magnet`, and `icon` (square, full bleed; any size).
+Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water sandwich`, `gear fridge pause play back`, `hik house x o magnet` (eight different ones, in turn), `icon` (square, full bleed) and `icon-source` (see-through).
 
 ## Gallery
 `art.html` takes everything from the address, for example `?place=3&obs=cone@2:1,undrawn@4&hik=hold`, `?gag=lace&phase=tag&p=0.3`, `?place=5&fall=bonk&by=lamp`, `?stickers=icon&size=500`, `?ui=fridge`, `&hik=stumble`, `&calm`, `&run`, `&bench`. `tools/art-shots.py` makes contact sheets in `/tmp/hik-art`.
+
+**Judge movement in the real game:** `tools/art-film.py` steps the real rules and puts frames side by side, for example `python3 tools/art-film.py hic "dist=9&play=w0.8,p,w0.9,r&from=1.6&gap=0.04&n=12&near=150,220"`. `&bench=20` measures 20 s of play: milliseconds and shapes a frame.
+
+Made by code: `node tools/art-font.mjs` (fonts), `node tools/art-ui.mjs` (settings pictures), `python3 tools/art-icon.py <port>` then `npm run icons -- --bg '#ffd23c'`.
 

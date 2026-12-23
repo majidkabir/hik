@@ -21,7 +21,7 @@ describe('opening the app', () => {
     expect(g.view().texts.some(t => t.key === 'title')).toBe(true);
     until(g, () => g.run.visit?.since !== undefined); expect(g.run.t).toBeCloseTo(2.2, 1);
     until(g, () => !!g.run.visit?.landed); expect(g.run.t).toBeCloseTo(3.4, 1); expect(g.run.body.x).toBe(0);
-    until(g, () => g.run.body.flying); expect(g.run.body.x).toBeCloseTo(8.4, 1);
+    until(g, () => g.run.body.flying); expect(g.run.body.x).toBeCloseTo(7.8, 1);
   });
   it('untouched, nothing goes wrong all evening and nothing is recorded', () => {
     const save = createProgress(), g = createGame({ seed: 1, save }), events = pass(g, 180);
@@ -32,7 +32,8 @@ describe('opening the app', () => {
   it('in the first run two mistakes are free after the first touch, with a thumb that shows how', () => {
     const g = createGame({ seed: 1, firstRun: true });
     pass(g, 5); g.press(); g.release(); let sorry = 0;
-    until(g, () => { const n = g.run.texts.filter(t => t.key === 'shoved').length; if (n > sorry) { sorry = n; const { thumb } = g.view(); expect(thumb!.xEnd).toBeGreaterThan(thumb!.x); expect(thumb!.x).toBeGreaterThan(g.run.body.x - 0.5); } return !!g.run.fallen; });
+    let last: unknown;
+    until(g, () => { const said = g.run.texts.find(t => t.key === 'shoved'); if (said && said !== last) { last = said; sorry++; const { thumb } = g.view(); expect(thumb!.xEnd).toBeGreaterThan(thumb!.x); expect(thumb!.x).toBeGreaterThan(g.run.body.x - 0.5); } return !!g.run.fallen; });
     expect(sorry).toBe(2); expect(g.progress.firstDone).toBe(true);
   });
   it('doing what the thumb shows gets him past', () => {
@@ -50,7 +51,7 @@ describe('opening the app', () => {
     g.run.sandwich = true;
     const events = until(g, () => g.run.body.x > 10.5), before = g.run.t;
     expect(events.filter(e => e.type === 'stumble')).toHaveLength(1);
-    expect(g.run.fallen).toBeUndefined(); expect(g.run.sandwich).toBe(true); expect(before).toBeCloseTo(0.5 + 10.5 / 3.24, 0);
+    expect(g.run.fallen).toBeUndefined(); expect(g.run.sandwich).toBe(true); expect(before).toBeCloseTo(0.5 + 10.5 / 3.03, 0);
   });
 });
 

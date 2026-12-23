@@ -1,6 +1,6 @@
 // Everything else that can be heard: the band's instruments and the things in the street.
 import { VOICES } from './voices';
-import { between, creak, mix, noise, pick, sing, strike, through, unit, hz, type Curve, type Modes } from './dsp';
+import { between, clamp, creak, mix, noise, pick, sing, strike, through, unit, hz, type Curve, type Modes } from './dsp';
 
 /** Instruments are rendered at a lower rate: they are on the other side of a wall. */
 export const LO = 24000;
@@ -11,7 +11,7 @@ const mm = [280, 1080, 2250];
 const u = unit;
 
 // ---------- the band. Each takes a pitch in Hz.
-export type Inst = 'hik' | 'hum' | 'bom' | 'reed' | 'whistle' | 'milk' | 'cone' | 'granny' | 'bla' | 'house';
+export type Inst = 'hik' | 'hum' | 'bom' | 'reed' | 'whistle' | 'milk' | 'cone' | 'granny' | 'bla' | 'house' | 'still';
 export const INST: Record<Inst, (f: number) => Buf> = {
   // Hik, singing along. He slides up into every note because he is not sure of any of them, and lets go of it early.
   hik: (f) => sing(LO, { d: 1.1, f0: [0, f * 0.9, 0.09, f * 1.012, 0.5, f, 1, f * 0.95], a: [0, 0, 0.03, 0.5, 0.08, 1, 0.5, 0.7, 1, 0], f: [[0, 320, 0.07, 330, 0.14, 610, 0.6, 540, 1, 330], [0, 1250, 0.1, 1200, 0.2, 1080, 1, 1000], 3100], bw: [80, 130, 240], br: 0.045, vib: [4.2, 0.3], jit: 0.022, tilt: 2700, oq: 0.5 }),
@@ -48,6 +48,8 @@ export const INST: Record<Inst, (f: number) => Buf> = {
     [u(sing(LO, { d: 0.3, f0: [0, f * 1.02, 1, f * 0.93], a: [0, 0.3, 0.08, 1, 0.6, 0.6, 1, 0], f: [[0, 260, 0.2, v[0], 0.7, v[0], 1, 300], [0, 900, 0.2, v[1], 1, 1000], 2400], tilt: 2300, br: 0.03 })), 0.006, 1]])); },
   // The house. In tune, always.
   house: (f) => u(through(LO, sing(LO, { d: 2.4, f0: [0, f * 0.97, 0.05, f], a: [0, 0, 0.08, 1, 0.5, 0.8, 1, 0], f: [400, 900, 1700], bw: [90, 130, 220], oq: 0.34, tilt: 3000, vib: [3.4, 0.12] }), [[185, 0.2, 0.08], [370, 0.8, 0.08], [555, 1, 0.06], [742, 0.8, 0.05], [1130, 0.4, 0.04]], 0.3)),
+  // The same note without a breath of vibrato: at the door she stands still, so that he can hear how far off he is.
+  still: (f) => u(sing(LO, { d: 2.6, f0: f, a: [0, 0, 0.05, 1, 0.9, 0.9, 1, 0], f: [400, 900, 1700], bw: [90, 130, 220], oq: 0.34, tilt: 3000, jit: 0 })),
 };
 const reed = (f: number): Buf => sing(LO, { d: 1.4, f0: f, a: [0, 0, 0.06, 1, 0.5, 0.8, 0.9, 0.9, 1, 0], f: [620, 1500, 2700], bw: [180, 260, 400], oq: 0.22, tr: [5.6, 0.12], jit: 0.003, tilt: 3000 });
 
@@ -66,6 +68,7 @@ const say = (d: number, f0: Curve, f: Curve[], a: Curve = [0, 0, 0.12, 1, 0.7, 0
 const M = (...p: [Buf, number, number][]): Buf => mix(HI, p);
 const knock = (k = 1): Buf => M([hit(0.16, by(WOOD, k)), 0, 1], [air(0.012, [0, 1, 1, 0], 1800, 1), 0, 0.25]);
 
+const sorryFrom = (m: Modes, k: number): Buf => u(through(HI, M([say(0.13, [0, 250 * k, 1, 235 * k], mm), 0, 0.8], [say(0.24, [0, 330 * k, 0.4, 320 * k, 1, 240 * k], mm), 0.17, 1]), m.map(([f, a]) => [f, a, 0.04]), 0.35));
 /** A bell with the slightly sour overtones of a bicycle or a front door. */
 export const bell = (f: number, d = 0.9): Buf => M(
   [hit(d, [[f, 1, d], [f * 1.004, 0.6, d * 0.8], [f * 2.76, 0.45, d * 0.35], [f * 5.4, 0.2, d * 0.15]]), 0, 1], [air(0.01, [0, 1, 1, 0], 4000, 1), 0, 0.12]);
@@ -76,12 +79,10 @@ export const cluck = (f: number): Buf => M(
 
 /** What was heard at the door: the house on F sharp, and him that many cents under it. */
 export function twoNotes(cents: number): Buf {
-  const d = 1.5, n = Math.floor(d * LO), b = new Float32Array(n), g = hz(66), w = 6.28318 / LO;
-  const h = g * 2 ** (-cents / 1200);
-  for (let i = 0; i < n; i++) {
-    const x = i / n, e = Math.min(1, x * 30) * Math.min(1, (1 - x) * 4);
-    b[i] = e * (Math.sin(w * g * i) + 0.55 * Math.sin(w * 2 * g * i) + 0.2 * Math.sin(w * 3 * g * i) + 0.95 * (Math.sin(w * h * i) + 0.5 * Math.sin(w * 2 * h * i) + 0.2 * Math.sin(w * 3 * h * i)));
-  }
+  const g = hz(66), h = g * 2 ** (-cents / 1200), d = clamp(1.6 / Math.max(0.1, g - h), 1.5, 2.6); // long enough for one slow beat
+  const n = Math.floor(d * LO), b = new Float32Array(n), w = 6.28318 / LO;
+  const voice = (f: number, i: number): number => Math.sin(w * f * i) + 0.55 * Math.sin(w * 2 * f * i) + 0.2 * Math.sin(w * 3 * f * i);
+  for (let i = 0; i < n; i++) b[i] = Math.min(1, (i / n) * 30, (1 - i / n) * 4) * (voice(g, i) + voice(h, i));
   return u(b);
 }
 
@@ -124,7 +125,7 @@ export const KIT = {
   latch: () => M([u(creak(HI, 0.36, [0, 60, 0.5, 170, 1, 120], [0, 0, 0.3, 1, 1, 0], by(IRON, 1.05, 0.3))), 0, 0.8], [hit(0.2, by(IRON, 0.7, 0.5)), 0.38, 1], [hit(0.1, by(IRON, 0.95, 0.3)), 0.45, 0.4]),
   keys: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 7; i++) p.push([hit(0.14, [[between(2600, 4600), 1, 0.12], [between(4800, 6500), 0.5, 0.07]]), i * 0.045 * between(0.6, 1.5), between(0.4, 1)]); return M(...p); },
   spoon: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 6; i++) p.push([hit(0.16, [[1650 + (i % 2) * 230, 1, 0.13], [3900, 0.5, 0.06]]), i * 0.095, i === 5 ? 1 : 0.7]); return M(...p); },
-  panes: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 5; i++) p.push([hit(0.06, [[1200 * 1.12 ** i, 1, 0.02], [2500, 0.6, 0.012]]), i * 0.13, 1]); return M(...p); },
+  pane: () => hit(0.08, [[between(1250, 1900), 1, 0.03], [2500, 0.6, 0.014], [3700, 0.3, 0.01]]), // a light goes on
   sash: () => M([air(0.22, [0, 0, 0.3, 1, 1, 0], [0, 700, 1, 1600], 1.4, 180), 0, 0.8], [knock(1.2), 0.22, 0.8]),
   stone: () => M([air(0.3, [0, 0, 0.3, 1, 0.8, 0.6, 1, 0], [0, 500, 1, 900], 1.2, 130), 0, 1], [hit(0.12, [[380, 1, 0.05], [720, 0.7, 0.035], [1500, 0.3, 0.02]]), 0.36, 0.8]),
   pop: () => M([hit(0.09, [[640, 1, 0.045], [1290, 0.35, 0.02]], 0.001), 0, 1], [air(0.012, [0, 1, 1, 0], 1500, 1), 0, 0.3]),
@@ -135,7 +136,7 @@ export const KIT = {
   dong: () => bell(hz(66), 1.6), ding: () => bell(hz(71), 1.1),
   drag: () => M([u(creak(HI, 0.5, [0, 130, 1, 60], [0, 1, 0.8, 0.7, 1, 0], by(LAMP, 1.2, 0.3), 0.5)), 0, 0.8], [hit(0.7, LAMP), 0.42, 0.7]),
   hop: () => M([hit(0.22, by(WOOD, 0.7)), 0, 1], [hit(0.05, [[720, 1, 0.02], [1500, 0.5, 0.012]]), 0.012, 0.3], [hit(0.05, [[1900, 1, 0.03], [2650, 0.6, 0.02]]), 0.05, 0.16]),
-  tiptoe: () => M([u(creak(HI, 0.1, 70, [0, 0, 0.5, 1, 1, 0], HINGE)), 0, 0.7], [u(creak(HI, 0.1, 85, [0, 0, 0.5, 1, 1, 0], HINGE)), 0.24, 0.6], [u(creak(HI, 0.14, 60, [0, 0, 0.5, 1, 1, 0], HINGE)), 0.5, 0.8]),
+  tip: () => M([u(creak(HI, 0.13, between(60, 85), [0, 0, 0.5, 1, 1, 0], HINGE)), 0, 0.8], [hit(0.07, by(WOOD, 0.8), 0.006), 0.1, 0.4]),
   tock: () => hit(0.12, by(PLASTIC, between(0.96, 1.04))),
   flutter: () => { const p: [Buf, number, number][] = []; let t = 0; for (let i = 0; i < 6; i++) { p.push([air(0.05, [0, 0, 0.5, 1, 1, 0], [0, 900, 1, 1500], 2.5), t, 1 - i * 0.1]); t += 0.055 + i * 0.012; } return M(...p); },
   clatter: () => M([hit(0.3, by(IRON, between(0.9, 1.1), 0.5)), 0, 1], [hit(0.25, by(IRON, between(1.2, 1.4), 0.4)), 0.05, 0.6], [air(0.12, [0, 1, 1, 0], [0, 2500, 1, 1200], 0.9, 200), 0.01, 0.35]),
@@ -145,6 +146,9 @@ export const KIT = {
   gong: () => hit(1.3, LAMP),
   lamp: () => M([u(creak(HI, 0.55, [0, 28, 0.5, 62, 1, 20], [0, 0, 0.2, 1, 0.85, 0.6, 1, 0], by(LAMP, 1, 0.35), 0.35)), 0, 1], [u(through(HI, say(0.3, [0, 230, 0.4, 215, 1, 330], mm), LAMP.map(([a, b]) => [a, b, 0.05]), 0.4)), 0.55, 0.75]), // bends down, then "mm?"
   squeak: () => M([u(creak(HI, 0.52, [0, 190, 0.8, 520, 1, 640], [0, 0, 0.1, 0.4, 0.95, 1, 1, 0], [[505, 0.7, 0.03], [1010, 1, 0.03], [1540, 0.8, 0.02], [2110, 0.5, 0.02]], 0.03)), 0.05, 0.6], [say(0.07, [0, 900, 1, 1300], [900, 2300], [0, 0, 0.4, 1, 1, 0], { br: 0.4 }), 0, 0.8]), // a cone breathes in and swells
+  // Things that say sorry: "mm-hm", in whatever they are made of.
+  sorryBin: () => sorryFrom(BIN, 0.8), sorryWood: () => sorryFrom(WOOD, 1), sorryLamp: () => sorryFrom(LAMP, 1.15), sorryIron: () => sorryFrom(IRON, 1.3),
+  sway: () => M([u(creak(HI, 0.34, [0, 16, 0.5, 34, 1, 14], [0, 0, 0.4, 1, 1, 0], by(HINGE, 1.5, 0.6))), 0, 1], [air(0.2, [0, 0, 0.4, 1, 1, 0], 1500, 1, 150), 0.1, 0.25]), // a word on two strings
   splat: () => M([air(0.13, [0, 1, 0.3, 0.6, 1, 0], [0, 1600, 1, 420], 1.4, 160), 0, 1], [hit(0.09, [[260, 1, 0.05], [480, 0.7, 0.04]], 0.002), 0, 0.7]),
   glug: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 3; i++) p.push([say(0.075, [0, 260 + i * 25, 0.5, 420 + i * 40, 1, 620 + i * 50], [[0, 350, 1, 900], 1500], [0, 0, 0.3, 1, 1, 0], { oq: 0.8, tilt: 1500 }), i * 0.155, 1]); p.push([hit(0.4, GLASS), 0.52, 0.3], [say(0.36, [0, 330, 0.3, 350, 1, 220], [[0, 780, 1, 600], 1250, 2500], [0, 0, 0.2, 1, 1, 0], { br: 0.3 }), 0.66, 0.5]); return M(...p); },
   // people and animals

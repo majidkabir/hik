@@ -8,12 +8,13 @@ import { BODY, FIRST, GAP, TEXT } from './tuning';
 
 export const forgiving = (run: Run): boolean => !run.touched || run.mercy > 0;
 
-/** The thing says sorry and shuffles on. Whatever stands behind it makes room. Close to a door it steps aside instead. */
+/** The thing says sorry and shuffles on. Whatever stands behind it makes room. Close to a door, or where everything must stay as it was, it steps aside instead. */
 export function apologise(run: Run, q: Live, first: boolean): void {
   if (run.touched) run.mercy--;
   run.texts = run.texts.filter(t => t.key !== 'shoved'); // one apology at a time
   const { x } = run.body, to = q.x + FIRST.shove;
-  if (to + q.w > run.street.at(x).door - GAP.beforeDoor) { q.away = true; say(run, 'note', 'shoved', x + TEXT.ahead); return; }
+  const { door, zones } = run.street.at(x), fixed = zones.some(z => z.ids.includes('dejaVu') && q.x >= z.from && q.x < z.to); // three rounds, all the same
+  if (fixed || to + q.w > door - GAP.beforeDoor) { q.away = true; say(run, 'note', 'shoved', x + TEXT.ahead); return; }
   const room = FIRST.room * run.street.speed(x);
   let end = Infinity;
   for (const other of [q, ...run.live.filter(o => o.x > q.x).sort((a, b) => a.x - b.x)]) {

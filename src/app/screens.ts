@@ -5,7 +5,7 @@ import { GAG_ORDER } from '../core/tuning';
 import type { Progress } from '../core/run';
 import type { Save, Settings } from './saves';
 
-export type Screen = 'pause' | 'settings' | 'fridge';
+export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge';
 export interface Actions {
   pause(): void;
   carryOn(): void;
@@ -15,10 +15,12 @@ export interface Actions {
 }
 export interface Screens {
   show(screen: Screen | undefined): void;
+  back(): void;                                       // one page back, or on with the walk
   /** Which small buttons are at the top: pause while he walks, fridge and settings after a fall. */
   top(over: boolean): void;
   tell(text: string): void;                           // for screen readers
   readonly open: boolean;
+  readonly deep: boolean;                             // a page behind which there is another
 }
 
 type Child = Node | string;
@@ -46,7 +48,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
 
   function draw(screen: Screen): void {
     current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0;
-    page.replaceChildren(...{ pause, settings, fridge }[screen]());
+    page.replaceChildren(...{ pause, settings, privacy, fridge }[screen]());
     page.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
   function show(screen: Screen | undefined): void {
@@ -83,8 +85,10 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       row('sound', s.sound, () => change({ sound: !s.sound })),
       row('vibration', s.vibration, () => change({ vibration: !s.vibration })),
       row('calm', act.calm(), () => change({ calm: !act.calm() })),
-      languages)];
+      languages,
+      button(tr('privacy'), () => go('privacy'), 'row'))];
   }
+  const privacy = (): Child[] => [head(tr('privacy')), el('div', 'facts', el('p', '', tr('privacyText')))];
 
   function fridge(): Child[] {
     const p = save.progress, slips: HTMLElement[] = [];
@@ -114,7 +118,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
 
   page.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
   return {
-    show,
+    show, back,
     top(over) {
       const wanted = `${over}${act.lang()}`;
       if (wanted === barFor) return;
@@ -125,5 +129,6 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     },
     tell(text) { live.textContent = text; },
     get open() { return !!current; },
+    get deep() { return trail.length > 0; },
   };
 }

@@ -12,12 +12,12 @@ Looked up 23 December 2026 in Apple's and Google's help pages. The forms themsel
 | Devices | iPhone only, upright | Phones, upright |
 | Languages | English (primary), Danish | English (default), Danish |
 
-## Age: one thing to decide first
+## Age: decided, 18+
 
 Apple counts "drunken behavior" as an alcohol reference, and rates **infrequent** ones 13+ and **frequent** ones 18+.
 Hik is tipsy and carries a full mug from the first second to the last. Nobody drinks, but "infrequent" would not be true. So the answer below is **Frequent, 18+**. It fits who the game is for (adults), and it cannot be sent back for being too low.
 
-The price: people with an age limit on their phone will not find it. The honest way to 13+ is to change the game (the mug only now and then), not the answer.
+What it costs: people with an age limit on their phone will not find it, and some countries ask for proof of age. The only honest way to 13+ is a Hik who is not drunk, only hiccuping. That is another game. We keep 18+.
 
 ## Apple age rating
 
@@ -33,7 +33,7 @@ The price: people with an age limit on their phone will not find it. The honest 
 | Dating and relationships | No | |
 | Medical information, health topics | No | |
 | Mature or suggestive themes, sexual content, nudity | None | |
-| Cartoon or fantasy violence | Infrequent | Slapstick: he trips and bumps his hat. Nobody attacks anybody and nobody is hurt. |
+| Cartoon or fantasy violence | None | He trips and bumps his hat. Nobody attacks anybody and nobody is hurt. |
 | Realistic violence, weapons | None | |
 | Gambling, simulated gambling, contests, loot boxes | No | |
 | **Result** | **18+** | |
@@ -50,12 +50,16 @@ Category: Game. Google shows the result itself (PEGI in Europe, ESRB in the US a
 | Gambling, real or simulated | No | |
 | Swearing, crude humour | No | |
 | **Alcohol, tobacco, drugs: references or pictures** | **Yes, alcohol** | The main character is tipsy and holds a mug. |
-| Is using it shown? | No | The mug is never lifted to the mouth. |
+| Is using it shown? | No | The mug is never lifted to the mouth. If the form counts being drunk as use, answer Yes. |
 | Is it encouraged or rewarded? | No | It only gets in his way. Water helps him. |
 | Illegal drugs, tobacco | No | |
 | Users can talk or share, location, purchases | No | |
 
 Target age: **18 and over**. Appeals to children by accident? It is a cartoon, so answer honestly if asked: it may, but it is not made for them.
+
+## Google Play: how old is the account?
+
+A personal developer account made after 13 November 2023 must first run a closed test: at least 12 testers, opted in for 14 days in a row. Then **Dashboard** → **Apply for production**; the answer usually takes up to a week. Check the account's age before promising anybody a date. ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465))
 
 ## Google Play, App content
 
@@ -69,6 +73,6 @@ Ads: no. App access: everything is open without signing in. News, health, financ
 | Apple, tracking | No |
 | Google, Data safety: collect or share data | **No** |
 | Encryption (Apple) | None. Already answered in the app (`ITSAppUsesNonExemptEncryption` = false). |
-| Policy | Text in `docs/PRIVACY.md`. Both stores want it at a public address. |
+| Policy | `store/site/privacy.html`, ready but not published. Both stores want a public address. In the app: Settings, Privacy (`in-app.md`). |
 
 The save file (records, the fridge, settings) stays on the phone. On Android the app has no internet permission at all.

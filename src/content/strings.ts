@@ -1,4 +1,4 @@
-// Every word in the game, English and Danish. The same tables as docs/STORY.md section 11; tests/strings.test.ts compares them.
+// Every word in the game, English and Danish. The same tables as docs/STORY.md section 11; tests/app.test.ts compares them.
 import type { Lang } from '../contract';
 
 const TEXT = {
@@ -24,6 +24,8 @@ const TEXT = {
   language: ['Language', 'Sprog'],
   on: ['On', 'Til'],
   off: ['Off', 'Fra'],
+  privacy: ['Privacy', 'Privatliv'],
+  privacyText: ['Hik collects nothing about you. Your records stay on this phone.', 'Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen.'],
   back: ['Back', 'Tilbage'],
   fridge: ['The fridge', 'Køleskabet'],
   fridgeCount: ['{n} of 41', '{n} af 41'],
@@ -68,12 +70,12 @@ const TEXT = {
   // Notes from the house
   'miss.overRoof': ['You went over me. I was the one with the light on.', 'Du røg lige hen over mig. Det var mig med lys i.'],
   'miss.spoon': ['That was a spoon.', 'Det var en ske.'],
-  'miss.turnsRound': ['I was only turning so you could reach.', 'Jeg vendte mig bare, så du bedre kunne nå døren.'],
+  'miss.turnsRound': ['I turned to help. Then I couldn\'t stop.', 'Jeg vendte mig for at hjælpe. Så kunne jeg ikke stoppe.'],
   'miss.doormat': ['I would like the doormat back.', 'Jeg vil gerne have min dørmåtte tilbage.'],
   'miss.straightThrough': ['You were home. For 0.8 seconds.', 'Du var hjemme. I 0,8 sekunder.'],
   'miss.withThePost': ['You came with the post. And left with it.', 'Du kom med posten. Og gik med den igen.'],
-  'miss.houseHasIt': ['Now I\'ve got them too.', 'Nu har jeg også fået hikke.'],
-  'miss.otherSide': ['I said stay there. So did you.', 'Jeg sagde: Bliv der. Det sagde du også.'],
+  'miss.houseHasIt': ['Now I\'ve got them too. All the pictures are crooked.', 'Nu har jeg også fået hikke. Billederne hænger skævt.'],
+  'miss.otherSide': ['I said stay there. So did you.', 'Jeg sagde: Bliv, hvor du er. Det sagde du også.'],
   'miss.birdBox': ['That was the bird box. They were asleep.', 'Det var fuglekassen. De sov.'],
   'miss.highDoor': ['You rang twice. I was on my way.', 'Du ringede på to gange. Jeg var på vej.'],
   'miss.goodEvening': ['We have met. I\'m your house.', 'Vi har mødt hinanden før. Jeg er dit hus.'],
@@ -84,14 +86,14 @@ const TEXT = {
   'fall.kerb.1': ['The kerb was higher than we agreed.', 'Kantstenen var højere, end vi havde aftalt.'],
   'fall.kerb.2': ['There was a step. There wasn\'t one yesterday.', 'Der var et trin. Det var der ikke i går.'],
   'fall.bin.1': ['I got talking to a bin.', 'Jeg faldt i snak med en skraldespand.'],
-  'fall.bin.2': ['The bin was there first.', 'Skraldespanden var der først.'],
+  'fall.bin.2': ['The bin was there first. It always is.', 'Skraldespanden var der først. Det er den altid.'],
   'fall.lamp.1': ['A lamp post wanted a word.', 'Der var en lygtepæl, der lige ville tale med mig.'],
   'fall.lamp.2': ['The lamp post bowed. I should have bowed too.', 'Lygtepælen bukkede. Det skulle jeg også have gjort.'],
   'fall.washing.1': ['I have found my trousers.', 'Jeg har fundet mine bukser.'],
   'fall.washing.2': ['I am in somebody\'s sheets. Not like that.', 'Jeg ligger i fremmede lagner. Altså dem på tørresnoren.'],
   'fall.bikes.1': ['I only touched one bicycle.', 'Jeg rørte kun ved den ene cykel.'],
   'fall.bikes.2': ['The bicycles say I should have coughed.', 'Cyklerne siger, at jeg skulle have hostet.'],
-  'fall.hammock.1': ['I woke Preben. He says hello.', 'Jeg kom til at vække Preben. Han hilser.'],
+  'fall.hammock.1': ['I woke Preben. He sends his love.', 'Jeg kom til at vække Preben. Jeg skulle hilse.'],
   'fall.hammock.2': ['Preben is up now. It\'s quite cosy.', 'Nu er Preben også oppe. Det er meget hyggeligt.'],
   'fall.undrawn.1': ['The pavement isn\'t finished. I am.', 'Fortovet er ikke færdigt. Det er jeg.'],
   'fall.undrawn.2': ['I have fallen out of the drawing. It\'s quiet here.', 'Jeg er faldet ud af tegningen. Her er meget stille.'],

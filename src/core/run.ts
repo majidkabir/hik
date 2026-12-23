@@ -4,6 +4,7 @@ import type { Body } from './body';
 import type { Live } from './live';
 import type { Random } from './random';
 import type { Street } from './street';
+import { TEXT } from './tuning';
 
 /** What is kept between walks. */
 export interface Progress { best: number; closest?: number; missed: number; excuses: string[]; notes: GagId[]; firstDone: boolean }
@@ -15,9 +16,11 @@ export interface Visit {
   walk?: number;          // the first visit ever is on tiptoe
   since?: number;         // seconds since the hic that sent him over
   hicAt: number; landed?: boolean;
-  cm?: number;
+  cm?: number; closest?: boolean; // the measurement, and whether it beat an earlier one
 }
 export interface Snack { key: number; id: PickupId; x: number; y: number; t: number; taken: number }
+/** `stay`: seconds that it waits at the left edge before it scrolls away, so that it is always read whole. */
+export interface Written extends PavementText { stay: number }
 export interface Fallen { kind: FallKind; by: ObstacleId; t: number; vy: number }
 
 export interface Run {
@@ -25,7 +28,7 @@ export interface Run {
   street: Street; body: Body;
   wasX: number; wasY: number;       // one step ago, for drawing in between
   live: Live[]; seen: Set<number>;  // keys of things and pick-ups that have already come to life
-  snacks: Snack[]; texts: PavementText[];
+  snacks: Snack[]; texts: Written[];
   gag: GagId; lastGag: GagId;       // at the next door, and at the last one
   visit?: Visit; fallen?: Fallen;
   finger: boolean;                  // down, also when he cannot use it
@@ -44,5 +47,5 @@ export interface Session {
   gags: GagId[];                    // still to come, when all have been seen
 }
 export function say(run: Run, style: PavementText['style'], key: string, x: number, vars?: PavementText['vars']): void {
-  run.texts.push({ key, vars, x, t: 0, style });
+  run.texts.push({ key, vars, x, t: 0, style, stay: TEXT.stay[style] ?? 0 });
 }

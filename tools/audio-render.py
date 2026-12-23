@@ -48,7 +48,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('names', nargs='*', default=['all']); ap.add_argument('--out', default='/tmp/hik-audio'); ap.add_argument('--seed', type=int, default=7); ap.add_argument('--no-png', action='store_true')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     # Bundled to a file and opened from disk: no dev server, so it cannot get in the way of anyone else's.
-    subprocess.run(['npx', 'rolldown', 'src/audio/board.ts', '--format', 'iife', '--name', 'board', '-o', os.path.join(a.out, 'board.js')], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['npx', 'rolldown', 'src/audio/board.ts', '--format', 'iife', '--name', 'board', '--transform.define', 'import.meta:{}', '-o', os.path.join(a.out, 'board.js')], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     html = open(os.path.join(ROOT, 'audio.html')).read().replace('<script type="module" src="/src/audio/board.ts">', '<script src="board.js">')
     open(os.path.join(a.out, 'board.html'), 'w').write(html)
     report = {}

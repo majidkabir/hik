@@ -43,7 +43,7 @@ with sync_playwright() as p:
             if t: lo.append(min(t)); hi.append(max(t))
             f, P = signal.welch(m, SR, nperseg=1024); ce.append((f * P).sum() / P.sum())
         print(f'   {how:6}{pw:4}: {np.mean(L)*1e3:4.0f} ms (sd {np.std(L)*1e3:3.0f}), {np.median(lo):4.0f} -> {np.median(hi):4.0f} Hz (sd {np.std(hi):3.0f}), centre {np.mean(ce):4.0f} Hz (sd {np.std(ce):3.0f}), {r[1]:.1f} ms')
-    b.close()
+    GAGS = pg.evaluate('window.hikGags'); b.close()
 
 print('3. The last four footsteps, on a phone speaker: pitch found, and how far above the music of the last half second')
 m, log = load('last four steps'); steps = [t for t, e in log if '"pitch"' in e]
@@ -65,6 +65,18 @@ for cm in (3, 11, 64):
     F = np.abs(np.fft.rfft(env * np.hanning(len(env)), 1 << 18)); fr = np.fft.rfftfreq(1 << 18, 1 / SR); k = (fr > .5) & (fr < 40)
     print(f'   {cm} cm: {fr[k][F[k].argmax()]:.1f} Hz, theory {370 * (1 - 2 ** (-cm / 1200)):.1f}')
 
+print('5b. Before he lets go: the strongest pulse in the band around F sharp, with time standing still')
+for cm in (64, 30, 11):
+    m, _ = load(f'door at {cm} cm'); s = signal.sosfilt(signal.butter(3, [330, 410], 'band', fs=SR, output='sos'), m[int(.6 * SR):int(2.5 * SR)]); env = np.abs(signal.hilbert(s)); env = signal.sosfilt(signal.butter(3, 25, 'low', fs=SR, output='sos'), env)[4000:]
+    depth = (np.percentile(env, 97) - np.percentile(env, 3)) / (np.percentile(env, 97) + np.percentile(env, 3)); env = env - env.mean(); F = np.abs(np.fft.rfft(env * np.hanning(len(env)), 1 << 18)); fr = np.fft.rfftfreq(1 << 18, 1 / SR); k = (fr > .8) & (fr < 25)
+    print(f'   {cm} cm: {fr[k][F[k].argmax()]:.1f} Hz, theory {370 * (1 - 2 ** (-cm / 1200)):.1f}, depth {depth:.2f}')
+print('5c. Gags: every cue against the hiccup alone at the same moment, on a phone, in dB. The joke is marked *')
+bare, _ = load('door hic'); bare = phone(bare)
+for g, d in GAGS.items():
+    q = phone(load('gag ' + g)[0]); out = []
+    for i, c in enumerate(d['cues']):
+        t = .1 + c[0]; w = max((rms(q, t + x, t + x + .06) - rms(bare, t + x, t + x + .06) for x in (0, .03, .06, .1))); out.append(f"{c[0]}{'*' if i == d['joke'] else ''} {c[1]} {w:+.0f}")
+    print(f'   {g}: ' + ', '.join(out))
 print('6. Bicycle bells'); m, log = load('bikes'); T = [t for t, e in log if 'bikeFall' in e]
 print('   strongest partial after each:', [int(f[P.argmax()]) for t in T for f, P in [signal.welch(m[int((t + .03) * SR):int((t + .078) * SR)], SR, nperseg=2048, nfft=16384)]], 'Hz, bells 587 740 880 1047 1319 1976')
 print('7. Cured: level in the middle of it'); m, log = load('cured'); print(f'   band before {rms(m, 1, 2.4):.1f}, during {rms(m, 4.6, 6.8):.1f} dB (footsteps only)')

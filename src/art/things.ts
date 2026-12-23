@@ -10,15 +10,16 @@ const L = (p: Pen, spec: string, w: number, c?: string, dx = 0, dy = 0, r = 0, k
 const F = (p: Pen, spec: string, col: string, w: number, dx = 0, dy = 0, r = 0, k = 1): void => p.shape(dx || dy || r || k !== 1 ? moved(S(spec), dx, dy, r, k) : S(spec), col, w);
 
 function kerb(p: Pen, e: Env): void {
-  F(p, '0,0! 1,-15! 5,-20! 25,-20! 30,-15! 30,0! z', '#cfd3dc', e.lw);
-  p.fill(poly([3, -13, 5, -19, 25, -19, 28, -13]), '#ffd400'); L(p, '1,-12 29,-13', e.lw * 0.7); L(p, '8,-6 13,-5', e.lw * 0.6); L(p, '19,-4 23,-6', e.lw * 0.6);
+  F(p, '0,0! 1,-15! 5,-20! 25,-20! 30,-15! 30,0! z', '#eef0f6', e.lw * 1.5);
+  p.fill(poly([2, -11, 5, -19, 25, -19, 28.5, -11]), '#ffcc00'); L(p, '1,-10.5 29,-11', e.lw * 1.1); L(p, '10,-5 16,-4', e.lw * 0.9);
 }
 function bin(p: Pen, o: ObstacleView, e: Env): void {
   const w = e.lw;
   if (o.asleep) { // night 2: in bed, 1.1 x 0.7
     F(p, '26,-6! 104,-2! 110,-8 108,-58 102,-64! 26,-58! z', '#12a5a0', w); F(p, '27,-62! 4,-64 2,-34 5,-4 27,-2! z', '#0b7f86', w);
     L(p, '44,-14 45,-50', w * 0.8); L(p, '66,-12 67,-54', w * 0.8); L(p, '10,-40 14,-36 19,-40', w * 0.9); L(p, '10,-25 14,-21 19,-25', w * 0.9);
-    F(p, '2,-58! 8,-69 28,-68 36,-60! z', '#f5222d', w); F(p, '30,-66 50,-70 62,-56 56,-48 48,-58 z', '#f5222d', w); p.shape(circle(56, -45, 6), '#fff', w * 0.8); p.shape(circle(103, -4, 8, 6), '#3a3550', w); return;
+F(p, '0,-54! 6,-71 24,-74 40,-60! z', '#b79aec', w); F(p, '14,-73 34,-82 58,-72 66,-48 60,-20 55,-22 54,-46 44,-60 30,-62! z', '#b79aec', w); // a proper striped one, over the edge of the bed
+    if (p.halo <= 0) { L(p, '26,-79 33,-64', w * 1.5, '#fff'); L(p, '44,-79 42,-62', w * 1.5, '#fff'); L(p, '62,-62 52,-52', w * 1.5, '#fff'); L(p, '66,-42 55,-40', w * 1.5, '#fff'); L(p, '9,-68 12,-57', w * 1.5, '#fff'); } p.shape(circle(57, -17, 5), '#fff', w * 0.8); p.shape(circle(103, -4, 8, 6), '#3a3550', w); return;
   }
   const nod = o.act * 0.5 + (o.act ? 0 : 0), y = Math.sin(nod * 3) * 2;
   F(p, '6,-84! 64,-84! 59,-8! 11,-6! z', '#12a5a0', w);
@@ -52,17 +53,20 @@ function washing(p: Pen, o: ObstacleView, e: Env): void {
   p.shape(spline([[140, top + 7, 1], [174, top + 5, 1], [176 + sw, u - 40], [172 + sw, u, 1], [156, u - 6], [140 + sw, u - 1, 1]], true), '#00a86b', w);
   for (const x of [14, 52, 80, 118, 146, 168]) L(p, '0,-7 1,5', w * 1.5, '#e0551b', x, top + 6);
 }
-function bike(p: Pen, x: number, f: number, col: string, w: number): void { // one bicycle seen from its end, parked at an angle
-  const c = p.ctx; c.save(); c.translate(x + 40, 0); c.rotate(smooth(f) * 1.32); if (f > 0.9) c.translate(0, 1);
-  const R = 25;
-  p.line(circle(-14, -R, 9, R), w * 1.05); p.line(circle(16, -R + 1, 9, R - 1), w * 1.05);
-  p.line(poly([-14, -R, -5, -62, 12, -64, 16, -R], false), w * 1.7, col); p.line(poly([-14, -R, 4, -30, 12, -64], false), w * 1.5, col);
-  p.line(poly([12, -62, 13, -84, 13, -92], false), w * 1.3); L(p, '-1,-92 13,-95 26,-88', w * 1.5); p.line(poly([-5, -62, -7, -76], false), w * 1.2); F(p, '-17,-76 -8,-83 5,-78 -2,-73 z', '#7a4526', w * 0.8);
-  F(p, '14,-90! 30,-88! 27,-72! 15,-72! z', '#fff', w * 0.7); p.shape(circle(7, -97, 3.4), '#ffd400', w * 0.7); c.restore();
+function bike(p: Pen, x: number, f: number, col: string, w: number, basket: boolean, t: number, still: boolean): void { // three-quarter view: one wheel in front, one behind it
+  const c = p.ctx, q = smooth(f), spin = f > 0.05 && f < 1.01 && !still ? t * 9 : 0.4; c.save(); c.translate(x + 44, 0); c.rotate(q * 1.3); if (f > 0.9) c.translate(0, 1);
+  const wheel = (cx: number, r: number, k: number): void => { p.line(circle(cx, -r, r * k, r), w * 1.15); if (p.halo <= 0) for (const a of [spin, spin + 1.57]) p.line({ closed: false, p: [cx - Math.cos(a) * r * k * 0.9, -r - Math.sin(a) * r * 0.9, cx, -r, cx + Math.cos(a) * r * k * 0.9, -r + Math.sin(a) * r * 0.9] }, w * 0.45, '#6d7380'); };
+  wheel(13, 24, 0.62); wheel(-17, 26, 0.7);
+  p.line(poly([-17, -26, -4, -60, 14, -62], false), w * 1.9, col); p.line(poly([14, -62, 1, -28, -4, -60], false), w * 1.7, col); p.line(poly([1, -28, 13, -24, 14, -62], false), w * 1.5, col);
+  p.line(circle(1, -27, 6), w * 0.9); p.line({ closed: false, p: [1, -27, 7, -19, 12, -19] }, w * 1.2); p.line({ closed: false, p: [5, -22, 9, -21, 14, -23] }, w * 0.6);
+  p.line(poly([-17, -26, -9, -70, -7, -80], false), w * 1.4, col); F(p, '6,-68! 24,-70! 26,-65 14,-62 5,-63 z', '#3a3550', w * 0.8);
+  L(p, '-7,-79 -14,-90 -27,-88 -31,-81', w * 1.5); L(p, '-9,-82 -2,-91 8,-90', w * 1.2); p.shape(circle(-14, -93, 4), '#ffcc00', w * 0.7);
+  if (basket) { F(p, '-36,-76! -14,-77! -17,-57! -33,-57! z', '#d99a4e', w * 0.9); if (p.halo <= 0) { L(p, '-35,-69 -15,-70', w * 0.6); L(p, '-34,-63 -16,-64', w * 0.6); L(p, '-25,-76 -25,-58', w * 0.6); } }
+  c.restore();
 }
 function bikes(p: Pen, o: ObstacleView, e: Env): void {
   const cols = ['#f5222d', '#2742e8', '#00a86b', '#ff7a00', '#9b3fe0', '#12a5a0'], n = 6, gap = (o.w * 100 - 62) / 5;
-  for (let i = n - 1; i >= 0; i--) bike(p, i * gap - 6, o.fallen?.[i] ?? 0, cols[i], e.lw * 0.95);
+  for (let i = n - 1; i >= 0; i--) bike(p, i * gap - 6, o.fallen?.[i] ?? 0, cols[i], e.lw * 0.9, i === 1 || i === 4, e.t, e.calm);
 }
 function hammock(p: Pen, o: ObstacleView, e: Env): void {
   const w = e.lw, W = o.w * 100, u = -o.lo * 100, k = smooth(o.act), br = e.calm ? 0 : Math.sin(e.t * 1.6) * 1.8;
@@ -109,13 +113,14 @@ function barrier(p: Pen, o: ObstacleView, e: Env): void {
 }
 function crossout(p: Pen, o: ObstacleView, e: Env): void {
   const w = e.lw, s = e.calm ? 1 : Math.floor(e.t * 6);
-  p.shape(spline([[3, -4], [1, -70], [6, -128], [30, -148], [66, -146], [88, -120], [90, -60], [86, -6], [44, 0]], true), '#fff', 0.01);
+  p.shape(spline([[3, -4], [1, -70], [6, -128], [34, -148], [66, -146], [88, -120], [90, -60], [86, -6], [44, 0]], true), '#fff', 0.01);
   if (p.halo > 0) return;
-  L(p, '34,-66 44,-84 74,-82 84,-70 82,-44!', w * 0.7); L(p, '38,-62 36,-6!', w * 0.7); L(p, '48,-60 47,-6!', w * 0.7); L(p, '70,-60 70,-6!', w * 0.7); L(p, '80,-62 82,-6!', w * 0.7); L(p, '34,-66 24,-108 -2,-100 -5,-114 18,-132 40,-112 46,-86', w * 0.8); L(p, '20,-132 24,-150! 32,-126', w * 0.8); L(p, '15,-119 17,-115', w * 1.1); // you can just see its nose
+  L(p, '92,-92 101,-86 98,-64 104,-50', w * 0.9); L(p, '34,-60 36,-6!', w * 0.7); L(p, '70,-60 70,-6!', w * 0.7);
   const n = 12, q: number[][] = [];
   for (let i = 0; i <= n; i++) { const y = -4 - (142 * i) / n, sq = 1 - Math.pow(Math.abs((i / n) * 2 - 1), 4) * 0.25; q.push([i % 2 ? 45 + (42 + hash(i, s) * 4) * sq : 45 - (42 + hash(i, s, 2) * 4) * sq, y + (hash(i, s, 3) - 0.5) * 9]); }
   p.line(spline(q, false), w * 1.35, p.ink, 0.8);
   p.line(spline([[4, -30], [30, -120], [80, -136], [86, -40], [40, -8], [6, -60], [20, -138], [70, -110], [84, -14]], false), w * 1.3, p.ink, 0.6);
+  p.shape(S('30,-120 14,-117 -4,-106 -9,-116 -3,-129 14,-142 12,-155! 24,-147 34,-143 z'), p.mono ? p.paper : '#fff', w); p.shape(circle(13, -134, 4.6), p.mono ? p.paper : '#fff', w * 0.6); p.fill(circle(11.5, -132.5, 2), p.ink); L(p, '6,-143 16,-141', w * 0.7); L(p, '-5,-115 -3,-113', w * 0.8); // it was a horse, and it is worried
 }
 function duck(p: Pen, x: number, k: number, w: number, look: number, bob: number, small: boolean, coneOn: boolean, body: string): void {
   const c = p.ctx; c.save(); c.translate(x, -bob); c.scale(k, k); const W = w / Math.max(k, 0.62);
@@ -143,21 +148,22 @@ function jogger(p: Pen, o: ObstacleView, e: Env): void {
 
 // ---------- couldn't be bothered: the word is the thing ----------
 const WORD: Partial<Record<string, string>> = { bin: 'wordBin', lamp: 'wordLamp', kerb: 'wordKerb', washing: 'wordWashing', hammock: 'wordHammock' };
-export function stretched(p: Pen, text: string, x: number, y: number, w: number, h: number, pen: number, ink: string, step: number): void { // letters pulled to fill the box exactly
-  const c = p.ctx, n = text.length, tall = h > w * 2.2 && n > 2; // a narrow box is written downwards
-  const cw = tall ? w : w / n, ch = tall ? h / n : h;
+export function stretched(p: Pen, text: string, x: number, y: number, w: number, h: number, ink: string, step: number): void { // letters pulled to fill the box, but never so that they cannot be read
+  const c = p.ctx, wide = [...text].map((k) => clamp(glyph(k)?.w ?? 20, 18, 60)), sum = wide.reduce((a, b) => a + b, 0), pen = clamp((w / text.length) * 0.17, 2.6, 11); let at = x;
   [...text].forEach((k, i) => {
-    const g = glyph(k); if (!g) return;
-    const x0 = x + (tall ? 0 : i * cw) + pen * 0.8, y0 = y + (tall ? i * ch : 0) + pen * 0.8, sx = (cw - pen * 1.6) / Math.max(g.w, 8), sy = (ch - pen * 1.6) / 78;
-    c.save(); for (const s of g.strokes) { p.begin(i * 5 + step); p.line({ closed: false, p: s.p.map((v, j) => (j % 2 ? y0 + (v + 78) * sy : x0 + (v - g.x0) * sx)) }, pen, ink, 0.8); } c.restore();
+    const g = glyph(k), size = (w * wide[i]) / sum; if (!g) return; const W = size - pen * 2.1, H = h - pen * 2.4, thin = g.w < 14, sx = thin ? 1 : W / g.w, sy = H / 80, x0 = at + pen * 1.05 + (thin ? W / 2 - g.w / 2 : 0), y0 = y + pen * 1.2;
+    c.save(); for (const s of g.strokes) { p.begin(i * 5 + step); p.line({ closed: false, p: s.p.map((v, j) => (j % 2 ? y0 + (v + 79) * sy : x0 + (v - g.x0) * sx)) }, pen, ink, 0.9); } c.restore();
+    at += size;
   });
 }
 function word(p: Pen, o: ObstacleView, e: Env): void {
-  const W = o.w * 100, lo = o.lo * 100, hi = Math.min(o.hi, o.lo + (o.id === 'lamp' ? 0.62 : 1)) * 100, hang = lo > 5, H = o.id === 'undrawn' ? 60 : hi - lo, y = hang ? -lo - H : -H;
-  p.shape(poly([0, y, W, y, W, y + H, 0, y + H]), '#fff', 0.01);
-  if (p.halo > 0) return;
-  const c = p.ctx; c.strokeStyle = e.ink; c.lineWidth = e.lw * 0.7; c.setLineDash([9, 7]); c.strokeRect(0, y, W, H); c.setLineDash([]);
-  const t = e.tr(WORD[o.id] ?? 'wordBin'); stretched(p, t, 0, y, W, H, clamp(Math.min(H * 0.19, (W / t.length) * 0.27), 3.6, 13), e.ink, 3);
+  const W = o.w * 100, lo = o.lo * 100, hi = Math.min(o.hi, o.lo + (o.id === 'lamp' ? 1.15 : 1)) * 100, hang = lo > 5, H = hi - lo, y = hang ? -lo - H : -H, t = e.tr(WORD[o.id] ?? 'wordBin'), low = o.id === 'kerb';
+  p.shape(poly([0, y, W, y, W, y + H, 0, y + H]), '#fff', 0.01); if (p.halo > 0) return;
+  const c = p.ctx; c.strokeStyle = e.ink; c.lineWidth = e.lw * 0.75; c.setLineDash([8, 6]); c.strokeRect(0, y, W, H); c.setLineDash([]);
+  if (low) { // too low to write in, so it is written above, with an arrow
+    const m = measureText(t, 34, { weight: 0.14 }), x = W / 2 - m.width / 2; p.fill(poly([x - 4, y - 48, x + m.width + 4, y - 48, x + m.width + 4, y - 17, x - 4, y - 17]), '#fff'); drawText(c, t, x, y - 21, 34, { weight: 0.14, color: e.ink, seed: 3 }); L(p, '0,-14 0,-3', e.lw * 0.8, e.ink, W / 2, y); L(p, '-5,-8 0,-2! 5,-8', e.lw * 0.8, e.ink, W / 2, y); return;
+  }
+  if (W / t.length < 21) { c.save(); c.translate(0, y + H); c.rotate(-Math.PI / 2); stretched(p, t, 0, 0, H, W, e.ink, 3); c.restore(); } else stretched(p, t, 0, y, W, H, e.ink, 3); // turned on its side when it is too long
 }
 
 export function drawObstacle(p: Pen, o: ObstacleView, e: Env): void {
@@ -180,13 +186,15 @@ export function drawPickup(p: Pen, o: PickupView, e: Env): void { // origin at i
   const w = e.lw, k = o.taken;
   if (o.id === 'water') {
     if (p.halo <= 0) p.ctx.globalAlpha = 1 - k;
-    F(p, '-38,15! 38,13! 36,22! -36,23! z', '#fff', w); // the window sill
+    F(p, '-32,16! -31,-58! 33,-60! 34,15! z', '#37406b', w * 1.1); if (p.halo <= 0) { p.fill(poly([-28, -54, -14, -54, -20, 12, -28, 12]), '#ff9a5a'); L(p, '-20,-54 -15,-20 -22,12', w * 0.7); }
+    { const a = smooth(o.t / 1.2) * 12; p.tube({ closed: false, p: [34, -26 - a, 26 + a * 0.5, -30 - a, 14 + a * 0.6, -24 - a * 0.8] }, 7, '#9b3fe0', w * 0.8); F(p, '-6,-4 0,-6.5 6,-4 6.5,3 0,6 -6,3 z', '#c98a5a', w * 0.8, 12 + a * 0.6, -22 - a * 0.8); } // somebody just let go of it
+    F(p, '-42,15! 42,13! 40,23! -40,24! z', '#fff', w * 1.1); // on the sill
     F(p, '-13,-19! 13,-19! 10,14! -10,14! z', '#f0fbff', w); p.fill(poly([-11, -8, 11.5, -8, 9, 12, -9, 12]), '#35b6ff'); L(p, '-11.5,-8 0,-6 11.5,-8', w * 0.7); L(p, '-6,-2 -5,7', w * 0.9, '#fff');
-    for (const i of [0, 1, 2]) L(p, '0,0 0,-7', w * 0.8, '#1277d6', -16 + i * 16, -27 - (i === 1 ? 5 : 0), (i - 1) * 0.5);
+    if (p.halo <= 0) L(p, '-6,-14 -6,-12', w * 0.6, '#fff');
   } else if (o.id === 'boo') {
     const sw = e.calm ? 0 : Math.sin(e.t * 2) * 4;
     if (p.halo <= 0) p.ctx.globalAlpha = 1 - k;
-    p.line(spline([[-92, -70], [0, -62], [92, -72]], false), w * 0.9); p.tube(poly([-92, 48, -94, -84], false), 5, '#a8673a', w * 0.8); p.tube(poly([92, 48, 94, -84], false), 5, '#a8673a', w * 0.8);
+    p.line(spline([[-92, -70], [0, -62], [92, -72]], false), w * 0.9); { const g = o.y * 100; p.tube(poly([-92, g, -90, g * 0.4, -94, -84], false), 5, '#a8673a', w * 0.8); p.tube(poly([92, g, 90, g * 0.4, 94, -84], false), 5, '#a8673a', w * 0.8); }
     p.shape(spline([[-42, -62, 1], [42, -62, 1], [46 + sw, -10], [50 + sw, 40, 1], [30, 28], [14 + sw, 42], [-6, 28], [-24 + sw, 42], [-38, 30], [-50 + sw, 40, 1], [-46, -10]], true), '#fff', w * 1.1);
     p.fill(circle(-15 + sw * 0.3, -38, 6, 9), p.ink); p.fill(circle(15 + sw * 0.3, -38, 6, 9), p.ink);
     if (p.halo <= 0) { const t = e.tr('booSheet'), m = measureText(t, 40, { weight: 0.18 }); drawText(p.ctx, t, -m.width / 2 + sw * 0.4, 14, 40, { weight: 0.18, color: p.mono || '#17131f', seed: 4 }); }

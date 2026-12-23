@@ -22,10 +22,7 @@ jobs:
     timeout-minutes: 45
     env:
       BUILD_NUMBER: ${{ github.run_number }}
-      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,7 +64,12 @@ jobs:
           if-no-files-found: error
 
       - name: Signed bundle for Google Play
-        if: env.ANDROID_KEYSTORE_B64 != ''
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           for s in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
             [ -n "${!s}" ] || { echo "::error::ANDROID_KEYSTORE_B64 is set but $s is missing"; exit 1; }
@@ -80,7 +82,7 @@ jobs:
           grep "jar verified" verify.txt
 
       - uses: actions/upload-artifact@v4
-        if: env.ANDROID_KEYSTORE_B64 != ''
+        if: env.HAS_KEYSTORE == 'true'
         with:
           name: hik-play-${{ github.run_number }}
           path: android/app/build/outputs/bundle/release/app-release.aab
@@ -95,7 +97,7 @@ jobs:
 
       - name: Start it on an emulator
         if: inputs.try_it
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           target: google_apis

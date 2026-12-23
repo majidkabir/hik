@@ -1,5 +1,5 @@
 // Every number of docs/STORY.md. Metres and seconds. Nothing else in src/core holds a number that a designer may want to change.
-import type { GagId, ObstacleId, PlaceId, TrickId } from '../contract';
+import type { GagId, ObstacleId, PavementText, PlaceId, TrickId } from '../contract';
 
 export const STEP = 1 / 120;
 
@@ -14,7 +14,7 @@ export const HIC = {
   own: 2.6, ownFast: 2.0, ownFastAt: 500,
   markFrom: 1.2,
 };
-export const PACE = { slow: 3.2, gain: 2.4, over: 350, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
+export const PACE = { slow: 3.0, gain: 1.7, over: 350, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
 
 /** Section 3. */
 export const LEAN = { part: 0.12, wave: 9, ease: 4, hill: 0.45 };
@@ -62,7 +62,7 @@ export const SIZE: Record<ObstacleId, Size> = {
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 export const UNDRAWN_WIDE = { w: 2.4, fromPlace: 4 as PlaceId };
 export const WASHING_KERB = 0.75;
-export const LAMP = { bendFrom: 5, bentAt: 3, straight: 2.6 };
+export const LAMP = { bendFrom: 4.2, bentAt: 3, straight: 2.6 };
 export const BIKES = { n: 6, hears: 5, apart: 0.08, fall: 0.15 };
 export const CONE = { hears: 4, puff: 0.6, high: 1.9 };
 export const JOGGER = { speed: 1.0, startsAt: 8.6, hiAt: 2.2 };
@@ -83,7 +83,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
 };
 export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4 };
 export const GAP = {
-  notice: 0.3, spread: 0.25, slack: 0.7, slackOver: 220,
+  notice: 0.3, spread: 0.25, slack: 0.7, slackOver: 220, early: 0.6, earlyOver: 30, // the first 60 m are kind
   window: 0.16, spare: 0.1, coneSpare: 0.35,
   hangExit: 0.1, hangSpare: 0.25, hangEntry: 0.3,
   bikesExit: 0.1, bikesEntry: 0.45, washingExit: 0.35, washingEntry: 0.35,
@@ -108,16 +108,22 @@ export const FIRST = {
   start: -8, door: -4.5, due: 2.2, // seconds until his own hic at the gate
   mistakes: 2, loop: 60, shove: 4, shoveTime: 0.5, sorry: 1.2, room: 1.9, // seconds between a thing that moved and the next
   thumbHold: 0.65,
-  things: [['bin', 18], ['lamp', 29], ['bin', 38], ['kerb', 47]] as [ObstacleId, number][],
+  things: [['bin', 16.8], ['lamp', 29], ['bin', 38], ['kerb', 47]] as [ObstacleId, number][],
   bikesAfterGift: 4.2,
   eye: { from: 83, to: 106, things: [['bin', 88], ['lamp', 94], ['bin', 102.3]] as [ObstacleId, number][] },
   preben: 112.5,
 };
 
 /** Section 10. */
-export const CAMERA = { near: 7.5, far: 9.5, farAt: 500, hik: 0.2, atHouse: 0.66, home: 0.1, back: 2.3 };
+export const CAMERA = {
+  near: 5.8, far: 6.8, farAt: 500, hik: 0.14, home: 0.1,
+  atHouse: 0.8, follow: 0.9, stay: 0.7, back: 2.3, // he runs ahead to 0.8, for 0.7 s the house stays in the picture, then the street comes back
+};
 
 /** Text on the pavement: metres past the landing, or past Hik for `ahead`. */
-export const TEXT = { title: 1.4, firstPlace: 5.5, measure: 0.6, note: 4.6, place: 11, night: 4, ahead: 1.2, sorry: 2.6, stays: 14 };
+export const TEXT = {
+  margin: 0.25, stay: { measure: 1.6, place: 1 } as Partial<Record<PavementText['style'], number>>, houseNote: 2.6,
+  title: 1.4, firstPlace: 5.5, sandwich: 6, place: 13, night: 4, ahead: 1.2, sorry: 2.6, stays: 14,
+};
 
 export const GAG_ORDER: GagId[] = ['overRoof', 'spoon', 'turnsRound', 'doormat', 'straightThrough', 'withThePost', 'houseHasIt', 'otherSide', 'birdBox', 'highDoor', 'goodEvening', 'lace'];

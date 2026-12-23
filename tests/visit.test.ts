@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import type { GameEvent } from '../src/contract';
+import { createProgress } from '../src/core/run';
+import type { Game } from '../src/core/game';
+import { GAG_ORDER, HOUSE, STEP } from '../src/core/tuning';
+import { keyMetres } from '../src/core/visit';
+import { clear, emptyStreet, pass, until } from './play';
+
+/** Walks up to a door. */
+function atGate(dist = 40, save = createProgress()): Game {
+  const g = emptyStreet(dist, { save });
+  until(g, () => !!g.run.visit);
+  until(g, () => !g.run.body.flying);
+  return g;
+}
+const key = (g: Game): number => keyMetres(g.run.visit!, g.run.body.x);
+const measured = (events: GameEvent[]): number | undefined => events.flatMap(e => (e.type === 'measure' ? [e.cm] : []))[0];
+
+/** Touches so many seconds before the key is a metre away, and holds that long. */
+function dare(before: number, held: number, dist = 40): { cm?: number; g: Game } {
+  const g = atGate(dist), v = g.run.street.speed(g.run.body.x);
+  until(g, () => (key(g) - HOUSE.due) / v <= before + STEP / 2);
+  g.press();
+  const events = pass(g, held);
+  g.release();
+  return { cm: measured([...events, ...g.drainEvents()]), g };
+}
+
+describe('at the door', () => {
+  it('his own hic is due when the key is a metre away', () => {
+    const g = atGate(), events = until(g, () => g.run.visit?.since !== undefined);
+    expect(measured(events)).toBe(100);
+  });
+  it('the x lies on the doormat and stays there', () => {
+    const g = atGate(), x = g.view().marks[0]!.x;
+    expect(x).toBeCloseTo(60 - 1.45, 5);
+    g.press(); pass(g, 0.5, () => expect(g.view().marks[0]!.x).toBe(x));
+  });
+  it('touched exactly on time and let go just before it slips: 3 cm, and never less', () => {
+    expect(dare(STEP, 1.341).cm).toBe(HOUSE.bestCm);
+    for (let held = 1.2; held < 1.35; held += STEP) for (const before of [0, STEP, 2 * STEP]) expect(dare(before, held).cm ?? 3).toBeGreaterThanOrEqual(3);
+  });
+  it('creeps 72 cm a second', () => { expect(dare(STEP, 0.5 + STEP).cm).toBeCloseTo(64, -0.5); });
+  it('letting go early counts in metres', () => {
+    const { cm, g } = dare(0.8, 0.2);
+    expect(cm).toBeGreaterThan(200);
+    expect(g.view().texts.some(t => t.key === 'fromDoorM' && t.vars!.n === Math.round(cm! / 100))).toBe(true);
+  });
+  it('slipping out is no measurement, and water does not help', () => {
+    const g = atGate(); g.run.body.water = 8; g.press();
+    const events = pass(g, 1.4);
+    expect(g.run.visit!.since).toBeGreaterThanOrEqual(0); expect(measured(events)).toBeUndefined();
+    expect(g.view().texts.some(t => t.key === 'slipped')).toBe(true);
+  });
+  it('30 cm or closer brings a sandwich, 31 does not', () => {
+    const near = dare(STEP, 1.1), far = dare(STEP, 0.9);
+    expect(near.cm).toBeLessThanOrEqual(30); expect(far.cm).toBeGreaterThan(30);
+    pass(near.g, HOUSE.flight); pass(far.g, HOUSE.flight);
+    expect([near.g.run.sandwich, far.g.run.sandwich]).toEqual([true, false]);
+  });
+  it.each([0.05, 0.6, 1.2])('lands 4.5 m past the door after 1.2 s, from wherever he was (%f)', held => {
+    const { g } = dare(0.5, held), t = g.run.t;
+    until(g, () => !g.run.body.flying);
+    expect(g.run.body.x).toBeCloseTo(64.5, 5); expect(g.run.t - t).toBeCloseTo(HOUSE.flight, 1);
+  });
+  it('a touch on the way over already holds the next one', () => {
+    const { g } = dare(0.2, 0.5); pass(g, 0.8); g.press(); until(g, () => !g.run.body.flying); pass(g, 0.2);
+    expect(g.run.body.holding).toBe(true);
+  });
+});
+
+it('all twelve ways come in order, then again without repeats', () => {
+  const save = createProgress(), seen: string[] = [];
+  for (let i = 0; i < 40; i++) {
+    const g = atGate(40, save); seen.push(g.run.visit!.gag);
+    until(g, () => g.run.visit?.since !== undefined);
+  }
+  expect(seen.slice(0, 12)).toEqual(GAG_ORDER);
+  for (let i = 1; i < seen.length; i++) expect(seen[i]).not.toBe(seen[i - 1]);
+  expect(save.missed).toBe(40); expect(save.notes).toHaveLength(12);
+});
+
+it('she passes behind the roofs before every visit', () => {
+  const g = emptyStreet(40); clear(g); const at: number[] = [];
+  until(g, () => { const h = g.view().house; if (h?.phase === 'behind') at.push(60 - g.run.body.x); return !!g.run.visit; });
+  expect(at[0]).toBeCloseTo(16, 1); expect(at[at.length - 1]).toBeGreaterThan(8.5);
+});

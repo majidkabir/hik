@@ -1,0 +1,129 @@
+// Everything that is a page and not the street: the small buttons at the top, pause, settings and the fridge.
+import type { Lang } from '../contract';
+import { TEXT_KEYS, translate, type TextKey, type Vars } from '../content/strings';
+import { GAG_ORDER } from '../core/tuning';
+import type { Progress } from '../core/run';
+import type { Save, Settings } from './saves';
+
+export type Screen = 'pause' | 'settings' | 'fridge';
+export interface Actions {
+  pause(): void;
+  carryOn(): void;
+  changed(): void;                                    // a setting
+  sticker(id: string, size: number): HTMLElement;
+  calm(): boolean; lang(): Lang;
+}
+export interface Screens {
+  show(screen: Screen | undefined): void;
+  /** Which small buttons are at the top: pause while he walks, fridge and settings after a fall. */
+  top(over: boolean): void;
+  tell(text: string): void;                           // for screen readers
+  readonly open: boolean;
+}
+
+type Child = Node | string;
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...children: Child[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  e.className = className; e.append(...children);
+  return e;
+}
+
+export function createScreens(root: HTMLElement, save: Save, act: Actions): Screens {
+  const bar = el('nav', 'top'), page = el('section', 'page'), live = el('p', 'unseen');
+  live.setAttribute('aria-live', 'polite'); page.hidden = true;
+  root.append(bar, page, live);
+  let current: Screen | undefined, trail: Screen[] = [], barFor = '';
+  const tr = (key: TextKey, vars?: Vars): string => translate(act.lang(), key, vars);
+
+  function button(label: string, onTap: () => void, className = '', icon?: string): HTMLButtonElement {
+    const b = el('button', className, ...(icon ? [act.sticker(icon, 40)] : [label]));
+    b.type = 'button'; b.addEventListener('click', onTap);
+    if (icon) b.setAttribute('aria-label', label);
+    return b;
+  }
+  const go = (screen: Screen): void => { if (current) trail.push(current); draw(screen); };
+  const back = (): void => { const last = trail.pop(); if (last) draw(last); else show(undefined); };
+
+  function draw(screen: Screen): void {
+    current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0;
+    page.replaceChildren(...{ pause, settings, fridge }[screen]());
+    page.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  }
+  function show(screen: Screen | undefined): void {
+    trail = [];
+    if (screen) { draw(screen); return; }
+    current = undefined; page.hidden = true; page.replaceChildren();
+  }
+  const head = (title: string): HTMLElement => el('header', '', button(tr('back'), back, 'icon', 'back'), el('h1', '', title));
+
+  /** A touch anywhere on it carries on, and is already a hold; that is why it is not a click. */
+  function pause(): Child[] {
+    const on = el('div', 'carry-on', el('h1', '', tr('pause')), act.sticker('play', 96));
+    const start = button(tr('resume'), act.carryOn, 'big');
+    on.append(start);
+    return [on, el('footer', '', button(tr('fridge'), () => go('fridge')), button(tr('settings'), () => go('settings')))];
+  }
+
+  function settings(): Child[] {
+    const s = save.settings, change = (part: Partial<Settings>): void => { Object.assign(s, part); act.changed(); barFor = ''; draw('settings'); };
+    const row = (key: TextKey, on: boolean, flip: () => void): HTMLElement => {
+      const b = el('button', 'row', el('span', '', tr(key)), el('b', on ? 'on' : 'off', tr(on ? 'on' : 'off')));
+      b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on));
+      b.addEventListener('click', () => { flip(); page.querySelector<HTMLElement>(`[data-key=${key}]`)?.focus(); });
+      b.dataset.key = key;
+      return b;
+    };
+    const languages = el('div', 'row', el('span', '', tr('language')));
+    for (const [lang, name] of [['en', 'English'], ['da', 'Dansk']] as const) {
+      const b = button(name, () => change({ language: lang }), lang === act.lang() ? 'chosen' : '');
+      b.lang = lang; b.setAttribute('aria-pressed', String(lang === act.lang()));
+      languages.append(b);
+    }
+    return [head(tr('settings')), el('div', 'rows',
+      row('sound', s.sound, () => change({ sound: !s.sound })),
+      row('vibration', s.vibration, () => change({ vibration: !s.vibration })),
+      row('calm', act.calm(), () => change({ calm: !act.calm() })),
+      languages)];
+  }
+
+  function fridge(): Child[] {
+    const p = save.progress, slips: HTMLElement[] = [];
+    const slip = (from: string, id: string, key: TextKey, seen: boolean): void => {
+      const s = el('li', seen ? `slip ${from}` : 'slip empty', act.sticker('magnet', 22));
+      if (seen) s.append(act.sticker(id, 84), el('p', '', tr(key)));
+      else s.setAttribute('aria-hidden', 'true');
+      slips.push(s);
+    };
+    for (const id of GAG_ORDER) slip('house', id, `miss.${id}`, p.notes.includes(id));
+    for (const key of TEXT_KEYS) {
+      const id = key.startsWith('fall.') ? key.slice(5) : '';
+      if (id) slip('hik', id.split('.')[0]!, key, p.excuses.includes(id));
+    }
+    slips.sort((a, b) => Number(a.classList.contains('empty')) - Number(b.classList.contains('empty')));
+    const found = p.notes.length + p.excuses.length;
+    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => el('p', '', t))), el('ul', 'door', ...slips)];
+  }
+  function facts(p: Progress, found: number): string[] {
+    return [
+      found ? tr('fridgeCount', { n: found }) : tr('fridgeEmpty'),
+      ...(p.best ? [tr('best', { n: p.best })] : []),
+      ...(p.closest ? [tr('closest', { n: p.closest })] : []),
+      ...(p.missed ? [p.missed === 1 ? tr('missedCountOne') : tr('missedCount', { n: p.missed })] : []),
+    ];
+  }
+
+  page.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
+  return {
+    show,
+    top(over) {
+      const wanted = `${over}${act.lang()}`;
+      if (wanted === barFor) return;
+      barFor = wanted;
+      bar.replaceChildren(...(over
+        ? [button(tr('fridge'), () => go('fridge'), 'icon', 'fridge'), button(tr('settings'), () => go('settings'), 'icon', 'gear')]
+        : [button(tr('pause'), act.pause, 'icon', 'pause')]));
+    },
+    tell(text) { live.textContent = text; },
+    get open() { return !!current; },
+  };
+}

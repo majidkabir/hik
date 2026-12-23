@@ -1,0 +1,44 @@
+// He never walks slower or faster because of the player, so where he is at any time is known in advance.
+import { smooth } from './physics';
+import { LEAN, STEP } from './tuning';
+import type { Zone } from './things';
+
+export class Pace {
+  private readonly xs: number[];
+  constructor(from: number, private readonly speedAt: (x: number) => number) { this.xs = [from]; }
+
+  private reach(steps: number): void {
+    const { xs } = this;
+    while (xs.length <= steps) { const x = xs[xs.length - 1]!; xs.push(x + this.speedAt(x) * STEP); }
+  }
+  xAt(t: number): number {
+    const i = Math.max(0, t / STEP), n = Math.floor(i);
+    this.reach(n + 1);
+    return this.xs[n]! + (this.xs[n + 1]! - this.xs[n]!) * (i - n);
+  }
+  /** The street from x on has changed; work it out again. */
+  forget(x: number): void {
+    while (this.xs.length > 1 && this.xs[this.xs.length - 1]! > x) this.xs.pop();
+  }
+  /** When the middle of his feet is at x. */
+  timeAt(x: number): number {
+    const { xs } = this;
+    while (xs[xs.length - 1]! < x) this.reach(xs.length);
+    let a = 0, b = xs.length - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (xs[m]! < x) a = m; else b = m; }
+    return b === 0 ? 0 : (a + (x - xs[a]!) / (xs[b]! - xs[a]!)) * STEP;
+  }
+}
+
+/** Trick "lean": -1 steepest up, 1 steepest down, 0 on a level street. */
+export function leanAt(zones: readonly Zone[], x: number): number {
+  return leanPart(zones, x) * Math.sin(x / LEAN.wave);
+}
+/** Height of the ground, metres. */
+export function groundAt(zones: readonly Zone[], x: number): number {
+  return leanPart(zones, x) * LEAN.hill * Math.cos(x / LEAN.wave);
+}
+function leanPart(zones: readonly Zone[], x: number): number {
+  for (const z of zones) if (x > z.from && x < z.to && z.ids.includes('lean')) return smooth(Math.min(x - z.from, z.to - x) / LEAN.ease);
+  return 0;
+}

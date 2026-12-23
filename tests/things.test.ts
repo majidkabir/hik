@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import type { ObstacleId } from '../src/contract';
+import type { Game } from '../src/core/game';
+import { releaseWindow, shortestHold, underTime } from '../src/core/gaps';
+import { airTime, hicHeight, ownEvery, walkSpeed } from '../src/core/physics';
+import { sizeOf } from '../src/core/sizes';
+import { hangs } from '../src/core/things';
+import { BIKES, BODY, HAT, HIC, LEAN, SIZE, TRICK, WASHING_KERB } from '../src/core/tuning';
+import { emptyStreet, hold, pass, put, until } from './play';
+
+const FAST = 5.6 * (1 + LEAN.part), SLOW = walkSpeed(TRICK.first.lean) * (1 - LEAN.part);
+const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390 };
+const sizes = (Object.keys(SIZE) as ObstacleId[]).filter(id => !hangs(SIZE[id]) && id !== 'bikes');
+
+describe('release windows in section 6', () => {
+  it.each(sizes)('%s has 0.16 s or more at its slowest and its fastest', id => {
+    for (const v of [Math.min(walkSpeed(from[id]), SLOW), FAST]) {
+      let best = 0; for (let t = HIC.tap; t <= HIC.full; t += 0.01) best = Math.max(best, releaseWindow(id, SIZE[id], t, v));
+      expect(best).toBeGreaterThan(0.16);
+      expect(shortestHold(id, SIZE[id], v)).toBeLessThan(HIC.full);
+    }
+  });
+  it('the same for bins that lie down and for wide missing pavement', () => {
+    for (const [id, size] of [['bin', sizeOf('bin', { night: 2, place: 1 })], ['undrawn', sizeOf('undrawn', { night: 1, place: 4 })]] as const) expect(releaseWindow(id, size, HIC.full, SLOW)).toBeGreaterThan(0.3);
+  });
+  it.each(['lamp', 'hammock'] as const)('%s can be passed in one breath', id => {
+    expect(underTime(SIZE[id], walkSpeed(from[id]))).toBeLessThan(HIC.limit - 0.5);
+  });
+});
+
+/** Puts one thing `seconds` ahead, holds from `press` to `release` seconds before (or after) his front edge is there. */
+function meet(id: ObstacleId, dist: number, press: number, letGo: number): Game {
+  const g = emptyStreet(dist), v = g.run.street.speed(dist), closing = id === 'jogger' ? v + 1 : v, lead = 1.6;
+  const q = put(g, id, g.run.body.x + BODY.half + lead * closing);
+  if (id === 'jogger') q.running = true;
+  if (id === 'washing') put(g, 'kerb', q.x + WASHING_KERB);
+  pass(g, lead - press); g.press(); pass(g, press - letGo); g.release();
+  pass(g, letGo + 1.6);
+  return g;
+}
+describe.each([['slow', 0], ['fast', 1020]] as const)('every thing can be beaten, %s', (_, extra) => {
+  const at = (id: ObstacleId): number => Math.max(5, from[id] + 6) + extra;
+  it.each(sizes)('%s: over it, and not without a hic', id => {
+    const dist = at(id), v = walkSpeed(dist) + (id === 'jogger' ? 1 : 0), hop = id === 'cone' ? 0.45 : 0.85, mid = (SIZE[id].w + (id === 'undrawn' ? 0 : 0.5)) / v / 2;
+    const take = airTime(hicHeight(hop)) / 2 - mid - (id === 'undrawn' ? BODY.half / v : 0);
+    expect(meet(id, dist, take + hop, take).run.fallen).toBeUndefined();
+    const still = emptyStreet(dist); put(still, id, still.run.body.x + 3); pass(still, 1.3);
+    expect(still.run.fallen?.by).toBe(id);
+  });
+  it('lamp: under it with bent knees, not upright', () => {
+    const dist = at('lamp'), need = underTime(SIZE.lamp, walkSpeed(dist));
+    expect(meet('lamp', dist, 0.2, -need).run.fallen).toBeUndefined();
+    const g = emptyStreet(dist); put(g, 'lamp', g.run.body.x + 3); pass(g, 1.3);
+    expect(g.run.fallen).toMatchObject({ by: 'lamp', kind: 'bonk' });
+  });
+  it('washing: a small hic takes the kerb, a big one takes the trousers', () => {
+    const dist = at('washing'), kerb = WASHING_KERB / walkSpeed(dist);
+    expect(meet('washing', dist, 0.12 - kerb + 0.1, 0.1 - kerb).run.fallen).toBeUndefined();
+    expect(meet('washing', dist, 0.8 - kerb, 0.1 - kerb).run.fallen).toMatchObject({ by: 'washing', kind: 'bonk' });
+  });
+  it('bicycles: a hic close by tips them, quiet does not', () => {
+    const dist = at('bikes');
+    expect(meet('bikes', dist, 0.7, 0.5).run.fallen).toBeUndefined();
+    const g = emptyStreet(dist); put(g, 'bikes', g.run.body.x + 3); pass(g, 1.3);
+    expect(g.run.fallen?.by).toBe('bikes');
+  });
+  it('Preben: walking is fine, holding is fine, a hic wakes him', () => {
+    const dist = at('hammock');
+    const walk = emptyStreet(dist); put(walk, 'hammock', walk.run.body.x + 1); pass(walk, 1.5);
+    expect(walk.run.fallen).toBeUndefined();
+    const late = emptyStreet(dist), q = put(late, 'hammock', late.run.body.x + (ownEvery(dist) - 0.2) * walkSpeed(dist));
+    pass(late, ownEvery(dist) - 0.3); late.press(); until(late, () => late.run.body.x - BODY.half > q.x + q.w + 0.05 || !!late.run.fallen); late.release(); pass(late, 1);
+    expect(late.run.fallen).toBeUndefined();
+    const hic = emptyStreet(dist); put(hic, 'hammock', hic.run.body.x + (ownEvery(dist) - 0.2) * walkSpeed(dist)); pass(hic, 3);
+    expect(hic.run.fallen).toMatchObject({ by: 'hammock', kind: 'woken' });
+  });
+});
+
+describe('details', () => {
+  it('all six bicycles go down 0.08 s apart', () => {
+    const g = emptyStreet(80); put(g, 'bikes', g.run.body.x + 4);
+    const falls = [...hold(g, 0.1), ...pass(g, 0.7)].filter(e => e.type === 'bikeFall');
+    expect(falls.map(e => e.type === 'bikeFall' && e.i)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(g.view().obstacles[0]!.fallen).toHaveLength(BIKES.n);
+  });
+  it('a cone 4 m away does not catch it, one nearer does and shows its own x', () => {
+    const g = emptyStreet(180), far = put(g, 'cone', g.run.body.x + BODY.half + 6), near = put(g, 'cone', g.run.body.x + BODY.half + 3.9);
+    hold(g, 0.1); pass(g, 0.1);
+    expect(far.caught).toBeUndefined(); expect(near.caught).toBeGreaterThan(0);
+    expect(g.view().marks.some(m => m.kind === 'coneX' && Math.abs(m.x - near.x - 0.25) < 0.01)).toBe(true);
+    pass(g, 0.75); expect(near.y).toBeGreaterThan(1.5);
+  });
+  it('only the hat: it flies off, and he walks on', () => {
+    const g = emptyStreet(80), q = put(g, 'hammock', g.run.body.x + 1);
+    q.lo = BODY.stand + HAT.tall / 2;
+    expect(pass(g, 0.5).filter(e => e.type === 'hat')).toHaveLength(1);
+    expect(g.run.fallen).toBeUndefined(); expect(g.view().hik.hatOff).toBeGreaterThan(0);
+  });
+  it('a lamp bends down between 5 and 3 m', () => {
+    const g = emptyStreet(10), q = put(g, 'lamp', g.run.body.x + 8);
+    until(g, () => q.act > 0); expect(q.x - g.run.body.x - BODY.half).toBeCloseTo(5, 1);
+    until(g, () => q.act === 1); expect(q.x - g.run.body.x - BODY.half).toBeCloseTo(3, 1);
+  });
+  it('the jogger comes towards him and says good morning', () => {
+    const g = emptyStreet(400), q = put(g, 'jogger', g.run.body.x + 6), x = q.x;
+    const events = pass(g, 0.9);
+    expect(q.x).toBeCloseTo(x - 0.9, 1); expect(events.some(e => e.type === 'joggerHi')).toBe(true);
+  });
+});

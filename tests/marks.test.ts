@@ -1,0 +1,74 @@
+// x and o may never lie.
+import { describe, expect, it } from 'vitest';
+import type { Mark } from '../src/contract';
+import type { Game } from '../src/core/game';
+import { HIC, STEP } from '../src/core/tuning';
+import { emptyStreet, hold, pass, until } from './play';
+
+const mark = (g: Game, kind: Mark['kind']): number | undefined => g.view().marks.find(m => m.kind === kind)?.x;
+const nextHicAt = (g: Game): number => { g.step(); until(g, () => g.run.body.sinceHic === 0); return g.run.body.x; };
+const landsAt = (g: Game): number => { g.step(); until(g, () => g.run.body.sinceLand === 0); return g.run.body.x; };
+
+/** Level street, a slope up and a slope down. */
+const places: [string, () => Game][] = [
+  ['level, slow', () => emptyStreet(5)],
+  ['level, fast', () => emptyStreet(900)],
+  ['on the slopes', () => { const g = emptyStreet(396, { trick: 'lean' }); pass(g, 0.6); return g; }],
+  ['further along the slopes', () => { const g = emptyStreet(396, { trick: 'lean' }); pass(g, 1.9); hold(g, 0.1); until(g, () => !g.run.body.flying); return g; }],
+];
+
+describe.each(places)('%s', (_, make) => {
+  it('x is where his own hic comes, from 1.2 s before', () => {
+    const g = make(); let seen = 0, x: number | undefined;
+    while (!g.run.body.flying) { if (x === undefined) x = mark(g, 'x'); if (x !== undefined) { seen++; if (!g.run.body.flying) expect(mark(g, 'x') ?? x).toBeCloseTo(x, 6); } g.step(); }
+    expect(x).toBeCloseTo(g.run.body.x, 6);
+    expect(seen * STEP).toBeCloseTo(HIC.markFrom, 1);
+  });
+  it('while he holds, x is where it slips out', () => {
+    const g = make(); g.press(); pass(g, 0.3);
+    const x = mark(g, 'x')!;
+    expect(nextHicAt(g)).toBeCloseTo(x, 6);
+  });
+  it.each([0.05, 0.4, 0.8, 1.2])('while he holds, o is where he lands if he lets go after %f s', seconds => {
+    const g = make(); g.press(); pass(g, seconds);
+    const o = mark(g, 'o')!; g.release();
+    expect(landsAt(g)).toBeCloseTo(o, 6);
+  });
+  it('a hic that waits in the air has its x on the landing spot', () => {
+    const g = make(); hold(g, 0.9); pass(g, 0.1); hold(g, 0.3);
+    const x = mark(g, 'x')!;
+    expect(landsAt(g)).toBeCloseTo(x, 6);
+    expect(g.run.body.sinceHic).toBe(0);
+  });
+  it('held in the air, o is the landing after this one', () => {
+    const g = make(); hold(g, 0.9); pass(g, 0.1); g.press(); pass(g, 0.4);
+    const o = mark(g, 'o')!; g.release();
+    landsAt(g); expect(landsAt(g)).toBeCloseTo(o, 6);
+  });
+  it('an aftershock has an x too', () => {
+    const g = make(); g.press(); nextHicAt(g); g.release(); landsAt(g); pass(g, 0.2);
+    const x = mark(g, 'x')!;
+    expect(nextHicAt(g)).toBeCloseTo(x, 6);
+  });
+});
+
+it('o slides forward as he holds', () => {
+  const g = emptyStreet(); g.press(); let last = -1;
+  pass(g, 1.3, () => { const o = mark(g, 'o')!; expect(o).toBeGreaterThan(last); last = o; });
+});
+it('with water the x is sleepy and he can hold for two seconds', () => {
+  const g = emptyStreet(100);
+  g.run.snacks.push({ key: 1, id: 'water', x: g.run.body.x + 0.3, y: 0.5, t: 0, taken: 0 });
+  pass(g, 0.2); g.press(); pass(g, 1.6);
+  expect(g.run.body.holding).toBe(true);
+  expect(g.view().marks.find(m => m.kind === 'x')?.sleepy).toBe(true);
+  const x = mark(g, 'x')!;
+  expect(nextHicAt(g)).toBeCloseTo(x, 6);
+});
+it('water keeps his own hiccups away for eight seconds', () => {
+  const g = emptyStreet(180);
+  g.run.snacks.push({ key: 1, id: 'water', x: g.run.body.x + 0.3, y: 0.5, t: 0, taken: 0 });
+  const events = pass(g, 8);
+  expect(events.filter(e => e.type === 'hic')).toHaveLength(0);
+  expect(pass(g, 3).filter(e => e.type === 'hic').length).toBeGreaterThan(0);
+});

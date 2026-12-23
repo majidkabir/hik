@@ -13,7 +13,7 @@ export type FallKind = 'trip' | 'bonk' | 'woken' | 'out';
 export type HikMode = 'walk' | 'air' | 'fall' | 'sit' | 'asleep' | 'cured' | 'visit';
 
 export interface HikView {
-  x: number; y: number; vy: number; speed: number;
+  x: number; y: number; vy: number; speed: number; // x is the middle of his feet
   mode: HikMode;
   holding: boolean;
   hold: number;          // seconds held; 0 when not holding
@@ -25,11 +25,12 @@ export interface HikView {
   spin: number;          // radians; used when it slipped out
   sinceHic: number;      // seconds since the last hiccup came out
   sinceLand: number;     // seconds since the last landing
-  slope: number;         // -1..1 street slope here (trick lean); the beer stays level
+  slope: number;         // -1..1 street slope here (trick lean), 1 = steepest uphill; the beer stays level
   hatOff: number;        // 0 = on his head, else 0..1 through a hat-only near miss
   sandwich: boolean;
   safe: number;          // seconds of safety left after the sandwich
   fall?: { kind: FallKind; t: number; by: ObstacleId };
+  stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
 }
 
 export interface ObstacleView {
@@ -46,6 +47,8 @@ export interface ObstacleView {
   wet?: boolean;         // dejaVu swapped one
   word?: boolean;        // trick words: draw the stretched word in a dashed box
   aside?: number;        // 0..1 stepping out of the way while he is cured
+  plank?: boolean;       // undrawn: the sandwich was used here, the artist has drawn a plank across
+  shoved?: number;       // first run: 0..1 through shuffling 4 m back and saying sorry
 }
 
 export interface PickupView { key: number; id: PickupId; x: number; y: number; t: number; taken: number }
@@ -76,6 +79,8 @@ export interface GameView {
   hitStop: number;       // seconds since the fall; the red pencil circle draws from here
   slopeAt(x: number): number;    // metres of ground height, 0 without lean
   seed: number; missed: number;
+  dejaVu?: { x: number; period: number };             // the background repeats three times from x, every `period` metres
+  thumb?: { x: number; xEnd: number; down: boolean }; // first run: pencil thumb on the pavement. Press at x, let go at xEnd
 }
 
 export type GameEvent =
@@ -83,7 +88,7 @@ export type GameEvent =
   | { type: 'holdStart' } | { type: 'full' }
   | { type: 'hic'; power: number; how: 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone'; }
   | { type: 'land'; power: number }
-  | { type: 'near' } | { type: 'hat' }
+  | { type: 'near' } | { type: 'hat' } | { type: 'stumble' }
   | { type: 'bikeFall'; i: number } | { type: 'coneCaught' } | { type: 'lampBend' } | { type: 'joggerHi' } | { type: 'ducks' }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }
   | { type: 'gate' } | { type: 'gag'; id: GagId; phase: 'turn' | 'tag' } | { type: 'measure'; cm: number }

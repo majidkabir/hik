@@ -1,0 +1,110 @@
+name: Android
+
+# A debug APK to install by hand, on a manual run or a version tag (v1.0.0). If the four signing secrets
+# exist, also the signed bundle (.aab) for Google Play. Everything runs on Ubuntu.
+
+on:
+  workflow_dispatch:
+    inputs:
+      try_it:
+        description: "Also start the game on an emulator, without internet permission, and keep a picture"
+        type: boolean
+        default: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Check the version tag
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME but package.json says $version"; exit 1; }
+
+      - name: Web build into the app
+        run: |
+          npm ci
+          npm test
+          npm run app
+
+      - name: Debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: The app must not ask for the internet
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$aapt2" dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee permissions.txt
+          ! grep -E "INTERNET|NETWORK|AD_ID" permissions.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hik-debug-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Signed bundle for Google Play
+        if: env.ANDROID_KEYSTORE_B64 != ''
+        run: |
+          for s in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!s}" ] || { echo "::error::ANDROID_KEYSTORE_B64 is set but $s is missing"; exit 1; }
+          done
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/hik.keystore"
+          echo "$ANDROID_KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          (cd android && ./gradlew --no-daemon bundleRelease)
+          rm -f "$ANDROID_KEYSTORE_PATH"
+          jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab > verify.txt
+          grep "jar verified" verify.txt
+
+      - uses: actions/upload-artifact@v4
+        if: env.ANDROID_KEYSTORE_B64 != ''
+        with:
+          name: hik-play-${{ github.run_number }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Allow the emulator to use the processor's virtualisation
+        if: inputs.try_it
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start it on an emulator
+        if: inputs.try_it
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: bash .github/scripts/try-android.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.try_it
+        with:
+          name: hik-emulator-${{ github.run_number }}
+          path: emulator/

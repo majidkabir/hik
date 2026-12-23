@@ -1,0 +1,17 @@
+// What stands on the street, as the generator plans it. How it behaves while Hik passes is in live.ts.
+import type { ObstacleId, PickupId, TrickId } from '../contract';
+import type { Size } from './tuning';
+
+export interface Thing extends Size {
+  key: number; id: ObstacleId;
+  x: number;            // front edge; a jogger's is where she starts from
+  gift?: boolean;       // a kerb that he may walk into
+  asleep?: boolean; wet?: boolean; word?: boolean;
+  ghost?: number;       // where the false copy stands, metres from the real one
+}
+export interface Treat { key: number; id: PickupId; x: number; y: number }
+/** A stretch of street where the world is drunk in some way. */
+export interface Zone { ids: TrickId[]; from: number; to: number }
+
+export const isPit = (t: Size): boolean => t.hi === 0;
+export const hangs = (t: Size): boolean => t.lo > 0;

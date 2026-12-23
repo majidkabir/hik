@@ -1,0 +1,93 @@
+// The picture of a run that drawing and sound get. Nothing here changes anything.
+import type { GameView, HikMode, HikView, HouseView, ObstacleView } from '../contract';
+import { hitHeight } from './body';
+import { cameraLeft, streetWidth } from './camera';
+import { asleep } from './ending';
+import { bikeFlat, type Live } from './live';
+import { marksOf } from './marks';
+import { clamp, lerp, smooth, spotAt } from './physics';
+import type { Progress, Run } from './run';
+import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HIC, HOUSE, LAMP, STEP } from './tuning';
+import { keyMetres } from './visit';
+
+export function viewOf(run: Run, progress: Progress, part: number): GameView {
+  const { body: b, street } = run, x = lerp(run.wasX, b.x, part), spot = spotAt(x), streetW = streetWidth(x), camX = cameraLeft(run, x), right = camX + streetW;
+  const lifted = b.cured > 0 ? Math.min((BOO.lasts - b.cured) / BOO.blink, 1) : 0, stretch = street.at(x);
+  return {
+    t: run.t, dist: Math.max(0, x), night: spot.night, place: spot.place,
+    placeBlend: clamp((right - spot.door) / streetW),
+    tricks: run.tricks, camX, streetW,
+    hik: hikView(run, x, part),
+    obstacles: run.live.flatMap(q => thingViews(run, q, part)),
+    pickups: run.snacks,
+    house: houseView(run, x, camX, streetW),
+    marks: marksOf(run), texts: run.texts,
+    boo: lifted, hitStop: run.fallen?.t ?? 0,
+    slopeAt: street.ground,
+    seed: run.seed, missed: progress.missed,
+    dejaVu: stretch.dejaVu,
+    thumb: run.thumb && { x: run.thumb.x, xEnd: run.thumb.xEnd, down: x >= run.thumb.x && x < run.thumb.xEnd },
+  };
+}
+
+function modeOf(run: Run): HikMode {
+  const { fallen, visit, body } = run;
+  if (fallen) return asleep(run) > 0 ? 'asleep' : fallen.t < FALL.sit ? 'fall' : 'sit';
+  if (visit && !visit.landed) return 'visit';
+  if (body.flying) return 'air';
+  return body.cured > 0 ? 'cured' : 'walk';
+}
+
+function hikView(run: Run, x: number, part: number): HikView {
+  const { body: b, fallen } = run;
+  return {
+    x, y: lerp(run.wasY, b.y, part), vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
+    holding: b.holding, hold: b.holding ? b.hold : 0, holdLimit: b.limit,
+    strain: b.holding ? clamp((b.hold - HIC.full) / (b.limit - HIC.full)) : 0,
+    hitH: hitHeight(b), stride: run.stride,
+    airT: b.flying ? clamp(b.airT / b.airFor) : 0,
+    spin: b.flying && b.slipped ? smooth(b.airT / b.airFor) * Math.PI * 2 : 0,
+    sinceHic: b.sinceHic, sinceLand: b.sinceLand,
+    slope: -run.street.lean(x), hatOff: run.hatOff,
+    sandwich: run.sandwich, safe: run.safe,
+    fall: fallen && { kind: fallen.kind, t: fallen.t, by: fallen.by },
+    stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
+  };
+}
+
+function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
+  const { fallen, body } = run, woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
+  const real: ObstacleView = {
+    key: q.key, id: q.id, x: q.running && !fallen ? q.x + (1 - part) * STEP : q.x, w: q.w,
+    lo: q.id === 'lamp' ? lerp(LAMP.straight, q.lo, smooth(q.act)) : q.lo, hi: q.hi, t: q.t,
+    y: q.y || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
+    fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
+    asleep: q.asleep, wet: q.wet, word: q.word, aside: q.aside || undefined, plank: q.plank || undefined,
+    shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
+  };
+  if (q.ghost === undefined) return [real];
+  // holding shuts one eye, and the copy goes
+  const seen = clamp(body.holding ? 1 - body.hold / GHOST.fade : body.sinceHeld / GHOST.fade);
+  return [real, { ...real, key: -q.key, x: real.x + q.ghost, ghost: seen }];
+}
+
+function houseView(run: Run, x: number, camX: number, streetW: number): HouseView | undefined {
+  const { visit: v, body, gag } = run, sleeping = asleep(run);
+  if (sleeping > 0) { // she has found him
+    const k = smooth(sleeping / FALL.houseIn);
+    return { x: lerp(camX - HOUSE.width - 1, body.x - FALL.houseStands, k), gag: 'overRoof', phase: 'waiting', p: k };
+  }
+  if (v) {
+    const resultCm = v.cm;
+    if (v.since === undefined) return { x: v.door, gag: v.gag, phase: 'approach', p: clamp((x - v.from) / (v.door - HOUSE.keyAhead - v.from)), keyCm: keyMetres(v, x) * 100 };
+    if (v.since < HOUSE.turn) return { x: v.door, gag: v.gag, phase: 'turn', p: v.since / HOUSE.turn, resultCm };
+    const p = (v.since - HOUSE.turn) / (HOUSE.gag - HOUSE.turn);
+    return { x: v.door, gag: v.gag, phase: p < 1 ? 'tag' : 'done', p: Math.min(1, p), resultCm };
+  }
+  const { door, from } = run.street.at(x), left = door - x, last = from || FIRST.door;
+  if (camX < last + HOUSE.width) return { x: last, gag: run.lastGag, phase: 'done', p: 1 }; // he has just come over it
+  if (left > HOUSE.behindFrom) return undefined;
+  if (left < HOUSE.behindTo) return { x: door, gag, phase: 'waiting', p: 0 };
+  const p = (HOUSE.behindFrom - left) / (HOUSE.behindFrom - HOUSE.behindTo);
+  return { x: lerp(camX - HOUSE.width - 1, camX + streetW + 1, p), gag, phase: 'behind', p };
+}

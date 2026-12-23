@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hik: sound board</title>
+<style>
+body{font:16px/1.4 Georgia,serif;margin:0 auto;padding:1rem;max-width:44rem;background:#fbf7ea;color:#26324d}
+h1{font-size:1.4rem;margin:.2rem 0}h2{font-size:1rem;margin:1.1rem 0 .3rem}
+button{font:inherit;margin:0 .35rem .4rem 0;padding:.45rem .7rem;border:1.5px solid #26324d;border-radius:.3rem;background:#fff;color:inherit}
+button:active{background:#f4b6b9}#hold{width:100%;padding:1.6rem;background:#f8d3d4;touch-action:none;user-select:none;-webkit-user-select:none}
+</style>
+<h1>Hik: sound board</h1>
+<p>Pick a place, then hold and let go. Noises play over the walk too. <label><input type="checkbox" id="on" checked> Sound</label></p>
+<div id="places"></div><button id="hold">Hold it in</button>
+<h2>Hiccups</h2><div id="hics"></div><h2>Voices</h2><div id="voices"></div><h2>Things</h2><div id="events"></div><h2>Falls</h2><div id="falls"></div><h2>The door</h2><div id="gags"></div><h2>Short walks</h2><div id="walks"></div><h2>The real game, played by the test player</h2><div id="games"></div>
+<script type="module" src="/src/audio/board.ts"></script>
+</html>

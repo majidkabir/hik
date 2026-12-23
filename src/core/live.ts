@@ -1,0 +1,104 @@
+// How things behave while Hik comes past: they bend, fall over, catch hiccups, step aside, and get walked into.
+import type { FallKind, GameEvent } from '../contract';
+import { hitHeight, type Body } from './body';
+import { airTime, clamp, hopY, lerp, smooth } from './physics';
+import { hangs, isPit, type Thing } from './things';
+import { ALIVE, ASIDE, BIKES, BODY, CONE, DUCKS, FIRST, HAT, JOGGER, LAMP, NOD, STEP } from './tuning';
+
+export interface Live extends Thing {
+  t: number;              // seconds alive
+  y: number;              // a cone in the air
+  act: number;
+  caught?: number;        // seconds since a hic made it do something: bikes, cone
+  running: boolean;       // the jogger
+  away: boolean; aside: number; // stepping out of his way
+  harmless: boolean; plank: boolean;
+  shoved?: number;        // first run: seconds since it said sorry
+  shovedFrom: number;
+  passed: boolean;
+  nearest: number;        // smallest distance between the two while they were at the same place
+}
+export type Emit = (e: GameEvent) => void;
+export type Touch = 'body' | 'hat' | undefined;
+
+export const wake = (t: Thing): Live => ({ ...t, t: 0, y: 0, act: 0, running: false, away: false, aside: 0, harmless: false, plank: false, shovedFrom: t.x, passed: false, nearest: 9 });
+
+/** A hic is heard along the street: bicycles fall over, cones catch it. */
+export function hear(q: Live, front: number, emit: Emit): void {
+  if (q.caught !== undefined || q.away) return;
+  const ahead = q.x - front;
+  if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
+  if (q.id === 'cone' && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
+}
+export const bikeFlat = (q: Live, i: number): number => clamp(((q.caught ?? 0) - i * BIKES.apart) / BIKES.fall);
+
+export function stepThing(q: Live, front: number, emit: Emit): void {
+  q.t += STEP;
+  const ahead = q.x - front, over = ahead < 0 && ahead > -(q.w + 2 * BODY.half);
+  if (q.away) q.aside = Math.min(1, q.aside + STEP / ASIDE.time);
+  if (q.shoved !== undefined) {
+    q.shoved += STEP;
+    q.x = lerp(q.shovedFrom, q.shovedFrom + FIRST.shove, smooth(q.shoved / FIRST.shoveTime));
+  }
+  switch (q.id) {
+    case 'lamp': {
+      const bend = clamp((LAMP.bendFrom - ahead) / (LAMP.bendFrom - LAMP.bentAt));
+      if (bend > 0 && q.act === 0) emit({ type: 'lampBend' });
+      q.act = Math.max(q.act, bend);
+      break;
+    }
+    case 'bin': q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break;
+    case 'ducks': {
+      const look = clamp((DUCKS.lookFrom - ahead) / (DUCKS.lookFrom - DUCKS.lookAt));
+      if (look > 0 && q.act === 0) emit({ type: 'ducks' });
+      q.act = Math.max(q.act, look);
+      break;
+    }
+    case 'jogger':
+      if (ahead <= JOGGER.startsAt) q.running = true;
+      if (q.running) q.x -= JOGGER.speed * STEP;
+      if (ahead <= JOGGER.hiAt && q.act === 0) emit({ type: 'joggerHi' });
+      if (ahead <= JOGGER.hiAt) q.act = Math.min(1, q.act + STEP / 0.2);
+      break;
+    case 'bikes':
+      if (q.caught === undefined) break;
+      for (let i = 0; i < BIKES.n; i++) if (q.caught <= i * BIKES.apart && q.caught + STEP > i * BIKES.apart) emit({ type: 'bikeFall', i });
+      q.caught += STEP;
+      break;
+    case 'cone': stepCone(q); break;
+    default: break;
+  }
+}
+function stepCone(q: Live): void {
+  if (q.caught === undefined) { q.act = Math.max(0, q.act - STEP / 0.3); return; }
+  q.caught += STEP;
+  q.act = clamp(q.caught / CONE.puff);
+  q.y = hopY(CONE.high, q.caught - CONE.puff);
+  if (q.caught >= CONE.puff + airTime(CONE.high)) { q.caught = undefined; q.y = 0; }
+}
+
+/** Is Hik in it? Only the hat does not count. */
+export function touch(q: Live, b: Body): Touch {
+  if (q.harmless || q.away) return undefined;
+  if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
+  if (b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w) return undefined;
+  if (q.id === 'bikes') {
+    for (let i = 0; i < BIKES.n; i++) {
+      const x = q.x + i * q.w / BIKES.n;
+      if (b.y < q.hi && bikeFlat(q, i) < 1 && b.x + BODY.half > x && b.x - BODY.half < x + q.w / BIKES.n) return 'body';
+    }
+    return undefined;
+  }
+  const lo = q.lo + q.y, hi = q.hi + q.y, head = b.y + hitHeight(b);
+  if (b.y < hi && head > lo) return 'body';
+  q.nearest = Math.min(q.nearest, b.y >= hi ? b.y - hi : lo - head);
+  const tip = head + lerp(HAT.tall, HAT.tipped, b.duck);
+  return lo > 0 && b.y < hi && tip > lo && b.x + HAT.half > q.x && b.x - HAT.half < q.x + q.w ? 'hat' : undefined;
+}
+
+export function fallKind(q: Live): FallKind {
+  if (isPit(q)) return 'out';
+  if (q.id === 'hammock') return 'woken';
+  return hangs(q) || q.y > 0.05 ? 'bonk' : 'trip';
+}
+export const gone = (q: Live, left: number): boolean => q.x + q.w < left - ALIVE.behind;

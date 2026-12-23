@@ -1,0 +1,97 @@
+// Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
+import type { GameEvent } from '../contract';
+import { airTime, hicHeight, ownEvery, upSpeed } from './physics';
+import { BODY, HIC, STEP, WATER } from './tuning';
+
+export interface Body {
+  x: number; y: number; vy: number;
+  flying: boolean; airT: number; airFor: number; y0: number; v0: number; g: number;
+  holding: boolean; hold: number; limit: number;
+  waiting: number;        // height of a hic that was let go in the air, 0 = none
+  clock: number;          // seconds on the ground since he landed
+  afters: number;         // aftershocks still to come
+  slipped: boolean;       // the last hic escaped by itself
+  duck: number;           // 0 standing, 1 knees bent
+  water: number; cured: number; // seconds left
+  sinceHic: number; sinceLand: number; sinceHeld: number;
+}
+export interface Hic { how: Extract<GameEvent, { type: 'hic' }>['how']; height: number }
+
+export const createBody = (x: number): Body => ({
+  x, y: 0, vy: 0, flying: false, airT: 0, airFor: 0, y0: 0, v0: 0, g: HIC.gravity,
+  holding: false, hold: 0, limit: HIC.limit, waiting: 0, clock: 0, afters: 0, slipped: false, duck: 0,
+  water: 0, cured: 0, sinceHic: 99, sinceLand: 99, sinceHeld: 99,
+});
+export const hitHeight = (b: Body): number => BODY.stand - (BODY.stand - BODY.held) * b.duck;
+
+/** A finger comes down. A hic that was waiting to land, or an aftershock, is swallowed again. */
+export function press(b: Body): boolean {
+  if (b.holding || b.cured > 0) return false;
+  b.holding = true; b.hold = 0; b.waiting = 0;
+  b.limit = b.water > 0 ? HIC.limitWater : HIC.limit;
+  if (b.afters > 0) b.afters--;
+  return true;
+}
+
+/** The finger goes up. On the ground the hic comes out now; in the air it waits for his feet. */
+export function release(b: Body): Hic | undefined {
+  if (!b.holding) return undefined;
+  b.holding = false;
+  const height = hicHeight(b.hold);
+  if (b.flying) { b.waiting = height; return undefined; }
+  return { how: 'let', height };
+}
+
+export function drink(b: Body): void {
+  b.water = WATER.lasts; b.clock = 0;
+  if (b.holding) b.limit = HIC.limitWater;
+}
+
+/** Throw him: up `height` metres from the ground. */
+export function launch(b: Body, height: number): void {
+  fly(b, 0, upSpeed(height), HIC.gravity, airTime(height));
+}
+export function fly(b: Body, y0: number, v0: number, g: number, time: number): void {
+  b.flying = true; b.airT = 0; b.airFor = time; b.y0 = y0; b.v0 = v0; b.g = g; b.y = y0; b.vy = v0;
+}
+export function letOut(b: Body, hic: Hic): void {
+  b.slipped = hic.how === 'slip';
+  if (hic.how === 'slip') { b.afters = HIC.afters; b.holding = false; }
+  if (hic.how === 'after') b.afters--;
+  b.waiting = 0; b.clock = 0; b.sinceHic = 0;
+  launch(b, hic.height);
+}
+
+/** The highest point of the flight he is in. */
+export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
+
+/** Drops everything he was holding in or had waiting. */
+export function forget(b: Body): void { b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }
+
+/** One step. Returns the hic that wants out now, if there is one; the caller lets it out. */
+export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefined {
+  b.x += speed * STEP;
+  b.sinceHic += STEP; b.sinceLand += STEP; b.sinceHeld = b.holding ? 0 : b.sinceHeld + STEP;
+  b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
+  if (b.water > 0) b.water = Math.max(0, b.water - STEP);
+  if (b.holding) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
+  if (b.flying) {
+    b.airT += STEP;
+    if (b.airT < b.airFor - 1e-9) { b.y = b.y0 + b.airT * (b.v0 - b.g * b.airT / 2); b.vy = b.v0 - b.g * b.airT; return undefined; }
+    b.flying = false; b.y = 0; b.vy = 0; b.clock = 0; b.sinceLand = 0;
+    if (b.waiting) return { how: 'let', height: b.waiting };
+  }
+  if (b.cured > 0) {
+    b.cured -= STEP;
+    if (b.cured > 0) return undefined;
+    b.cured = 0;
+    return { how: 'own', height: HIC.low };
+  }
+  if (b.holding) return b.hold >= b.limit ? { how: 'slip', height: HIC.slip } : undefined;
+  if (b.water > 0 || !ownHics || b.sinceLand === 0) return undefined;
+  b.clock += STEP;
+  if (b.clock < untilOwn(b)) return undefined;
+  return b.afters > 0 ? { how: 'after', height: HIC.after } : { how: 'own', height: HIC.low };
+}
+/** Seconds between a landing and the hic that comes by itself. */
+export const untilOwn = (b: Body): number => (b.afters > 0 ? HIC.afterEvery : ownEvery(b.x));

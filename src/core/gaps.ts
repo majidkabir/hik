@@ -1,0 +1,38 @@
+// Section 6, "Gaps": how much time one thing leaves, and how much the next one needs.
+import type { ObstacleId } from '../contract';
+import { airTime, clamp, hicHeight } from './physics';
+import { hangs, isPit } from './things';
+import { BODY, GAP, HIC, JOGGER, WASHING_KERB, type Size } from './tuning';
+
+const WIDE = BODY.half * 2;
+const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
+/** Seconds from leaving the ground to being higher than the thing. */
+const rise = (height: number, s: Size): number => airTime(height) / 2 - Math.sqrt(2 * Math.max(0, height - s.hi) / HIC.gravity);
+
+/** How long the release can be early or late with this hold and still clear the thing. */
+export function releaseWindow(id: ObstacleId, s: Size, hold: number, v: number): number {
+  const h = hicHeight(hold), c = closing(id, v);
+  if (isPit(s)) return airTime(h) - s.w / c;
+  return h <= s.hi ? 0 : Math.max(0, 2 * Math.sqrt(2 * (h - s.hi) / HIC.gravity) - (s.w + WIDE) / c);
+}
+export function shortestHold(id: ObstacleId, s: Size, v: number): number {
+  for (let t = HIC.tap; t < HIC.full; t += 0.01) if (releaseWindow(id, s, t, v) >= GAP.window) return t;
+  return HIC.full;
+}
+/** Seconds he must keep his knees bent, or not hic, to pass under. */
+export const underTime = (s: Size, v: number): number => (s.w + WIDE) / v + (s.lo < BODY.stand ? BODY.duckTime : 0);
+
+export function exitTime(id: ObstacleId, s: Size, v: number): number {
+  if (id === 'bikes') return GAP.bikesExit;
+  if (id === 'washing') return GAP.washingExit;
+  if (hangs(s)) return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare));
+  return Math.max(0, airTime(HIC.high) - rise(HIC.high, s) - s.w / closing(id, v));
+}
+export function entryTime(id: ObstacleId, s: Size, v: number): number {
+  if (id === 'bikes') return GAP.bikesEntry;
+  if (id === 'washing') return GAP.washingEntry + WASHING_KERB / v;
+  if (hangs(s)) return GAP.hangEntry;
+  const hold = shortestHold(id, s, v);
+  return hold + rise(hicHeight(hold), s) + (id === 'cone' ? GAP.coneSpare : GAP.spare);
+}
+export const slackAt = (x: number): number => 1 + GAP.slack * Math.exp(-clamp(x, 0, 1e6) / GAP.slackOver);

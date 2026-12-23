@@ -1,0 +1,6 @@
+/* The page around the game. What the pages in it look like is in src/art/ui.css. */
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #17131f; }
+body { position: fixed; inset: 0; display: grid; place-items: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+/* the padding only tells stage.ts where the notch and the home bar are */
+#frame { position: relative; box-sizing: border-box; overflow: hidden; padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); }
+#frame > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline-offset: -4px; }

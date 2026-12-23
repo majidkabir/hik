@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { createProgress } from '../src/core/run';
-import type { Game } from '../src/core/game';
+import { createGame, type Game } from '../src/core/game';
 import { GAG_ORDER, HOUSE, STEP, TEXT } from '../src/core/tuning';
 import { keyMetres } from '../src/core/visit';
 import { clear, emptyStreet, pass, put, until } from './play';
@@ -93,6 +93,18 @@ it('the house answers on the screen for 2.6 s from the landing, and is quiet at 
 it('the measurement stays whole on the screen for 1.6 s after he has landed', () => {
   const { g } = dare(0.2, 0.5), text = () => g.view().texts.find(t => t.style === 'measure')!;
   until(g, () => !g.run.body.flying); pass(g, 1.5, () => { expect(text().x - g.view().camX).toBeCloseTo(TEXT.margin, 1); });
+});
+
+it('at every door he stays clear of the right edge, mug and all, and the first name on the pavement is whole until he lands', () => {
+  const g = createGame({ seed: 1 });
+  until(g, () => { const v = g.view(), title = v.texts.find(t => t.style === 'title'); if (!g.run.visit!.landed) expect(title!.x).toBeCloseTo(v.camX + TEXT.margin, 5); return !!g.run.visit!.landed; });
+  expect(g.view().texts.some(t => t.style === 'title')).toBe(false);
+  for (const dist of [40, 480]) { const { g: at } = dare(0.2, 0.5, dist); pass(at, 4, () => { const { hik, camX, streetW } = at.view(); expect(camX + streetW - hik.x).toBeGreaterThan(0.55); }); }
+});
+
+it('just missing his best is said, and only then', () => {
+  const said = (best: number): string[] => { const save = { ...createProgress(), closest: best }, g = atGate(40, save); g.run.touched = true; until(g, () => g.run.visit?.since !== undefined); until(g, () => !g.run.body.flying); return g.view().texts.filter(t => t.style === 'measure').map(t => t.key); };
+  expect(said(95)).toEqual(['fromDoor', 'closest']); expect(said(40)).toEqual(['fromDoor']); expect(said(120)).toEqual(['fromDoor', 'newClosest']);
 });
 
 it('she passes behind the roofs before every visit', () => {

@@ -28,7 +28,7 @@ export const stand = (): Pose => ({
 
 export const HC = { pink: '#ff8ab3', pinkD: '#e8427c', pinkL: '#ffc2d8', red: '#f5222d', nose: '#e8112d', hat: '#ff5b04', hatD: '#c43600', sock: '#ffffff', green: '#00884f', shoe: '#2742e8', beer: '#ffb400', beerD: '#e07b00', mouth: '#5c0a2c', tongue: '#ff4b6e' };
 const mixCache = new Map<number, string>();
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const k = Math.round(clamp(t) * 24), key = k + 100 * parseInt(a.slice(1), 16) + parseInt(b.slice(1), 16) * 7;
   let r = mixCache.get(key);
   if (!r) {
@@ -155,9 +155,8 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
   for (const [d, r] of [[-1, o.cheekL], [1, o.cheekR]] as const) if (r > 0.5) { const cx = bx(d * 23, 28) + d * r * 0.42, q = circle(cx, cy, r * 1.04, r); p.shape(q, light, lw); if (p.halo <= 0) p.line(spline([[cx - r * 0.45, cy - r * 0.25], [cx - r * 0.25, cy - r * 0.52], [cx + r * 0.1, cy - r * 0.6]], false), lw * 0.95, '#fff', 0.9); }
   if (p.halo <= 0) face(p, o, bx, by, lw, pink, pinkD);
   if (o.cover && !o.sandwich) { // the free hand, over the mouth. everybody knows this one
-    const mx = bx(1, 27), my = by(20) + (1 - o.cover) * 12, ax = bx(-25, 12), ay = by(12);
-    p.tube(noodle(ax, ay, mx - 8, my + 3, 9), 6.2, pink, lw * 0.78); p.shape(moved(S('-9,-1 -6,-6 -1,-5.5 4,-7 10,-5 13,-1 11,4 3,7 -6,6 z'), mx, my), pink, lw * 0.9);
-    if (p.halo <= 0) for (const k of [0, 1, 2]) p.line({ closed: false, p: [mx + 0.5 + k * 4, my - 5 + k * 0.4, mx + 1 + k * 3.8, my - 2, mx + 0.8 + k * 3.6, my + 0.6] }, lw * 0.6);
+    const mx = bx(2, 24), my = by(24) + 2 + (1 - o.cover) * 12, ax = bx(-25, 12), ay = by(12), pale = mix('#ffc2d8', '#ffa9a4', o.red);
+    p.tube(noodle(ax, ay, mx - 9, my + 4, 8), 6.2, pale, lw * 0.78); p.shape(moved(S('-12,0 -10,-6 -3,-8 6,-8 13,-4 14,2 9,7 -2,8 -10,6 z'), mx, my), pale, lw * 0.95); if (p.halo <= 0) p.line(moved(S('-8,-5 -2,-2 -3,4'), mx, my), lw * 0.8); // a mitten. one line, for the thumb
   }
   // hat
   if (!o.noHat) {
@@ -176,7 +175,7 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
 }
 
 function face(p: Pen, o: Pose, bx: (x: number, y: number) => number, by: (y: number) => number, lw: number, pink: string, pinkD: string): void {
-  const F = o.face, up = o.held * 4, E: [number, number, number][] = [[-7.5, 50 + up, 10.8 * F * (1 - o.held * 0.12)], [10.5, 52 + up, 8.2 * F]];
+  const F = o.face, up = o.held * 6, E: [number, number, number][] = [[-7.5, 50 + up, 10.8 * F * (1 - o.held * 0.12)], [10.5, 52 + up, 8.2 * F]];
   const c = p.ctx;
   E.forEach(([x, y, r0], i) => {
     if (o.hatOver) return;
@@ -184,7 +183,8 @@ function face(p: Pen, o: Pose, bx: (x: number, y: number) => number, by: (y: num
     const two = o.eyes === 'apart', r = r0 * (two ? 1.3 : m === 'pop' ? 1.12 : 1), X = bx(x, y), Y = by(y), L = lw * 0.72;
     if (m === 'squeeze') {
       const d = i ? -1 : 1;
-      p.line(spline([[X - 7.5 * F * d, Y - 6 * F], [X + 6 * F * d, Y, 1], [X - 7.5 * F * d, Y + 5 * F]], false), lw * 1.25); return;
+      const z = F * (o.held ? (i ? 0.92 : 1.2) : 1); if (o.held) p.shape(circle(X, Y, 8.6 * z, 7.2 * z), mix('#ffd3e2', '#ffb3ac', o.red), lw * 0.6, p.ink, 0, 0); // pale lids, so that they are still two eyes at the size of a stamp
+      { const q = o.held ? 0.62 : 1; p.line(spline([[X - 7.5 * z * d * q, Y - 6 * z * q], [X + 6 * z * d * q, Y, 1], [X - 7.5 * z * d * q, Y + 5 * z * q]], false), lw * (o.held ? 1 : 1.25)); } return;
     }
     if (m === 'shut') { p.shape(circle(X, Y, r, r * 0.92), pink, L); p.line(spline([[X - r * 0.9, Y + 1], [X, Y + r * 0.5], [X + r * 0.9, Y + 0.5]], false), lw * 0.9); return; }
     p.shape(circle(X, Y, r, r * 0.97), '#fff', L, p.ink, 0, 0);
@@ -230,7 +230,7 @@ export function powerOf(v: HikView): number {
   if (v.mode === 'visit') return 1; const v0 = v.vy + 24 * v.sinceHic, h = v.mode === 'air' ? (v0 * v0) / 48 : 3 * (v.sinceHic - v.sinceLand) ** 2; return clamp((h - 0.8) / 1.8);
 }
 // ---------- from the simulation to a pose ----------
-export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye: boolean; family: number; face: number }): Pose {
+export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye: boolean; family: number; face: number; paused?: number }): Pose {
   const o = stand(), s = v.stride;
   const n = Math.floor(s / Math.PI), odd = hash(n, 5) - 0.5, slope = v.slope;
   const swing = (ph: number, amp: number): [number, number, number] => { // one foot: half the time on the pavement, half in the air
@@ -263,7 +263,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
     o.eyes = extra.oneEye ? 'oneShut' : v.hold < 0.3 ? 'oneShut' : st > 0.02 ? 'apart' : 'squeeze'; o.lookX = 0.15; o.lookY = -0.5;
     if (extra.oneEye && st > 0.02) { o.lookX = 0.9; }
     if (full > 0.55) { const q = (full - 0.55) / 0.45; o.footL[2] += 0.42 * q; o.footR[2] += 0.42 * q; o.footL[1] += 2.5 * q; o.footR[1] += 2.5 * q; }
-    o.hat = [j(1) * 5, full * 1.5 + st * 11 + Math.abs(j(6)) * 3, 0.14 + j(2) * 0.5 - gulp * 0.1]; o.dx = j(3) * 2.6;
+    o.hat = [j(1) * 5, 9 * k + full * 1.5 + st * 11 + Math.abs(j(6)) * 3, 0.14 + j(2) * 0.5 - gulp * 0.1]; o.dx = j(3) * 2.6;
     o.handL = [-14, 6]; o.handR = [15 + full * 5, 13 + full * 17]; o.elbowR = 10 + full * 5; // shoulders come up
     if (Math.abs(slope) < 0.02) o.mug = j(5) * 0.5;
   };
@@ -291,7 +291,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
         o.legs = 26 + 4 * a; o.body = lerp(o.body, 71 * (1 + 0.62 * a), pull); o.wide = lerp(o.wide, 1 - 0.32 * a, pull); o.footL = [-12, -d, 0.35 * a]; o.footR = [12, -d, 0.35 * a]; o.handL = [-13, -34 * a]; o.elbowL = -4; o.handR = [15, -8 - 14 * a]; o.lean = 0.1 * a; o.hat = [-3 * a, 10 + 24 * a, 0.05 - 0.4 * a];
       }
       o.mug = clamp(v.vy * 0.03, -0.3, 0.3) + slope * 0.6;
-      if (v.holding) { const f = clamp(v.hold / 0.9); o.held = 0.6; o.cover = 1; o.cheekL = 4.5 + 7 * f; o.cheekR = 4.5 + 6 * f; o.red = 0.1 + f * 0.55; o.mouth = 'puff'; o.eyes = extra.oneEye || v.hold < 0.3 ? 'oneShut' : 'squeeze'; o.body = 62 - 9 * f; o.wide = 1.02 + 0.18 * f; }
+      if (v.holding) { const f = clamp(v.hold / 0.9); o.held = 0.6; o.cover = 1; o.cheekL = 4.5 + 7 * f; o.cheekR = 4.5 + 6 * f; o.red = 0.1 + f * 0.55; o.mouth = 'puff'; o.eyes = extra.oneEye || v.hold < 0.3 ? 'oneShut' : 'squeeze'; o.body = 62 - 9 * f; o.wide = 1.02 + 0.18 * f; o.hat[1] += 4; }
       if (v.spin) { o.rot = v.spin; o.pivot = 60; o.eyes = 'cross'; o.mouth = 'wavy'; o.handL = [-24, 20]; o.handR = [22, 22]; o.footL = [-22, 8, 0.5]; o.footR = [20, 6, -0.5]; }
       break;
     }
@@ -303,12 +303,22 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
     case 'fall': fallPose(o, v, step, calm); break;
   }
   if (v.hatOff > 0 && v.hatOff < 1) { const t = v.hatOff, a = Math.sin(t * Math.PI); o.hat = [o.hat[0] - a * 9, o.hat[1] + a * 46, o.hat[2] - t * Math.PI * 2]; o.lookY = -0.9; o.eyes = v.holding ? o.eyes : 'pop'; }
+  const z = extra.paused;
+  if (z !== undefined && !v.fall) { // stopped in the middle of a step, on one leg. Only the eyes go looking for whoever did it
+    const look = Math.sin(z * 1.1), blink = z % 3.4 > 3.25;
+    if (v.mode === 'walk' && !v.holding) { Object.assign(o, stand(), { sandwich: v.sandwich, hatLook: extra.family }); o.footR = [3, 0, 0]; o.footL = [-15, 17, 0.35]; o.lean = 0.09; o.bend = -0.12; o.handL = [-25, 14]; o.handR = [23, 15]; o.mouth = 'think'; o.hat = [2, 0, 0.27]; }
+    if (o.eyes === 'droop' || o.eyes === 'pop') { o.lookX = look; o.lookY = 0.1; if (blink) o.eyes = 'shut'; }
+  }
   o.face = extra.face;
   return o;
 }
 export function sit(o: Pose, step: number, calm: boolean): void {
   o.legs = 5; o.body = 66; o.wide = 1.06; o.footL = [33, 0, -0.25]; o.footR = [40, 1, -0.75]; o.lean = -0.08; o.bend = -0.1;
   o.handL = [-10, -30]; o.elbowL = -7; o.handR = [17, 8]; o.lookX = 0.9; o.lookY = 0.3; o.mouth = 'wavy'; o.eyes = 'droop'; if (!calm) o.hat = [0, 0, 0.2 + Math.sin(step * 0.4) * 0.04];
+}
+// holding on to the edge of the paper with one hand
+export function hang(o: Pose): void {
+  const look = o.lookX, tint = o.tint, s = o.sandwich; Object.assign(o, stand(), { tint, lookX: look, lookY: -0.1, hatLook: o.hatLook, face: o.face, sandwich: false }); o.noMug = s; o.handL = [4, 50]; o.elbowL = 6; o.handR = [21, 4]; o.legs = 29; o.body = 74; o.wide = 0.95; o.footL = [-9, -3, 0.6]; o.footR = [9, 2, 0.5]; o.lean = -0.08; o.hat = [3, 0, 0.32]; o.mouth = 'dots';
 }
 // the friendly kerb: a trip that he walks away from
 export function stumble(o: Pose, t: number): void {

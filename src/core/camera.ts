@@ -5,8 +5,9 @@ import { CAMERA, HOUSE } from './tuning';
 
 export const streetWidth = (x: number): number => lerp(CAMERA.near, CAMERA.far, clamp(x / CAMERA.farAt));
 
-/** World x at the left edge, for Hik at x. */
-export function cameraLeft(run: Run, x = run.body.x): number {
+/** World x at the left edge. */
+export function cameraLeft(run: Run): number {
+  const { x } = run.body;
   return x - place(run, x) * streetWidth(x);
 }
 function place(run: Run, x: number): number {

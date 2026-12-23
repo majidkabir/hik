@@ -26,7 +26,7 @@
 | 4 The margin | ballpoint; only Hik has colour | `#fdfdf8` | `#d3e0fa` | none | `#1b36b0` |
 | 5 Tomorrow | watercolour, no outlines | `#ffcfa6` | `#cfe2e8` | `#ffd45e` | none |
 
-All in `PAL` in `places.ts`. Hik: pink `#ff8ab3`, hat `#ff5b04`, shoe `#2742e8`, sock green `#00884f`. The house: brick `#cf3a26`, roof `#24406e`, door `#0a8f57`, his other shoe.
+From 500 m every place has a second set (`LATER`): coral sky and violet roofs, pink sky and green walls, bottle green instead of violet, yellow paper and a green pen, lilac dawn. She wears a nightcap, the sun has bags under its eyes. All in `places.ts`; `PAL` is what is on the page in this frame. Hik: pink `#ff8ab3`, hat `#ff5b04`, shoe `#2742e8`, sock green `#00884f`. The house: brick `#cf3a26`, roof `#24406e`, door `#0a8f57`, his other shoe.
 
 ## Lettering
 `drawText(ctx, text, x, y, size, opts)` and `measureText(text, size, opts)` in `src/art/lettering.ts`. For pages use the font **Hik Hand** (400 and 700, three versions of each letter that take turns), made from the same strokes by `node tools/art-font.mjs` into `src/art/fonts/`. Smallest size 18 px.
@@ -61,5 +61,12 @@ Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water s
 
 **Judge movement in the real game:** `tools/art-film.py` steps the real rules and puts frames side by side, for example `python3 tools/art-film.py hic "dist=9&play=w0.8,p,w0.9,r&from=1.6&gap=0.04&n=12&near=150,220"`. `&bench=20` measures 20 s of play: milliseconds and shapes a frame.
 
-Made by code: `node tools/art-font.mjs` (fonts), `node tools/art-ui.mjs` (settings pictures), `python3 tools/art-icon.py <port>` then `npm run icons -- --bg '#ffd23c'`.
+Made by code: `node tools/art-font.mjs` (fonts), `node tools/art-ui.mjs` (settings pictures), `python3 tools/art-icon.py <port>` then `npm run icons`.
 
+## Shared numbers
+`src/art/sheet.ts`: `PAVEMENT`, the pavement line as a share of the height. `boxes.ts` and `ui.css` use the same.
+
+## Memory and speed
+- Finished pictures live on a `Shelf` (`pen.ts`), counted in bytes: backdrop 43 MB, figures 9, texts 5, words 4. Only what is on the screen or about to be is kept; `Backdrop.ahead()` draws the next place 2 ms at a time during the last 26 m, and Our street while he lies there.
+- Clip only to rectangles. A ragged clip over the whole height cost up to 130 ms a frame; draw the ragged edge on top instead.
+- `paused` in the view: he stands on one leg, the eyes move, the bin looks at its watch, and nothing is written on the pavement. If he was in the air above the strip he hangs from its edge: keep `.carry-on` in `ui.css` and `0.64` in `index.ts` the same.

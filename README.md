@@ -12,6 +12,7 @@ Node 24.
 npm ci
 npm run dev      # the game in a browser
 npm test
+npm run test:long # two hundred streets, walked on the real game; some minutes
 npm run build    # into dist/, under 3 MB
 ```
 

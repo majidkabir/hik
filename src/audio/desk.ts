@@ -6,7 +6,8 @@ import { amp, gain, MIX } from './mix';
 import type { Name } from './sounds';
 import { VOICES } from './voices';
 
-export interface AudioOptions { ctx?: BaseAudioContext; seed?: number; spy?: (name: string, at: number) => void }
+/** spy hears about everything anybody says, and late about every sound that had to be made in the frame that needed it. */
+export interface AudioOptions { ctx?: BaseAudioContext; seed?: number; spy?: (name: string, at: number) => void; late?: (slot: string) => void }
 /** shut: cannot be said with a hiccup in the mouth. dip: somebody else, who only lowers his voice. */
 type Says = 'shut' | 'dip';
 export interface Live { src: AudioBufferSourceNode; gain: GainNode; pan?: StereoPannerNode; from: number; band: boolean; says?: Says }
@@ -15,7 +16,7 @@ export interface HitOptions { t?: number; rate?: number; pan?: number; band?: bo
 
 const VARIANTS = 3, SAYINGS = 6;  // of every noise, and of everything anybody says
 const MOST = 44;                  // sounds at once
-const SHELF = 230;                // sounds kept; the one that has not been used for longest goes first
+const SHELF = 300;                // sounds kept; the one that has not been used for longest goes first, but never a hiccup that lies ready
 const HIS: ReadonlySet<string> = new Set<Name>(['mumble', 'ohq', 'proud', 'cones']);
 const isVoice = (n: Name): boolean => n in VOICES;
 
@@ -23,7 +24,7 @@ export type Desk = ReturnType<typeof createDesk>;
 
 export function createDesk(o: AudioOptions) {
   let ctx: BaseAudioContext | undefined;
-  let master!: GainNode, fx!: GainNode, voice!: GainNode, music!: GainNode, wall!: BiquadFilterNode, echo!: GainNode;
+  let master!: GainNode, fx!: GainNode, voice!: GainNode, music!: GainNode, behind!: GainNode, wall!: BiquadFilterNode, echo!: GainNode;
   const shelf = new Map<string, AudioBuffer>(), asked = new Set<string>(), live = new Set<Live>();
   const seed = o.seed ?? (Date.now() & 0x7fffffff);
   let later: { at: number; go: () => void; his: boolean }[] = [];
@@ -35,7 +36,7 @@ export function createDesk(o: AudioOptions) {
   const put = (slot: string, data: Float32Array, sr: number): AudioBuffer => {
     const b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: sr }); // needs no context, so it can come first
     b.getChannelData(0).set(data); shelf.set(slot, b); asked.delete(slot);
-    if (shelf.size > SHELF) shelf.delete(shelf.keys().next().value!);
+    if (shelf.size > SHELF) for (const old of shelf.keys()) if (!old.startsWith('hic:')) { shelf.delete(old); break; }
     return b;
   };
   if (!o.ctx && typeof Worker !== 'undefined') {
@@ -63,6 +64,7 @@ export function createDesk(o: AudioOptions) {
   function get(slot: string): AudioBuffer {
     const b = shelf.get(slot);
     if (b) { shelf.delete(slot); shelf.set(slot, b); return b; }
+    o.late?.(slot);
     const made = bake(whatIs(slot)); return put(slot, made.data, made.sr);
   }
   /** For sounds that must never come twice: takes it off the shelf and orders the next. */
@@ -103,7 +105,8 @@ export function createDesk(o: AudioOptions) {
     echo = vol(0);
     for (const [s, v] of [[0.127, 1], [0.291, 0.3]] as const) { const n = two(c.createDelay(0.5)); n.delayTime.value = s; n.connect(vol(v, far)); echo.connect(n); }
     fx.connect(echo); voice.connect(echo);
-    const body = filter('peaking', 620, 0.8, pre, 4);
+    behind = vol(1, pre);
+    const body = filter('peaking', 620, 0.8, behind, 4);
     body.connect(echo); wall = filter('lowpass', 2100, 0.5, body); music = vol(gain(MIX.music), wall);
     room(1);
     master.gain.setTargetAtTime(on ? 1 : 0, c.currentTime, 0.02);
@@ -113,6 +116,17 @@ export function createDesk(o: AudioOptions) {
     if (!ctx) return;
     const [cut, wet] = ([[4000, 0], [2100, 0.08], [2600, 0.13], [3600, 0.1], [7000, 0], [6500, 0.06]] as const)[p];
     wall.frequency.setTargetAtTime(cut, ctx.currentTime, 0.15); echo.gain.setTargetAtTime(wet, ctx.currentTime, p ? 0.15 : 0.01);
+  }
+
+  /** Everybody else holds back for a moment, so that one thing can be heard. Turning it up would only make the limiter push it down again. */
+  function spotlight(seconds: number): void {
+    const t = ctx!.currentTime, low = gain(MIX.spotlight);
+    voice.gain.setTargetAtTime(low, t, 0.012); voice.gain.setTargetAtTime(1, t + seconds, 0.05);
+    behind.gain.setTargetAtTime(low, t, 0.012); behind.gain.setTargetAtTime(1, t + seconds, 0.05);
+  }
+  /** A new hiccup does not wait for anybody. */
+  function lightsUp(): void {
+    for (const g of [voice.gain, behind.gain]) { g.cancelScheduledValues(ctx!.currentTime); g.setTargetAtTime(1, ctx!.currentTime, 0.002); }
   }
 
   // ---------- playing
@@ -180,6 +194,6 @@ export function createDesk(o: AudioOptions) {
   return {
     get ctx() { return ctx; }, get now() { return ctx?.currentTime ?? 0; }, get playing() { return live.size; },
     get master() { return master; }, get voice() { return voice; }, get music() { return music; },
-    build, room, play, hit, soon, comeOn, hush, hushBand, hushTalk, hushAll, want, wantKit, get, take, bakeOne,
+    build, room, spotlight, lightsUp, play, hit, soon, comeOn, hush, hushBand, hushTalk, hushAll, want, wantKit, get, take, bakeOne,
   };
 }

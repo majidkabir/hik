@@ -3,7 +3,7 @@
 import type { PlaceId, TrickId } from '../contract';
 import { between, clamp, pick, rnd } from './dsp';
 import type { Inst, Name } from './sounds';
-import { CHORDS, ENDING, ENDING_CHORDS, FIFTH, HELD, PHRASES, SONG, wrongInk, type Bar } from './song';
+import { CHORDS, ENDING, ENDING_CHORDS, FIFTH, HELD, PHRASES, SONG, wrongInk, type Bar, type Phrase } from './song';
 
 export interface Out {
   note(inst: Inst, midi: number, t: number, len: number, db: number, pan?: number): void;
@@ -27,6 +27,7 @@ export interface Band {
   readonly bar: number;
 }
 
+const HOOKS: ReadonlySet<Phrase> = new Set([PHRASES.A, PHRASES.B]);
 type Slip = 'none' | 'lateBass' | 'sharp' | 'oldChord' | 'alone' | 'eager';
 const SLIPS: Slip[] = ['lateBass', 'sharp', 'oldChord', 'alone', 'eager', 'none', 'none'];
 
@@ -42,8 +43,9 @@ export function createBand(out: Out): Band {
       if (fresh) { bar = 0; loopFrom = -1; } else if (taken > 0) {
         // Three bars and a hiccup make a phrase: the flight is the fourth bar, where home would have been.
         // Knocked off it sooner than that, they go back to where it began, once, as people do who have lost their place.
+        // But not in A and B: those everybody has heard, and the rest of the tune wants to be heard too.
         const inPhrase = bar % 4;
-        if (inPhrase >= 2) { bar += 4 - inPhrase; again = false; } else if (!again) { bar -= inPhrase; again = true; } else { bar++; again = false; }
+        if (inPhrase >= 2) { bar += 4 - inPhrase; again = false; } else if (!again && !HOOKS.has(phraseOf(bar))) { bar -= inPhrase; again = true; } else { bar++; again = false; }
       }
       perBeat = b.stepTime * perBeat < 0.2 ? perBeat + 1 : perBeat > 1 && b.stepTime * (perBeat - 1) > 0.22 ? perBeat - 1 : perBeat;
       next = now + 0.004; beat = 0; taken = 0; playing = true;

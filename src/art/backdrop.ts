@@ -1,52 +1,62 @@
-// Keeps the stretches of backdrop in offscreen canvases and slides them past. At most one new stretch is drawn per frame.
+// Keeps the stretches of backdrop in offscreen canvases and slides them past. What comes next is drawn a little at a time.
 import type { GameView } from '../contract';
 import { type Cam } from './ground';
 import { drawHik, stand } from './hik';
-import { circle, clamp, type Ctx, hash, lerp, Pen, S, moved, smooth, spline } from './pen';
-import { type Build, type Chunk, buildAgain, buildFar, buildGranny, buildNear, buildSky, CHUNK, coneFace, type Look, PAL, gridPattern } from './places';
+import { circle, clamp, type Ctx, hash, lerp, Pen, S, moved, Shelf, smooth, spline } from './pen';
+import { type Chunk, buildAgain, buildFar, buildGranny, buildNear, buildSky, CHUNK, coneFace, type Look, PAL, gridPattern } from './places';
 
 const NEAR = 0.5, FAR = 0.26; // how fast each end of the paper goes by
 export class Backdrop {
-  private q = 1;
-  private tiles = new Map<string, Chunk>(); private skies = new Map<string, HTMLCanvasElement>(); private jobs = new Map<string, Build>(); private frame = -1; private said = ''; private grans = new Map<string, HTMLCanvasElement>(); private pics = new Map<string, Generator<undefined, HTMLCanvasElement>>();
-  reset(dpr: number): void { this.q = Math.min(dpr, 2); this.tiles.clear(); this.skies.clear(); this.jobs.clear(); this.pics.clear(); this.grans.clear(); }
-  private pic(store: Map<string, HTMLCanvasElement>, key: string, make: () => Generator<undefined, HTMLCanvasElement>, now: boolean): HTMLCanvasElement | undefined {
-    const have = store.get(key); if (have) return have; let g = this.pics.get(key); if (!g) { g = make(); this.pics.set(key, g); } if (!now) return undefined;
-    for (;;) { const r = g.next(); if (r.done) { this.pics.delete(key); if (store.size > 4) store.delete(store.keys().next().value!); store.set(key, r.value); return r.value; } }
-  }
+  private q = 1; private frame = -1; private said = ''; private allowed = ''; private wanted = new Set<string>();
+  private store = new Shelf<Partial<Chunk> & { c: HTMLCanvasElement }>(43e6, (k) => k[0] === 'a' || this.wanted.has(k)); // keys: kind, then place, then which stretch
+  private jobs = new Map<string, Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }>>();
+  reset(dpr: number, w: number, h: number): void { this.q = Math.min(dpr, 2, Math.sqrt(1.6e6 / (w * h))); this.store.clear(); this.jobs.clear(); this.allowed = ''; }
+  get bytes(): number { return this.store.bytes; }
 
-  private keep(key: string, t: Chunk): Chunk { if (this.tiles.size >= 20) this.tiles.delete(this.tiles.keys().next().value!); this.tiles.set(key, t); return t; }
-  private job(kind: 'n' | 'f', look: Look, idx: number, late: boolean, scale: number, words: (k: string) => string): [string, Build | undefined] {
-    const i = ((idx % 4) + 4) % 4, key = kind + look + i + (late ? 'l' : ''); if (this.tiles.has(key)) return [key, undefined];
-    let g = this.jobs.get(key); if (!g) { g = kind === 'n' ? buildNear(look, i, late, scale, words) : buildFar(look, i, late, scale); this.jobs.set(key, g); } return [key, g];
+  private make(key: string, now: boolean, start: () => Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }>, until = 0): (Partial<Chunk> & { c: HTMLCanvasElement }) | undefined {
+    const have = this.store.get(key); if (have) return have;
+    let g = this.jobs.get(key); if (!g) { g = start(); this.jobs.set(key, g); }
+    while (now || performance.now() < until) { const r = g.next(); if (r.done) { this.jobs.delete(key); return this.store.put(key, r.value); } }
+    return undefined;
   }
-  private tile(kind: 'n' | 'f', look: Look, idx: number, late: boolean, scale: number, words: (k: string) => string): Chunk {
-    const [key, g] = this.job(kind, look, idx, late, scale, words); let t = this.tiles.get(key);
-    if (t) { this.tiles.delete(key); this.tiles.set(key, t); return t; }
-    for (;;) { const r = g!.next(); if (r.done) { t = r.value; break; } } this.jobs.delete(key); return this.keep(key, t); // needed now
+  private starter(kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, late: boolean, c: Cam, top: number, words: (k: string) => string): () => Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }> {
+    const wrap = function* (g: Generator<undefined, HTMLCanvasElement>): Generator<undefined, { c: HTMLCanvasElement }> { return { c: yield* g }; };
+    if (kind === 'n') return () => buildNear(look, i, late, this.near(c), words); if (kind === 'f') return () => buildFar(look, i, late, this.far(c) * this.q);
+    if (kind === 's') return () => wrap(buildSky(look, c.w, c.ground + 8, top, c.ground, this.q, late)); return () => wrap(this.granny(c));
   }
-  // the rest of this place, and the next one, two milliseconds at a time
-  private ahead(v: GameView, c: Cam, top: number, near: number, far: number, words: (k: string) => string): void {
-    const until = performance.now() + 2, late = v.night > 1, next = (v.place % 5) + 1 as Look, looks: [Look, boolean][] = [[v.place, late], [next, late || v.place === 5]];
-    this.pic(this.skies, 's' + next, () => buildSky(next, c.w, c.ground + 8, top, c.ground, this.q), false); if (next === 3 || v.place === 3) this.pic(this.grans, this.granKey(c), () => this.granny(c), false);
-    const tidy = v.pickups.some((k) => k.id === 'boo'); if (tidy) this.pic(this.skies, 's6', () => buildSky(6, c.w, c.ground + 8, top, c.ground, this.q), false);
-    for (const [key, g] of this.pics) { while (performance.now() < until) { const r = g.next(); if (r.done) { const store = key[0] === 's' ? this.skies : this.grans; this.pics.delete(key); if (store.size > 4) store.delete(store.keys().next().value!); store.set(key, r.value); break; } } if (performance.now() >= until) return; }
-    if (tidy) for (let i = 0; i < 4; i++) this.job('n', 6, i, late, near, words);
-    if (!this.jobs.size) for (const [look, l] of looks) for (let i = 0; i < 4; i++) { this.job('n', look, i, l, near, words); if (look !== 5) this.job('f', look, i, l, far, words); }
-    for (const [key, g] of this.jobs) { while (performance.now() < until) { const r = g.next(); if (r.done) { this.jobs.delete(key); this.keep(key, r.value); break; } } if (performance.now() >= until) break; }
+  private near(c: Cam): number { return (c.w / 6.4 / 100) * this.q; }
+  private far(c: Cam): number { return (c.h * 0.31) / 470; }
+  private tile(kind: 'n' | 'f', look: Look, idx: number, late: boolean, c: Cam, words: (k: string) => string): Chunk { const i = ((idx % 4) + 4) % 4; return this.make(kind + look + i + (late ? 'l' : ''), true, this.starter(kind, look, i, late, c, 0, words)) as Chunk; }
+
+  // What will be seen soon, and nothing else, two milliseconds at a time. Places that are not on the screen are thrown out.
+  private ahead(v: GameView, c: Cam, top: number, words: (k: string) => string): void {
+    const night = Math.floor(v.dist / 500) * 500, end = night + ENDS[v.place - 1], late = v.night > 1, next = v.nextPlace ?? ((v.place % 5) + 1) as Look, street = c.w / c.ppm, wants: [string, () => ReturnType<ReturnType<Backdrop['starter']>>][] = [];
+    const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean): void => { wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l ? 'l' : '') : kind + look + i + (l ? 'l' : ''), this.starter(kind, look, i, l, c, top, words)]); };
+    const range = (look: Look, from: number, to: number, l: boolean): void => {
+      want('s', look, 0, l); if (look === 3) want('g', 3, 0, false);
+      const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9; for (let i = Math.floor((from * part * c.ppm - pad) / W); i * W - to * part * c.ppm < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l); };
+      all('n', NEAR, CHUNK * c.ppm); if (look !== 5) all('f', FAR, CHUNK * 100 * this.far(c));
+    };
+    const tidy = v.boo > 0 || v.pickups.some((k) => k.id === 'boo' && k.x - c.camX < street * 2), soon = end - c.camX < 26 || v.placeBlend > 0, down = !!v.hik.fall;
+    range(v.place, c.camX, Math.min(c.camX + (down ? 0 : street * 1.4), end), late);
+    if (soon) range(next, end, end + 1, late || v.place === 5); if (down) range(1, -1, 1, false); // the next walk starts in Our street
+    if (tidy) { want('s', 6, 0, false); for (let i = 0; i < 4; i++) want('n', 6, i, late); }
+    const allowed = [v.place, soon ? next : '', down ? 1 : '', tidy ? 6 : ''].join('');
+    if (allowed !== this.allowed) { this.allowed = allowed; this.store.drop((k) => !allowed.includes(k[1])); for (const k of this.jobs.keys()) if (!allowed.includes(k[1])) this.jobs.delete(k); }
+    this.wanted = new Set(wants.map((w) => w[0])); // what is on the screen is always among them
+    const until = performance.now() + (down ? 3 : 2); for (const [key, start] of wants) { if (this.store.has(key)) continue; if (!this.jobs.has(key) && this.store.room() < (key[0] === 'f' ? 3.3e6 : 4.3e6)) break; if (!this.make(key, false, start, until)) break; }
   }
-  private granKey(c: Cam): string { return 'g' + Math.round(c.ppm / 5); }
   private granny(c: Cam): Generator<undefined, HTMLCanvasElement> { return buildGranny(c.w * 0.66, Math.min(c.ground * 0.68, c.ppm * 7.4), c.ppm, this.q); }
-  geometry(c: Cam, safeTop: number): { top: number; far: number } { const top = safeTop + 46; return { top, far: (c.h * 0.31) / 470 }; } // far pavement, and scale of the far side (px per cm)
+  geometry(c: Cam, safeTop: number): { top: number; far: number } { const top = safeTop + 46; return { top, far: this.far(c) }; } // far pavement, and scale of the far side (px per cm)
 
   draw(ctx: Ctx, look: Look, v: GameView, c: Cam, safeTop: number, x0: number, x1: number, words: (k: string) => string, behind?: () => void): void {
-    const G = this.geometry(c, safeTop), late = v.night > 1, P = PAL[look], still = c.calm || look === 6;
-    const said = words('noteWho'); if (said !== this.said) { this.said = said; this.tiles.clear(); this.jobs.clear(); } // another language
-    const sky = this.pic(this.skies, 's' + look, () => buildSky(look, c.w, c.ground + 8, G.top, c.ground, this.q), true)!;
+    const G = this.geometry(c, safeTop), late = v.night > 1 || (v.place === 5 && look === 1), P = PAL[look], still = c.calm || look === 6;
+    const said = words('noteWho'); if (said !== this.said) { this.said = said; this.store.drop((k) => k[0] === 'n'); this.jobs.clear(); } // another language
+    const sky = this.make('s' + look + (late && look !== 6 ? 'l' : ''), true, this.starter('s', look, 0, late, c, G.top, words))!.c;
     ctx.drawImage(sky, 0, 0, c.w, c.ground + 8);
     if (look === 4) { const cell = 13, off = -((c.camX * c.ppm * NEAR) % (cell * 4)); ctx.save(); ctx.translate(off, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = gridPattern(ctx, cell, c.dpr); ctx.fillRect(x0 - off, 0, x1 - x0, c.ground); ctx.restore(); }
     if (look === 5) sun(ctx, c, G, v, still);
-    if (look === 3) { const w = c.w * 0.66, x = c.w * 0.76 - ((v.camX * c.ppm * 0.05) % (c.w * 0.3)), b = c.ground - c.ppm * 0.9, ht = Math.min(c.ground * 0.68, c.ppm * 7.4), g = this.pic(this.grans, this.granKey(c), () => this.granny(c), true)!; ctx.drawImage(g, x - w / 2, b - ht - 4, w, ht + 8); const q = new Pen(ctx); q.amp = 0; q.begin(2); coneFace(q, x, b - 2.35 * c.ppm - 34, w / 165, 1, clamp(((v.hik.x - c.camX) * c.ppm - x) / 120, -1, 1), 2.8, '#170f38'); } // the hat's grandmother: far away and still the biggest
+    if (look === 3) { const w = c.w * 0.66, x = c.w * 0.76 - ((v.camX * c.ppm * 0.05) % (c.w * 0.3)), b = c.ground - c.ppm * 0.9, ht = Math.min(c.ground * 0.68, c.ppm * 7.4), g = this.make('g3', true, this.starter('g', 3, 0, false, c, G.top, words))!.c; ctx.drawImage(g, x - w / 2, b - ht - 4, w, ht + 8); const q = new Pen(ctx); q.amp = 0; q.begin(2); coneFace(q, x, b - 2.35 * c.ppm - 34, w / 165, 1, clamp(((v.hik.x - c.camX) * c.ppm - x) / 120, -1, 1), 2.8, '#170f38'); } // the hat's grandmother: far away and still the biggest
     const p = new Pen(ctx); p.amp = still ? 0 : 0.5;
     // the far side: the paper turned round
     if (look !== 6) {
@@ -55,28 +65,29 @@ export class Backdrop {
       if (look !== 5) { ctx.globalAlpha = 0.4; ctx.strokeStyle = P.shadow; ctx.lineWidth = 3; ctx.beginPath(); const g = cam % 46; for (let X = x0 - 46; X < x1 + 46; X += 46) { ctx.moveTo(X - g + 12, G.top - 6); ctx.lineTo(X - g, G.top - 30); } ctx.stroke(); ctx.globalAlpha = 1; }
       for (let i = Math.floor((cam - 90 * s) / W); i * W - cam < c.w + 90 * s; i++) {
         const X = i * W - cam; if (look === 5 || X > x1 + 90 * s || X + W < x0 - 90 * s) continue;
-        const t = this.tile('f', look, i, late, s * this.q, words); ctx.save(); if (look < 3) ctx.globalAlpha *= 0.78; ctx.translate(X, G.top); ctx.scale(1, -1); ctx.drawImage(t.c, -t.pad * s, -t.top * s, t.c.width / this.q, t.c.height / this.q); ctx.restore();
-        if (look === 1 || look === 3) for (const sl of t.slots) this.slot(ctx, p, look, late, X + sl.x * s, G.top - sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i, c, v, still, true);
+        const t = this.tile('f', look, i, late, c, words); ctx.save(); if (look < 3) ctx.globalAlpha *= 0.78; ctx.translate(X, G.top); ctx.scale(1, -1); ctx.drawImage(t.c, -t.pad * s, -t.top * s, t.c.width / this.q, t.c.height / this.q); ctx.restore();
+        if (look === 1 || look === 3) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, G.top - sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i, c, v, still, true);
       }
       p.begin(3 + (still ? 0 : c.step)); p.line({ closed: false, p: Array.from({ length: 40 }, (_, i) => i % 2 ? G.top - 3 + hash(i, 4) * 1.6 : lerp(x0 - 5, x1 + 5, i / 38)) }, look === 5 ? 1.8 : 2.8, P.line, 1);
     }
     if (look !== 6) other(ctx, p, c, G, v, still);
     behind?.();
     // the near side
-    const s = c.ppm / 100, W = CHUNK * c.ppm, cam = c.camX * NEAR * c.ppm, big = (c.w / 6.4 / 100) * this.q;
+    const s = c.ppm / 100, W = CHUNK * c.ppm, cam = c.camX * NEAR * c.ppm, big = this.near(c), quiet: [number, number][] = [];
     for (let i = Math.floor((cam - 90 * s) / W); i * W - cam < c.w + 90 * s; i++) {
       const X = i * W - cam; if (X > x1 + 90 * s || X + W < x0 - 90 * s) continue;
-      const t = this.tile('n', look, i, late, big, words), k = s / big; ctx.drawImage(t.c, X - t.pad * s, c.ground - t.top * s, t.c.width * k, t.c.height * k);
+      const t = this.tile('n', look, i, late, c, words), k = s / big; ctx.drawImage(t.c, X - t.pad * s, c.ground - t.top * s, t.c.width * k, t.c.height * k);
+      for (const sl of t.slots) if (sl.kind === 'quiet') quiet.push([X + (sl.x - 30) * s, X + (sl.x + sl.w + 30) * s]);
       if (look !== 6) { ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, c.ground - 0.99 * c.ppm); ctx.clip(); } // whatever happens in a window happens behind the garden wall
-      if (look !== 6) for (const sl of t.slots) this.slot(ctx, p, look, late, X + sl.x * s, c.ground + sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7, c, v, still, false);
+      if (look !== 6) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, c.ground + sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7, c, v, still, false);
       if (look !== 6) ctx.restore();
     }
-    if (look !== 6 && this.frame !== v.t) { this.frame = v.t; this.ahead(v, c, G.top, big, G.far * this.q, words); }
+    if (look !== 6 && this.frame !== v.t) { this.frame = v.t; this.ahead(v, c, G.top, words); }
     if (v.dejaVu && look !== 6) for (let r = 0; r < 3; r++) for (const [kind, at] of [[r === 2 ? 1 : 0, 0.12], [2, 0.62]] as [0 | 1 | 2, number][]) { // here, and here, and here
-      const X = (v.dejaVu.x + v.dejaVu.period * (r + at) - c.camX) * c.ppm; if (X > x1 + 20 || X < x0 - c.ppm * 3) continue; const key = 'a' + look + kind; let t = this.tiles.get(key); if (!t) { t = buildAgain(look, kind, big); this.tiles.set(key, t); }
+      const X = (v.dejaVu.x + v.dejaVu.period * (r + at) - c.camX) * c.ppm; if (X > x1 + 20 || X < x0 - c.ppm * 3) continue; const key = 'a' + look + kind + (late ? 'l' : ''); const t = (this.store.get(key) ?? this.store.put(key, buildAgain(look, kind, big, late))) as Chunk;
       const k = s / big; ctx.drawImage(t.c, X - t.pad * s, c.ground - t.top * s, t.c.width * k, t.c.height * k);
     }
-    if (look === 4) margin(p, c, v, still, x0);
+    if (look === 4) margin(p, c, v, still, x0, quiet);
   }
   // the windows know he is coming
   private slot(ctx: Ctx, p: Pen, look: Look, late: boolean, x: number, y: number, w: number, h: number, kind: string, k: number, c: Cam, v: GameView, still: boolean, far: boolean): void {
@@ -93,11 +104,11 @@ export class Backdrop {
   }
   // where one way of drawing stops and the next one starts, there is a strip nobody did
   split(ctx: Ctx, c: Cam, bx: number, a: () => void, b: () => void): void {
-    ctx.fillStyle = gridPattern(ctx, 13, c.dpr); ctx.fillRect(bx - 30, 0, 60, c.h);
-    const n = 34, edge = (d: number, s: number): number[] => { const o: number[] = []; for (let i = 0; i <= n; i++) o.push(bx + d + (i % 2 ? 8 : -5) * (0.4 + hash(i, s)), (c.h * i) / n); return o; };
-    const L = edge(-7, 3), R = edge(8, 5);
-    ctx.save(); ctx.beginPath(); ctx.moveTo(-20, 0); for (let i = 0; i < L.length; i += 2) ctx.lineTo(L[i], L[i + 1]); ctx.lineTo(-20, c.h); ctx.clip(); a(); ctx.restore();
-    ctx.save(); ctx.beginPath(); ctx.moveTo(c.w + 20, 0); for (let i = 0; i < R.length; i += 2) ctx.lineTo(R[i], R[i + 1]); ctx.lineTo(c.w + 20, c.h); ctx.clip(); b(); ctx.restore();
+    // straight clips: a phone cuts those for nothing. The torn strip then goes on top and hides the join
+    ctx.save(); ctx.beginPath(); ctx.rect(-20, 0, bx + 24, c.h); ctx.clip(); a(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(bx + 4, 0, c.w + 20 - bx, c.h); ctx.clip(); b(); ctx.restore();
+    const n = 46, side = (d: number, s: number, i: number): void => ctx.lineTo(bx + d + (hash(i, s) - 0.5) * 19 + (hash(i, s, 2) < 0.16 ? (d < 0 ? 7 : -7) : 0), (c.h * i) / n);
+    ctx.beginPath(); for (let i = 0; i <= n; i++) side(-10, 3, i); for (let i = n; i >= 0; i--) side(17, 5, i); ctx.closePath(); ctx.fillStyle = gridPattern(ctx, 13, c.dpr); ctx.fill();
   }
 }
 function sun(ctx: Ctx, c: Cam, G: { top: number }, v: GameView, still: boolean): void { // the only one who looks straight at him
@@ -105,9 +116,10 @@ function sun(ctx: Ctx, c: Cam, G: { top: number }, v: GameView, still: boolean):
   ctx.globalAlpha = 0.35; p.fill(circle(x, y, r * 1.22), '#ffe9a8'); ctx.globalAlpha = 0.9; p.fill(circle(x, y, r), '#ffd45e'); ctx.globalAlpha = 0.5; p.line(circle(x, y, r * 0.97), 7, '#ff9d3c'); p.line(circle(x + 2, y - 1, r * 0.9), 3, '#ffb54a'); ctx.globalAlpha = 1;
   const hx = (v.hik.x - c.camX) * c.ppm, hy = c.ground - (v.hik.y + 0.7) * c.ppm, a = Math.atan2(hy - y, hx - x);
   for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.08; p.fill(circle(ex, ey, r * 0.25, r * 0.22), '#fffdf2'); p.line(circle(ex, ey, r * 0.25, r * 0.22), 2, '#8c4a25'); p.fill(circle(ex + Math.cos(a) * r * 0.12, ey + Math.sin(a) * r * 0.1, r * 0.09), '#5a2c18'); p.line({ closed: false, p: [ex - r * 0.27, ey - r * 0.3, ex, ey - r * 0.33 , ex + r * 0.27, ey - r * 0.3] }, 3, '#8c4a25'); }
+  if (v.night > 1) for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.08; p.fill({ closed: true, p: [ex - r * 0.27, ey - r * 0.24, ex + r * 0.27, ey - r * 0.24, ex + r * 0.26, ey - r * 0.02, ex - r * 0.26, ey - r * 0.02] }, '#ffc04a'); p.line({ closed: false, p: [ex - r * 0.26, ey - r * 0.02, ex, ey, ex + r * 0.26, ey - r * 0.02] }, 2.6, '#8c4a25'); p.line({ closed: false, p: [ex - r * 0.17, ey + r * 0.29, ex, ey + r * 0.34, ex + r * 0.17, ey + r * 0.29] }, 2, '#8c4a25'); } // the sun has not slept either
   p.line({ closed: false, p: [x - r * 0.2, y + r * 0.42, x, y + r * 0.43, x + r * 0.22, y + r * 0.42] }, 3.4, '#8c4a25');
 }
-const STARTS = [0, 60, 170, 280, 390];
+const STARTS = [0, 60, 170, 280, 390], ENDS = [60, 170, 280, 390, 500];
 function other(ctx: Ctx, p: Pen, c: Cam, G: { top: number; far: number }, v: GameView, still: boolean): void { // once in each place somebody up there walks past the other way, with a cone on his head. Never explained
   const a = STARTS[v.place - 1] + (v.place === 1 ? 26 : 52), k = ((v.dist % 500) - a) / 17; if (k < 0 || k > 1) return;
   const x = lerp(c.w + 50, -50, k), hik = (v.hik.x - c.camX) * c.ppm, near = 1 - clamp(Math.abs(x - hik - 60) / 90), s = v.dist * 5, o = stand(); o.tint = v.place === 3 ? '#8f86d8' : v.place === 4 ? '#ffffff' : '#9fb4c9'; o.noMug = true; o.eyes = 'droop'; o.mouth = 'flat'; o.lookX = -0.6;
@@ -125,9 +137,9 @@ function walkers(ctx: Ctx, p: Pen, c: Cam, G: { top: number }, v: GameView, stil
     ctx.globalAlpha = 1;
   }
 }
-function margin(p: Pen, c: Cam, v: GameView, still: boolean, x0: number): void { // the red line down the side of the page, and people asking who that is
+function margin(p: Pen, c: Cam, v: GameView, still: boolean, x0: number, quiet: [number, number][]): void { // the red line down the side of the page, and people asking who that is
   const x = c.w * 0.085; if (x0 < x) { p.begin(4); p.amp = still ? 0 : 0.5; for (const d of [0, 5]) p.line({ closed: false, p: [x + d, 0, x + d + 0.6, c.ground * 0.3, x + d - 0.4, c.ground * 0.7, x + d, c.ground - 3] }, 2, '#e4626f', 1); }
-  const hx = (v.hik.x - c.camX) * c.ppm, hy = c.ground - (v.hik.y + 1.45) * c.ppm, b = '#3a55c8', cyc = Math.floor(v.camX / 14) % 3; if (v.camX % 14 > 9) return;
+  const hx = (v.hik.x - c.camX) * c.ppm, hy = c.ground - (v.hik.y + 1.45) * c.ppm, b = '#3a55c8', cyc = Math.floor(v.camX / 14) % 3; if (v.camX % 14 > 9 || quiet.some(([a, z]) => a < hx + 100 && z > hx - 42)) return; // never across something that is there to be read
   const q = cyc === 0 ? spline([[hx + 74, hy - 70], [hx + 40, hy - 62], [hx + 16, hy - 22]], false) : cyc === 1 ? spline([[hx - 30, hy - 92], [hx - 24, hy - 54], [hx - 5, hy - 24]], false) : spline([[hx + 60, hy - 100], [hx + 6, hy - 96], [hx + 4, hy - 28]], false);
   p.begin(8); p.line(q, 2.4, b); const n = q.p.length, ex = q.p[n - 2], ey = q.p[n - 1], a = Math.atan2(ey - q.p[n - 7], ex - q.p[n - 8]); for (const d of [2.6, -2.6]) p.line({ closed: false, p: [ex, ey, ex + Math.cos(a + d) * 6, ey + Math.sin(a + d) * 6, ex + Math.cos(a + d) * 11, ey + Math.sin(a + d) * 11] }, 2.4, b);
   const Q = moved(S('-8,-14 0,-24 10,-15 1,-4 0,2'), q.p[0] + 6, q.p[1] - 8); p.line(Q, 3, b); p.fill(circle(q.p[0] + 6, q.p[1] + 1, 2), b);

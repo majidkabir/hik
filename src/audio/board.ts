@@ -1,7 +1,7 @@
 // The sound board (audio.html) and the renderer that tools/audio-render.py drives.
 import type { FallKind, GagId, GameEvent, GameView, ObstacleId, PlaceId, TrickId } from '../contract';
 import { createBand } from './band';
-import { hiccup } from './hic';
+import { forgetHiccups, hiccup } from './hic';
 import { createAudio } from './index';
 import { seedRnd } from './dsp';
 import { GAGS } from './gags';
@@ -14,7 +14,8 @@ import { CLUMSY, createBot } from '../core/bot';
 import { STEP } from '../core/tuning';
 
 type Timed = [number, GameEvent];
-interface Scene { d: number; sound?: Name; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number }; press?: [number, number][]; each?: (v: GameView, t: number) => void; seed?: number }
+interface Scene { d: number; sound?: Name; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number; gag?: GagId };
+  /** This cue of the gag is left out, so that the rest can be measured. */ without?: number; press?: [number, number][]; each?: (v: GameView, t: number) => void; seed?: number }
 const PLACES: Record<PlaceId, string> = { 1: 'Our street', 2: 'Nearly our street', 3: "The hat's family", 4: 'The margin', 5: 'Tomorrow' };
 const TRICKS: TrickId[] = ['oneEye', 'dejaVu', 'catching', 'words', 'lean'];
 const FALLS: [FallKind, ObstacleId][] = [['trip', 'bin'], ['trip', 'bikes'], ['trip', 'ducks'], ['trip', 'jogger'], ['bonk', 'lamp'], ['bonk', 'washing'], ['woken', 'hammock'], ['out', 'undrawn']];
@@ -80,17 +81,29 @@ const GAMES: Record<string, Scene> = {
   ...Object.fromEntries([60, 170, 280, 390, 560].map((dist) => [`game from ${dist}`, { d: 30, game: { dist } } satisfies Scene])),
 };
 function real(o: NonNullable<Scene['game']>): Walk {
-  const game = createGame({ seed: o.seed ?? 5, dist: o.dist, firstRun: o.first ?? false }), bot = createBot(game, CLUMSY, 3), w: Walk = { view: game.view(), tick(dt) {
-    left += dt; for (; left >= STEP; left -= STEP) { bot.play(); game.step(); if (game.over && game.run.fallen!.t > 2) game.press(); }
+  const game = createGame({ seed: o.seed ?? 5, dist: o.dist, firstRun: o.first ?? false }), bot = createBot(game, CLUMSY, 3);
+  let left = 0, down = false;
+  const door = (): void => { // a steady thumb: down just before the doormat, up at 11 cm, so that there is a measurement
+    const v = game.run.visit, cm = v ? game.view().house?.keyCm : undefined;
+    if (v && v.since === undefined) v.gag = o.gag!; else if (!v) game.run.gag = o.gag!;
+    if (cm === undefined) return;
+    if (!down && cm < 100 + game.view().hik.speed * 5) { down = true; game.press(); } else if (down && cm <= 11) game.release();
+  };
+  const w: Walk = { view: game.view(), tick(dt) {
+    left += dt;
+    for (; left >= STEP; left -= STEP) { if (o.gag) door(); else bot.play(); game.step(); if (!o.gag && game.over && game.run.fallen!.t > 2) game.press(); }
     w.view = game.view(); return game.drainEvents();
-  } }; let left = 0;
+  } };
   return w;
 }
-const SPEECH: Record<string, Scene> = Object.fromEntries((Object.keys(VOICES) as Name[]).map((n) => [`voice ${n}`, { d: 1.8, sound: n }]));
-const spoken = (c: BaseAudioContext, n: Name): void => { const x = level(KIT[n](), HI), b = c.createBuffer(1, x.length, HI), s = c.createBufferSource(); b.getChannelData(0).set(x); s.buffer = b; s.connect(c.destination); s.start(c.currentTime + 0.1); };
+/** Every gag as it really happens, at the first door and at the one before the hat's family, whose band is the loudest thing to land in. */
+const DOORS: Record<string, Scene> = Object.fromEntries((Object.keys(GAGS) as GagId[]).flatMap((gag) =>
+  ([[1, 51], [3, 161]] as const).map(([p, dist]) => [`visit ${gag} ${p}`, { d: 8, game: { dist, gag } } satisfies Scene])));
 /** Only the hiccup at the door, to compare the gags with. */
 const BARE: Record<string, Scene> = { 'door hic': { d: 4, events: [[0.1, { type: 'hic', how: 'house', power: 1 }], [1.3, { type: 'land', power: 1 }]] } };
-const ALL: Record<string, Scene> = { ...BARE, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
+const SPEECH: Record<string, Scene> = Object.fromEntries((Object.keys(VOICES) as Name[]).map((n) => [`voice ${n}`, { d: 1.8, sound: n }]));
+const spoken = (c: BaseAudioContext, n: Name): void => { const x = level(KIT[n](), HI), b = c.createBuffer(1, x.length, HI), s = c.createBufferSource(); b.getChannelData(0).set(x); s.buffer = b; s.connect(c.destination); s.start(c.currentTime + 0.1); };
+const ALL: Record<string, Scene> = { ...BARE, ...DOORS, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
 const idle = (): Walk => { const w = createWalk({ place: 1 }); w.view.hik.mode = 'sit'; return w; };
 
 function play(scene: Scene, walk: Walk, from: number, to: number, fire: (e: GameEvent[]) => void, wander: boolean): void {
@@ -105,9 +118,11 @@ function play(scene: Scene, walk: Walk, from: number, to: number, fire: (e: Game
   fire(ev);
 }
 
-async function render(name: string, seed = 7): Promise<{ sr: number; ch: string[]; log: [number, string][]; ms: number; worst: number }> {
-  const s = ALL[name]!, sr = 44100, ctx = new OfflineAudioContext(2, Math.ceil(s.d * sr), sr), log: [number, string][] = [], audio = createAudio({ ctx, seed, spy: (n, at) => log.push([at, JSON.stringify({ voice: n })]) });
-  seedRnd(seed);
+async function render(name: string, seed = 7, without = -1): Promise<{ sr: number; ch: string[]; log: [number, string][]; ms: number; worst: number }> {
+  const s = ALL[name]!, sr = 44100, cues = GAGS[s.game?.gag ?? 'spoon'].cues, kept = cues[without];
+  if (kept) cues[without] = [kept[0], kept[1], -90, kept[3] ?? 1];
+  const ctx = new OfflineAudioContext(2, Math.ceil(s.d * sr), sr), log: [number, string][] = [], audio = createAudio({ ctx, seed, spy: (n, at) => log.push([at, JSON.stringify({ voice: n })]), late: (slot) => log.push([ctx.currentTime, JSON.stringify({ late: slot })]) });
+  seedRnd(seed); forgetHiccups();
   if (s.sound) spoken(ctx, s.sound);
   const walk = s.game ? real(s.game) : s.walk ? createWalk(s.walk) : idle(), dt = 1 / 60;
   for (let i = 0; i < 90; i++) audio.frame(walk.view); // half a second and more of standing at the gate before the first touch
@@ -124,6 +139,7 @@ async function render(name: string, seed = 7): Promise<{ sr: number; ch: string[
     void ctx.suspend(at / sr).then(() => { go(); void ctx.resume(); });
   }
   const b = await ctx.startRendering();
+  if (kept) cues[without] = kept;
   const b64 = (f: Float32Array): string => { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let o = ''; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(o); };
   return { sr, ch: [b64(b.getChannelData(0)), b64(b.getChannelData(1))], log, ms, worst };
 }
@@ -136,7 +152,7 @@ function notes(place: PlaceId, tricks: TrickId[]): number[] {
   for (let round = 0; round < 40; round++) { const from = 400 + round * 9; b.start(from, false); for (let t = from; t < from + 5; t += 0.05) { b.due = from + 2.3; b.run(t); } b.stop(); b.due = undefined; b.lullaby(from + 5); }
   return all;
 }
-Object.assign(window, { hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikScenes: { events: Object.keys(EVENTS), walks: Object.keys(WALKS), games: Object.keys(GAMES), voices: Object.keys(SPEECH) } });
+Object.assign(window, { hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES), visits: Object.keys(DOORS), voices: Object.keys(SPEECH) } });
 
 // ---------- the board
 const audio = createAudio();

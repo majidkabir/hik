@@ -1,18 +1,11 @@
 // Whole walks: the launch, falling and starting again, pick-ups, and two players who play for real.
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
-import { CLUMSY, createBot, PERFECT, type Player } from '../src/core/bot';
+import { CLUMSY } from '../src/core/bot';
 import { createGame, type Game } from '../src/core/game';
 import { createProgress } from '../src/core/run';
 import { ALIVE, FALL, FIRST, STEP } from '../src/core/tuning';
-import { emptyStreet, hics, pass, put, until } from './play';
-
-function play(seed: number, who: Player, far: number): Game {
-  const g = createGame({ seed }), bot = createBot(g, who, seed * 7);
-  g.run.touched = true;
-  while (!g.run.fallen && g.run.body.x < far) { bot.play(); g.step(); g.drainEvents(); }
-  return g;
-}
+import { emptyStreet, hics, offer, pass, play, put, until } from './play';
 
 describe('opening the app', () => {
   it('starts at the gate, misses the door by itself at 2.2 s and lands at 0 m at 3.4 s', () => {
@@ -29,21 +22,44 @@ describe('opening the app', () => {
     expect(save).toMatchObject({ best: 0, missed: 1, excuses: [], notes: ['overRoof'] }); expect(save.closest).toBeUndefined();
     expect(events.filter(e => e.type === 'hic' && e.how === 'house').length).toBeGreaterThan(5);
   });
-  it('in the first run two mistakes are free after the first touch, with a thumb that shows how', () => {
-    const g = createGame({ seed: 1, firstRun: true });
-    pass(g, 5); g.press(); g.release(); let sorry = 0;
-    let last: unknown;
-    until(g, () => { const said = g.run.texts.find(t => t.key === 'shoved'); if (said && said !== last) { last = said; sorry++; const { thumb } = g.view(); expect(thumb!.xEnd).toBeGreaterThan(thumb!.x); expect(thumb!.x).toBeGreaterThan(g.run.body.x - 0.5); } return !!g.run.fallen; });
-    expect(sorry).toBe(2); expect(g.progress.firstDone).toBe(true);
-  });
-  it('doing what the thumb shows gets him past', () => {
-    const g = createGame({ seed: 1, firstRun: true }), gone: string[] = [];
-    until(g, () => {
-      const thumb = g.view().thumb, held = g.run.body.holding;
-      if (thumb && thumb.down !== held) { if (held) g.release(); else g.press(); if (held) gone.push('hop'); }
-      return g.run.body.x > 45 || !!g.run.fallen;
+  describe('somebody new', () => {
+    /** Somebody who thinks it is a jump button: a tap a little before everything. */
+    const tap = (g: Game): void => {
+      const { run } = g, next = run.live.find(q => q.x > run.body.x && !q.gift && !q.away);
+      if (next && !run.body.flying && !run.fallen && next.x - run.body.x < 1) { g.press(); g.release(); }
+    };
+    /** Somebody who does what the thumb shows. */
+    const follow = (g: Game): void => {
+      const { thumb } = g.view();
+      if (!g.run.fallen && !!thumb?.down !== g.run.body.holding) { if (thumb?.down) g.press(); else g.release(); }
+    };
+    it('has two free mistakes in every go and is shown how, until he has been at the door at 60 m', () => {
+      const g = createGame({ seed: 1, firstRun: true });
+      for (let go = 0; go < 4; go++) {
+        let helped = 0, { mercy } = g.run;
+        until(g, () => { tap(g); if (g.run.mercy < mercy) { mercy = g.run.mercy; helped++; expect(g.view().thumb!.xEnd).toBeGreaterThan(g.view().thumb!.x); } return !!g.run.fallen; });
+        expect(helped, `go ${go}`).toBe(2); expect(g.progress.firstDone).toBe(false);
+        pass(g, 0.6); g.press(); g.release();
+        expect(g.run.mercy).toBe(2);
+      }
     });
-    expect(g.run.fallen).toBeUndefined(); expect(gone.length).toBeGreaterThan(0);
+    it('from the second go sees the thumb before the first bin, and gets to the door by doing what it shows', () => {
+      const save = { ...createProgress(), excuses: ['bin.1'] }, g = createGame({ seed: 1, firstRun: true, save });
+      let early = false;
+      until(g, () => { follow(g); if (g.view().thumb && g.run.mercy === 2 && g.run.body.x < 15) early = true; return g.run.body.x > 60 || !!g.run.fallen; }, 60);
+      expect(early).toBe(true); expect(g.run.fallen).toBeUndefined(); expect(g.run.mercy).toBeGreaterThan(0); // the second bin is his own to do
+      expect(save.firstDone).toBe(true); // one touch somewhere on the way, and past the door
+    });
+    it('the thumb has the pavement for itself', () => {
+      const g = createGame({ seed: 1, firstRun: true }); g.run.touched = true;
+      until(g, () => { if (g.view().thumb) expect(g.view().texts.filter(t => t.style === 'place' || t.key === 'shoved')).toEqual([]); return !!g.run.fallen; });
+      expect(g.view().thumb).toBeUndefined();
+    });
+    it('things that make room never walk through the gate', () => {
+      const g = createGame({ seed: 1, firstRun: true });
+      until(g, () => { for (const q of g.run.live) if (!q.away && q.x < 60) expect(q.x + q.w).toBeLessThan(50.1); return g.run.rounds > 0; }, 60);
+      for (const q of g.run.live) expect(q.x).toBeLessThan(g.run.body.x);
+    });
   });
   it('the gift kerb never ends a run', () => {
     const g = createGame({ seed: 4, dist: 0 });
@@ -60,15 +76,25 @@ describe('falling', () => {
   it('tells what, how far and how near home was, and keeps the record', () => {
     const g = emptyStreet(230); down(g);
     expect(g.view().texts.slice(-4).map(t => t.key)).toEqual(['sorry', expect.stringMatching(/^fall\.bin\.[12]$/), 'score', 'homeWas']);
-    expect(g.progress.best).toBe(Math.floor(g.run.body.x)); expect(g.view().hitStop).toBeGreaterThanOrEqual(0);
+    expect(g.progress.best).toBe(Math.floor(g.run.body.x));
     expect(g.view().texts.at(-1)!.vars!.n).toBe(Math.ceil(280 - g.run.body.x));
   });
-  it('locks touches for 0.35 s, then any touch starts again, walking half a second later', () => {
+  it('waits half a second, remembers a touch that came sooner, and walks half a second later', () => {
     const g = emptyStreet(40); down(g);
-    pass(g, FALL.lock - 0.02); g.press(); expect(g.run.fallen).toBeDefined(); g.release();
-    pass(g, 0.03); g.press();
-    expect(g.run.fallen).toBeUndefined(); expect(g.drainEvents()).toContainEqual({ type: 'restart' });
-    pass(g, 0.51); expect(g.view().hik).toMatchObject({ mode: 'walk', holding: false });
+    pass(g, 0.1); g.press(); g.release(); expect(g.run.fallen).toBeDefined();
+    const events = pass(g, FALL.lock - 0.08); expect(g.run.fallen).toBeUndefined(); expect(events).toContainEqual({ type: 'restart' });
+    expect(hics(pass(g, 0.7))).toHaveLength(0); expect(g.view().hik).toMatchObject({ mode: 'walk', holding: false });
+  });
+  it('the finger that starts again holds if it stays, and is only a tap if it does not', () => {
+    const stay = emptyStreet(40); down(stay); pass(stay, 0.6); stay.press(); pass(stay, 0.8);
+    expect(stay.run.body).toMatchObject({ holding: true, flying: false }); stay.release(); expect(stay.run.body.flying).toBe(true);
+    const tap = emptyStreet(40); down(tap); pass(tap, 0.6); tap.press(); pass(tap, 0.2); tap.release();
+    expect(hics(pass(tap, 0.7))).toHaveLength(0);
+  });
+  it('says how to go on after the first fall ever, and not again', () => {
+    const g = createGame({ seed: 2, dist: 0 }), again = (): boolean => !!g.view().thumb;
+    until(g, () => !!g.run.fallen); pass(g, 1); expect(again()).toBe(false); pass(g, 0.4); expect(again()).toBe(true);
+    g.press(); g.release(); until(g, () => !!g.run.fallen); pass(g, 2); expect(again()).toBe(false);
   });
   it('gives an excuse that has not been seen first', () => {
     const save = createProgress(), said = new Set<string>();
@@ -90,7 +116,7 @@ describe('pick-ups', () => {
     expect(h.run.fallen).toBeUndefined(); expect(h.view().obstacles[0]!.plank).toBe(true);
   });
   it('the bedsheet cures him: no hiccups, no control, no danger, then one hic', () => {
-    const g = emptyStreet(180); g.run.snacks.push({ key: 1, id: 'boo', x: g.run.body.x + 0.4, y: 0.9, t: 0, taken: 0 });
+    const g = emptyStreet(180); offer(g, 'boo', g.run.body.x + 0.4, 0.9);
     for (let i = 1; i < 7; i++) put(g, 'bin', g.run.body.x + i * 3);
     const cured = pass(g, 3.9); expect(hics(cured)).toHaveLength(0);
     g.press(); expect(g.run.body.holding).toBe(false); expect(g.view().boo).toBe(1);
@@ -111,10 +137,3 @@ it('looks the same however often it is looked at', () => {
   expect(b.view(0).hik.x).toBeCloseTo(b.view(1).hik.x - b.run.street.speed(b.run.body.x) * STEP, 2);
 });
 
-it('a perfect player is never stopped by the street', () => {
-  for (let seed = 1; seed <= 25; seed++) { const g = play(seed, PERFECT, 1500); expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); }
-});
-it('a clumsy player gets 60 to 200 m, most of the time', () => {
-  const far = Array.from({ length: 100 }, (_, i) => play(i + 1, CLUMSY, 1500).run.body.x).sort((a, b) => a - b);
-  expect(far[50]).toBeGreaterThan(60); expect(far[50]).toBeLessThan(200);
-});

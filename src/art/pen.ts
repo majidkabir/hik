@@ -238,6 +238,23 @@ export class Pen {
   }
 }
 
+// Finished pictures, oldest out first. Counted in bytes, because a phone counts in bytes; a picture that is thrown out gives its memory back at once.
+export class Shelf<T extends { c: HTMLCanvasElement }> {
+  private all = new Map<string, T>(); bytes = 0;
+  constructor(public max: number, private keep: (key: string) => boolean = () => false) {} // keep: what is not thrown out as long as there is anything else
+  private free(key: string, t: T): void { this.all.delete(key); this.bytes -= t.c.width * t.c.height * 4; t.c.width = t.c.height = 0; }
+  get(key: string): T | undefined { const t = this.all.get(key); if (t) { this.all.delete(key); this.all.set(key, t); } return t; }
+  has(key: string): boolean { return this.all.has(key); }
+  put(key: string, t: T): T {
+    const old = this.all.get(key); if (old) this.free(key, old); this.all.set(key, t); this.bytes += t.c.width * t.c.height * 4;
+    for (const kept of [false, true]) for (const [k, q] of this.all) if (this.bytes > this.max && q !== t && this.keep(k) === kept) this.free(k, q);
+    return t;
+  }
+  room(): number { let n = this.max - this.bytes; for (const [k, t] of this.all) if (!this.keep(k)) n += t.c.width * t.c.height * 4; return n; } // what is free, or could be
+  drop(gone: (key: string) => boolean): void { for (const [k, t] of this.all) if (gone(k)) this.free(k, t); }
+  clear(): void { this.drop(() => true); }
+}
+
 export function canvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c;
 }

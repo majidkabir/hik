@@ -64,13 +64,18 @@ export function houseBody(p: Pen, o: HousePose, e: Env, shoeOnly = false): void 
   const Q = (a: number[], cl = true): Shape => { const q: number[] = []; for (let i = 0; i < a.length; i += 2) q.push(...B(a[i], a[i + 1])); return poly(q, cl); };
   // chimney
   const ch = o.chimney * 58; p.shape(Q([214, wall + 50 + ch, 214, wall + 122 + ch, 256, wall + 122 + ch, 256, wall + 30 + ch]), BRICK, w); p.shape(Q([207, wall + 116 + ch, 207, wall + 132 + ch, 263, wall + 132 + ch, 263, wall + 116 + ch]), '#fff', w * 0.8);
-  if (o.breath < 0.2 && !ch && p.halo <= 0) { const sm = e.calm ? 0 : Math.sin(e.t * 2) * 7; const [X, Y] = B(236, wall + 134); p.line(spline([[X, Y - 4], [X + 12 + sm, Y - 26], [X - 4, Y - 44], [X + 14 - sm, Y - 62], [X + 4 + sm, Y - 78]], false), w * 0.9, INK, 0.3); }
+  if (o.breath < 0.2 && !ch && p.halo <= 0 && e.night < 2) { const sm = e.calm ? 0 : Math.sin(e.t * 2) * 7; const [X, Y] = B(236, wall + 134); p.line(spline([[X, Y - 4], [X + 12 + sm, Y - 26], [X - 4, Y - 44], [X + 14 - sm, Y - 62], [X + 4 + sm, Y - 78]], false), w * 0.9, INK, 0.3); }
   p.shape(Q([4, 0, 4, wall * 0.5, 2, wall + 4, 318, wall + 4, 316, wall * 0.5, 316, 0]), o.breath > 0.05 && !e.biro ? (o.breath > 0.6 ? '#f5222d' : '#e52f28') : BRICK, w * 1.2);
   if (p.halo <= 0 && !e.biro) { c.globalAlpha = 0.34; p.scrib(Q([10, 6, 8, wall - 2, 312, wall - 2, 310, 6]), '#ff7a55', 6, 15, -1.12, 12); c.globalAlpha = 1; }
   if (p.halo <= 0) for (let i = 0; i < 26; i++) { const by = 12 + Math.floor(i / 4) * 27, bx = 22 + (i % 4) * 76 + (Math.floor(i / 4) % 2) * 34 + hash(i, 5) * 10; if (by > wall - 8 || bx > 288) continue; const [X, Y] = B(bx, by); p.line({ closed: false, p: [X, Y, X + 9, Y - 0.6, X + 19, Y + 0.5] }, w * 0.95, BRICKD, 0.8); }
   p.shape(Q([-20, wall, 40, wall + 74, 74, wall + 118, 250, wall + 122, 284, wall + 72, 340, wall]), ROOF, w * 1.2);
   if (p.halo <= 0 && !e.biro) { c.globalAlpha = 0.4; p.scrib(Q([-10, wall + 5, 44, wall + 74, 78, wall + 113, 246, wall + 117, 278, wall + 70, 328, wall + 5]), '#4a76c4', 6, 16, 0.12, 14); c.globalAlpha = 1; }
   if (p.halo <= 0) for (let i = 0; i < 13; i++) { const r = Math.floor(i / 5), X0 = 26 + (i % 5) * 56 + r * 20; const [X, Y] = B(X0, wall + 18 + r * 32); p.line(spline([[X, Y - 7], [X + 12, Y + 3], [X + 25, Y - 7]], false), w * 0.9, e.biro ? BIRO : ROOFD, 0.7); }
+  if (e.night > 1) { // she should be in bed, too
+    const sway = e.calm ? 0 : Math.sin(e.t * 1.7) * 8, cap = [104, wall + 112, 108, wall + 142, 128, wall + 188, 176, wall + 214, 238, wall + 204, 288 + sway, wall + 160, 306 + sway, wall + 104, 286 + sway, wall + 104, 262 + sway * 0.6, wall + 144, 222, wall + 164, 204, wall + 146, 206, wall + 114], pts: number[][] = []; for (let i = 0; i < cap.length; i += 2) pts.push([...B(cap[i], cap[i + 1]), i === 0 || i === cap.length - 2 ? 1 : 0]);
+    const lilac = e.biro ? '#fff' : '#b79aec'; p.shape(spline(pts, true), lilac, w * 1.1); if (p.halo <= 0) for (const [x0, y0, x1, y1] of [[122, 118, 134, 186], [152, 118, 170, 208], [186, 118, 206, 206], [226, 166, 240, 202], [262, 146, 284, 164]]) p.line(Q([x0, wall + y0, (x0 + x1) / 2 + 3, wall + (y0 + y1) / 2, x1, wall + y1], false), w * 1.9, e.biro ? BIRO : '#fff', 0.9);
+    p.shape(Q([96, wall + 108, 96, wall + 126, 214, wall + 128, 214, wall + 110]), '#fff', w * 0.9); const [bx, by] = B(297 + sway, wall + 92); p.shape(circle(bx, by, 15), '#fff', w * 0.9);
+  }
   if (o.breath > 0.05) p.line(Q([-14, wall - 3, 160, wall - 7, 334, wall - 3], false), w * 2.4, '#ff7a00'); else p.line(Q([-14, wall - 1, 160, wall - 4, 334, wall - 1], false), w * 1.6, '#fff');
   // the two upstairs windows are how it looks at things
   const eye = (x: number, y: number, r: number, light: number, k: number): void => {
@@ -101,7 +106,7 @@ function door(p: Pen, o: HousePose, w: number, B: (x: number, y: number) => [num
     const [lx, ly] = B(x + 7, y + 40); p.shape(circle(lx, ly, 5.4), '#ffd400', w * 0.7); p.line({ closed: false, p: [lx, ly - 2, lx, ly, lx, ly + 2.6] }, w * 0.8); p.line({ closed: false, p: [lx + 2, ly - 9, lx + 2 + Math.cos(o.handle) * 8, ly - 9 + Math.sin(o.handle) * 8, lx + 2 + Math.cos(o.handle) * 16, ly - 9 + Math.sin(o.handle) * 16] }, w * 1.5, '#ffd400');
   }
   if (rear) return;
-  const [nx, ny] = o.doorUp ? B(94, 98) : B(x + 80, y + 98); p.shape(circle(nx, ny, 17), '#fff', w * 0.8); if (p.halo <= 0) { p.ctx.save(); p.ctx.translate(nx, ny); p.ctx.rotate(o.plate); drawText(p.ctx, '7', 1, 11, 30, { weight: 0.2, align: 'center', color: p.mono || INK, seed: 2, drunk: 0 }); p.ctx.restore(); }
+  const [nx, ny] = o.doorUp ? B(98, 92) : B(x + 85, y + 92); p.shape(circle(nx, ny, 21.5), '#fff', w * 0.75); if (p.halo <= 0) { p.ctx.save(); p.ctx.translate(nx, ny); p.ctx.rotate(o.plate); drawText(p.ctx, '7', 1, 14, 39, { weight: 0.125, align: 'center', color: p.mono || INK, seed: 2, drunk: 0 }); p.ctx.restore(); }
   if (o.doorUp) { const [bx, by] = B(x - 34, y + 44); p.line({ closed: false, p: [bx + 14, by, bx + 8, by, bx, by] }, w); p.shape(circle(bx, by, 7.5), '#ffd400', w * 0.8); if (o.ring && p.halo <= 0) for (let i = 0; i < 5; i++) { const a = pi - 1 + i * 0.5, X = bx + Math.cos(a) * 14, Y = by + Math.sin(a) * 14; p.line({ closed: false, p: [X, Y, X + Math.cos(a) * 8, Y + Math.sin(a) * 8, X + Math.cos(a) * 16, Y + Math.sin(a) * 16] }, w, '#ff7a00'); } }
   // porch light, always on
   const [hx, hy] = o.doorUp ? B(2, 128) : B(x - 12, y + 128), px = hx - o.lamp * 26, py = hy + o.lamp * 176; if (o.lamp > 0.02) { p.line({ closed: false, p: [hx, hy, (hx + px) / 2 - 5, (hy + py) / 2, px - 6, py] }, w * 0.8); if (p.halo <= 0 && !p.mono) p.scrib(poly([px - 20, py + 26, px + 12, py + 26, px + 210, py + 40, px + 200, py + 58, px - 34, py + 58]), '#ffe14d', 5, 12, 0.05, 8); } p.line({ closed: false, p: [px + 12, py + 2, px + 2, py - 6, px - 6, py] }, w); p.shape(poly([px - 15, py + 20, px - 12, py, px, py, px + 3, py + 20]), '#fff3a0', w * 0.8);
@@ -201,12 +206,12 @@ function calmWalk(o: Pose, s: number): void { const d = stand(); o.legs = d.legs
 // the only accurate drawing in the game: how far he was from home
 export function dimension(ctx: Ctx, p: Pen, c: Cam, cm: number, x0: number, x1: number, y: number): void {
   const u = c.w / 390, size = 27 * u, text = Math.round(cm) + ' cm', m = measureText(text, size, { weight: 0.15 }), w = x1 - x0, fits = w > m.width + 34 * u, lw = 2.6 * u; p.halo = 0; p.mono = ''; p.amp = 0; p.begin(3);
-  const L = (q: number[], paper: boolean): void => p.line({ closed: false, p: q }, paper ? lw + 3.4 * u : lw, paper ? '#fffdf4' : '#cf1126', 1), mid = (x0 + x1) / 2, a = 7 * u;
+  const L = (q: number[], paper: boolean): void => p.line({ closed: false, p: q }, paper ? lw + 3.4 * u : lw, paper ? '#fffdf4' : '#cf1126', 1), mid = (x0 + x1) / 2, a = 7 * u, left = Math.max(4 * u, Math.min(mid - m.width / 2 - 32 * u, x1 - m.width - 26 * u)); // clear of the porch lamp
   for (const paper of [true, false]) {
-    for (const x of [x0, x1]) L([x, y - 11 * u, x, y, x, y + 24 * u], paper);
-    if (fits) { L([x0, y, (x0 + mid - m.width / 2) / 2, y, mid - m.width / 2 - 5 * u, y], paper); L([mid + m.width / 2 + 5 * u, y, (mid + m.width / 2 + x1) / 2, y, x1, y], paper); } else { L([x0 - 26 * u, y, x0 - 13 * u, y, x0, y], paper); L([x1 + 26 * u, y, x1 + 13 * u, y, x1, y], paper); }
+    for (const x of [x0, x1]) L([x, y - 11 * u, x, y - 2 * u, x, y + 8 * u], paper); // short: his hat is right under it
+    if (fits) { L([x0, y, (x0 + mid - m.width / 2) / 2, y, mid - m.width / 2 - 5 * u, y], paper); L([mid + m.width / 2 + 5 * u, y, (mid + m.width / 2 + x1) / 2, y, x1, y], paper); } else { L([left + m.width * 0.62, y, (left + m.width * 0.62 + x0) / 2, y, x0, y], paper); L([x1 + 26 * u, y, x1 + 13 * u, y, x1, y], paper); }
     const d = fits ? 1 : -1; for (const [x, e] of [[x0, d], [x1, -d]] as const) { L([x + e * a, y - a * 0.62, x + e * a * 0.5, y - a * 0.31, x, y], paper); L([x + e * a, y + a * 0.62, x + e * a * 0.5, y + a * 0.31, x, y], paper); }
-    if (!fits) L([mid - 14 * u, y - 25 * u, mid - 10 * u, y - 12 * u, mid, y - 4 * u], paper); // it no longer fits, so it is written above, with an arrow
+    if (!fits) L([left + m.width * 0.62, y - 25 * u, left + m.width * 0.62, y - 16 * u, left + m.width * 0.62, y - 7 * u], paper); // it no longer fits, so it stands above the line
   }
-  drawText(ctx, text, fits ? mid - m.width / 2 : mid - m.width / 2 - 12 * u, fits ? y + size * 0.27 : y - 31 * u, size, { weight: 0.15, color: '#cf1126', halo: '#fffdf4', seed: 6, drunk: 0 });
+  drawText(ctx, text, fits ? mid - m.width / 2 : left, fits ? y + size * 0.27 : y - 31 * u, size, { weight: 0.15, color: '#cf1126', halo: '#fffdf4', seed: 6, drunk: 0 });
 }

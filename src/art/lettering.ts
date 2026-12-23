@@ -40,11 +40,13 @@ function lineWidth(s: string, weight: number): number { let w = 0; for (const c 
 export function layout(text: string, size: number, o: TextOpts = {}): { lines: string[]; width: number; height: number } {
   const wt = o.weight ?? 0.12, k = size / 100, max = o.maxWidth ? o.maxWidth / k : 1e9, lines: string[] = [];
   for (const para of text.split('\n')) {
-    let cur = '';
+    let cur = ''; const first = lines.length;
     for (const word of para.split(' ')) {
       const next = cur ? cur + ' ' + word : word;
       if (cur && lineWidth(next, wt) > max) { lines.push(cur); cur = word; } else cur = next;
     }
+    const last = lines[lines.length - 1], cut = last?.lastIndexOf(' ') ?? -1;
+    if (cut > 0 && lines.length > first && !cur.includes(' ') && cur.replace(/[^\p{L}\d]/gu, '').length <= 3) { lines[lines.length - 1] = last.slice(0, cut); cur = last.slice(cut + 1) + ' ' + cur; } // no lonely last word
     lines.push(cur);
   }
   let width = 0; for (const l of lines) width = Math.max(width, lineWidth(l, wt));

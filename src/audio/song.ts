@@ -20,14 +20,15 @@ export const CHORDS: Record<ChordId, number[]> = {
 // The limp: short LONG, LONG short. The tune starts with a hiccup of its own (F sharp up to C), and then finds its feet.
 const A: Phrase = { chords: ['D7', 'Bm', 'Am', 'D7'], bars: [
   [[0, 66, 1], [1, 72, 2]], [[0, 71, 2], [2, 69, 1]], [[0, 64, 1], [1, 66, 1]], [[0, 69, 3]]] };
+// The answer: the same hiccup, going down.
 const B: Phrase = { chords: ['D7', 'Bm', 'Fo', 'B7'], bars: [
-  [[0, 66, 1], [1, 72, 2]], [[0, 71, 1], [1, 74, 2]], [[0, 72, 1], [1, 69, 1]], [[0, 66, 3]]] };
-const C: Phrase = { chords: ['E5', 'Am', 'Bm', 'D7'], bars: [
-  [[0, 76, 2], [2, 74, 1]], [[0, 72, 1], [1, 76, 2]], [[0, 71, 1], [1, 69, 1]], [[0, 66, 3]]] };
+  [[0, 72, 1], [1, 66, 2]], [[0, 71, 1], [1, 69, 2]], [[0, 72, 1], [1, 69, 1]], [[0, 66, 3]]] };
+const C: Phrase = { chords: ['Am', 'Bm', 'D7', 'E5'], bars: [
+  [[0, 76, 2], [2, 72, 1]], [[0, 71, 1], [1, 74, 2]], [[0, 69, 1], [1, 66, 1]], [[0, 64, 3]]] };
 const D: Phrase = { chords: ['D7', 'Bm', 'A7', 'D7'], bars: [
   [[0, 74, 1], [1, 72, 2]], [[0, 69, 2], [2, 71, 1]], [[0, 64, 1], [1, 66, 1]], [[0, 62, 3]]] };
 const E: Phrase = { chords: ['Bm', 'Am', 'D7', 'D7'], bars: [
-  [[0, 71, 1], [1, 66, 2]], [[0, 69, 1], [1, 64, 2]], [[0, 62, 1], [1, 66, 1]], [[0, 72, 3]]] };
+  [[0, 71, 1], [1, 66, 2]], [[0, 72, 1], [1, 69, 2]], [[0, 64, 1], [1, 66, 1]], [[0, 72, 3]]] };
 
 export const PHRASES = { A, B, C, D, E };
 export const SONG: Phrase[] = [A, B, A, D, C, E, A, D];

@@ -11,7 +11,7 @@ export interface Palette {
   pave: string; paveMark: string; road: string; far: string; shadow: string; knock: string;
 }
 export const PAPER = '#fdfdf8', GRID = '#a9c8e8', INK = '#17131f', RED = '#cf1126', BIRO = '#1b36b0';
-export const PAL: Record<Look, Palette> = {
+const FIRST: Record<Look, Palette> = {
   1: { sky: '#ffd23c', skyMark: '#ffbb18', wall: ['#ffefb0', '#ffb547', '#ffe27a', '#ffd0a0'], roof: ['#ee4327', '#cf3420', '#f4693a'], leaf: '#2c9a55', fence: '#fff4c9', win: '#fffdf0', line: '#8a2a16', dark: '#a53a1c', pave: '#d8c0f2', paveMark: '#b797e4', road: '#8f6fce', far: '#f2b0e0', shadow: '#a37fdb', knock: PAPER },
   2: { sky: '#9fe8c8', skyMark: '#7bdcb2', wall: ['#5b86f5', '#cdb6ff', '#8fb0ff', '#f7f3a0'], roof: ['#ffe23f', '#ffd000', '#ff9a3d'], leaf: '#ff86b4', fence: '#ffdbe8', win: '#f3fff9', line: '#0f4a56', dark: '#1d5c86', pave: '#fdeb83', paveMark: '#e9c93a', road: '#ff9fc4', far: '#c9b2ff', shadow: '#d9ab2a', knock: PAPER },
   3: { sky: '#1d1757', skyMark: '#2a2275', wall: ['#2d2482', '#352a97', '#271f70', '#3b2fa4'], roof: ['#ff6a10', '#ff8a2a', '#e04e00'], leaf: '#4334b0', fence: '#2a2178', win: '#ffb340', line: '#ffb067', dark: '#0f0b38', pave: '#c8bbf6', paveMark: '#9c8ae6', road: '#4b3bb8', far: '#5a49c9', shadow: '#7f6bd6', knock: '#fff8ea' },
@@ -19,6 +19,19 @@ export const PAL: Record<Look, Palette> = {
   5: { sky: '#ffcfa6', skyMark: '#ffb98a', wall: ['#eab79f', '#bcd3da', '#dcc3cf', '#f2d3a9'], roof: ['#d79a8c', '#9fbfca', '#c4a3b8'], leaf: '#a9c3a4', fence: '#f7e9d6', win: '#fff6e0', line: '#a8786c', dark: '#a8786c', pave: '#cfe2e8', paveMark: '#a7c8d2', road: '#aacbd6', far: '#f7dcc6', shadow: '#93b4c2', knock: '#fffaf0' },
   6: { sky: '#b9d3e4', skyMark: '#b9d3e4', wall: ['#c9beb0', '#b7a797', '#d3cbbf', '#a99a8c'], roof: ['#7d5a4d', '#6d6a6b', '#87604f'], leaf: '#6f8662', fence: '#cfcac1', win: '#8fa6b5', line: '#55504c', dark: '#55504c', pave: '#c3c1bd', paveMark: '#a7a5a1', road: '#86868a', far: '#c3c1bd', shadow: '#96938f', knock: '#ffffff' },
 };
+// From 500 m: the same streets, later, and he has reached for other pens. The wall strip and the pavement stay light and quiet.
+const LATER: Record<Look, Palette> = {
+  1: { sky: '#ff9679', skyMark: '#ff7f61', wall: ['#ffe3ad', '#ffc875', '#fff1c9', '#ffd2b8'], roof: ['#6a3fa6', '#57328f', '#7f52bd'], leaf: '#1f7f86', fence: '#fff0d8', win: '#4a3a78', line: '#3c1c5c', dark: '#6a3f86', pave: '#c3e4ec', paveMark: '#93c6d3', road: '#5b9db2', far: '#ffd3a6', shadow: '#83b3c3', knock: PAPER },
+  2: { sky: '#ffc6db', skyMark: '#ffadca', wall: ['#79cf86', '#ffb866', '#b9e292', '#fff0f6'], roof: ['#3a66e6', '#2d50c4', '#8b5fe0'], leaf: '#ffcf1f', fence: '#e8f6da', win: '#f6fff0', line: '#571b5c', dark: '#7a3a80', pave: '#d2efc2', paveMark: '#a2d089', road: '#79c0fb', far: '#ffe484', shadow: '#8fbd76', knock: PAPER },
+  3: { sky: '#0b3734', skyMark: '#124c48', wall: ['#165650', '#1a635c', '#114842', '#1f7067'], roof: ['#ff6a10', '#ff8a2a', '#e04e00'], leaf: '#2b8a7e', fence: '#124a45', win: '#ffb340', line: '#ffb067', dark: '#04201e', pave: '#c0e7d8', paveMark: '#8cc8b2', road: '#2a7d72', far: '#22706a', shadow: '#6bab97', knock: '#fff8ea' },
+  4: { sky: '#fff0b0', skyMark: '#fff0b0', wall: [PAPER, PAPER, PAPER, PAPER], roof: [PAPER, PAPER, PAPER], leaf: PAPER, fence: PAPER, win: PAPER, line: '#1f8a5f', dark: '#1f8a5f', pave: '#f8e79c', paveMark: '#d9bf55', road: '#efd678', far: '#fdf3c4', shadow: '#d3b850', knock: PAPER },
+  5: { sky: '#d6c4ee', skyMark: '#c7b0e6', wall: ['#c9b6e2', '#f2c2cf', '#b8cfe8', '#f6dcc0'], roof: ['#9c86c6', '#d68fa8', '#7fa3cc'], leaf: '#a6c7b8', fence: '#f3ecf8', win: '#fffbe6', line: '#75609a', dark: '#75609a', pave: '#f3dfe6', paveMark: '#dfbccb', road: '#e2b9cb', far: '#e9ddf6', shadow: '#c9a2b6', knock: '#fffaf0' },
+  6: FIRST[6],
+};
+export const palette = (look: Look, late: boolean): Palette => (late ? LATER : FIRST)[look];
+/** What is on the page in this frame: the right night for each place. */
+export const PAL: Record<Look, Palette> = { ...FIRST };
+export function setNight(late: boolean, morning: boolean): void { for (const k of [1, 2, 3, 4, 5] as const) PAL[k] = palette(k, late || (morning && k === 1)); } // after Tomorrow comes the next night
 export const isBiro = (l: Look): boolean => l === 4;
 
 let gridPat: { key: string; pat: CanvasPattern } | undefined;
@@ -36,10 +49,10 @@ export function gridPattern(ctx: Ctx, cell: number, dpr: number): CanvasPattern 
 // ---------- the hands ----------
 export class Hand {
   p: Pen;
-  constructor(ctx: Ctx, public look: Look, public far: boolean) {
-    this.p = new Pen(ctx); this.p.amp = look === 6 ? 0 : 1.6; this.p.ink = PAL[look].line; this.p.paper = PAL[look].knock;
+  constructor(ctx: Ctx, public look: Look, public far: boolean, private late = false) {
+    this.p = new Pen(ctx); this.p.amp = look === 6 ? 0 : 1.6; this.p.ink = this.pal.line; this.p.paper = this.pal.knock;
   }
-  get pal(): Palette { return PAL[this.look]; }
+  get pal(): Palette { return palette(this.look, this.late); }
   area(s: Shape, color: string, seed: number, angle = -0.9, plain = false): void {
     const p = this.p, c = p.ctx; p.begin(seed);
     const far = this.far;
@@ -74,7 +87,7 @@ export class Hand {
   both(s: Shape, color: string, w: number, seed: number, angle?: number, plain?: boolean): void { this.area(s, color, seed, angle, plain); this.edge(s, w, seed); }
 }
 
-export interface Slot { x: number; y: number; w: number; h: number; kind: 'curtain' | 'eye' | 'face' | 'lamp' | 'walker'; k: number }
+export interface Slot { x: number; y: number; w: number; h: number; kind: 'curtain' | 'eye' | 'face' | 'quiet' | 'lamp' | 'walker'; k: number }
 
 // ---------- one neighbour ----------
 function neighbour(h: Hand, x: number, w: number, type: number, seed: number, slots: Slot[], shoe: boolean, away: boolean): void {
@@ -162,9 +175,9 @@ function doodle(h: Hand, kind: number, x: number, y: number, seed: number): void
 }
 
 // what comes three times on the evening he has been here before: somebody's shed, with a cat in the window, and a post with a 7 on it
-export function buildAgain(look: Look, kind: 0 | 1 | 2, scale: number): Chunk {
+export function buildAgain(look: Look, kind: 0 | 1 | 2, scale: number, late: boolean): Chunk {
   const pad = 40, top = 330, W = 260, c = canvas((W + pad * 2) * scale, (top + 6) * scale), x = c.getContext('2d')!; x.scale(scale, scale); x.translate(pad, top);
-  const h = new Hand(x, look, false), P = h.pal, p = h.p; p.begin(5);
+  const h = new Hand(x, look, false, late), P = h.pal, p = h.p; p.begin(5);
   if (kind === 2) { h.both(poly([20, 0, 24, -170, 36, -170, 34, 0]), P.roof[1], 5, 3); h.both(poly([-14, -160, -10, -226, 72, -222, 68, -156]), P.wall[0], 5.5, 4, 0.2, true); drawText(x, '7', 30, -168, 66, { weight: 0.18, align: 'center', color: P.line, seed: 4 }); return { c, slots: [], pad, top, scale }; }
   h.both(poly([4, 0, 0, -178, 206, -184, 200, 0]), P.wall[1], 6, 11, 1.4); h.both(poly([-22, -174, 20, -262, 176, -270, 230, -180]), P.roof[0], 6.5, 12, 0.4);
   h.both(poly([44, -58, 42, -150, 164, -154, 162, -58]), P.win, 6, 13, 0, true); h.both(poly([34, -46, 34, -60, 172, -61, 172, -47]), P.fence, 5, 14, 0, true);
@@ -183,7 +196,7 @@ export type Build = Generator<undefined, Chunk>; // drawn a bit at a time, so th
 export function* buildNear(look: Look, idx: number, late: boolean, scale: number, words: (k: string) => string): Build {
   const pad = 90, top = 620, c = canvas((CH + pad * 2) * scale, (top + 6) * scale), x = c.getContext('2d')!, slots: Slot[] = [];
   x.scale(scale, scale); x.translate(pad, top);
-  const h = new Hand(x, look, false), sd = 100 + idx * 37; yield;
+  const h = new Hand(x, look, false, late), sd = 100 + idx * 37; yield;
   if (look === 3) {
     h.p.begin(sd); h.p.fill(poly([-20, 0, -20, -60, 200, -110, 520, -70, 760, -120, CH + 20, -60, CH + 20, 0]), h.pal.wall[1]);
     x.globalAlpha = 0.9; for (let i = 0; i < 5; i++) { h.p.begin(sd + i); h.p.line(poly([-60 + 40 * hash(sd, i), STRIPE[1] - 7 - i * 11, CH * 0.3, STRIPE[1] - 6 - i * 11, CH * 0.7, STRIPE[1] - 8 - i * 11, CH + 60 - 40 * hash(sd, i, 3), STRIPE[1] - 7 - i * 11], false), 3.2 + 2 * hash(sd, i, 5), '#8d7ff0'); } x.globalAlpha = 1;
@@ -194,17 +207,18 @@ export function* buildNear(look: Look, idx: number, late: boolean, scale: number
   }
   if (look === 4) {
     // nothing stands on the line except what is really in the way. The lowest doodle hangs at 1.9 m, in pencil
-    const low = [[1, 3], [5, 0], [4, 2], [3, 1]][idx % 4], ink = h.p.ink; h.p.ink = '#b3b9c6'; for (const i of [0, 1]) { doodle(h, low[i], 90 + i * 440 + hash(sd, i) * 60, -192 - hash(sd, i, 2) * 20, sd + i); } h.p.ink = ink;
-    yield; [0, 1].forEach((i) => doodle(h, [2, 1, 5, 0][(idx + i * 3) % 4], 230 + i * 420 + hash(sd, i, 5) * 50, -340 - hash(sd, i, 6) * 50, sd + i + 9));
+    const read = words('noteList') !== 'noteList' && idx % 2 === 0, alone = read || idx % 4 === 1, low = [[1, 3], [5, 0], [4, 2], [3, 1]][idx % 4], ink = h.p.ink; h.p.ink = '#b3b9c6'; for (const i of alone ? [0] : [0, 1]) { doodle(h, low[i], 80 + i * 440 + hash(sd, i) * 40, -192 - hash(sd, i, 2) * 20, sd + i); } h.p.ink = ink;
+    yield; for (const i of alone ? [0] : [0, 1]) doodle(h, [2, 1, 5, 0][(idx + i * 3) % 4], 215 + i * 420 + hash(sd, i, 5) * 40, -340 - hash(sd, i, 6) * 25, sd + i + 9);
     const sums = ['7 × 7 = 47', '4 + 3 = 7', '77 - 7 = 7', '7 = 7'];
     drawText(x, sums[idx % 4], 120 + hash(sd, 8) * 300, -505, 62, { color: h.pal.line, weight: 0.055, seed: sd });
     if (late) { x.strokeStyle = h.pal.line; h.p.line({ p: [110, -530, 300, -520, 480, -535], closed: false }, 5); drawText(x, idx % 2 ? '7 × 7 = 77' : '4 + 3 = 8', 200, -570, 62, { color: h.pal.line, weight: 0.06, seed: sd + 1 }); }
     const list = words('noteList'); if (idx % 2 === 0 && list !== 'noteList') { // milk, liver pate, and the pencil he will need
-      const y0 = idx % 4 ? -330 : -330, X = idx % 4 ? 470 : 520; h.p.begin(sd + 3); h.p.fill(poly([X - 50, y0 - 62, X + 400, y0 - 66, X + 396, y0 + 128, X - 46, y0 + 124]), '#fff'); h.p.line(poly([X - 50, y0 - 62, X + 400, y0 - 66, X + 396, y0 + 128, X - 46, y0 + 124]), 2.6);
+      const y0 = -330, X = 530; slots.push({ x: X - 50, y: y0, w: 450, h: 190, kind: 'quiet', k: 0 }); h.p.begin(sd + 3); h.p.fill(poly([X - 50, y0 - 62, X + 400, y0 - 66, X + 396, y0 + 128, X - 46, y0 + 124]), '#fff'); h.p.line(poly([X - 50, y0 - 62, X + 400, y0 - 66, X + 396, y0 + 128, X - 46, y0 + 124]), 2.6);
       list.split(', ').forEach((t, i) => { drawText(x, t, X, y0 + i * 54, 50, { color: '#2f49b8', weight: 0.08, seed: sd + i }); if (i < 2) h.p.line({ closed: false, p: [X - 38, y0 - 16 + i * 54, X - 28, y0 - 6 + i * 54, X - 10, y0 - 40 + i * 54] }, 4.4); });
       if (late) { h.p.line({ closed: false, p: [X, y0 + 92, X + 170, y0 + 86, X + 330, y0 + 94] }, 5); h.p.line({ closed: false, p: [X, y0 + 84, X + 170, y0 + 94, X + 330, y0 + 84] }, 5); }
     }
-    if (idx % 4 === 1) drawText(x, words('noteWho'), 420, -235, 46, { color: h.pal.line, weight: 0.06, seed: sd });
+    if (idx % 4 === 1) slots.push({ x: 440, y: -260, w: 330, h: 60, kind: 'quiet', k: 0 });
+    if (idx % 4 === 1) drawText(x, words('noteWho'), 440, -235, 46, { color: h.pal.line, weight: 0.06, seed: sd });
     return { c, slots, pad, top, scale };
   }
   const rows = [[[10, 230, 0], [250, 340, 1], [600, 150, 2], [752, 150, 0]], [[20, 160, 2], [190, 260, 3], [480, 200, 0], [690, 210, 0]], [[0, 330, 1], [350, 150, 2], [520, 210, 0], [735, 170, 3]], [[15, 200, 0], [225, 170, 2], [400, 330, 1], [740, 165, 2]]][idx % 4];
@@ -219,14 +233,14 @@ export function* buildNear(look: Look, idx: number, late: boolean, scale: number
 export function* buildFar(look: Look, idx: number, late: boolean, scale: number): Build {
   const pad = 90, top = 560, c = canvas((CH + pad * 2) * scale, (top + 4) * scale), x = c.getContext('2d')!, slots: Slot[] = [];
   x.scale(scale, scale); x.translate(pad, top);
-  const h = new Hand(x, look, look !== 5), sd = 900 + idx * 41; yield;
+  const h = new Hand(x, look, look !== 5, late), sd = 900 + idx * 41; yield;
   if (look === 6) return { c, slots, pad, top, scale };
   if (look === 3) { for (let i = 0; i < 4; i++) { const w = 100 + hash(sd, i) * 80; relative(h, 20 + i * 225 + hash(sd, i, 7) * 40, w, 130 + hash(sd, i, 2) * 250, i % 4, sd + i, slots); yield; } return { c, slots, pad, top, scale }; }
   if (look === 4) {
     // a shopping list, in pictures, because he could not spell it
     const items = ['0,0 0,-30 8,-38 8,-46! 18,-46! 18,-38 26,-30 26,0! z', '14,-34 2,-14 14,0 27,-14 z', '0,0 0,-20 12,-32 34,-30 42,-18 42,0! z', '0,-12 16,-24 36,-14 48,-24! 48,-2! 36,-12 16,0 z'];
     items.forEach((s, i) => { const q = S(s), y = -40 - i * 62; h.p.begin(sd + i); h.p.line({ closed: true, p: q.p.map((v, j) => v + (j % 2 ? y : 120)) }, 3); h.p.line({ p: [40, y - 8, 52, y, 78, y - 34], closed: false }, i === 2 ? 0.01 : 3.4); h.p.line({ p: [200, y - 12, 250, y - 14, 300 + 40 * hash(sd, i), y - 10], closed: false }, 3); });
-    doodle(h, [1, 3, 5, 4][idx % 4], 420, -60, sd + 1); doodle(h, [2, 0, 1, 5][idx % 4], 640, -40, sd + 2); doodle(h, [5, 4, 3, 0][idx % 4], 520, -250, sd + 3);
+    doodle(h, [1, 3, 5, 4][idx % 4], 420, -60, sd + 1); doodle(h, [2, 0, 1, 5][idx % 4], 640, -40, sd + 2); doodle(h, [5, 4, 3, 0][idx % 4], 520, -285, sd + 3);
     drawText(x, ['7 + 7 = 77', '100 - 1 = 7', '7 : 0 = ?', '1 2 3 4 5 7'][idx % 4], 470, -190, 56, { color: h.pal.line, weight: 0.055, seed: sd });
     return { c, slots, pad, top, scale };
   }
@@ -240,17 +254,17 @@ export function* buildGranny(w: number, ht: number, ppm: number, q: number): Gen
   const s = spline([[-w * 0.47, 0, 1], [-w * 0.09, -ht + 9], [0, -ht], [w * 0.09, -ht + 9], [w * 0.47, 0, 1]], true); p.fill(s, '#2c1150'); yield; p.scrib(s, '#c2410e', 5.4, 7, 0.12, 5); yield; x.globalAlpha = 0.6; p.scrib(s, '#ffb067', 1.2, 21, 0.12, 24); x.globalAlpha = 1; p.line(s, 3.4, '#ffb067');
   const a = (y: number): number => lerp(w * 0.46, w * 0.085, y / ht), y0 = 2.52 * ppm - 0.9 * ppm, y1 = 3.1 * ppm - 0.9 * ppm; p.fill(poly([-a(y0), -y0, a(y0), -y0, a(y1), -y1, -a(y1), -y1]), '#fff'); return c;
 }
-export function* buildSky(look: Look, w: number, H: number, y0: number, y1: number, dpr: number): Generator<undefined, HTMLCanvasElement> {
+export function* buildSky(look: Look, w: number, H: number, y0: number, y1: number, dpr: number, late: boolean): Generator<undefined, HTMLCanvasElement> {
   const c = canvas(w * dpr, H * dpr), x = c.getContext('2d')!; x.scale(dpr, dpr);
-  const P = PAL[look], p = new Pen(x); p.amp = 2;
+  const P = palette(look, late), p = new Pen(x); p.amp = 2;
   if (look === 6) { const g = x.createLinearGradient(0, 0, 0, y1); g.addColorStop(0, '#9fc0d8'); g.addColorStop(1, '#dfe9ee'); x.fillStyle = g; x.fillRect(0, 0, w, H); return c; }
-  x.fillStyle = look === 4 ? PAPER : gridPattern(x, 13, dpr); x.fillRect(0, 0, w, H); yield; // the squares of the margin walk past, see backdrop.ts
-  if (look === 4) { ring(p, w * 0.63, lerp(y0, y1, 0.5), w * 0.17); return c; }
+  x.fillStyle = look === 4 ? P.sky : gridPattern(x, 13, dpr); x.fillRect(0, 0, w, H); yield; // the squares of the margin walk past, see backdrop.ts
+  if (look === 4) { ring(p, w * 0.63, lerp(y0, y1, 0.5), w * 0.17); if (late) { ring(p, w * 0.8, lerp(y0, y1, 0.36), w * 0.17); ring(p, w * 0.42, lerp(y0, y1, 0.3), w * 0.17); } return c; } // it has been a long night
   const mid = (y0 + y1) / 2;
   if (look === 5) {
     // three wet bands that ran into each other
-    x.fillStyle = '#ffd9b8'; x.fillRect(0, 0, w, H);
-    for (let i = 0; i < 9; i++) { yield; const y = lerp(y0 - 30, y1 + 20, i / 8); x.globalAlpha = 0.42; x.fillStyle = ['#ffb48c', '#ffd7a6', '#ffe9c4', '#cfe6ee', '#bfdde8'][Math.min(4, Math.abs(i - 3))]; trace(x, spline([[-30, y - 30 + 20 * hash(i, 1)], [w * 0.3, y - 44], [w * 0.7, y - 26 + 24 * hash(i, 2)], [w + 30, y - 40], [w + 30, y + 40], [w * 0.55, y + 30 + 20 * hash(i, 3)], [-30, y + 44]], true), i, 5); x.fill(); }
+    x.fillStyle = late ? '#e6d8f4' : '#ffd9b8'; x.fillRect(0, 0, w, H);
+    for (let i = 0; i < 9; i++) { yield; const y = lerp(y0 - 30, y1 + 20, i / 8); x.globalAlpha = 0.42; x.fillStyle = (late ? ['#b99ae0', '#dcb8e4', '#ffd3e0', '#ffe6d0', '#cfe0f4'] : ['#ffb48c', '#ffd7a6', '#ffe9c4', '#cfe6ee', '#bfdde8'])[Math.min(4, Math.abs(i - 3))]; trace(x, spline([[-30, y - 30 + 20 * hash(i, 1)], [w * 0.3, y - 44], [w * 0.7, y - 26 + 24 * hash(i, 2)], [w + 30, y - 40], [w + 30, y + 40], [w * 0.55, y + 30 + 20 * hash(i, 3)], [-30, y + 44]], true), i, 5); x.fill(); }
     x.globalAlpha = 1; return c;
   }
   // broad marker, up and down, and a patch in the middle where he got tired
@@ -258,7 +272,7 @@ export function* buildSky(look: Look, w: number, H: number, y0: number, y1: numb
   p.begin(look * 9); p.fill(field, P.sky); yield;
   x.globalAlpha = look === 3 ? 0.8 : 0.5; p.scrib(field, P.skyMark, 7, 24, look === 2 ? -1.2 : 1.12, 40); x.globalAlpha = 1; yield;
   if (look !== 3) { // the missed patch: squared paper with ragged marker ends
-    const cx = look === 1 ? w * 0.72 : w * 0.3, cy = mid + (look === 1 ? 8 : 2), wide = look === 1 ? 1.12 : -1.2;
+    const cx = (look === 1) !== late ? w * 0.72 : w * 0.3, cy = mid + (look === 1 ? 8 : 2), wide = look === 1 ? 1.12 : -1.2;
     x.save(); missed(x, cx, cy, w * 0.17, 43, wide, look + 3); x.fillStyle = gridPattern(x, 13, dpr); x.fill(); x.restore();
     if (look === 1) { p.begin(4); p.shape(moonShape(cx, cy, 25), '#fff7d6', 2.6, P.line, -3, 3); }
     else { for (const k of [-1, 1]) { p.begin(6 + k); p.shape(moonShape(cx + k * 26, cy + k * 5, 19), '#ffd000', 2.6, P.line, 5, -4); } }

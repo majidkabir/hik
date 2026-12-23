@@ -40,7 +40,7 @@ export interface ObstacleView {
   lo: number; hi: number; // solid band; pits have lo = hi = 0
   t: number;             // seconds alive, for idle movement
   y?: number;            // cone in the air
-  act: number;           // 0..1: lamp bend, cone puff, Preben waking, duck looking, bin nod
+  act: number;           // 0..1: lamp bend, cone puff, Preben waking, duck looking, bin nod; a bin that lies down: sitting up (hi grows with it)
   fallen?: number[];     // bikes: 0..1 for each of the six
   asleep?: boolean;      // night 2 bin lying down
   ghost?: number;        // oneEye false copy: opacity 1..0
@@ -62,7 +62,9 @@ export interface HouseView {
   resultCm?: number;     // the measurement, once there is one
 }
 
-export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; strength: number; sleepy?: boolean; edge?: boolean } // edge: its place is beyond the right edge of the screen; it waits there, half size
+export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; strength: number; sleepy?: boolean; edge?: boolean;
+  bump?: boolean;        // o only: letting go now would hit something that hangs; draw it broken open at the top
+} // edge: its place is beyond the right edge of the screen; it waits there, half size
 
 export interface PavementText { key: string; vars?: Record<string, string | number>; x: number; t: number; style: 'title' | 'place' | 'note' | 'excuse' | 'score' | 'record' | 'measure'; still?: number } // still: hangs still on the screen, not on the street (the house's note, `miss.*`); 0..1 through its time
 
@@ -77,10 +79,14 @@ export interface GameView {
   marks: Mark[]; texts: PavementText[];
   boo: number;           // 0..1 how "properly drawn" the world is
   hitStop: number;       // seconds since the fall; the red pencil circle draws from here
+  nears?: { x: number; y: number; cm: number; t: number }[]; // near misses: the red pencil writes the distance beside the thing, about 1.2 s
   slopeAt(x: number): number;    // metres of ground height, 0 without lean
   seed: number; missed: number;
+  coming?: { id: ObstacleId; in: number }[];          // still beyond the right edge, seen in so many seconds (0.25..0): a small sign at the edge
+  nextPlace?: PlaceId;                                // what placeBlend is about
+  paused?: number;                                    // seconds since the walk was stopped; the street stands still, only small things may move
   dejaVu?: { x: number; period: number };             // the background repeats three times from x, every `period` metres
-  thumb?: { x: number; xEnd: number; down: boolean }; // first run: pencil thumb on the pavement. Press at x, let go at xEnd
+  thumb?: { x: number; xEnd: number; down: boolean }; // pencil thumb on the pavement. Press at x, let go at xEnd. After a fall: tap anywhere, "again"
 }
 
 export type GameEvent =
@@ -88,7 +94,7 @@ export type GameEvent =
   | { type: 'holdStart' } | { type: 'full' }
   | { type: 'hic'; power: number; how: 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone'; }
   | { type: 'land'; power: number }
-  | { type: 'near' } | { type: 'hat' } | { type: 'stumble' }
+  | { type: 'near'; cm?: number; x?: number } | { type: 'hat' } | { type: 'stumble' }
   | { type: 'bikeFall'; i: number } | { type: 'coneCaught' } | { type: 'lampBend' } | { type: 'joggerHi' } | { type: 'ducks' }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }
   | { type: 'gate' } | { type: 'gag'; id: GagId; phase: 'turn' | 'tag' } | { type: 'measure'; cm: number }

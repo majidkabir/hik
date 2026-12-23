@@ -1,92 +1,78 @@
 # ADR 001: the engine
 
-23 December 2026. Architect. Status: proposed, to be confirmed by the phone test at the end.
+23 December 2026, second version after `docs/reviews/architecture-1.md`. Status: **proposed**. It becomes a decision when two real phones pass `docs/PHONE-TEST.md`, before the store build.
 
 ## Decision
 
-**No engine. The game stays TypeScript on Canvas 2D and WebAudio, wrapped by Capacitor.** This was the starting assumption; I tried to beat it and could not. One thing is added: `src/app/stage.ts` stays the only file that knows how a frame reaches the screen, so that a small WebGL pass (about 60 lines, no library) can be put behind it if we ever want to bend the whole picture. We do not build that pass now.
+**No engine. TypeScript, Canvas 2D and WebAudio, wrapped by Capacitor.** Only `src/app/stage.ts` knows how a picture reaches the screen. If Canvas is too slow on a phone, the fallback is **our own small WebGL pen** behind `Pen` in `src/art/pen.ts`, not PixiJS.
 
-Why this game and not games in general:
-1. **An engine is good at moving finished pictures. Hik has none.** Every line is an uneven shape, computed again each frame. A GPU engine must cut each one into triangles first. Canvas takes the shape as it is.
-2. **The drunk tricks are drawn, not filtered.** In `STORY.md` section 3, double vision is a second obstacle without a shadow, the slope is a hilly pavement, and other wobble may move things by at most 0.05 m. The best argument for a GPU engine, full-screen effects, is not used by the design.
-3. **Physics, scenes and asset loading** are what engines sell. We have our own tested rules, and no assets.
+Why, honestly:
+
+1. **The web version must stay under 3 MB** (`PRODUCT.md`), and CI counts it uncompressed. This rules out Flutter, React Native Skia for the web, Godot and Unity, whatever they score. The first two draw with CanvasKit on the web: 7.3 MB in the npm build. Flutter ships its own build; I believe it is also over 3 MB, not checked.
+2. **The drawing style.** Engines are good at moving finished pictures. Hik has none: every line is calculated again. The drunk tricks are drawn too, so full-screen effects are not needed. What engines sell, we would not use.
+3. **It exists and looks right**, and nothing measured so far says it must go.
+
+**Not a reason: "GPUs are slow at this".** The first version said so. It is true of PixiJS, not of GPUs (see Measurements).
 
 ## Scores
 
-Out of 10, weighted, total out of 100. The scores are judgement, informed by the measurements below. Code already written is not counted.
+Out of 10, my judgement. A: my weights. B: the player first. C: a phone product where the web is a bonus. B and C are the reviewer's.
 
-| | Weight | Canvas 2D | Canvas + own GL pass | PixiJS 8.24 | Phaser 4.3 | Tiny engine¹ | Godot 4.8 | Flutter + Flame | Unity 6 | Native twice² |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Renders this look | 22 | 8 | 9 | 7 | 6 | 5 | 7 | 9 | 5 | 8 |
-| 60 fps and battery | 14 | 7 | 6 | 5 | 5 | 5 | 7 | 8 | 6 | 9 |
-| Touch to screen | 10 | 6 | 5 | 6 | 6 | 6 | 8 | 8 | 7 | 10 |
-| One code base | 10 | 9 | 9 | 9 | 9 | 9 | 9 | 9 | 8 | 2 |
-| Text source, CI, AI team | 10 | 10 | 9 | 9 | 8 | 8 | 7 | 8 | 3 | 5 |
-| Synthesised sound | 8 | 9 | 9 | 9 | 9 | 9 | 6 | 4 | 6 | 7 |
-| Rules tested by bots | 8 | 10 | 10 | 10 | 10 | 10 | 6 | 8 | 5 | 5 |
-| Build size, web under 3 MB | 6 | 10 | 10 | 9 | 7 | 8 | 3 | 3 | 2 | 3 |
-| Upkeep by one TypeScript/Java/Go developer | 6 | 8 | 7 | 7 | 6 | 5 | 6 | 6 | 4 | 3 |
-| Licence and cost | 3 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | 5 | 9 |
-| App Review | 3 | 7 | 7 | 7 | 7 | 7 | 9 | 9 | 9 | 10 |
-| **Total** | 100 | **83.5** | **81.7** | **76.3** | **71.3** | **69.1** | **69.9** | **76.7** | **54.0** | **66.1** |
+| | A | B | C | Canvas | Own WebGL pen | React Native Skia | Flutter | PixiJS | Godot |
+|---|---|---|---|---|---|---|---|---|---|
+| This look | 22 | 28 | 22 | 8 | 8 | 9 | 9 | 7 | 7 |
+| 60 fps, battery | 14 | 20 | 14 | 7 | 7 | 8 | 8 | 5 | 7 |
+| Touch to screen | 10 | 16 | 10 | 6 | 6 | 8 | 8 | 6 | 8 |
+| One code base | 10 | 8 | 12 | 9 | 9 | 7 | 9 | 9 | 9 |
+| Text source, CI, agents | 10 | 6 | 12 | 10 | 9 | 8 | 8 | 9 | 7 |
+| Sound we calculate | 8 | 5 | 0 | 9 | 9 | 8 | 8 | 9 | 6 |
+| Rules tested by bots | 8 | 3 | 0 | 10 | 10 | 10 | 8 | 10 | 6 |
+| Size | 6 | 3 | 0 | 10 | 10 | 3 | 3 | 9 | 3 |
+| Upkeep by one person | 6 | 5 | 16 | 8 | 6 | 6 | 6 | 7 | 6 |
+| Licence | 3 | 2 | 4 | 10 | 10 | 10 | 10 | 10 | 10 |
+| App Review | 3 | 4 | 10 | 7 | 7 | 8 | 9 | 7 | 9 |
+| **Total A** | | | | **83.5** | 81.3 | 79.2 | 79.9 | 76.3 | 69.9 |
+| **Total B** | | | | 78.5 | 76.9 | 80.5 | **81.9** | 70.3 | 72.1 |
+| **Total C** | | | | 80.0 | 75.6 | 78.6 | **82.0** | 72.2 | 75.0 |
 
-¹ LittleJS 1.31, Excalibur 1.0, Kaplay 3001; best of the three. ² SpriteKit, plus a second game in Kotlin.
+**The weights decide, not the scores.** Flutter wins B and C. With his own scores and weights A, the reviewer gets a tie (81.8 to 80.4 for the first four). So the table does not choose Canvas; the 3 MB rule does. **If the owner drops the web version, this choice must be made again.** Lower under A: Phaser 71.3, LittleJS/Excalibur/Kaplay 69.1, native twice 66.1, Unity 54.0.
 
-**Weights.** The look is pillar 4. Frame rate and touch come next, because the game is a held finger. One code base and text source decide whether one person and some agents can keep it alive. Licence and App Review are small because no candidate fails them.
-
-**How firm is it?** Doubling look, frame rate and touch gives Canvas 80.1, Flutter 79.2. **If we dropped the web version and the synthesised sound, Flutter would win, 83.4 to 81.7.** It has the best drawing library for this art. It loses because its web drawing library alone is 2.9 MB compressed against our whole limit of 3 MB, it has no synthesiser, and it would be a new language. Pixi and Phaser never win.
+**React Native Skia** (2.14, with `react-native-audio-api` 1.0; both MIT) was missing. Same language, `src/core` unchanged, native touch, Flutter's kind of drawing library, sound modelled on WebAudio. Against it: a heavier project, and a second way of drawing for the web. Flutter means a new language and almost 6,000 lines again.
 
 ## Measurements
 
-Real `src/core` played by the bot, drawn by the real `src/art` (copied 19:42), 390 × 844 at 2.5, Chromium 159, no GPU, two shared cores. Milliseconds of JavaScript per frame, median (95th percentile), range over three places. For Pixi, the same shapes were recorded and handed to its `Graphics`, turn by turn with Canvas.
+The real game played by the bot, 390 × 844 at 2.5, Chromium 159, no GPU, busy machine. Median milliseconds of script per picture, three places.
 
-| CPU slowed | Canvas 2D | PixiJS, shapes cut again each frame |
-|---|---|---|
-| 1× | 0.8 to 1.2 (1.3 to 1.9) | 3.8 to 5.0 |
-| 4× | 3.6 (5.2 to 7.9) | 14 to 16 |
-| 6× | 5.5 to 8.6 (14 to 24) | 22 to 33 |
+| CPU | Canvas 2D | Own WebGL pen (reviewer's code, my rerun) | PixiJS |
+|---|---|---|---|
+| 1× | 0.7 to 1.2 | 0.8 to 1.0 | 3.8 to 5.0 |
+| slowed 4× | 3.6 to 5.2 | 4.4 to 5.3 | 14 to 16 |
 
-A frame at 60 fps has 16.7 ms. Pixi is about four times dearer here, and that is without its backdrop pictures. The comparison flatters Canvas somewhat: it passes the filling-in to another process, which this number does not contain.
+- **Why our pen is cheap:** `ribbon()` already calculates both edges of a line, and that is a strip of triangles. Not included: backdrop pictures, clipping, smooth edges. Those are the real work.
+- **Filling in the shapes is not in this table.** By software it takes 37 to 73 ms, which says nothing about a phone. Cost follows pixels, so sharpness is the lever.
+- **Hitches where a new place comes in:** usually 17 to 39 ms, but **one frame took 150.8 ms**. I left that out of the first version, and should not have. The reviewer also found four slow frames in a row, 31 to 130 ms, caused by the jagged clip in `split()`. A straight clip removed them.
+- **Memory in kept pictures** (reviewer): 90 to 112 MB on a phone, 395 MB on a large tablet.
 
-- **Load:** 140 to 310 shapes and 4,100 to 8,500 points a frame. The screen is painted over about 2.6 to 4.5 times per frame. The rules take 0.1 to 0.3 ms.
-- **Filling in, by software:** 37 to 73 ms. In place 3: 49 ms at sharpness 2.5, 29 at 2, 19 at 1.5. The size of the numbers means nothing for a phone, but cost follows pixels, so sharpness is the lever.
-- **Canvas as a texture:** one 8 MB copy per frame, 7 to 12 ms by software. This is the price of the hybrid. It buys an effect the design does not use, so it comes second.
-- **Hitches:** the first frame takes up to 115 ms. Where a new place comes in, one frame took 17 to 39 ms at 1×, so well over 100 ms on a slow phone. The artist has since cut the houses into 2 ms pieces; `buildSky` is still drawn whole at that moment (`backdrop.ts`, in `draw`).
-- **Size, minified (gzip):** our game code 193 kB (81), Pixi, only the parts for a hybrid, 387 (109), Phaser 1,583 (427), LittleJS 683 (246), Excalibur 660 (171), Kaplay 188 (69), CanvasKit wasm 7,317 (2,939; the npm build, Flutter ships its own of the same library).
-
-**What this machine cannot tell:** how fast a phone's GPU fills these shapes, the true cost of a texture copy, touch-to-screen time, heat, battery, and anything about iOS WebKit. Other programs were running, so single peaks are unreliable; a later run at 4× was too disturbed to use.
-
-**Not checked at the source:** I read search result titles, not pages. Versions and licences of the npm packages are from the registry. Godot 4.8 (10 December 2026), Unity's terms, Flame, and the web sizes of Godot and Unity (several MB each) are from titles or general knowledge.
+**Not measured:** any phone, GPU speed, touch delay, heat, battery, Low Power Mode, anything on iOS. Facts about other engines are from the npm registry, search titles and general knowledge.
 
 ## What we lose
 
-- **About a frame of delay** compared with native, by estimate. The rules do not suffer: a hold is measured from the time stamp of the touch, and the sound starts in the touch itself.
-- **Bending the whole picture** cheaply. Tilting, sliding or scaling it is free with CSS on the canvas; ripples are not.
-- **An editor and a community.** We have the gallery page and the bots.
-- **Some safety at App Review.** Guideline 4.2 (minimum functionality) is used against wrapped websites. We have a real game, all of it in the app, offline, with vibration and no browser parts. Say that in the review notes.
+About one picture of touch delay against native, by estimate; holds are still timed exactly. Cheap ripples over the whole screen. An editor and a community. A little safety under App Review guideline 4.2: small risk, since this is a real offline game.
 
-## What changes in the code
+## What has to happen
 
-| Folder | Change | Size |
-|---|---|---|
-| `src/core`, `src/content`, `src/audio` | Nothing | 0 |
-| `src/contract.ts` | Nothing. `Art.render(ctx, …)` stays as it is | 0 |
-| `src/art/backdrop.ts`, `places.ts` | Make `buildSky` a job like the houses and put the next place's sky in `ahead()` | about 20 lines |
-| `src/art` (rule) | No `filter`, `shadowBlur` or `getImageData`. At most 400 shapes a frame. No single frame builds more than 4 ms of pictures | a test in the gallery's `&bench` |
-| `src/app/stage.ts` | Sharpness steps 2.5, 2, 1.5. Go one step down if the median frame of the last run was over 20 ms. Only between runs, since it redraws the houses. Keep the result for next time | about 25 lines |
-| `src/app/main.ts` | On 120 Hz screens draw every second frame. Saves battery; lines change 9 times a second anyway | about 5 lines |
-| `src/app/testing.ts` | `?fps=1`: median, 95th percentile and worst frame on screen, for the phone test | about 20 lines |
-| `ios`, `android` | Nothing | 0 |
+- **Before the phone test** (under way in the working copy, not checked by me). `src/app`: draw on every tick or every n-th, so that 90 Hz is even; Low Power Mode must not blur the picture. `src/art/backdrop.ts`: straight clip between places, next sky prepared early, kept pictures limited by megabytes.
+- **After it:** benchmarks from `/tmp` to `tools/bench`; a test that every scene draws at most 400 shapes and uses no `filter`, `shadowBlur` or `getImageData`.
+- `src/core`, `src/audio` and `src/content` do not change for this.
 
-For comparison: Pixi means a new `src/art/pen.ts` and backdrop (about 500 lines), then every drawing checked again. Flutter or Godot mean all of `src` again, almost 6,000 lines.
+## Pass mark
+
+Time between pictures in the last minute, read after 2 and 12 minutes at full sharpness: **typical at most 23 ms; 95 of 100 at most 1.5 times the typical; longest at most 50 ms.**
+
+This follows the phone's own rhythm: 60 Hz gives 16.7 and allows 25, 90 Hz gives 11.1 and allows 16.7, or 22 and 33 if it draws every second tick. The old mark, 18 ms for everyone, failed that last case however even it was. In Low Power Mode typical may be 34 ms, since iOS is said to give pages 30 pictures a second.
 
 ## When we would change our mind
 
-Test: a mid-range Android phone about three years old and the oldest supported iPhone, `?bot=1&fps=1`, five minutes including places 3 and 5. **Pass: 95 % of frames under 18 ms at sharpness 2 or better, and no frame over 50 ms after the first.** Do this before the store build.
-
-1. **It fails, and sharpness 1.5 does not save it:** first pose and redraw figures on twos into small canvases and only slide them in between. If that fails too, move the figures to Pixi, keeping the backdrop.
-2. **The design wants the whole picture to ripple as part of play:** build the GL pass in `stage.ts`, switched on only while the effect runs.
-3. **The web version is dropped, or it fails on iOS only:** reconsider Flutter. `src/core` is small, has no dependencies and has tests to translate.
-4. **Apple rejects it under 4.2 twice** after a reply: the same.
-
-Scratch code: `/tmp/hik-arch/bench` (not kept). Titles consulted: [Godot 4.8](https://www.linuxcompatible.org/story/godot-48-stable-release-putting-all-the-pieces-together-lands-december-10-2026/), [Unity pricing](https://unity.com/products/pricing-updates), [CanvasKit and skwasm](https://startdebugging.net/2026/09/canvaskit-vs-skwasm-for-flutter-web-in-2026/), [Phaser 4 renderer](https://phaser.io/news/2026/04/phaser-4-renderer-faster-cleaner-and-built-for-modern-games), [App Review 4.2](https://developer.apple.com/forums/thread/806726).
+1. **A phone fails:** try sharpness 2. If that fails too, build the WebGL pen and test again.
+2. **The pen fails too, or the web version is dropped:** try the street in React Native Skia and in Flutter on the same phone, then choose.
+3. **Apple refuses it twice under 4.2:** the same.

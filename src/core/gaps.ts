@@ -2,7 +2,8 @@
 import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
-import { BODY, GAP, HIC, JOGGER, WASHING_KERB, type Size } from './tuning';
+import { streetWidth } from './camera';
+import { BODY, CAMERA, COMING, GAP, HIC, JOGGER, WASHING_KERB, type Size } from './tuning';
 
 const WIDE = BODY.half * 2;
 const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
@@ -28,14 +29,19 @@ export function exitTime(id: ObstacleId, s: Size, v: number): number {
   if (hangs(s)) return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare));
   return Math.max(0, airTime(HIC.high) - rise(HIC.high, s) - s.w / closing(id, v));
 }
-export function entryTime(id: ObstacleId, s: Size, v: number): number {
+export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId): number {
   if (id === 'bikes') return GAP.bikesEntry;
   if (id === 'washing') return GAP.washingEntry + WASHING_KERB / v;
   if (hangs(s)) return GAP.hangEntry;
   const hold = shortestHold(id, s, v);
-  return hold + rise(hicHeight(hold), s) + (id === 'cone' ? GAP.coneSpare : GAP.spare);
+  return hold + rise(hicHeight(hold), s) + (id !== 'cone' ? GAP.spare : after === 'cone' ? GAP.coneAgain : GAP.coneSpare);
 }
 export function slackAt(x: number): number {
   const d = Math.max(0, x);
   return 1 + GAP.slack * Math.exp(-d / GAP.slackOver) + GAP.early * Math.exp(-d / GAP.earlyOver);
+}
+/** Seconds between first knowing about a thing and the last moment to touch. */
+export function timeToDecide(id: ObstacleId, s: Size, x: number, v: number): number {
+  const seen = (streetWidth(x) * (1 - CAMERA.hik) - BODY.half) / closing(id, v), hold = shortestHold(id, s, v);
+  return seen + (COMING.ids.includes(id) ? COMING.notice : 0) - hold - rise(hicHeight(hold), s);
 }

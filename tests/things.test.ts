@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ObstacleId } from '../src/contract';
 import type { Game } from '../src/core/game';
-import { releaseWindow, shortestHold, underTime } from '../src/core/gaps';
+import { releaseWindow, shortestHold, timeToDecide, underTime } from '../src/core/gaps';
 import { airTime, hicHeight, ownEvery, walkSpeed } from '../src/core/physics';
 import { sizeOf } from '../src/core/sizes';
 import { hangs } from '../src/core/things';
-import { BIKES, BODY, GAP, HAT, HIC, LEAN, PACE, SIZE, TRICK, WASHING_KERB } from '../src/core/tuning';
+import { BIKES, BODY, GAP, HAT, HIC, COMING, LEAN, NEAR, PACE, SIZE, TRICK, WASHING_KERB } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 const FAST = (PACE.slow + PACE.gain) * (1 + LEAN.part), SLOW = walkSpeed(TRICK.first.lean) * (1 - LEAN.part);
@@ -105,5 +105,44 @@ describe('details', () => {
     const g = emptyStreet(400), q = put(g, 'jogger', g.run.body.x + 6), x = q.x;
     const events = pass(g, 0.9);
     expect(q.x).toBeCloseTo(x - 0.9, 1); expect(events.some(e => e.type === 'joggerHi')).toBe(true);
+  });
+  it('a near miss is measured in centimetres and written for a moment; a lamp is always near and does not count', () => {
+    const g = emptyStreet(10), q = put(g, 'kerb', g.run.body.x + 0.74);
+    hold(g, 0.1); // just over it
+    const near = until(g, () => q.passed).find(e => e.type === 'near');
+    expect(g.run.fallen).toBeUndefined();
+    expect(near).toMatchObject({ x: q.x + q.w / 2, cm: Math.round(q.nearest * 100) }); expect(q.nearest).toBeLessThan(NEAR.within);
+    expect(g.view().nears).toMatchObject([{ y: 0.2, cm: Math.round(q.nearest * 100) }]);
+    pass(g, NEAR.shows + 0.1); expect(g.view().nears).toHaveLength(0);
+    const h = emptyStreet(10), lamp = put(h, 'lamp', h.run.body.x + 1); lamp.act = 1; h.press();
+    expect(until(h, () => lamp.passed).some(e => e.type === 'near')).toBe(false);
+  });
+});
+
+describe('the second night', () => {
+  it('a bin that hears a hic sits up within half a second, one that is far away sleeps on', () => {
+    const g = emptyStreet(515), near = put(g, 'bin', g.run.body.x + BODY.half + 2.8), far = put(g, 'bin', g.run.body.x + BODY.half + 4);
+    near.asleep = far.asleep = true;
+    hold(g, 0.1); pass(g, 0.25);
+    expect(near.hi).toBeCloseTo(0.85, 1); expect(far.hi).toBe(0.7);
+    const seen = g.view().obstacles.find(o => o.key === near.key)!; expect(seen.hi).toBe(near.hi); expect(seen.act).toBeCloseTo(0.5, 1);
+    pass(g, 0.2); expect(near.hi).toBeGreaterThan(0.95);
+  });
+  it("the jogger's good morning brings on a hiccup one second after he lands, with an x", () => {
+    const jump = (startles: boolean): number => {
+      const g = emptyStreet(900), v = g.run.street.speed(900), q = put(g, 'jogger', g.run.body.x + BODY.half + 1.1 * (v + 1));
+      q.running = true; q.startles = startles;
+      pass(g, 0.05); hold(g, 0.75); until(g, () => !g.run.body.flying); expect(g.run.fallen).toBeUndefined();
+      const x = g.view().marks.find(m => m.kind === 'x')?.x, from = g.run.t;
+      until(g, () => g.run.body.flying); if (startles) expect(x).toBeCloseTo(g.run.body.x, 5);
+      return g.run.t - from;
+    };
+    expect(jump(true)).toBeCloseTo(1, 1); expect(jump(false)).toBeCloseTo(2, 1);
+  });
+  it('things that need an early touch are announced before they can be seen, and leave time to decide', () => {
+    const g = emptyStreet(900), q = put(g, 'crossout', g.run.body.x + 8);
+    until(g, () => !!g.view().coming?.length); const { camX, streetW } = g.view();
+    expect(g.view().coming).toMatchObject([{ id: 'crossout' }]); expect((q.x - camX - streetW) / g.run.street.speed(900)).toBeCloseTo(COMING.notice, 1);
+    for (const id of COMING.ids) for (const x of [180, 300, 480, 900, 1500]) expect(timeToDecide(id, SIZE[id], x, walkSpeed(x)), `${id} at ${x} m`).toBeGreaterThan(COMING.least);
   });
 });

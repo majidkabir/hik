@@ -1,4 +1,4 @@
-"""Draws store/icon-source.png (1536 px, see-through) with the art module.  Needs a dev server (npx vite).  Then: npm run icons -- --bg '#ffd23c'"""
+"""Draws store/icon-source.png (1536 px, see-through) with the art module.  Needs a dev server (npx vite).  Then: npm run icons"""
 import base64, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright

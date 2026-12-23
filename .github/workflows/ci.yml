@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run test:long # two hundred streets, walked
       - run: npm run build
       - name: Size budget (3 MB)
         run: |

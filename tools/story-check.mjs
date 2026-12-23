@@ -31,6 +31,14 @@ for (const id of Object.keys(SIZE)) {
   }
 }
 
+{ const sat = c.worstOf('bin', { night: 2, place: 1 }), slow = c.walkSpeed(500) * (1 - LEAN.part); check(c.releaseWindow('bin', sat, HIC.full, slow) >= GAP.window, `bin sitting up: best hold ${ms(c.releaseWindow('bin', sat, HIC.full, slow))}`); }
+{ const hole = { ...SIZE.undrawn }, slow = c.walkSpeed(500) * (1 - LEAN.part); check(c.releaseWindow('undrawn', hole, HIC.tap, slow) >= GAP.window, `hole under the washing: a tap ${ms(c.releaseWindow('undrawn', hole, HIC.tap, slow))}`); }
+console.log('\n   Time to decide: from the first sign of it to the last moment to touch, at the place it is first met and at 1500 m');
+for (const id of ['bin', 'cone', 'barrier', 'crossout', 'ducks', 'jogger']) {
+  const at = firstAt[+Object.keys(POOL).find(p => POOL[p].some(q => q.split('+').includes(id)))], t = [at, 1500].map(x => c.timeToDecide(id, SIZE[id], x, c.walkSpeed(x)));
+  check(Math.min(...t) >= c.COMING.least, `${id}: ${t.map(q => f(q)).join(' and ')} s`);
+}
+
 console.log('\n2. Loaded pairs: time to let go between the first and the second');
 for (const [pair, gap] of Object.entries(PAIR_GAP)) {
   const [a, b] = pair.split('+'), v = b === 'ducks' ? c.walkSpeed(390) * (1 - LEAN.part) : c.walkSpeed(170);
@@ -41,17 +49,20 @@ for (const [pair, gap] of Object.entries(PAIR_GAP)) {
 
 console.log('\n3. The gift: how high the middle of his feet and his front edge meet the kerb');
 for (const d of [0, ...c.PLACE_ENDS.map(e => e + c.HOUSE.landing)]) {
-  const s = c.createStreet(1, false), st = s.at(d), pace = new c.Pace(st.start, s.speed), own = c.ownHicAt(pace, 0), k = st.things[0];
+  const s = c.createStreet(1), st = s.at(d), pace = new c.Pace(st.start, s.speed), own = c.ownHicAt(pace, 0), k = st.things[0];
   const y = c.hopY(HIC.low, pace.timeAt(k.x - BODY.half) - own), out = c.hopY(HIC.low, pace.timeAt(k.x + k.w + BODY.half) - own);
   check(k.id === 'kerb' && y > k.hi && out > k.hi, `after ${f(st.start, 1)} m: kerb at ${f(k.x, 1)}, his own hic at ${f(pace.xAt(own), 1)}, ${f(y)} m up over the front, ${f(out)} m over the back`);
 }
 
 console.log('\n4. Been here, in 200 streets');
-{ const len = []; let last = -9; for (let i = 1; i <= 200; i++) { const s = c.createStreet(i * 77, false).at(100), z = s.zones.find(q => q.ids.includes('dejaVu')); if (s.dejaVu) { const t = s.things.filter(q => q.x > s.dejaVu.x - 0.1 && q.x < z.to); len.push(t.at(-1).x + t.at(-1).w - s.dejaVu.x); last = Math.max(last, t.at(-1).x + t.at(-1).w - s.door); } }
+{ const len = []; let last = -9; for (let i = 1; i <= 200; i++) { const s = c.createStreet(i * 77).at(100), z = s.zones.find(q => q.ids.includes('dejaVu')); if (s.dejaVu) { const t = s.things.filter(q => q.x > s.dejaVu.x - 0.1 && q.x < z.to); len.push(t.at(-1).x + t.at(-1).w - s.dejaVu.x); last = Math.max(last, t.at(-1).x + t.at(-1).w - s.door); } }
   check(len.length >= 190 && last <= -c.HOUSE.gate - 0.5, `fits in ${len.length} of 200, ${f(Math.min(...len), 1)} to ${f(Math.max(...len), 1)} m long, ends ${f(-last, 1)} m or more before the door`); }
 
+console.log('\n   A second go: seconds from the restart to the first thing that counts, 200 streets');
+{ const t = Array.from({ length: 200 }, (_, i) => { const s = c.createStreet(i + 1, { again: true }); return c.DROP.time + new c.Pace(0, s.speed).timeAt(s.at(0).things[1].x - BODY.half); }).sort((a, b) => a - b); check(t[100] <= 5, `middle ${f(t[100], 1)} s, longest ${f(t[199], 1)} s`); }
+
 console.log('\n5. The first run ever');
-{ const s = c.createStreet(5, true); for (const x of [0, 100, 200]) console.log('  ', s.at(x).things.map(t => `${t.id} ${f(t.x, 1)}`).join(', '), '|', s.at(x).zones.map(z => `${z.ids} ${f(z.from, 0)} to ${f(z.to, 0)}`).join(', ')); }
+{ const s = c.createStreet(5, { firstRun: true }); for (const x of [0, 100, 200]) console.log('  ', s.at(x).things.map(t => `${t.id} ${f(t.x, 1)}`).join(', '), '|', s.at(x).zones.map(z => `${z.ids} ${f(z.from, 0)} to ${f(z.to, 0)}`).join(', ')); }
 
 console.log('\n6. Players with a thumb, on the real game');
 const play = (who, first, seed, max) => { const g = c.createGame({ seed, firstRun: first }), b = c.createBot(g, who, seed); while (!g.over && g.run.t < max) { b.play(); g.step(); } const x = g.run.fallen; return { t: g.run.t - (x?.t ?? 0), d: g.run.body.x, by: x?.by ?? 'still walking' }; };

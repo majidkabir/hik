@@ -2,7 +2,8 @@
 """Is our song somebody else's? Compares every phrase, interval by interval and beat by beat, with well-known openings
 (typed from memory as scale degrees, only as much as is needed to recognise them) and, if given, with folders of ABC files.
    python3 tools/audio-tunes.py [--abc DIR]        e.g. the folk song folders that come with the Python package music21
-A tune is reported when 4 intervals in a row are the same, or 3 in a row with the same rhythm."""
+A tune is reported when 4 intervals in a row are the same, or 3 in a row with the same rhythm,
+or 3 in a row that are the first notes of the known tune, whatever the rhythm: an opening is recognised by its notes alone."""
 import argparse, glob, json, os, re, subprocess
 from fractions import Fraction as F
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,6 +57,16 @@ def ours():
     seq = lambda p: [(m, (p[i + 1][0] - x) if i + 1 < len(p) else l) for i, (x, m, l) in enumerate(p)]
     return {k: seq(p) for k, p in r.items()}
 
+def opening(a, b):
+    """How many intervals from the very first note of b are found somewhere in a."""
+    iv = lambda t: [None if x[0] is None or y[0] is None else y[0] - x[0] for x, y in zip(t, t[1:])]
+    ia, ib = iv(a), iv(b); best = 0
+    for i in range(len(ia)):
+        k = 0
+        while i + k < len(ia) and k < len(ib) and ia[i + k] == ib[k]: k += 1
+        best = max(best, k)
+    return best
+
 def runs(a, b):
     """Longest run of equal intervals, and of equal intervals with equal rhythm (up to a common tempo)."""
     ia = [(a[i + 1][0] - a[i][0]) for i in range(len(a) - 1)]; ib = [None if b[i + 1][0] is None or b[i][0] is None else b[i + 1][0] - b[i][0] for i in range(len(b) - 1)]
@@ -104,11 +115,16 @@ if __name__ == '__main__':
         print(f"{k}: degrees in G {' '.join({0:'1',2:'2',4:'3',5:'4',7:'5',9:'6',11:'7'}.get((m - 7) % 12, '#' + str((m - 7) % 12)) for m, _ in p)} | steps {' '.join('%+d' % x for x in iv)} | beats {' '.join('%g' % l for _, l in p)}")
         close = sorted(((*runs(p, degrees(t))[::-1], n) for n, t in KNOWN.items()), reverse=True)
         for r, i, n in close:
-            if i >= 4 or r >= 3: hits += 1; print(f'   !! {n}: {i} intervals in a row, {r} with the same rhythm')
+            o = opening(p, degrees(KNOWN[n]))
+            if i >= 4 or r >= 3 or o >= 3: hits += 1; print(f'   !! {n}: {i} intervals in a row, {r} with the same rhythm, {o} from its first note')
         r, i, n = close[0]; print(f'   nearest of {len(KNOWN)} well-known tunes: {n} ({i} intervals, {r} with rhythm)')
     if a.abc:
         songs = [(t, n, os.path.basename(f)) for f in glob.glob(os.path.join(a.abc, '**', '*.abc'), recursive=True) for t, n in abc(f)]; print(f'{len(songs)} tunes in ABC')
         for k, p in mine.items():
             full = sorted(((*runs(p, n)[::-1], t, f) for t, n, f in songs), reverse=True)
             print(f'   {k}: with rhythm, longest', full[:3], '| intervals only, longest', sorted(full, key=lambda x: -x[1])[:3])
+        # the same three intervals open some folk tune somewhere, always; five or more, with the rhythm, would be a copy
+        for k, p in mine.items():
+            same = [(o, t, f) for t, n, f in songs for o in [opening(p, n)] if o >= 5]; copy = [(t, f) for t, n, f in songs if runs(p, n)[1] >= 5]
+            hits += len(same) + len(copy); print(f'   {k}: {len(same)} that open with 5 of our intervals {same[:3]}, {len(copy)} with 5 in a row and the same rhythm {copy[:3]}')
     print('CLEAR' if not hits else f'{hits} TOO CLOSE')

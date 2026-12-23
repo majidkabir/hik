@@ -22,21 +22,23 @@ Everything is a mouth or an object. A throat-and-mouth model makes the voices, m
 | | Bar 1 | Bar 2 | Bar 3 | Bar 4 | Chords | Degrees |
 |---|---|---|---|---|---|---|
 | A | F#4 C5 - | B4 - A4 | E4 F#4 · | A4 - - | D7 Bm Am D7 | 7 4 / 3 2 / 6 7 / 2 |
-| B | F#4 C5 - | B4 D5 - | C5 A4 · | F#4 - - | D7 Bm F#ø B7 | 7 4 / 3 5 / 4 2 / 7 |
-| C | E5 - D5 | C5 E5 - | B4 A4 · | F#4 - - | E5 Am Bm D7 | 6 5 / 4 6 / 3 2 / 7 |
+| B | C5 F#4 - | B4 A4 - | C5 A4 · | F#4 - - | D7 Bm F#ø B7 | 4 7 / 3 2 / 4 2 / 7 |
+| C | E5 - C5 | B4 D5 - | A4 F#4 · | E4 - - | Am Bm D7 E5 | 6 4 / 3 5 / 2 7 / 6 |
 | D | D5 C5 - | A4 - B4 | E4 F#4 · | D4 - - | D7 Bm A7 D7 | 5 4 / 2 3 / 6 7 / 5 |
-| E | B4 F#4 - | A4 E4 - | D4 F#4 · | C5 - - | Bm Am D7 D7 | 3 7 / 2 6 / 5 7 / 4 |
+| E | B4 F#4 - | C5 A4 - | E4 F#4 · | C5 - - | Bm Am D7 D7 | 3 7 / 4 2 / 6 7 / 4 |
 
 Order A B A D C E A D. Bicycle bells as they fall: D5 F#5 A5 C6 E6 (G skipped) B6.
 
-- **The hook is a hiccup:** F sharp leaps up a tritone to C, late, on the second beat, and then finds its feet: B, A.
+- **The hook is a hiccup:** F sharp leaps up a tritone to C, late, on the second beat, and then finds its feet: B, A. B answers with the same hiccup going down.
 - **The limp:** every first bar is short LONG or LONG short, one shoe and one sock. No dotted rhythm anywhere.
-- Knocked off a phrase before its third bar, the band starts it again, once. So the hook comes back often.
+- Knocked off C, D or E before the third bar, the band starts that phrase again, once. In A and B it goes on, so that the rest of the tune is heard too.
 
-**Is it somebody else's?** `tools/audio-tunes.py` compares every phrase, interval by interval and beat by beat, with 101 well-known openings: carols, nursery rhymes, Danish songs, drinking songs, waltzes, film and game music (typed from memory). It reports 4 equal intervals in a row, or 3 with the same rhythm. The old tune gave seven, "Silent Night" among them. This one gives none. With `--abc` it also searches 12,978 folk tunes (the music21 collection): the first five notes of A are in none of them. The nearest relation is Zelda's Lullaby, three small steps in the middle of A, in another rhythm. A list cannot prove it: ask people.
+**Is it somebody else's?** `tools/audio-tunes.py` compares every phrase, interval by interval and beat by beat, with 101 well-known openings: carols, nursery rhymes, Danish songs, drinking songs, waltzes, film and game music (typed from memory). It fails on 4 equal intervals in a row, on 3 with the same rhythm, and on 3 that are the first notes of the known tune, whatever the rhythm. With `--abc` it also searches 12,978 folk tunes (the music21 collection) for 5 in a row.
+
+It has caught these, all gone now: "Silent Night" in the first A, Zelda's Lullaby in the second E (its first four notes), Three Blind Mice in the second C. B lost its rising tritone and its B D C A because they made people think of The Simpsons. What is left: A E F# in the middle of A is also in the middle of the lullaby, in another rhythm. A list cannot prove it: play A and B alone to people and ask.
 
 ## Voices
-Wordless, so nothing to translate. One at a time. Hik and the cones stop at once when a finger goes down or the four steps begin; the others drop 14 dB. Six versions of each, never the same twice running. The house has three ways of putting every line, up to two semitones and 15 % apart, and Hik has three ways of being sorry.
+Wordless, so nothing to translate. One at a time. Hik and the cones stop at once when a finger goes down or the four steps begin; the others drop 14 dB. Six versions of each, never the same twice running. The house has three ways of putting every line, a few semitones and 15 % apart, and Hik has three ways of being sorry.
 
 | Who | Pitch | Vowels | Rhythm | When |
 |---|---|---|---|---|
@@ -44,7 +46,7 @@ Wordless, so nothing to translate. One at a time. Hik and the cones stop at once
 | Hik, sorry | 185 to 410 Hz | o ə ø | LONG short short LOOONG | after every fall |
 | Hik, cured | D4 E4 F#4 exactly | a e i | three equal syllables | once |
 | Hik, asleep | 150 to 440 Hz | ə u | snore, thin whistle | up to nine times, then silence |
-| The house | 130 to 290 Hz, heard from 370 up | o u m, through timber | a board creaks, then slowly | worried when she waits, last word in the gags, sometimes after a fall |
+| The house | 110 to 285 Hz, heard from 370 up | o u m, through timber | a board creaks, then slowly | worried when she waits, last word in the gags, sometimes after a fall |
 | Preben | 75 to 165 Hz | ø a | very slow; "mm? nø-ha-ja" | breathing as you pass, friendly when woken |
 | Jogger | 360 to 560 Hz | o i | two quick notes, two breaths | "Morning!" |
 | Cones | 1100 to 1900 Hz | i e | in threes, never quite together | when he comes near |
@@ -63,7 +65,7 @@ From night 2 one player falls asleep every fourth bar in places 1 to 3.
 **Tricks:** `oneEye` every note has a late double, gone while you hold. `dejaVu` two bars go round, every third time with a wrong note. `words` nobody plays, he says the notes, all on one pitch. `lean` the pitch follows the slope. `catching` has only its own sounds.
 
 ## The gags
-`gags.ts` has one line for each, in seconds since the hiccup, read off the poses in `src/art/house.ts`. The first 0.3 s belong to the hiccup, except the bell in `highDoor` (0.18 and 1.02). One cue in each carries the joke, and the checker shows how far it stands out. While the house is `behind` or waiting, the noises for its next gag are made ready.
+`gags.ts` has one line for each, in seconds since the hiccup, read off the poses in `src/art/house.ts`. The first 0.3 s belong to the hiccup, except the bell in `highDoor` (0.18 and 1.02). One cue in each carries the joke. For a third of a second everybody else steps back 11 dB for it, because turning it up would only make the limiter push it down. The checker plays each visit in the real game with and without each cue: every joke must be 3 dB or more over band, hiccup and measurement together, and the last word at least 0. While the house is `behind` or waiting, the noises for its next gag are made ready.
 
 ## Levels
 All in `src/audio/mix.ts`: dB as a phone hears it (loudest 100 ms above 350 Hz), before the limiter.
@@ -75,10 +77,10 @@ All in `src/audio/mix.ts`: dB as a phone hears it (loudest 100 ms above 350 Hz),
 In the margin every hiccup is 4 dB softer. With the hat's family the steps are 4 dB louder. The music steps back 5 dB for a gag and 8 for the measurement. Then high-pass 95 Hz, limiter at -9 dB, soft roof near -1 dBFS. The real game measures -14 to -15.5 LUFS.
 
 ## How it is built
-`bake.ts` turns a name into samples. A worker does that ahead of time, about 200 sounds before the first touch; without a worker the game makes one every third frame. `desk.ts` is the mixer and the shelf, `band.ts` plays, `hum.ts` holds, `door.ts` brings everybody together, `talk.ts` speaks, `index.ts` listens to the game. With the sound off nothing is built.
+`bake.ts` turns a name into samples. A worker does that ahead of time, about 200 sounds before the first touch, and the rest when a thing comes alive; without a worker the game makes one every third frame. `desk.ts` is the mixer and the shelf, `band.ts` plays, `hum.ts` holds, `door.ts` brings everybody together, `talk.ts` speaks, `index.ts` listens to the game. With the sound off nothing is built.
 
 ## Checking it
-`audio.html` is the sound board. `python3 tools/audio-render.py [events|walks|games|voices|all]` renders to `/tmp/hik-audio`; `python3 tools/audio-check.py` measures pitch, beating, gags, levels and who speaks when; `tests/audio.test.ts` counts the Gs and makes sure that every event has a sound. All of this is measurement. **Nobody has listened to it yet.**
+`audio.html` is the sound board. `python3 tools/audio-render.py [events|walks|games|voices|visits|all]` renders to `/tmp/hik-audio`; `python3 tools/audio-check.py` measures pitch, beating, gags, levels and who speaks when; `tests/audio.test.ts` counts the Gs and makes sure that every event has a sound. All of this is measurement. **Nobody has listened to it yet.**
 
 ## Only ears can settle
 On a phone, ten minutes, once without headphones:

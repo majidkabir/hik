@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { airTime, hicHeight, ownEvery, walkSpeed } from '../src/core/physics';
-import { BODY, CAMERA, HIC, PACE, STEP } from '../src/core/tuning';
+import { BODY, CAMERA, HIC, STEP } from '../src/core/tuning';
 import { streetWidth } from '../src/core/camera';
 import { emptyStreet, hics, hold, pass, until } from './play';
 
@@ -19,10 +19,9 @@ describe('the table in section 2', () => {
   it('always sees 1.2 s of street or more', () => {
     for (let x = 0; x < 3000; x += 10) expect(streetWidth(x) * (1 - CAMERA.hik) / walkSpeed(x)).toBeGreaterThan(1.24);
   });
-  it('covers the distances at the slowest and fastest speed', () => {
-    const { slow, gain } = PACE;
-    expect(walkSpeed(0)).toBe(slow); expect(walkSpeed(500)).toBeCloseTo(slow + gain * 0.76, 2); expect(walkSpeed(1e5)).toBeCloseTo(slow + gain);
-    expect(airTime(0.8) * slow).toBeCloseTo(1.5, 1); expect(airTime(2.6) * (slow + gain)).toBeCloseTo(4.4, 1);
+  it.each([[0.05, 1.5], [0.5, 2.3], [0.9, 2.8]])('at the slowest, a hold of %f s carries him %f m', (seconds, metres) => {
+    const g = emptyStreet(0); hold(g, seconds); const from = g.run.body.x; until(g, () => !g.run.body.flying);
+    expect(g.run.body.x - from).toBeCloseTo(metres, 0.7);
   });
 });
 

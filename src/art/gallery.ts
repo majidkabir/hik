@@ -10,7 +10,7 @@ const WORDS: Record<string, [string, string]> = {
   title: ['Hik', 'Hik'], score: ['{n} m too far', '{n} m for langt'], homeWas: ['Home was {n} m away', 'Der var {n} m hjem'], recordLine: ['You got to here', 'Hertil nåede du'], place1: ['Our street', 'Vores vej'], place2: ['Nearly our street', 'Næsten vores vej'], place3: ["The hat's family", 'Hattens familie'], place4: ['The margin', 'Margenen'], place5: ['Tomorrow', 'I morgen'],
   wordBin: ['BIN', 'SKRALD'], wordLamp: ['LAMP', 'LYGTE'], wordKerb: ['KERB', 'KANT'], wordWashing: ['WASHING', 'VASKETØJ'], wordHammock: ['PREBEN', 'PREBEN'], noteUndrawn: ['remember pavement', 'husk fortov'], noteWho: ['who is this?', 'hvem er det her?'], joggerSays: ['Morning!', 'Godmorgen!'], doormat: ['WELCOME', 'VELKOMMEN'], booSheet: ['BOO', 'BØH'], cured: ["They've gone.", 'Det gik over.'],
   fromDoor: ['{n} cm from the door', '{n} cm fra døren'], sorry: ["Sorry I'm late.", 'Undskyld, det blev lidt sent.'], 'fall.lamp.2': ['The lamp post bowed. I should have bowed too.', 'Lygtepælen bukkede. Det skulle jeg også have gjort.'], 'fall.bin.1': ['I got talking to a bin.', 'Jeg faldt i snak med en skraldespand.'], 'fall.undrawn.2': ["I have fallen out of the drawing. It's quiet here.", 'Jeg er faldet ud af tegningen. Her er meget stille.'],
-  'miss.overRoof': ['You went over me. I was the one with the light on.', 'Du røg lige hen over mig. Det var mig med lys i.'], 'miss.spoon': ['That was a spoon.', 'Det var en ske.'], noteList: ['milk, liver pâté, a new red pencil', 'mælk, leverpostej, en ny rød blyant'], shoved: ["Sorry. I'll stand over there.", 'Undskyld. Jeg stiller mig derover.'],
+  'miss.overRoof': ['You went over me. I was the one with the light on.', 'Du røg lige hen over mig. Det var mig med lys i.'], 'miss.spoon': ['That was a spoon.', 'Det var en ske.'], again: ['Again', 'Igen'], noteList: ['milk, liver pâté, a new red pencil', 'mælk, leverpostej, en ny rød blyant'], shoved: ["Sorry. I'll stand over there.", 'Undskyld. Jeg stiller mig derover.'],
 };
 const tr = (k: string, v?: Record<string, string | number>): string => (WORDS[k]?.[da ? 1 : 0] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(v?.[n] ?? '?'));
 
@@ -29,15 +29,16 @@ function make(t: number): GameView {
     const m = /^(\w+)@([-\d.]+)(?::([\d.]+))?(?:[ +](\w+))?$/.exec(s)!, id = m[1] as ObstacleId, f = m[4] ?? '', [w, lo, hi] = SIZE[id], wide = f.includes('W') ? 2 : 1;
     const o: ObstacleView = { key: i + 3, id, x: hx + Number(m[2]), w: w * wide, lo: id === 'lamp' ? lerp(2.6, 0.7, Number(m[3] ?? 0)) : lo, hi, t: num('t', 0.4) + t, act: Number(m[3] ?? 0) };
     if (id === 'bikes') o.fallen = Array.from({ length: 6 }, (_, j) => Math.min(1, Math.max(0, Number(m[3] ?? 0) * 7 - j)));
-    if (f.includes('g')) o.ghost = 0.9; if (f.includes('q')) o.wet = true; if (f.includes('w')) o.word = true; if (f.includes('s')) { o.asleep = true; o.w = 1.1; o.hi = 0.7; } if (f.includes('a')) o.aside = 1; if (f.includes('p')) o.plank = true; if (f.includes('h')) o.shoved = 0.5; if (f.includes('y')) { o.y = 1.3; o.act = 1; }
+    if (f.includes('g')) o.ghost = 0.9; if (f.includes('q')) o.wet = true; if (f.includes('w')) o.word = true; if (f.includes('s')) { o.asleep = true; o.w = 1.1; o.hi = 0.7 + 0.3 * o.act; } if (f.includes('a')) o.aside = 1; if (f.includes('p')) o.plank = true; if (f.includes('h')) o.shoved = 0.5; if (f.includes('y')) { o.y = 1.3; o.act = 1; }
     return o;
   });
   const v: GameView = {
     t: num('t', 1) + t, dist: camX, night, place: num('place', 1) as PlaceId, placeBlend: num('blend', 0), tricks: str('tricks').split(',').filter(Boolean) as TrickId[], camX, streetW, hik, obstacles,
     pickups: str('pick').split(',').filter(Boolean).map((s, i) => { const [id, d, y, k] = s.split('@'); return { key: i + 50, id: id as PickupId, x: hx + Number(d), y: Number(y ?? 1), t: 1, taken: Number(k ?? 0) }; }),
-    marks: str('marks').split(',').filter(Boolean).map((s) => { const [k, d, z] = s.split('@'); return { kind: k as 'x', x: hx + Number(d), strength: Number(z ?? 1), sleepy: q.has('sleepy') }; }),
+    marks: str('marks').split(',').filter(Boolean).map((s) => { const [k, d, z] = s.split('@'); return { kind: k as 'x', x: hx + Number(d), strength: Number(z ?? 1), sleepy: q.has('sleepy'), bump: q.has('bump') }; }),
     texts: [], boo: num('boo', 0), hitStop: num('hit', fk ? num('ft', 0.2) : -1), slopeAt: (x) => (q.has('lean') ? 0.35 * Math.cos(x / 3) : 0), seed: 5, missed: 3,
   };
+  if (q.has('near')) v.nears = [{ x: hx + num('near', 1), y: num('ny', 1), cm: 4, t: num('nt', 0.4) }];
   if (q.has('deja')) v.dejaVu = { x: camX - 0.5, period: num('deja', 4) }; if (q.has('thumb')) v.thumb = { x: hx + 1.2, xEnd: hx + 3.8, down: str('thumb') === 'down' };
   if (q.has('text')) v.texts = str('text').split('|').map((s) => { const [style, key, d, n] = s.split('@'); return { key, style: style as 'title', x: hx + Number(d), t: num('tt', 9), vars: { n: n ?? 212 } }; });
   const gag = str('gag') as GagId;

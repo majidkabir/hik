@@ -50,9 +50,9 @@ const HINGE: Modes = [[430, 1, 0.05], [780, 0.9, 0.05], [1240, 0.6, 0.04]];
 /** She is a house: a board gives before she speaks, and the whole front room speaks with her. */
 const house = (line: Syl[]): Buf => M(
   [unit(creak(SR, 0.16, [0, 40, 1, 75], [0, 0, 0.5, 1, 1, 0], HINGE)), 0, 0.3], [unit(through(SR, speak('house', line, { vib: [3.2, 0.1] }), TIMBER, 0.12)), 0.09, 1]);
-/** One of the ways of saying it, up to two semitones and 15 % away from the last time. */
+/** One of the ways of saying it, a few semitones and 15 % away from the last time. */
 const home = (ways: Syl[][]): Buf => {
-  const k = between(-2, 2), end = between(-1.5, 1.5), s = between(0.85, 1.15), way = pick(ways);
+  const k = between(-3, 1), end = between(-1.5, 0.5), s = between(0.85, 1.15), way = pick(ways);
   return house(way.map(([x, a, b, d, l], i): Syl => [x, a + k, b + k + (i === way.length - 1 ? end : 0), d * s, l ?? 1]));
 };
 const breath = (d: number, from: number, to: number, q = 1.5): Buf => unit(noise(SR, d, [0, 0, 0.4, 1, 1, 0], [0, from, 1, to], q));
@@ -84,10 +84,10 @@ export const VOICES = {
   },
   hiksnore: () => M([speak('hik', [['3', -9, -6, 0.5]], { tr: [24, 0.9] }), 0, 1], [breath(0.5, 1500, 900, 5), 0.85, 0.25], [speak('hik', [['u', 9, 7, 0.4, 0.5]]), 0.9, 0.12]),
   proper: () => speak('proper', [['da', 0, 0, 0.17, 0.5], ['me', 2, 2, 0.17, 1.2], ['di', 4, 4, 0.17, 1.4]]), // D, E, F sharp, exactly
-  // The house, 130 to 290 Hz. Three ways of saying each thing, and never at quite the same height or speed.
+  // The house, 110 to 290 Hz: always under Hik. Three ways of saying each thing, and never at quite the same height or speed.
   hHmm: () => home([[['m', -1, -3, 0.25], ['um', -3, 0, 0.38]], [['um', 2, -2, 0.55]], [['m', -4, -4, 0.16], ['m', -4, -4, 0.16], ['om', -1, -4, 0.4]]]),
   hWorry: () => home([[['o', 0, 3, 0.2], ['um', 4, -1, 0.5]], [['ho', 5, 2, 0.24], ['ho', 4, 0, 0.24], ['um', 2, -2, 0.34]], [['om', -2, 5, 0.62]]]),
-  hQ: () => home([[['m', -1, 0, 0.26], ['o', 0, 7, 0.3]], [['ho', 3, 6, 0.42]], [['m', 2, 2, 0.13], ['m', 2, 2, 0.13], ['ho', 0, 6, 0.3]]]),
+  hQ: () => home([[['m', -1, 0, 0.26], ['o', 0, 6, 0.3]], [['ho', 3, 6, 0.42]], [['m', 2, 2, 0.13], ['m', 2, 2, 0.13], ['ho', 0, 6, 0.3]]]),
   hYes: () => home([[['m', 2, 0, 0.2], ['mo', 0, 0, 0.42]], [['mo', 5, 2, 0.24], ['m', 0, -2, 0.36]], [['ho', 4, -3, 0.5]]]),
   hSigh: () => home([[['ho', 3, 0, 0.45], ['um', 0, -2, 0.5, 0.7]], [['m', 0, 2, 0.3, 0.7], ['ho', 5, -4, 0.7]], [['hu', 2, -5, 0.8]]]),
   hOh: () => home([[['o', -4, 0, 0.28]], [['ho', 4, 3, 0.2]], [['o', 2, -3, 0.34]]]),

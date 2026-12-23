@@ -20,6 +20,7 @@ export interface Screens {
   top(over: boolean): void;
   tell(text: string): void;                           // for screen readers
   readonly open: boolean;
+  readonly pausing: boolean;                          // the street can be seen behind it
   readonly deep: boolean;                             // a page behind which there is another
 }
 
@@ -44,7 +45,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     return b;
   }
   const go = (screen: Screen): void => { if (current) trail.push(current); draw(screen); };
-  const back = (): void => { const last = trail.pop(); if (last) draw(last); else show(undefined); };
+  const back = (): void => { const last = trail.pop(); if (last) draw(last); else act.carryOn(); };
 
   function draw(screen: Screen): void {
     current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0;
@@ -116,7 +117,6 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     ];
   }
 
-  page.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
   return {
     show, back,
     top(over) {
@@ -129,6 +129,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     },
     tell(text) { live.textContent = text; },
     get open() { return !!current; },
+    get pausing() { return current === 'pause'; },
     get deep() { return trail.length > 0; },
   };
 }

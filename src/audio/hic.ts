@@ -21,6 +21,8 @@ const HOUSE: Modes = [[118, 1, 0.3], [187, 1, 0.22], [298, 0.9, 0.16], [421, 0.9
 type Shape = 'leap' | 'crack' | 'flip' | 'stairs' | 'croak' | 'twice';
 const SHAPES: Shape[] = ['leap', 'crack', 'flip', 'stairs', 'croak', 'twice'];
 let bag: Shape[] = [], lastMouth = -1, count = 0;
+/** For measuring: the same seed gives the same hiccups again. */
+export const forgetHiccups = (): void => { bag = []; lastMouth = -1; count = 0; };
 /** Every shape once before any comes back, so a hundred hiccups are never a sample being replayed. */
 const nextShape = (): Shape => {
   if (!bag.length) { bag = [...SHAPES, 'leap', 'crack']; for (let i = bag.length; i--;) { const j = Math.floor(rnd() * (i + 1)), a = bag[i]!; bag[i] = bag[j]!; bag[j] = a; } }

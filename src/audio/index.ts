@@ -1,6 +1,6 @@
 // Hik's ears. The idea: there is one song, everybody has a part of it, and nobody ever gets to the last note.
 // docs/SOUND.md explains. song.ts has the notes, hic.ts the hiccup, voices.ts everyone who can speak, mix.ts every level.
-import type { GameAudio, GameEvent, GameView, HikMode, ObstacleId, PlaceId } from '../contract';
+import type { GagId, GameAudio, GameEvent, GameView, HikMode, ObstacleId, PickupId, PlaceId } from '../contract';
 import { createBand, type Out } from './band';
 import { createDesk, type AudioOptions, type HitOptions } from './desk';
 import { atDoor, centsFor, createDoor, recording } from './door';
@@ -32,12 +32,22 @@ const ENDS: Record<'trip' | 'bonk' | 'woken' | 'out', Rung[]> = {
 };
 /** The notes each place needs, so that they can be made before he gets there. */
 const NOTES: Record<PlaceId, [Inst, number, number][]> = {
-  1: [['hum', 63, 75], ['reed', 57, 66], ['bom', 45, 54]], 2: [['bom', 51, 63], ['hum', 57, 75], ['whistle', 69, 78]],
-  3: [['cone', 57, 75], ['granny', 45, 54]], 4: [['hik', 63, 75]], 5: [['whistle', 75, 87], ['milk', 57, 66], ['bom', 45, 54], ['hik', 63, 75]],
+  1: [['hum', 63, 78], ['reed', 57, 81], ['bom', 45, 54]], 2: [['bom', 51, 63], ['hum', 57, 75], ['whistle', 69, 87]],
+  3: [['cone', 57, 81], ['granny', 45, 54]], 4: [['hik', 63, 75], ['hum', 60, 81]], 5: [['whistle', 75, 87], ['milk', 57, 66], ['bom', 45, 54], ['hik', 63, 75]],
 };
 const TOGETHER: [Inst, number, number][] = [['still', 54, 66], ['house', 51, 75], ['reed', 57, 66], ['bom', 45, 51], ['hum', 69, 75], ['hik', 63, 75]];
 const STREET: Name[] = ['shoe', 'sock', 'land', 'oof', 'tk', 'gasp', 'whoosh', 'curb', 'latch', 'keys', 'tock', 'scuff', 'circle', 'tomp', 'sway', 'lamp', 'bin',
-  'pshoe', 'psock', 'stroke', 'strokelet', 'pen', 'relay', 'plank', 'bottle', 'chirp', 'hop'];
+  'pshoe', 'psock', 'stroke', 'strokelet', 'pen', 'relay', 'plank', 'bottle', 'chirp', 'hop', 'pop', 'flutter', 'lean'];
+/** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
+const THINGS: Record<ObstacleId, Name[]> = {
+  kerb: ['curb', 'scuff', 'sorryWood'], bin: ['bin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
+  washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
+  undrawn: ['tear', 'waaah', 'psock', 'paper'], cone: ['squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['plank', 'relay', 'tock', 'sorryWood'],
+  crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
+};
+const SNACKS: Record<PickupId, Name[]> = {
+  water: ['glug'], boo: ['cloth', 'boo', 'proper', 'cshoe', 'gasp'], sandwich: ['sash', 'paper', 'splat', 'mmYes', 'mmHm', 'pop'],
+};
 const TALKING: Name[] = ['sorry', 'grunt', 'mumble', 'proud', 'ohq', 'hHmm', 'hWorry', 'cones', 'presleep', 'preben', 'morning', 'proper', 'hiksnore'];
 /** The hiccups that lie ready. Each is used once. */
 const SIZES = [0.1, 0.3, 0.5, 0.7, 0.85, 1];
@@ -63,7 +73,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
 
   // ---------- everything is made ahead of time, the street first
   for (const s of HICS) desk.want(`hic:${s}`);
-  let ready: PlaceId | 0 = 0, gagReady = '';
+  let ready: PlaceId | 0 = 0, gagReady = '', nightReady = 1, said = false, carries = false, chalked = false;
+  const met = new Set<number>();
   const wantNotes = (list: [Inst, number, number][]): void => { for (const [i, a, z] of list) for (let m = a; m <= z; m += 3) desk.want(`inst:${i}:${m}`); };
   function prepare(v: GameView): void {
     if (ready !== v.place) {
@@ -73,6 +84,16 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       if (first) { wantNotes(TOGETHER); desk.wantKit(STREET); desk.wantKit(TALKING, 4); for (const m of BELLS) desk.want(`bell:${m}`); }
       wantNotes(NOTES[((v.place % 5) + 1) as PlaceId]);
     }
+    for (const q of v.obstacles) if (!met.has(q.key)) { met.add(q.key); desk.wantKit(THINGS[q.id], 3); }
+    for (const q of v.pickups) if (!met.has(q.key)) { met.add(q.key); desk.wantKit(SNACKS[q.id], 3); }
+    if (met.size > 400) met.clear();
+    const words = v.tricks.includes('words') || v.obstacles.some((q) => q.word);
+    if (words && !said) for (const m of ['57', '63']) for (let i = 0; i < 3; i++) desk.want(`inst:bla:${m}#${i}`);
+    said = words;
+    if (v.night > 1 && nightReady === 1) desk.wantKit(['snore']); nightReady = v.night;
+    if (v.hik.sandwich && !carries) desk.wantKit(SNACKS.sandwich); carries = v.hik.sandwich;
+    const line = v.texts.some((q) => q.style === 'record'); if (line && !chalked) desk.wantKit(['chalk', 'hey']); chalked = line;
+    if (v.house?.gag && v.house.phase === 'approach' && v.house.p < 0.1) desk.wantKit(['sash', 'paper', 'splat', 'mmYes'], 2); // there may be a sandwich
     const g = v.house && v.house.phase !== 'done' && v.house.phase !== 'tag' ? v.house.gag : '';
     if (g && g !== gagReady) { gagReady = g; desk.wantKit(GAGS[g].cues.map((c) => c[1]), 2); }
   }
@@ -99,7 +120,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     const p = clamp(power, 0, 1), his = how !== 'cone';
     if (his) {
       if (desk.now - lastHic < 0.05) return; // nobody can hiccup twice at once
-      lastHic = desk.now; hum.stop(); talk.hush(); talk.tookOff(view); door.letGo(); band.stop(); desk.hushBand(0.012);
+      lastHic = desk.now; desk.lightsUp(); hum.stop(); talk.hush(); talk.tookOff(view); door.letGo(); band.stop(); desk.hushBand(0.012);
     }
     const size = how === 'let' ? SIZES.reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a)) : how === 'slip' ? 0.35 : itself ? 'itself' : 0;
     desk.play(desk.take(`hic:${how}:${size}`), { db: MIX.hic[how] + HIC_BY_PLACE[band.place] + (how === 'let' ? (p - 1) * 3 : 0), to: desk.voice });
@@ -112,7 +133,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   function land(power: number): void {
     const p = clamp(power, 0, 1);
     hit('land', MIX.land + 5 * p, { rate: 1.1 - 0.2 * p }); foot = 1;
-    if (p > 0.5 && rnd() < 0.6) hit('oof', MIX.land - 2 + 3 * p, { t: 0.03, rate: 0.95 + 0.2 * rnd() });
+    if (p > 0.5 && !story && rnd() < 0.6) hit('oof', MIX.land - 2 + 3 * p, { t: 0.03, rate: 0.95 + 0.2 * rnd() });
     if (cured) return;
     band.sings = talk.since > 18 && rnd() < 0.7;
     band.start(desk.now, restarted); restarted = false;
@@ -127,6 +148,13 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     climbs(INTO[thing], MIX.fall - 1); climbs(ENDS[kind], MIX.fall);
     hit('circle', MIX.pencil, { t: 0.03, pan: 0.15 });
     if (rnd() < 0.5) hit('hWorry', MIX.homeTalk - 5, { t: 2.1, pan: 0.5 }); // somewhere, she heard that
+  }
+
+  /** The gag, with the light on the one noise that is the joke. If he hiccups again meanwhile, the light goes out. */
+  function tell(id: GagId): void {
+    const { cues, joke } = GAGS[id], at = lastHic;
+    climbs(cues, MIX.story);
+    desk.soon(cues[joke]![0] - 0.02, () => { if (lastHic === at && !hum.on) desk.spotlight(0.32); });
   }
 
   function cure(yes: boolean): void {
@@ -163,7 +191,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'cureEnd': cure(false); break;
       case 'sandwichUsed': climbs([[0, 'splat', 4], [0.12, 'mmHm', 1], [0.22, 'pop', 3, 0.8]], T); break;
       case 'gate': climbs([[0, 'latch'], [0.55, 'keys', -4]], T); break;
-      case 'gag': if (e.phase === 'turn') { dim(MIX.underStory, 2.7); climbs(GAGS[e.id].cues, MIX.story); } break; // scored from the hiccup on, the tag included
+      case 'gag': if (e.phase === 'turn') { dim(MIX.underStory, 2.7); tell(e.id); } break; // scored from the hiccup on, the tag included
       case 'measure': result = centsFor(e.cm); desk.want(`two:${result}`); break; // heard when he lands
       case 'fall': fall(e.kind, e.by); break;
       case 'restart':

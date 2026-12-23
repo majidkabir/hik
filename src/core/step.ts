@@ -2,11 +2,11 @@
 import { drink, forget, letOut, press, stepBody, topOf, untilOwn, type Hic } from './body';
 import { cameraLeft } from './camera';
 import { fall, saveWithSandwich, stepFallen } from './ending';
-import { apologise, forgiving, goRound } from './first';
-import { gone, hear, stepThing, touch, wake } from './live';
+import { apologise, forgiving, goRound, teach } from './first';
+import { clearance, gone, hear, stepThing, touch, wake, type Live } from './live';
 import { clamp, hicPower, spotAt } from './physics';
 import { say, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, FIRST, GAP, HAT, HIC, HOUSE, PACE, SNACK_TIME, STEP, TEXT } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, FIRST, GAP, HAT, HIC, HOUSE, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -20,16 +20,22 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
 }
 
 export function step(run: Run, s: Session): void {
-  run.t += STEP; run.wasX = run.body.x; run.wasY = run.body.y;
+  run.t += STEP; run.wasX = run.body.x; run.wasY = run.body.y; run.wasLeft = cameraLeft(run); run.wasStride = run.stride;
   for (const t of run.texts) t.t += STEP;
+  for (const n of run.nears) n.t += STEP;
+  run.nears = run.nears.filter(n => n.t < NEAR.shows);
   if (run.fallen) {
-    stepFallen(run);
-    for (const q of run.live) if (q.id === 'jogger') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
+    stepFallen(run, s);
+    for (const q of run.live) {
+      q.wasX = q.x; q.wasY = q.y;
+      if (q.id === 'jogger') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
+    }
     return;
   }
   walk(run, s);
   const front = run.body.x + BODY.half;
   comeAlive(run);
+  if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
   for (const q of run.live) stepThing(q, front, s.emit);
   stepAside(run, front);
   takeSnacks(run, s);
@@ -42,6 +48,7 @@ function walk(run: Run, s: Session): void {
   const speed = visit ? visitSpeed(visit, b.x, walking) : walking;
   const wants = stepBody(b, speed, !visit || !!visit.landed), hic = (visit && stepVisit(run, s)) ?? wants;
   if (fell && !b.flying) {
+    run.dropping = false;
     s.emit({ type: 'land', power: clamp(fell / HIC.high) });
     if (visit && passing(visit)) {
       visit.landed = true; b.x = visit.door + HOUSE.landing;
@@ -76,7 +83,7 @@ function comeAlive(run: Run): void {
   const { body, street, seen } = run, edge = body.x + ALIVE.ahead, left = cameraLeft(run);
   for (const stretch of new Set([street.at(body.x), street.at(edge)])) {
     for (const t of stretch.things) if (t.x < edge && !seen.has(t.key)) { seen.add(t.key); run.live.push(wake(t)); }
-    for (const t of stretch.treats) if (t.x < edge && !seen.has(t.key)) { seen.add(t.key); run.snacks.push({ ...t, t: 0, taken: 0 }); }
+    for (const t of stretch.treats) if (t.x < edge && !seen.has(t.key)) { seen.add(t.key); run.snacks.push({ ...t, wasX: t.x, wasY: t.y, t: 0, taken: 0 }); }
   }
   run.live = run.live.filter(q => !gone(q, left));
   run.snacks = run.snacks.filter(q => q.x > left - ALIVE.behind && q.taken < 1);
@@ -99,6 +106,7 @@ function stepAside(run: Run, front: number): void {
 
 function takeSnacks(run: Run, s: Session): void {
   const b = run.body;
+  for (const q of run.snacks) { q.wasX = q.x; q.wasY = q.y; }
   dropSandwich(run);
   for (const q of run.snacks) {
     q.t += STEP;
@@ -116,28 +124,37 @@ function meetThings(run: Run, s: Session): void {
   const b = run.body;
   if (run.safe > 0) { run.safe = Math.max(0, run.safe - STEP); return; }
   for (const q of run.live) {
-    if (!q.passed && q.x + q.w < b.x - BODY.half) {
-      q.passed = true;
-      if (q.nearest < HAT.near) s.emit({ type: 'near' });
-    }
+    q.nearest = Math.min(q.nearest, clearance(q, b));
+    if (!q.passed && q.x + q.w < b.x - BODY.half) leaveBehind(run, s, q);
     if (q.shoved !== undefined && q.shoved < FIRST.shoveTime) continue;
     const at = touch(q, b);
     if (at === 'hat' && !run.hatOff) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
     if (q.gift) { q.harmless = true; run.stumble = STEP; s.emit({ type: 'stumble' }); }
     else if (run.sandwich) saveWithSandwich(run, s, q);
-    else if (forgiving(run)) { apologise(run, q, run.first); run.hatOff = STEP; s.emit({ type: 'hat' }); }
+    else if (forgiving(run)) { apologise(run, q); run.hatOff = STEP; s.emit({ type: 'hat' }); }
     else fall(run, s, q);
     return;
   }
 }
 
+function leaveBehind(run: Run, s: Session, q: Live): void {
+  const b = run.body;
+  q.passed = true; s.known.add(q.id);
+  if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
+  if (q.gift || q.nearest >= NEAR.within) return;
+  const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };
+  run.nears.push({ ...near, y: q.hi + q.y, t: 0 });
+  s.emit({ type: 'near', ...near });
+}
+
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {
-  const x = run.body.x, { place, night, from } = spotAt(x), stretch = run.street.at(x), { best } = s.progress;
+  const x = run.body.x, { place, night, from } = spotAt(x), stretch = run.street.at(x), best = run.bestWas;
   if (run.hatOff) { run.hatOff += STEP / HAT.spin; if (run.hatOff >= 1) run.hatOff = 0; }
   if (run.stumble) { run.stumble += STEP; if (run.stumble > GAP.stumble) run.stumble = 0; }
   if (run.thumb && x > run.thumb.xEnd + TEXT.ahead) run.thumb = undefined;
+  teach(run, s);
   if (place !== run.place) {
     run.place = place; s.emit({ type: 'place', place });
     const at = from + HOUSE.landing + TEXT.place;

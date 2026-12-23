@@ -1,6 +1,6 @@
 """Makes every app icon and launch picture for iOS, Android and Google Play from one PNG.
 
-    python3 tools/store-icon.py [picture.png] [--paper paper.png] [--bg '#7fd0ea'] [--sheet out.png]
+    python3 tools/store-icon.py [picture.png] [--paper paper.png] [--bg '#ffd23c'] [--sheet out.png]
 
 The picture (default: store/icon-source.png) is square, at least 1536 px, with a see-through background.
 Its middle two thirds are the iPhone icon; the band around it is bleed that Android shows when icons move.
@@ -74,7 +74,7 @@ def save(im: Image.Image, path: Path):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('picture', nargs='?', type=Path); a.add_argument('--paper', type=Path); a.add_argument('--bg', default='#7fd0ea'); a.add_argument('--sheet', type=Path)
+    a = argparse.ArgumentParser(); a.add_argument('picture', nargs='?', type=Path); a.add_argument('--paper', type=Path); a.add_argument('--bg', default='#ffd23c'); a.add_argument('--sheet', type=Path)
     a = a.parse_args(); src = a.picture or SOURCE
     if a.picture or src.exists(): im = load(src)
     else: print('No store/icon-source.png yet: using the placeholder.'); im = placeholder()

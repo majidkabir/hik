@@ -4,8 +4,8 @@ import { fly } from './body';
 import { fallKind, type Live } from './live';
 import { upSpeed } from './physics';
 import { pickOne } from './random';
-import { say, type Run, type Session } from './run';
-import { FALL, HIC, SANDWICH, STEP } from './tuning';
+import { say, type Progress, type Run, type Session } from './run';
+import { FALL, HIC, SANDWICH, STEP, TEXT } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -17,13 +17,13 @@ export function saveWithSandwich(run: Run, s: Session, q: Live): void {
   q.harmless = true; q.plank = q.id === 'undrawn';
   fly(b, b.y, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * b.y)) / HIC.gravity);
   s.emit({ type: 'sandwichUsed' });
-  say(run, 'note', 'sandwichUsed', b.x + 1.2);
+  say(run, 'note', 'sandwichUsed', b.x + TEXT.ahead);
 }
 
 export function fall(run: Run, s: Session, q: Live): void {
   const { body, street } = run, { progress } = s, kind = fallKind(q), n = Math.max(0, Math.floor(body.x));
   run.fallen = { kind, by: q.id, t: 0, vy: Math.min(0, body.vy) };
-  body.holding = false;
+  body.holding = false; run.thumb = undefined;
   s.emit({ type: 'fall', kind, by: q.id });
   run.texts = run.texts.filter(t => t.still === undefined);
   const excuse = chooseExcuse(run, s, q), x = body.x;
@@ -31,10 +31,12 @@ export function fall(run: Run, s: Session, q: Live): void {
   say(run, 'excuse', 'sorry', x); say(run, 'excuse', `fall.${excuse}`, x);
   say(run, 'score', 'score', x, { n });
   say(run, 'score', 'homeWas', x, { n: Math.max(1, Math.ceil(street.at(body.x).door - body.x)) });
-  if (n > progress.best && progress.best > 0) say(run, 'score', 'newBest', x);
-  else if (progress.best > 0) say(run, 'score', 'best', x, { n: progress.best });
-  progress.best = Math.max(progress.best, n);
-  progress.firstDone = true;
+  if (run.bestWas > 0) { if (n > run.bestWas) say(run, 'score', 'newBest', x); else say(run, 'score', 'best', x, { n: run.bestWas }); }
+  bank(run, progress);
+}
+/** Keeps the distance so far, also when the game is closed in the middle of a walk. */
+export function bank(run: Run, progress: Progress): void {
+  if (run.touched) progress.best = Math.max(progress.best, Math.floor(run.body.x));
 }
 
 function chooseExcuse(run: Run, s: Session, q: Live): string {
@@ -47,9 +49,10 @@ function chooseExcuse(run: Run, s: Session, q: Live): string {
 }
 
 /** After the freeze he comes down, or out of the picture. */
-export function stepFallen(run: Run): void {
-  const f = run.fallen!, b = run.body, floor = f.kind === 'out' ? -FALL.deep : 0;
+export function stepFallen(run: Run, s: Session): void {
+  const f = run.fallen!, was = f.t, b = run.body, floor = f.kind === 'out' ? -FALL.deep : 0;
   f.t += STEP;
+  if (was < FALL.again && f.t >= FALL.again && !s.goes && s.progress.excuses.length === 1) run.thumb = { x: b.x, xEnd: b.x }; // after the first fall ever: a thumb that says "again"
   if (f.t < FALL.freeze || b.y <= floor) return;
   f.vy -= HIC.gravity * STEP;
   b.y = Math.max(floor, b.y + f.vy * STEP); b.vy = f.vy;

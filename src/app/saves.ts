@@ -15,12 +15,13 @@ const fresh = (): Save => ({ progress: createProgress(), settings: { sound: true
 export function load(store: Storage | undefined = storage()): Save {
   try { return read(JSON.parse(store?.getItem(KEY) ?? 'null')); } catch { return fresh(); }
 }
-export function keep({ progress: p, settings }: Save, store: Storage | undefined = storage()): void {
-  try {
-    store?.setItem(KEY, JSON.stringify({
-      version: VERSION, best: p.best, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, settings,
-    }));
-  } catch { /* full, or private browsing */ }
+/** Returns what it wrote, or would have written, so that a copy can be kept elsewhere. */
+export function keep({ progress: p, settings }: Save, store: Storage | undefined = storage()): string {
+  const text = JSON.stringify({
+    version: VERSION, best: p.best, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, settings,
+  });
+  try { store?.setItem(KEY, text); } catch { /* full, or private browsing */ }
+  return text;
 }
 function storage(): Storage | undefined {
   try { return globalThis.localStorage; } catch { return undefined; }

@@ -9,6 +9,7 @@ export interface Body {
   holding: boolean; hold: number; limit: number;
   waiting: number;        // height of a hic that was let go in the air, 0 = none
   clock: number;          // seconds on the ground since he landed
+  head: number;           // what the clock starts from at the next landing
   afters: number;         // aftershocks still to come
   slipped: boolean;       // the last hic escaped by itself
   duck: number;           // 0 standing, 1 knees bent
@@ -19,7 +20,7 @@ export interface Hic { how: Extract<GameEvent, { type: 'hic' }>['how']; height: 
 
 export const createBody = (x: number): Body => ({
   x, y: 0, vy: 0, flying: false, airT: 0, airFor: 0, y0: 0, v0: 0, g: HIC.gravity,
-  holding: false, hold: 0, limit: HIC.limit, waiting: 0, clock: 0, afters: 0, slipped: false, duck: 0,
+  holding: false, hold: 0, limit: HIC.limit, waiting: 0, clock: 0, head: 0, afters: 0, slipped: false, duck: 0,
   water: 0, cured: 0, sinceHic: 99, sinceLand: 99, sinceHeld: 99,
 });
 export const hitHeight = (b: Body): number => BODY.stand - (BODY.stand - BODY.held) * b.duck;
@@ -78,7 +79,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.flying) {
     b.airT += STEP;
     if (b.airT < b.airFor - 1e-9) { b.y = b.y0 + b.airT * (b.v0 - b.g * b.airT / 2); b.vy = b.v0 - b.g * b.airT; return undefined; }
-    b.flying = false; b.y = 0; b.vy = 0; b.clock = 0; b.sinceLand = 0;
+    b.flying = false; b.y = 0; b.vy = 0; b.clock = b.head; b.head = 0; b.sinceLand = 0;
     if (b.waiting) return { how: 'let', height: b.waiting };
   }
   if (b.cured > 0) {

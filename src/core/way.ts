@@ -1,9 +1,9 @@
 // Searches for a way through. The generator uses it to test every street it makes, and the bot uses it to play.
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
-import { airTime, hicHeight, hopY, ownEvery } from './physics';
+import { airTime, clamp, hicHeight, hopY, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { BIKES, BODY, CONE, HIC, JOGGER, PROOF, STEP } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, HIC, JOGGER, PROOF, STEP } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -16,14 +16,15 @@ export interface Foothold { land: number; hop: Hop; hics: number[]; own: boolean
 export interface Meeting { thing: Thing; from: number; to: number; heardAt?: number } // heardAt: a hic before now already set it off
 
 /** When his own hic comes after a landing. It shortens a little on the way there. */
-export function ownHicAt(pace: Pace, land: number): number {
-  let t = land + ownEvery(pace.xAt(land));
-  for (let i = 0; i < 3; i++) t = land + ownEvery(pace.xAt(t));
+export function ownHicAt(pace: Pace, land: number, head = 0): number {
+  let t = land + ownEvery(pace.xAt(land)) - head;
+  for (let i = 0; i < 3; i++) t = land + ownEvery(pace.xAt(t)) - head;
   return t;
 }
 
 const holds = [0.1, 0.18, 0.26, 0.34, 0.42, 0.5, 0.58, 0.66, 0.74, 0.82, 0.9];
 const KEEP = 14;
+const CONE_LOOKS = 12; // both move; how often to look while they pass
 const OWN = 0.02; // his own hic is exact, up to a step or two
 const CLOSE = 0.04; // landing this short before a thing is not a plan
 
@@ -43,7 +44,7 @@ function meetJogger(pace: Pace, thing: Thing): Meeting {
   return { thing, from: when(thing.x - BODY.half), to: when(thing.x + thing.w + BODY.half) };
 }
 
-const hearing = (t: Thing): boolean => t.id === 'bikes' || t.id === 'cone';
+const hearing = (t: Thing): boolean => t.id === 'bikes' || t.id === 'cone' || !!t.asleep;
 const heard = (pace: Pace, thing: Thing, t: number, within: number): boolean => {
   const front = pace.xAt(t) + BODY.half;
   return front > thing.x - within && front < thing.x;
@@ -55,6 +56,9 @@ function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[]): numb
   return out;
 }
 
+/** How high a bin is, so long after a hic woke it. */
+export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SITS.high, clamp(t / BIN_SITS.time));
+
 /** Does this path through the air, or along the ground without a hop, get past one thing? */
 function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) => boolean, hics: number[]): boolean {
   const { thing, from, to } = m;
@@ -64,7 +68,8 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   }
   if (thing.id === 'cone') {
     const jumps = coneHops(pace, m, hics);
-    for (let t = from; t <= to; t += STEP * 2) {
+    for (let i = 0; i <= CONE_LOOKS; i++) {
+      const t = from + (to - from) * i / CONE_LOOKS;
       let base = 0; for (const j of jumps) base = Math.max(base, hopY(CONE.high, t - j));
       if (y(t) <= base + thing.hi && y(t) + BODY.stand >= base) return false;
     }
@@ -76,7 +81,9 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     const top = hop ? Math.min(to, Math.max(from, hop.t + airTime(hop.height) / 2)) : from;
     return y(top) + BODY.stand < thing.lo;
   }
-  return y(from) > thing.hi && y(to) > thing.hi;
+  if (!thing.asleep) return y(from) > thing.hi && y(to) > thing.hi;
+  const woken = m.heardAt ?? hics.find(t => heard(pace, thing, t, BIN_SITS.hears)) ?? Infinity;
+  return [from, (from + to) / 2, to].every(t => y(t) > sitting(thing.hi, t - woken));
 }
 
 function hopPasses(pace: Pace, near: Meeting[], from: Foothold, press: number, hop: Hop): boolean {
@@ -110,8 +117,9 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
     if (from.pressed === undefined && (press < soonest || t < from.land + PROOF.settle || press > own - margin) || hold < 0.02 || hold > HIC.limit - margin) return;
     for (const e of margin ? [0, -margin, margin] : [0]) if (!hopPasses(pace, near, from, press, shifted({ t, hold, height: 0 }, e))) return;
     const hop = shifted({ t, hold, height: 0 }, 0);
-    const next: Foothold = { land: t + airTime(hop.height), hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from };
-    if (next.land > now.from || walksPast(next, ownHicAt(pace, next.land))) out.push(next);
+    const land = t + airTime(hop.height), started = near.some(m => m.thing.startles && m.to > t && m.to < land);
+    const next: Foothold = { land, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from, ownAt: started ? land + HIC.afterEvery : undefined };
+    if (land > now.from || walksPast(next, next.ownAt ?? ownHicAt(pace, land))) out.push(next);
   };
   if (hangs(now.thing)) {
     for (let t = now.to + margin + STEP; t < now.to + 0.4; t += 0.08)
@@ -142,4 +150,4 @@ export function spread(list: Foothold[]): Foothold[] {
   return Array.from({ length: KEEP }, (_, i) => out[Math.round(i * (out.length - 1) / (KEEP - 1))]!);
 }
 
-export const startFoothold = (land: number): Foothold => ({ land, hop: { t: land - 1, hold: 0, height: 0 }, hics: [], own: true, press: land - 1 });
+export const startFoothold = (land: number, ownAt?: number): Foothold => ({ land, hop: { t: land - 1, hold: 0, height: 0 }, hics: [], own: true, press: land - 1, ownAt });

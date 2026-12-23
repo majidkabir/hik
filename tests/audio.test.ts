@@ -1,10 +1,11 @@
 // What can be promised about the sound without listening to it.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import code from '../src/audio/index.ts?raw';
 import contract from '../src/contract.ts?raw';
 import type { PlaceId, TrickId } from '../src/contract';
 import { bake } from '../src/audio/bake';
 import { createBand } from '../src/audio/band';
+import { createDesk } from '../src/audio/desk';
 import { GAGS } from '../src/audio/gags';
 import { KIT } from '../src/audio/sounds';
 import { BELLS, CHORDS, CLIMB, ENDING, FIFTH, PHRASES } from '../src/audio/song';
@@ -52,6 +53,15 @@ describe('every noise', () => {
       expect(Math.max(...data.map(Math.abs)), n).toBeGreaterThan(0.05);
       expect(Math.abs(data[0]!) + Math.abs(data[end]!), n).toBeLessThan(0.02);
     }
+  });
+  it('may be thrown away when the shelf is full, but never a hiccup that lies ready', () => {
+    vi.stubGlobal('AudioBuffer', class { getChannelData() { return new Float32Array(200_000); } });
+    const late: string[] = [], desk = createDesk({ ctx: {} as BaseAudioContext, late: (slot) => late.push(slot) });
+    desk.want('hic:own:0'); for (let i = 0; i < 6; i++) desk.bakeOne();
+    for (let i = 0; i < 400; i++) desk.get(`kit:tk#${i}`);
+    late.length = 0; desk.get('hic:own:0'); expect(late).toEqual([]);
+    desk.get('kit:tk#0'); expect(late).toEqual(['kit:tk#0']);
+    vi.unstubAllGlobals();
   });
   it('is given to every event there is', () => {
     const types = [...contract.split('export type GameEvent')[1]!.split(';\n\n')[0]!.matchAll(/type: '(\w+)'/g)].map((m) => m[1]!);

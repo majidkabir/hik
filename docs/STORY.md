@@ -62,7 +62,7 @@ Height is a straight line from 0.10 s to 0.90 s. Gravity 24 m/s². Up-speed at r
 
 **x and o.** Hik has a small x for a belly button. The same x is drawn on the pavement where the next hic will happen if the player changes nothing.
 - Not touching: x marks his own next hic. It is drawn from 1.2 s before.
-- Holding: x marks the place where it will slip out. An o marks where he lands if you let go now, and it slides forward as you hold.
+- Holding: x marks the place where it will slip out. An o marks where he lands if you let go now, and it slides forward as you hold. If letting go now would hit something that hangs (`lamp`, `hammock`, `washing`), the o is broken open at the top. About things that stand it says nothing: those he has to judge himself.
 - In the air with a hic waiting: x is on the landing spot.
 - If the x lies beyond the right edge, it waits at the edge, half size, until its place comes into view.
 
@@ -71,10 +71,11 @@ It looks like somebody's noughts and crosses. It is the whole tutorial, and it i
 **Sound carries it too:** the last four footsteps before his own hic go up in pitch. While holding, a closed-mouth hum rises, and wobbles after 0.90 s. Vibration: a light tick every 0.15 s after 0.90 s, one thump on release.
 
 **Fairness**
-- Hit box: 0.50 wide, 0.85 tall (0.60 held). **The hat does not count.** If only the hat is touched it flies off, spins and lands back on his head. That is the near miss.
+- Hit box: 0.50 wide, 0.85 tall (0.60 held). **The hat does not count.** If only the hat is touched it flies off, spins and lands back on his head. 
+- **Near miss:** less than 35 cm over something that stands. The red pencil writes how close it was beside it, "4 cm", for 1.2 s. Things that hang do not count.
 - Sizes in section 6 are hit sizes. A drawing may be up to 10 % larger, never smaller.
 - For pits only the middle of his feet counts.
-- Knees bend in the frame of the touch. The hic is in the frame of the release. No input is ignored, except for 0.35 s after a fall and while he is cured.
+- Knees bend in the frame of the touch. The hic is in the frame of the release. No input is ignored, except while he is cured. A touch in the first 0.5 s after a fall is remembered.
 - Held in the air, the hit box shrinks from the top.
 
 ## 3. How the world is drunk
@@ -119,6 +120,7 @@ The house visit is a small game of nerve, not a cut scene. The player holds; the
 - Letting go early, before T0, is a hic there and then. The flight stretches to the same landing, and it is measured in metres ("3 m from the door").
 - **30 cm or closer:** the house has packed him a sandwich and throws it after him from the window. It is in his hand before he lands, whichever way he went (section 7). To get there, touch no more than 0.38 s before T0 and let go in the last moment.
 - Best possible is 3 cm. Touch exactly on time, let go exactly before it slips. Never 0. Nobody gets in.
+- If he misses his own best by 10 cm or less, it is written under the number (`closest`).
 - **The house answers.** As he lands the measurement is written on the pavement at the left edge of the screen. It waits there for 1.6 s, so that it is always read whole, and then scrolls away. The house's note comes after him like the sandwich: a slip of paper out of the window. As he lands it settles high up against the wall, clear of the thumb, and hangs still **on the screen**, not on the street, for 2.6 s. Then the wind takes it. It comes every time, not only the first. At most three lines, never over Hik, the x or an obstacle. If he falls while it hangs there, it goes at once. Calm motion: it appears and disappears.
 
 **The twelve gags.** Same control, same timing, different disaster. Unseen ones come first, in this order; after that, shuffled without repeats. "Turn" is at the hic, "tag" is during the flight and the first metres after.
@@ -154,15 +156,15 @@ A night is 500 m. Each place ends at a door. Then it is the same street again, l
 | 4 | **The margin** | 280 to 390 | He has walked off the picture. Paper silence, pencil footsteps. | Off-white squared paper, blue ballpoint, one red line down the side. Hik is the only thing in colour. | The artist's notes, a shopping list (`noteList`: the red pencil on it is the one that circles his falls), a coffee ring for a moon, arrows pointing at Hik with "?" |
 | 5 | **Tomorrow** | 390 to 500 | Sunrise. Everybody else has slept. | Washed-out peach, pale milk blue, thin long shadows pointing at him | People going to work, bread smell drawn as a line he follows with his nose. The sun is the only one looking straight at him. |
 
-**The next night.** Same order, one thing worse in each. Only the bins change a hit size. From 1000 m night 2 repeats, with the number going up.
+**The next night.** Same order, one thing worse in each, and three new rules. From 1000 m night 2 repeats, with the number going up.
 
 | Place | From 500 m |
 |---|---|
-| Our street | Bins lie down in nightcaps. Curtains already closed. |
-| Nearly our street | All the wrong houses wear one shoe |
+| Our street | Bins lie down in nightcaps. **A bin that hears a hic less than 3 m away sits up:** from 0.7 to 1.0 m in 0.5 s. Curtains already closed. The house wears a nightcap. |
+| Nearly our street | All the wrong houses wear one shoe. **Four washing lines in ten have a hole under them** instead of the kerb: 1.2 m, a tap clears it. |
 | The hat's family | The cones wear small pink Hiks as hats |
 | The margin | The artist has started correcting himself: notes crossed out and written again, still wrong |
-| Tomorrow | It is called The day after tomorrow. The jogger has yesterday's shirt on, and still comes towards him. |
+| Tomorrow | It is called The day after tomorrow. The jogger has yesterday's shirt on, and still comes towards him. **Her "Morning!" makes him start:** after jumping over her his own hic comes 1.0 s after the landing, with its x. Holding swallows it. |
 
 Place names are written on the pavement 13 m past the landing (5.5 m after a restart), and wait at the left edge for 1 s before they scroll away. When Our street begins again, "Night 2" is written 4 m further on. They never stop play.
 
@@ -185,7 +187,9 @@ Twelve. "From" is the place it first appears. The windows are for the slowest sp
 | `ducks` | A duck and four ducklings, in a row | 2.0 × 0.35 | They stop and look at him. They are never hurt: if he fails, he sits down and they walk round him. | Hold 0.9 s, for length not height | 5 | 0.18 s | The last one has a small cone on. |
 | `jogger` | Someone out running | 0.5 × 1.25 | Sets off 8.6 m ahead, off the screen, and comes in from the right edge at 1.0 m/s. The gap is measured where they meet, so nobody runs through another obstacle. | Hold 0.5 s or more | 5 | 0.45 s | Says "Morning!" whatever happens. |
 
-After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7, hold 0.5 s or more.
+After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that takes him over it also wakes it, so hold 0.65 s or more (best window 0.30 s).
+
+`barrier`, `crossout` and `jogger` need an early touch. They are announced at the right edge 0.25 s before they can be seen, so that there is always 0.45 s or more to decide.
 
 `lamp`, `hammock` and `washing` hang from above and are solid as high as he can go. They cannot be jumped.
 
@@ -207,11 +211,13 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7, hold 0.5 s o
 
 | | exit(A): time until he can be back on his feet | entry(B): time needed before it |
 |---|---|---|
-| ones you hop | flight of a full hic released as late as possible | shortest hold with a 0.16 s window + time to rise to its height + 0.10 (`cone`: + 0.35) |
+| ones you hop | flight of a full hic released as late as possible | shortest hold with a 0.16 s window + time to rise to its height + 0.10 (`cone`: + 0.35, after another cone + 0.15) |
 | `lamp`, `hammock` | 0.10 + flight of the hic you had to hold | 0.30 |
 | `bikes` | 0.10 | 0.45 |
 | `washing` | 0.35 | 0.35 + 0.75 / speed |
 
+- The first gap after a door has no slack: nothing has happened there for a while.
+- **One more go:** in a restart his clock begins at 1.3 s and the first gap has a slack of 1.5, so the first thing that counts comes 4.9 s after the touch (middle of 200 streets). The gap after it is 1.4 times as long. Not for somebody new (section 9).
 - The 0.30 is time to notice. Holding in the air is a bonus the formula does not count on.
 - **Loaded pairs** break the rule on purpose: the hic you held under the first clears the second. `lamp` then `barrier` 0.76 s later (from 170 m, release window 0.36 s). `hammock` then `ducks` 0.40 s later (from 390 m, release window 0.18 s, set by the length of the ducks and not by the gap).
 - **Gift:** after every house, and at every start, the first obstacle is a `kerb`. Its front edge is 0.25 m + 0.10 s × speed past the x of his own first hic. Leave him alone and he clears it. It can never end a run: if he walks into it he stumbles for 0.3 s, says nothing, and goes on at the same speed.
@@ -257,12 +263,13 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 | Time (s) | |
 |---|---|
 | 0.00 | Freeze. The artist's red pencil circles the thing that hit him and draws an arrow. The takeoff x stays visible. So: what, and where it went wrong. |
-| 0.35 | Touch is live. The excuse is written on the pavement: "Sorry I'm late." and one line. Under it: "212 m too far", and "Home was 68 m away". |
-| tap | He drops in from above, as if over the roof, and is walking 0.5 s later |
+| 0.50 | Touch is live. An earlier one is remembered. The excuse is written on the pavement: "Sorry I'm late." and one line. Under it: "212 m too far", and "Home was 68 m away". |
+| 1.20 | Only after the first fall ever: "Again". |
+| tap | He drops in from above, as if over the roof, and is walking 0.5 s later. If the finger stays down, he already holds. |
 
 The restart is anywhere on the screen. Fridge and settings are two small drawings at the top, outside the thumb area. Not touched for 4 s: he falls asleep, and the house hops in from behind and stands over him with its porch light on.
 
-Pause: a small button at the top, or leaving the app. Touching to carry on also starts a hold, and the street eases back to full speed in 0.6 s.
+Pause: a small button at the top, or leaving the app. A hiccup he was holding stays in while the game waits, also when the finger is lifted. Touching to carry on goes on holding, and the street eases back to full speed in 0.6 s.
 
 ## 9. The first 60 seconds
 
@@ -270,7 +277,7 @@ There is no title screen in front of the game. The game is running and the name 
 
 - **Every launch opens at the gate**, 3.5 m before the first door, as below. A restart after a fall opens at 0 m, dropping from above.
 - **Before the first touch of a launch nothing can go wrong.** Whatever he walks into says sorry (`shoved`) and shuffles 4 m on. Things behind it make room, always at least 1.9 s apart. In the last 10 m before a door they step aside instead. If nobody has touched by the door at 60 m, he lands at 0 m again. So an untouched phone shows a bin apologising to a man all evening. Apart from the very first visit of a launch, none of it counts: no record, no missed door, nothing on the fridge, no gag used up.
-- **First run ever:** the layout to 170 m is fixed, and after the first touch two more mistakes are free in the same way. Inside `dejaVu` the thing steps aside instead of moving on. With the sorry comes a pencil thumb on the pavement: it presses where to press and lifts where to let go.
+- **Somebody new** is anybody who has not yet been past the door at 60 m with his own thumb. Until then every go has the same fixed street to 170 m and two free mistakes: the thing says sorry in the same way (inside `dejaVu` it steps aside), and a pencil thumb on the pavement presses where to press and lifts where to let go. From the second go on the thumb is there before every kind of thing he has not yet got past. The thumb has the pavement for itself: no apology and no place name beside it.
 
 | Second | Metres | What happens | What the player learns |
 |---|---|---|---|
@@ -321,13 +328,16 @@ His own hic: `max(2.0, 2.6 − 0.6 × distance / 500)` seconds.
 - **Single things:** all can be beaten at the slowest speed they are met at, slope included, and it only gets wider from there. The best hold gives 0.18 s or more (`ducks` uphill, then `crossout` with 0.21), the shortest hold given at least 0.16 s.
 - **Loaded pairs:** 0.36 s and 0.18 s to let go.
 - **Gift:** with the middle of his feet as origin, his own hop is 0.50 m up at the front of the kerb and 0.67 m or more over the back. The kerb is 0.20 m.
-- **Been here:** 36 to 39 m on the first night, and it fits in 200 of 200 streets.
+- **Been here:** 37 to 39 m on the first night, and it fits in 200 of 200 streets.
 
 **Whole streets and players** belong to `node tools/story-check.mjs`. Its output is the answer, and is not copied here, because copies go stale. It has to show:
 
 - no PROBLEM line, and no perfect player falling;
+- 0.45 s or more to decide about everything, and 5 s or less from a restart to the first thing that counts;
 - the middle run of a clumsy player between 30 and 120 s;
-- fewer than one in four clumsy later runs ending within 10 s. On the old speed it was one in four.
+- about one in ten clumsy later runs ending within 10 s. (It was one in thirteen when the street began 2.5 s later.)
+
+**The proof** is `npm run test:long`: in 200 streets to 1500 m the way that the generator found is walked, touch by touch, on the real game, and in eight of them every single release is also 0.04 s early and late.
 
 The false twin and the wet swap change what you know and not what you hit, so no simulated player can tell us whether they are fair. People have to.
 
@@ -490,17 +500,12 @@ Which excuse: if a trick was running, or the hic had slipped out by itself, use 
 
 ## 13. What changed in this pass
 
-From `docs/reviews/story-2.md` and the product owner. The earlier developer changes are in the code. For the earlier artist changes, see `docs/reviews/art-1.md`.
+From `docs/reviews/game-1.md`. All of it is in the code.
 
-- **Speed:** `3.0 + 1.7 × (1 − e^(−d / 350))`. **Camera:** 5.8 to 6.8 m of street, Hik 14 % in. All windows, holds, times and tables follow.
-- **Gaps:** wider in the first 60 m (`GAP.early`, already in the code), so that a clumsy walk does not end in ten seconds.
-- **Developer:** first bin at 16.8 m (`FIRST.things`, was 18).
-- **Developer, artist:** the lamp bends from 4.2 m (`LAMP.bendFrom`, was 5), fully down at 3 m, so that it is first seen standing straight.
-- **Developer, artist:** the house's note (`miss.*`) is a slip of paper, still on the screen, high against the wall and clear of the thumb, for 2.6 s from the landing. Gone at once if he falls. No longer on the pavement.
-- **Developer, artist:** an x beyond the right edge waits at the edge, half size.
-- **Developer:** false copies in `oneEye` do nothing. The copy in `core/view.ts` still takes over the bend and the puff of the real one (`act`); it should stay at 0.
-- **Developer:** a free mistake inside `dejaVu` makes the thing step aside, not move on.
-- **Developer:** a touch during the flight over the house counts as in any flight. (A slip at the door already gives no aftershocks.)
-- **Artist:** `highDoor`: he holds the key straight up. `overRoof`: the house bends and shines its porch light underneath itself. `boo`: he wipes his feet on the tidy street.
-- **Text, done in `src/content/strings.ts`:** `miss.turnsRound`, `miss.houseHasIt`, `miss.otherSide` (Danish only), `fall.bin.2`, `fall.hammock.1`.
-- **Cleared up, no work:** `words` never comes in The hat's family; what an untouched phone counts; measurements run along the pavement.
+- **The first minute:** somebody new is taught until he has been at the door at 60 m (section 9).
+- **One more go:** 4.9 s to the first thing that counts, not 7.5 (section 6, Gaps).
+- **The o** is broken open under things that hang (section 2).
+- **Near misses** in centimetres (section 2), and the best at the door when it is narrowly missed (section 4).
+- **Second night:** bins sit up, holes under the washing, the jogger makes him start (section 5). A bin under the washing was tried and cannot be beaten: there are 15 cm between its lid and the sheets. A hole can.
+- **After a fall:** 0.5 s, touches are remembered, the finger may stay (section 8).
+- **The record** is kept when the game is closed in the middle of a walk.

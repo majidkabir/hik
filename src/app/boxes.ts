@@ -1,9 +1,12 @@
 // ?debug=1: what can be hit, and nothing else.
 import type { GameView } from '../contract';
+import { HOUSE } from '../core/tuning';
 import type { Translate } from './stage';
 
+const GROUND = 0.715; // of the height, as in src/art/index.ts, so that boxes can be laid over a picture
+
 export function drawBoxes(ctx: CanvasRenderingContext2D, v: GameView, w: number, h: number, tr: Translate): void {
-  const k = w / v.streetW, floor = h * 0.69, X = (x: number): number => (x - v.camX) * k, Y = (x: number, y: number): number => floor - (y + v.slopeAt(x)) * k;
+  const k = w / v.streetW, floor = h * GROUND, X = (x: number): number => (x - v.camX) * k, Y = (x: number, y: number): number => floor - (y + v.slopeAt(x)) * k;
   const box = (x: number, y: number, bw: number, bh: number, color: string): void => { ctx.strokeStyle = color; ctx.strokeRect(X(x), Y(x, y + bh), bw * k, bh * k); };
   const text = (s: string, x: number, y: number): void => ctx.fillText(s, X(x), Y(x, y));
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
@@ -18,7 +21,7 @@ export function drawBoxes(ctx: CanvasRenderingContext2D, v: GameView, w: number,
     text(o.id, o.x, o.lo + 0.1); ctx.globalAlpha = 1;
   }
   for (const p of v.pickups) if (!p.taken) { box(p.x - 0.15, p.y - 0.15, 0.3, 0.3, '#06c'); text(p.id, p.x, p.y + 0.3); }
-  if (v.house) { box(v.house.x, 0, 3.2, 3.6, '#888'); text(`${v.house.gag} ${v.house.phase} ${v.house.p.toFixed(2)} ${v.house.keyCm?.toFixed(0) ?? ''}`, v.house.x, 3.8); }
+  if (v.house) { box(v.house.x, 0, HOUSE.width, 3.6, '#888'); text(`${v.house.gag} ${v.house.phase} ${v.house.p.toFixed(2)} ${v.house.keyCm?.toFixed(0) ?? ''}`, v.house.x, 3.8); }
   for (const m of v.marks) { ctx.globalAlpha = m.strength; ctx.font = 'bold 24px monospace'; text(m.kind === 'o' ? 'o' : 'x', m.x - 0.12, -0.45); ctx.globalAlpha = 1; }
   if (v.thumb) box(v.thumb.x, -0.8, v.thumb.xEnd - v.thumb.x, 0.2, v.thumb.down ? '#c0c' : '#ccc');
   ctx.font = '12px monospace';

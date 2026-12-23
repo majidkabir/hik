@@ -1,12 +1,12 @@
 // The things on the wall inside the front door of number 7. tools/art-ui.mjs turns them into src/art/ui/*.svg for ui.css.
 import type { GameView, HouseView } from '../contract';
-import { HC, SOCK } from './hik';
+import { drawHat, HC, SHOE, SOCK } from './hik';
 import { drawHouse } from './house';
 import { drawText } from './lettering';
 import { circle, type Ctx, moved, parse, Pen, poly, spline } from './pen';
 import { INK } from './places';
 
-export const PICTURES: Record<string, [number, number]> = { 'sound-on': [100, 100], 'sound-off': [100, 100], 'vibration-on': [100, 100], 'vibration-off': [100, 100], 'calm-on': [100, 100], 'calm-off': [100, 100], 'mat-en': [170, 62], 'mat-da': [170, 62] };
+export const PICTURES: Record<string, [number, number]> = { 'sound-on': [100, 100], 'sound-off': [100, 100], 'vibration-on': [100, 100], 'vibration-off': [100, 100], 'calm-on': [100, 100], 'calm-off': [100, 100], 'mat-en': [170, 62], 'mat-da': [170, 62], hall: [350, 170] };
 export function drawPicture(ctx: Ctx, id: string): void {
   const p = new Pen(ctx), w = 4.4; p.amp = 0; p.fine = 2; p.begin(3); ctx.save();
   const L = (s: string, k = 1, c?: string): void => p.line(parse(s), w * k, c), F = (s: string, c: string, k = 1): void => p.shape(parse(s), c, w * k);
@@ -35,6 +35,20 @@ export function drawPicture(ctx: Ctx, id: string): void {
     case 'mat-en': case 'mat-da': {
       p.shape(poly([6, 8, 162, 4, 166, 54, 4, 57]), '#c98242', w * 1.1); for (let i = 0; i < 9; i++) { L(`6,${12 + i * 5} 1,${12.5 + i * 5}`, 0.6, '#7a4526'); L(`166,${9 + i * 5} 170,${9 + i * 5}`, 0.6, '#7a4526'); }
       const t = id === 'mat-en' ? 'WELCOME' : 'VELKOMMEN'; drawText(ctx, t, 85, id === 'mat-en' ? 42 : 40, id === 'mat-en' ? 31 : 25, { weight: 0.17, align: 'center', color: INK, seed: 3 }); break;
+    }
+    case 'hall': {
+      const floor = (x0: number, x1: number, y: number): void => p.line({ closed: false, p: [x0, y, (x0 + x1) / 2, y + 2, x1, y - 1, (x0 + x1) / 2, y + 5, x0 + 12, y + 5] }, 5, '#a86a35');
+      floor(14, 150, 158); floor(168, 262, 158); floor(272, 340, 160);
+      // a rack for two shoes. One of them is out
+      F('8,122! 146,120! 148,130! 8,132! z', '#c98242'); L('16,132 14,156', 1.3); L('140,131 142,155', 1.3);
+      ctx.save(); ctx.translate(100, 106); ctx.scale(2.1, 2.1); p.shape(parse(SHOE), HC.shoe, w * 0.5); p.line(parse('-7,5 7,5.5 20,5'), w * 0.5, '#fff'); p.line(parse('2,-3 9,-8 10,-1 15,-5'), w * 0.4, '#fff'); ctx.restore();
+      ctx.save(); ctx.setLineDash([]); for (const d of ['24,118 24,104', '34,102 48,103', '54,108 62,112', '66,118 68,119']) L(d, 0.7, '#7a4526'); ctx.restore();
+      // the post
+      const letter = (x: number, y: number, r: number, c: string): void => { ctx.save(); ctx.translate(x, y); ctx.rotate(r); p.shape(poly([-26, -9, 26, -9, 26, 9, -26, 9]), c, w * 0.8); p.line(parse('-26,-9 0,3! 26,-9'), w * 0.6); ctx.restore(); };
+      letter(204, 148, 0.04, '#fff'); letter(222, 138, -0.13, '#ffd9e6'); letter(198, 127, 0.1, '#fff'); letter(218, 116, -0.06, '#fff2b8'); letter(206, 105, 0.16, '#fff'); letter(248, 150, 0.5, '#fff');
+      // and a stand, with a relative of the hat on it
+      p.tube(poly([306, 154, 305, 90, 306, 18], false), 6, '#7a4526', w * 0.8); L('306,150 290,160', 1.6); L('306,150 324,159', 1.6); L('305,40 288,34 284,24', 1.5); L('306,40 324,34 328,24', 1.5);
+      ctx.save(); ctx.translate(329, 40); ctx.rotate(0.35); ctx.scale(1.15, 1.15); drawHat(p, 0, 0, 0, w * 0.75); ctx.restore(); break;
     }
     default: break;
   }

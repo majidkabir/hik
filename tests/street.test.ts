@@ -3,26 +3,31 @@ import type { ObstacleId, TrickId } from '../src/contract';
 import { createStreet } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { hangs } from '../src/core/things';
-import { BODY, GAP, GHOST, NIGHT, TRICK, WASHING_KERB } from '../src/core/tuning';
+import { Pace } from '../src/core/pace';
+import { BODY, DROP, GAP, GHOST, NIGHT, TRICK, WASHING_HOLE, WASHING_KERB } from '../src/core/tuning';
 
 function walk(seed: number, far: number, first = false): Stretch[] {
-  const street = createStreet(seed, first), out: Stretch[] = [];
+  const street = createStreet(seed, { firstRun: first }), out: Stretch[] = [];
   for (let x = 0; x < far; x = out[out.length - 1]!.door) out.push(street.at(x));
   return out;
 }
 const streets = Array.from({ length: 60 }, (_, i) => walk(i + 1, 1500)), all = streets.flat();
 const where = (s: Stretch): string => `${s.from} m`;
 
-it('two hundred streets to 1500 m: there is always a way through, with 0.05 s to spare', () => {
-  for (let seed = 1; seed <= 200; seed++) for (const s of walk(seed, 1500)) {
-    expect(s.ways.length, `seed ${seed}, ${where(s)}`).toBeGreaterThan(0);
-    expect(s.things.length, `seed ${seed}, ${where(s)}`).toBeGreaterThan(1);
-  }
-});
 it('the same seed gives the same street, in whatever order it is asked for', () => {
-  const a = createStreet(42, false), b = createStreet(42, false), far = b.at(1400);
+  const a = createStreet(42), b = createStreet(42), far = b.at(1400);
   expect(a.at(10)).toEqual(b.at(10)); expect(a.at(1400)).toEqual(far);
-  expect(createStreet(43, false).at(100).things).not.toEqual(a.at(100).things);
+  expect(createStreet(43).at(100).things).not.toEqual(a.at(100).things);
+});
+
+it('is the same street when it is made a little at a time, and is ready long before he gets there', () => {
+  const a = createStreet(9), b = createStreet(9);
+  for (let x = 0; x < 900; x += 0.12) { b.at(x); b.prepare(x); if (b.at(x).door - x < 25) expect(b.ready(x + 25)).toBe(true); }
+  for (const x of [10, 100, 300, 800]) expect(b.at(x)).toEqual(a.at(x));
+});
+it('a second go gets to the point: something that counts within 5 s, most of the time', () => {
+  const first = Array.from({ length: 200 }, (_, i) => { const s = createStreet(i + 1, { again: true }), { things } = s.at(0); return DROP.time + new Pace(0, s.speed).timeAt(things[1]!.x - BODY.half); }).sort((a, b) => a - b);
+  expect(first[100]).toBeLessThan(5);
 });
 
 describe('the rules of section 6', () => {
@@ -34,12 +39,20 @@ describe('the rules of section 6', () => {
   });
   it('never has the same thing twice running, except cones', () => {
     for (const s of all) {
-      const list = s.things.filter((t, i) => !(t.id === 'kerb' && s.things[i - 1]?.id === 'washing'));
+      const list = s.things.filter((t, i) => !(s.things[i - 1]?.id === 'washing'));
       for (let i = 1; i < list.length; i++) if (list[i]!.id !== 'cone') expect(list[i]!.id, where(s)).not.toBe(list[i - 1]!.id);
     }
   });
-  it('hangs a kerb under every washing line', () => {
-    for (const s of all) s.things.forEach((t, i) => { if (t.id === 'washing') { expect(s.things[i + 1]!.id).toBe('kerb'); expect(s.things[i + 1]!.x).toBeCloseTo(t.x + WASHING_KERB, 6); } });
+  it('hangs a kerb under every washing line, and from the second night sometimes a hole', () => {
+    const under = new Set<string>();
+    for (const s of all) s.things.forEach((t, i) => {
+      if (t.id !== 'washing') return;
+      const q = s.things[i + 1]!, hole = q.id === 'undrawn';
+      under.add(`${q.id} ${s.night > 1}`);
+      expect(q.x).toBeCloseTo(t.x + (hole ? WASHING_HOLE.at : WASHING_KERB), 6); expect(q.x + q.w).toBeLessThan(t.x + t.w);
+      if (hole) expect(q.w).toBe(1.2);
+    });
+    expect([...under].sort()).toEqual(['kerb false', 'kerb true', 'undrawn true']);
   });
   it('puts the bins to bed after the first night', () => {
     for (const s of all) for (const t of s.things) if (t.id === 'bin') expect([!!t.asleep, t.w]).toEqual(s.night > 1 ? [true, 1.1] : [false, 0.7]);

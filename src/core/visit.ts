@@ -64,6 +64,7 @@ export function missDoor(run: Run, s: Session, hic: Hic): void {
   fly(b, 0, 4 * high / T, 8 * high / T ** 2, T);
   forget(b); b.sinceHic = 0;
   if (counts) {
+    if (run.touched && v.door > 0) p.firstDone = true; // he has seen how it goes
     p.missed++;
     p.notes = [...p.notes.filter(id => id !== v.gag), v.gag]; // the newest is always last
   }
@@ -72,10 +73,11 @@ export function missDoor(run: Run, s: Session, hic: Hic): void {
   s.emit({ type: 'gag', id: v.gag, phase: 'turn' });
   if (v.cm !== undefined && v.cm <= HOUSE.sandwichCm) {
     const [dx, y] = HOUSE.sandwichFrom;
-    run.snacks.push({ key: -1 - run.snacks.length, id: 'sandwich', x: v.door + dx, y, t: 0, taken: 0 });
+    run.snacks.push({ key: -1 - run.snacks.length, id: 'sandwich', x: v.door + dx, y, wasX: v.door + dx, wasY: y, t: 0, taken: 0 });
   }
-  if (v.cm === undefined || v.cm > 100 || !run.touched || v.cm >= (p.closest ?? Infinity)) return;
-  v.closest = p.closest !== undefined; p.closest = v.cm;
+  if (v.cm === undefined || v.cm > 100 || !run.touched) return;
+  v.before = p.closest;
+  p.closest = Math.min(v.cm, p.closest ?? Infinity);
 }
 
 /** He is down. The number is written on the pavement, the house answers, and a sandwich may be on its way since the hic. */
@@ -85,7 +87,8 @@ export function land(run: Run): void {
   if (v.cm === undefined) say(run, 'measure', 'slipped', x);
   else if (v.cm > 100) say(run, 'measure', 'fromDoorM', x, { n: Math.round(v.cm / 100) });
   else say(run, 'measure', GAGS[v.gag].measured, x, { n: v.cm });
-  if (v.closest) say(run, 'measure', 'newClosest', x);
+  if (v.before !== undefined && v.cm! < v.before) say(run, 'measure', 'newClosest', x);
+  else if (v.before !== undefined && v.cm! <= v.before + HOUSE.narrowly) say(run, 'measure', 'closest', x, { n: v.before }); // so close to it
   run.texts.push({ style: 'note', key: `miss.${v.gag}`, x, t: 0, stay: 0, still: 0 });
 }
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Mark } from '../src/contract';
 import type { Game } from '../src/core/game';
 import { HIC, STEP } from '../src/core/tuning';
-import { emptyStreet, hold, pass, until } from './play';
+import { emptyStreet, hold, offer, pass, put, until } from './play';
 
 const mark = (g: Game, kind: Mark['kind']): number | undefined => g.view().marks.find(m => m.kind === kind && !m.edge)?.x;
 const nextHicAt = (g: Game): number => { g.step(); until(g, () => g.run.body.sinceHic === 0); return g.run.body.x; };
@@ -57,13 +57,31 @@ it('an x beyond the right edge waits at the edge', () => {
   const { marks, camX, streetW } = g.view(), x = marks.find(m => m.kind === 'x')!;
   expect(x.edge).toBe(true); expect(x.x).toBeLessThan(camX + streetW);
 });
+it.each([['lamp', 0.7], ['hammock', 0.5], ['washing', 0.9]] as const)('under a %s the o is broken open, exactly when letting go would hit it', (id, ahead) => {
+  const g = emptyStreet(100); g.press(); pass(g, 0.3);
+  put(g, id, g.run.body.x + ahead);
+  let bumps = 0, fine = 0;
+  for (let i = 0; i < 100 && g.run.body.holding; i++) {
+    const { bump } = g.view().marks.find(m => m.kind === 'o')!, copy = structuredClone({ body: g.run.body, live: g.run.live });
+    // let go here, on a copy of him, and see
+    const t = emptyStreet(100); Object.assign(t.run, copy); t.run.touched = true; t.release(); pass(t, 1);
+    expect(!!t.run.fallen, `after ${g.run.body.hold.toFixed(2)} s`).toBe(!!bump);
+    if (bump) bumps++; else fine++;
+    pass(g, 0.02);
+  }
+  expect(bumps).toBeGreaterThan(3); if (id !== 'washing') expect(fine).toBeGreaterThan(3);
+});
+it('an o over something that stands says nothing: he has to see that himself', () => {
+  const g = emptyStreet(100); put(g, 'bin', g.run.body.x + 3.2); g.press(); pass(g, 0.2);
+  expect(g.view().marks.find(m => m.kind === 'o')!.bump).toBeUndefined();
+});
 it('o slides forward as he holds', () => {
   const g = emptyStreet(); g.press(); let last = -1;
   pass(g, 1.3, () => { const o = mark(g, 'o')!; expect(o).toBeGreaterThan(last); last = o; });
 });
 it('with water the x is sleepy and he can hold for two seconds', () => {
   const g = emptyStreet(100);
-  g.run.snacks.push({ key: 1, id: 'water', x: g.run.body.x + 0.3, y: 0.5, t: 0, taken: 0 });
+  offer(g, 'water', g.run.body.x + 0.3, 0.5);
   pass(g, 0.2); g.press(); pass(g, 1.6);
   expect(g.run.body.holding).toBe(true);
   expect(g.view().marks.find(m => m.kind === 'x')?.sleepy).toBe(true);
@@ -72,7 +90,7 @@ it('with water the x is sleepy and he can hold for two seconds', () => {
 });
 it('water keeps his own hiccups away for eight seconds', () => {
   const g = emptyStreet(180);
-  g.run.snacks.push({ key: 1, id: 'water', x: g.run.body.x + 0.3, y: 0.5, t: 0, taken: 0 });
+  offer(g, 'water', g.run.body.x + 0.3, 0.5);
   const events = pass(g, 8);
   expect(events.filter(e => e.type === 'hic')).toHaveLength(0);
   expect(pass(g, 3).filter(e => e.type === 'hic').length).toBeGreaterThan(0);

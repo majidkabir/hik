@@ -2,7 +2,9 @@
 import type { Mark } from '../contract';
 import { letOut, release, stepBody, type Body } from './body';
 import { clamp } from './physics';
+import { touch, type Live } from './live';
 import type { Run } from './run';
+import { hangs } from './things';
 import { CONE, HIC, STEP } from './tuning';
 import { doormatOf, gateOf } from './visit';
 
@@ -18,13 +20,18 @@ export function nextHic(body: Body, speed: Speed, within: number, gate = Infinit
   }
   return undefined;
 }
-/** Where he lands if the player lets go now. In the air the hic waits for his feet, so that is the landing after this one. */
-export function landing(body: Body, speed: Speed): number {
+/**
+ * Where he lands if the player lets go now. In the air the hic waits for his feet, so that is the landing after this one.
+ * `bump`: he would hit something that hangs on the way.
+ */
+export function landing(body: Body, speed: Speed, hanging: Live[] = []): { x: number; bump: boolean } {
   const b = { ...body }, now = release(b);
+  let bump = false;
   if (now) letOut(b, now);
   for (;;) {
     const hic = stepBody(b, speed(b.x));
-    if (hic) letOut(b, hic); else if (!b.flying) return b.x;
+    bump ||= b.flying && hanging.some(q => touch(q, b) === 'body');
+    if (hic) letOut(b, hic); else if (!b.flying) return { x: b.x, bump };
   }
 }
 
@@ -37,7 +44,10 @@ export function marksOf(run: Run): Mark[] {
   if (b.waiting || b.holding) {
     const next = nextHic(b, street.speed, HIC.limitWater + 1, gateOf(door));
     if (next) out.push({ kind: 'x', x: next === 'gate' ? doormatOf(door) : next.x, strength: 1, sleepy });
-    if (b.holding) out.push({ kind: 'o', x: landing(b, street.speed), strength: 1 });
+    if (b.holding) {
+      const { x, bump } = landing(b, street.speed, run.live.filter(hangs));
+      out.push({ kind: 'o', x, strength: 1, bump: bump || undefined });
+    }
     return out;
   }
   const next = nextHic(b, street.speed, HIC.markFrom, gateOf(door));

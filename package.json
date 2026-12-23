@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --exclude 'tests/long/**'",
+    "test:long": "vitest run tests/long",
     "app": "npm run build && cap sync",
     "icons": "python3 tools/store-icon.py",
     "shots": "python3 tools/store-shots.py"

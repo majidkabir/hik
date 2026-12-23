@@ -48,21 +48,24 @@
 /* the doormats lie on the floor */
 .page div.row { flex-wrap: wrap; gap: 4px 10px; margin-top: 12px; padding-top: 30px; } .page div.row > span { flex: 1 0 100%; }
 .page div.row::before { content: ''; position: absolute; z-index: -1; inset: 0 -18px -100vh -16px; background: linear-gradient(#fff 0 17px, var(--ink) 17px 21px, transparent 21px), linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(1deg, transparent 0 37px, rgb(122 69 38 / .45) 37px 40px), var(--strokes), #edbd84; }
+/* what stands inside that door: room for the other shoe, post nobody has opened, and somewhere to hang a hat */
+@media (min-height: 770px) { .rows::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); height: clamp(96px, 100vh - 672px, 190px); background: url('./ui/hall.svg') center bottom / contain no-repeat; pointer-events: none; } }
 .page .row > button { flex: 1 1 0; min-height: 88px; padding: 58px 4px 4px; font-size: 24px; background: center 4px / auto 56px no-repeat; }
 .page .row > button[lang='en'] { background-image: url('./ui/mat-en.svg'); } .page .row > button[lang='da'] { background-image: url('./ui/mat-da.svg'); }
 .page .row > button.chosen { font-weight: 700; text-decoration: underline; text-decoration-thickness: 5px; text-decoration-color: var(--red); text-underline-offset: 6px; } .page .row > button:not(.chosen) { font-weight: 400; }
 
-/* pause: the street stays where it is, and a strip of paper is torn across it */
-.page[data-screen='pause'] { display: grid; align-content: center; gap: 12px; background: none; padding: 0; overflow: hidden; }
-.page[data-screen='pause'][hidden] { display: none; }
-.carry-on { position: relative; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 2px 22px; margin: 0 -14px; padding: 44px 24px 46px; transform: rotate(-3.2deg); cursor: pointer; }
+/* pause: the street stays where it is. A strip of paper is torn across the sky, high enough for him to be seen whole, and in the air too; the buttons lie on the pavement (which begins at 71.5 % of the height, see sheet.ts) */
+.page[data-screen='pause'] { background: none; padding: 0; overflow: hidden; container-type: size; }
+.carry-on { position: absolute; left: -14px; right: -14px; bottom: calc(28.5vh + 62vw); bottom: calc(28.5cqh + 64cqw); display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 2px 22px; padding: 40px 24px 42px; transform: rotate(-3.2deg); cursor: pointer; }
 .carry-on::before, .carry-on::after { content: ''; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 11%, 5% 6%, 9% 10%, 15% 4%, 22% 9%, 27% 5%, 34% 11%, 41% 6%, 47% 9%, 55% 3%, 61% 8%, 68% 4%, 74% 10%, 82% 5%, 88% 9%, 94% 4%, 100% 8%, 100% 90%, 95% 95%, 89% 90%, 83% 97%, 76% 92%, 69% 96%, 63% 90%, 56% 95%, 48% 91%, 42% 97%, 35% 92%, 28% 96%, 21% 90%, 14% 95%, 8% 91%, 0 96%); }
 .carry-on::before { background: var(--squares); } .carry-on::after { z-index: -2; background: var(--ink); transform: translate(0, 5px) scaleY(1.035); }
 .carry-on h1 { font-size: 72px; grid-column: 1; }
 .carry-on > canvas { grid-column: 2; grid-row: 1 / span 2; transform: rotate(4deg); }
 .page button.big { grid-column: 1; font-size: 34px; font-weight: 700; padding: 8px 22px 10px; background: var(--strokes), var(--pink); clip-path: polygon(2% 9%, 38% 2%, 71% 8%, 100% 0, 97% 52%, 99% 95%, 60% 91%, 27% 100%, 0 93%, 3% 48%); }
-.page > footer { display: flex; justify-content: center; gap: 16px; transform: rotate(-3.2deg) translate(26px, 6px); }
+.page > footer { position: absolute; left: 0; right: 0; top: calc(71.5vh + 46px); top: calc(71.5cqh + 46px); display: flex; justify-content: center; gap: 16px; transform: rotate(-2deg); }
 .page > footer button { font-size: 25px; padding: 8px 18px 10px; background: var(--paper); clip-path: polygon(0 10%, 9% 3%, 18% 9%, 30% 2%, 44% 8%, 57% 1%, 71% 8%, 85% 2%, 100% 9%, 98% 92%, 86% 98%, 70% 91%, 52% 99%, 36% 92%, 20% 99%, 2% 93%); }
+
+@media (max-height: 700px) { .carry-on { padding: 24px 20px 26px; gap: 0 18px; } .carry-on h1 { font-size: 50px; } .carry-on > canvas { width: 74px !important; height: 74px !important; } .page button.big { font-size: 28px; padding: 6px 18px 8px; } }
 
 /* the fridge: enamel, magnets, and a very patient marriage */
 .page[data-screen='fridge'] { background: linear-gradient(90deg, #dfe8ea 0 12px, var(--ink) 12px 15px, #f3f7f6 15px calc(100% - 8px), var(--ink) calc(100% - 8px) calc(100% - 5px), #dfe8ea calc(100% - 5px)); }
@@ -74,7 +77,7 @@
 .slip { position: relative; padding: 24px 10px 14px; font-size: 20px; line-height: 1.08; text-align: center; overflow-wrap: break-word; hyphens: auto; }
 .slip > canvas:first-child { position: absolute; top: -9px; left: calc(50% - 11px); z-index: 1; }
 .slip > canvas + canvas { display: block; margin: 0 auto 8px; }
-.slip p { margin: 0; position: relative; }
+.slip p { margin: 0; text-wrap: pretty; position: relative; }
 .slip::before { content: ''; position: absolute; inset: 0; z-index: 0; } .slip > * { position: relative; }
 .slip.house::before { background: var(--strokes), #ffe27a; clip-path: polygon(2% 1%, 98% 0, 100% 97%, 71% 99%, 34% 97%, 0 100%); }
 .slip.hik::before { background: var(--squares); clip-path: polygon(0 3%, 9% 0, 17% 3%, 26% 0, 37% 2%, 48% 0, 59% 3%, 70% 0, 81% 3%, 91% 0, 100% 2%, 98% 60%, 100% 99%, 52% 97%, 1% 100%, 3% 44%); }

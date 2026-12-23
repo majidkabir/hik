@@ -70,6 +70,7 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
     pressed: b.holding ? -b.hold : undefined,
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
+  if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
   const list: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)).filter(m => m.to > 0);
   for (let n = list.length; n > 0; n--) for (const margin of MARGINS) {
     let ways = [start];

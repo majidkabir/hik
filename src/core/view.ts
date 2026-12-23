@@ -7,11 +7,11 @@ import { bikeFlat, type Live } from './live';
 import { marksOf } from './marks';
 import { clamp, lerp, smooth, spotAt } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HIC, HOUSE, LAMP, STEP, TEXT } from './tuning';
+import { BIKES, BOO, COMING, FALL, FIRST, GAP, GHOST, HIC, HOUSE, JOGGER, LAMP, TEXT } from './tuning';
 import { keyMetres } from './visit';
 
 export function viewOf(run: Run, progress: Progress, part: number): GameView {
-  const { body: b, street } = run, x = lerp(run.wasX, b.x, part), spot = spotAt(x), streetW = streetWidth(x), camX = cameraLeft(run, x), right = camX + streetW;
+  const { body: b, street } = run, x = lerp(run.wasX, b.x, part), spot = spotAt(x), streetW = streetWidth(x), camX = lerp(run.wasLeft, cameraLeft(run), part), right = camX + streetW;
   const lifted = b.cured > 0 ? Math.min((BOO.lasts - b.cured) / BOO.blink, 1) : 0, stretch = street.at(x);
   return {
     t: run.t, dist: Math.max(0, x), night: spot.night, place: spot.place,
@@ -19,16 +19,24 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     tricks: run.tricks, camX, streetW,
     hik: hikView(run, x, part),
     obstacles: run.live.flatMap(q => thingViews(run, q, part)),
-    pickups: run.snacks,
+    pickups: run.snacks.map(q => ({ ...q, x: lerp(q.wasX, q.x, part), y: lerp(q.wasY, q.y, part) })),
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
-    texts: run.texts.map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
+    texts: run.texts.filter(t => !run.thumb || t.style !== 'place').map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
     boo: lifted, hitStop: run.fallen?.t ?? 0,
     slopeAt: street.ground,
     seed: run.seed, missed: progress.missed,
+    nears: run.nears, coming: comingUp(run, x, right),
+    nextPlace: spotAt(spot.door).place,
     dejaVu: stretch.dejaVu,
     thumb: run.thumb && { x: run.thumb.x, xEnd: run.thumb.xEnd, down: x >= run.thumb.x && x < run.thumb.xEnd },
   };
+}
+
+/** Things that need an early touch and are just about to come into the picture. */
+function comingUp(run: Run, x: number, right: number): GameView['coming'] {
+  const v = run.street.speed(x);
+  return run.live.filter(q => COMING.ids.includes(q.id) && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (q.running ? JOGGER.speed : 0)) })).filter(c => c.in < COMING.notice);
 }
 
 function modeOf(run: Run): HikMode {
@@ -45,7 +53,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     x, y: lerp(run.wasY, b.y, part), vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
     holding: b.holding, hold: b.holding ? b.hold : 0, holdLimit: b.limit,
     strain: b.holding ? clamp((b.hold - HIC.full) / (b.limit - HIC.full)) : 0,
-    hitH: hitHeight(b), stride: run.stride,
+    hitH: hitHeight(b), stride: lerp(run.wasStride, run.stride, part),
     airT: b.flying ? clamp(b.airT / b.airFor) : 0,
     spin: b.flying && b.slipped ? smooth(b.airT / b.airFor) * Math.PI * 2 : 0,
     sinceHic: b.sinceHic, sinceLand: b.sinceLand,
@@ -57,11 +65,11 @@ function hikView(run: Run, x: number, part: number): HikView {
 }
 
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
-  const { fallen, body } = run, woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
+  const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
-    key: q.key, id: q.id, x: q.running && !fallen ? q.x + (1 - part) * STEP : q.x, w: q.w,
+    key: q.key, id: q.id, x: lerp(q.wasX, q.x, part), w: q.w,
     lo: q.id === 'lamp' ? lerp(LAMP.straight, q.lo, smooth(q.act)) : q.lo, hi: q.hi, t: q.t,
-    y: q.y || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
+    y: y || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
     fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
     asleep: q.asleep, wet: q.wet, word: q.word, aside: q.aside || undefined, plank: q.plank || undefined,
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
@@ -69,7 +77,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
   if (q.ghost === undefined) return [real];
   // holding shuts one eye, and the copy goes
   const seen = clamp(body.holding ? 1 - body.hold / GHOST.fade : body.sinceHeld / GHOST.fade);
-  return [real, { ...real, key: -q.key, x: real.x + q.ghost, ghost: seen, act: 0, y: undefined, lo: q.id === 'lamp' ? LAMP.straight : q.lo }];
+  return [real, { ...real, key: -q.key, x: real.x + q.ghost, ghost: seen, act: 0, y: undefined, hi: q.lies, lo: q.id === 'lamp' ? LAMP.straight : q.lo }];
 }
 
 function houseView(run: Run, x: number, camX: number, streetW: number): HouseView | undefined {

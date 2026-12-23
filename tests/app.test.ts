@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createLoop } from '../src/app/loop';
+import { createQuality } from '../src/app/quality';
+import { createGame } from '../src/core/game';
 import { keep, load } from '../src/app/saves';
 import { TEXT_KEYS, translate } from '../src/content/strings';
 import { createProgress } from '../src/core/run';
@@ -70,5 +72,44 @@ describe('the loop', () => {
     let n = 0; const loop = createLoop(() => n++); loop.start(0); loop.resume(1000);
     for (let t = 1010; t <= 1600; t += 10) loop.advance(t);
     expect(n).toBeLessThan(0.75 * 0.6 / STEP); expect(n).toBeGreaterThan(20);
+  });
+});
+
+describe('how often and how sharp', () => {
+  /** `walk` ticks of a screen that comes every `tick` ms, with so many ms of work for each picture. Returns the gaps between pictures. */
+  function show(q: ReturnType<typeof createQuality>, tick: (i: number) => number, work: number, ticks = 600, rest = false): number[] {
+    const gaps: number[] = []; let last = 0;
+    for (let i = 0; i < ticks; i++) { clock += tick(i); if (q.tick(clock, rest)) { if (last) gaps.push(clock - last); last = clock; q.worked(work); } }
+    return gaps.slice(40);
+  }
+  let clock = 1000;
+  const hz = (n: number) => (): number => 1000 / n;
+  it.each([60, 90, 120, 144])('at %i Hz every picture is as long as the next, and it follows the screen if the work is light', rate => {
+    const gaps = show(createQuality(), hz(rate), 2);
+    for (const g of gaps) expect(g).toBeCloseTo(1000 / rate, 3);
+  });
+  it.each([[90, 8, 2], [120, 7, 2], [60, 13, 1]])('at %i Hz with %i ms of work it draws every tick number %i', (rate, work, n) => {
+    for (const g of show(createQuality(), hz(rate), work)) expect(g).toBeCloseTo(n * 1000 / rate, 3);
+  });
+  it('Low Power Mode is slow but even, and blurs nothing', () => {
+    const q = createQuality();
+    for (let i = 0; i < 6; i++) { show(q, hz(30), 5); expect(q.judge()).toBe(false); }
+    expect(q.sharpness).toBe(2.5);
+    show(q, i => (i < 300 ? 1000 / 60 : 1000 / 30), 5); q.judge(); expect(q.sharpness).toBe(2.5);
+  });
+  it('too much work, or pictures that keep coming late, make it less sharp, and three good walks make it sharper again', () => {
+    const q = createQuality();
+    show(q, hz(60), 14); q.judge(); expect(q.sharpness).toBe(2);
+    show(q, i => (i % 4 ? 1000 / 60 : 1000 / 30), 4); q.judge(); expect(q.sharpness).toBe(1.5);
+    for (let i = 0; i < 3; i++) { show(q, hz(60), 3); q.judge(); }
+    expect(q.sharpness).toBe(2);
+  });
+  it('rests when nothing moves', () => { for (const g of show(createQuality(), hz(120), 2, 400, true)) expect(g).toBeCloseTo(4000 / 120, 3); });
+  it.each([60, 90, 120, 144])('the street slides evenly at %i Hz', rate => {
+    const game = createGame({ seed: 3, dist: 20 }), loop = createLoop(() => game.step()); loop.start(0);
+    const at: [number, number][] = [];
+    for (let i = 1; i < rate * 3; i++) { loop.advance((i * 1000) / rate); if (game.run.fallen) break; const v = game.view(loop.part); if (!game.run.visit && i > rate) at.push([v.camX, v.hik.x]); }
+    for (const k of [0, 1] as const) for (let i = 2; i < at.length; i++) expect(Math.abs(at[i]![k] - 2 * at[i - 1]![k] + at[i - 2]![k])).toBeLessThan(0.002); // metres; 0.13 of a pixel
+    expect(at.length).toBeGreaterThan(20);
   });
 });

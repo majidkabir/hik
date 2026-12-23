@@ -1,27 +1,27 @@
-// How much street is on the screen, and where Hik stands in it. At his house he may run ahead of the camera, so that we see her.
+// How much street is on the screen, and where Hik stands in it. At his house the street widens, and he gets a little ahead, so that we see her.
 import { clamp, lerp, smooth } from './physics';
-import type { Run } from './run';
+import type { Run, Visit } from './run';
 import { CAMERA, HOUSE } from './tuning';
+import { doormatOf } from './visit';
 
+/** Between two doors. */
 export const streetWidth = (x: number): number => lerp(CAMERA.near, CAMERA.far, clamp(x / CAMERA.farAt));
 
-/** World x at the left edge. */
-export function cameraLeft(run: Run): number {
-  const { x } = run.body;
-  return x - place(run, x) * streetWidth(x);
+/** World x at the left edge, and how many metres can be seen. */
+export function camera(run: Run): { left: number; width: number } {
+  const { x } = run.body, v = run.visit, width = lerp(streetWidth(x), CAMERA.wide, v ? widening(v, x) : 0);
+  return { left: x - (v ? place(v) : CAMERA.hik) * width, width };
 }
-function place(run: Run, x: number): number {
-  const v = run.visit;
-  if (!v) return CAMERA.hik;
-  if (v.landed) {
-    const t = run.body.sinceLand;
-    return t < CAMERA.stay ? lerp(CAMERA.atHouse, CAMERA.follow, t / CAMERA.stay) : lerp(CAMERA.follow, CAMERA.hik, smooth((t - CAMERA.stay) / (CAMERA.back - CAMERA.stay)));
-  }
-  if (v.since !== undefined) return lerp(start(run, v.hicAt), CAMERA.atHouse, smooth((x - v.hicAt) / (v.door + HOUSE.landing - v.hicAt)));
-  return start(run, x);
+/** Seconds since the landing behind the house, however often he has hopped since. */
+export const sinceDoor = (v: Visit): number => (v.since ?? 0) - HOUSE.flight;
+
+/** 0 at the gate, 1 from the doormat on, and back to 0 after the landing. The very first door is seen whole from the start. */
+function widening(v: Visit, x: number): number {
+  if (v.landed) return 1 - smooth(sinceDoor(v) / CAMERA.narrows);
+  return v.walk || v.since !== undefined ? 1 : smooth((x - v.from) / (doormatOf(v.door) - v.from));
 }
-/** Before the very first door he stands further back. */
-function start(run: Run, x: number): number {
-  const v = run.visit!;
-  return v.walk ? lerp(CAMERA.home, CAMERA.hik, clamp((x - v.from) / (v.door - v.from))) : CAMERA.hik;
+/** One soft swing to the right while he flies, and one back while he walks on. */
+function place(v: Visit): number {
+  if (v.landed) return lerp(CAMERA.atHouse, CAMERA.hik, smooth(sinceDoor(v) / CAMERA.home));
+  return lerp(CAMERA.hik, CAMERA.atHouse, smooth((v.since ?? 0) / HOUSE.flight));
 }

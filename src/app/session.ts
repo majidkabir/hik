@@ -39,7 +39,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     if (events.some(e => e.type === 'fall')) screens.tell(words(view));
   }
   function stop(now: number): void {
-    if (screens.open) return;
+    if (screens.open || game.over) return; // after a fall there is nothing to pause
     stopped = now; screens.show('pause'); audio.suspend();
   }
   return {
@@ -65,14 +65,15 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     },
     away(now) {
       game.bank(); keep();
-      if (game.over) audio.suspend(); else stop(now); // if he has fallen there is nothing to pause
+      if (game.over) audio.suspend(); else stop(now);
     },
     here(now) {
       if (screens.open && !game.over) return;
       audio.resume(); loop.start(now);
     },
     back(now) {
-      if (!screens.open) stop(now); else if (screens.deep || game.over) screens.back(); else return false;
+      if (screens.open ? !screens.deep && !game.over : game.over) return false;
+      if (screens.open) screens.back(); else stop(now);
       return true;
     },
     view(now) {

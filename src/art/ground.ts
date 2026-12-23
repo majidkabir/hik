@@ -1,18 +1,19 @@
 // The pavement, everything written on it, the x and the o, and the red pencil. All in CSS pixels.
 import type { GameView, Mark, ObstacleView, PavementText } from '../contract';
-import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, poly, S, seg, type Shape, Shelf, spline } from './pen';
+import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, poly, S, seg, type Shape, Shelf, smooth, spline } from './pen';
 import { drawText, layout, measureText, type TextOpts } from './lettering';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
 
 const WORD = '#a80a1c'; // red for words: x, o and the ring are brighter
-export interface Cam { w: number; h: number; ppm: number; ground: number; camX: number; dpr: number; bottom: number; calm: boolean; step: number }
+// ppm changes when the street gets wider at a door. ref does not: what repeats in fixed pixels scrolls by ref, or it would race sideways during the zoom.
+export interface Cam { ref: number; w: number; h: number; ppm: number; ground: number; camX: number; dpr: number; bottom: number; calm: boolean; step: number }
 export const sx = (c: Cam, x: number): number => (x - c.camX) * c.ppm;
 
 export function drawPavement(ctx: Ctx, p: Pen, c: Cam, look: Look, x0: number, x1: number, view: GameView): void {
   const P = PAL[look], D = c.h - c.ground, proper = look === 6, hill = (px: number): number => c.ground - view.slopeAt(c.camX + px / c.ppm) * c.ppm;
   const lean = view.tricks.includes('lean');
   // bare squares first: this is what everything is drawn on
-  const cell = 13, off = -((c.camX * c.ppm) % (cell * 4));
+  const cell = 13, off = -((c.camX * c.ref) % (cell * 4));
   ctx.save(); ctx.beginPath(); ctx.rect(x0, c.ground - (lean ? c.ppm * 1.2 : 3), x1 - x0, D + c.ppm * 1.2); ctx.clip();
   if (!lean) { ctx.translate(off, 0); ctx.fillStyle = gridPattern(ctx, cell, c.dpr); ctx.fillRect(x0 - off, c.ground - 3, x1 - x0, D + 4); ctx.translate(-off, 0); }
   else { ctx.fillStyle = P.fence; ctx.fillRect(x0, c.ground - 2, x1 - x0, c.ppm * 1.2); }
@@ -30,10 +31,10 @@ export function drawPavement(ctx: Ctx, p: Pen, c: Cam, look: Look, x0: number, x
     if (l) for (let i = 11; i > 0; i--) ctx.lineTo(a + (i % 2 ? -5 : 4) * hash(i, 6), lerp(hill(a), pave, i / 12));
     ctx.closePath(); ctx.fillStyle = P.pave; ctx.fill();
     if (!proper) { // you can see which way he was holding the marker
-      ctx.save(); ctx.strokeStyle = P.paveMark; ctx.lineCap = 'butt'; ctx.globalAlpha = 0.2; ctx.beginPath(); ctx.lineWidth = 5; const g = c.camX * c.ppm, j0 = Math.floor((g + a) / 31) - 5;
-      for (let j = j0; j * 31 - g < b + 10; j++) { const X = j * 31 - g + 12 * hash(j, 41), y0 = 12 + 30 * hash(j, 42), y1 = D * (0.35 + 0.42 * hash(j, 43)); ctx.moveTo(X + (D - y0) * 0.42, c.ground + y0); ctx.lineTo(X + (D - y1) * 0.42, c.ground + y1); } ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
+      ctx.save(); ctx.strokeStyle = P.paveMark; ctx.lineCap = 'butt'; ctx.globalAlpha = 0.2; ctx.beginPath(); ctx.lineWidth = 5; const g = c.camX * c.ppm, z = c.ppm / 62, J = 31 * z, j0 = Math.floor((g + a) / J) - 5;
+      for (let j = j0; j * J - g < b + 10; j++) { const X = j * J - g + 12 * hash(j, 41), y0 = 12 + 30 * hash(j, 42), y1 = D * (0.35 + 0.42 * hash(j, 43)); ctx.moveTo(X + (D - y0) * 0.42, c.ground + y0); ctx.lineTo(X + (D - y1) * 0.42, c.ground + y1); } ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
     }
-    ctx.beginPath(); ctx.moveTo(a, kerb - 5); ctx.lineTo(b, kerb - 5); if (proper) { ctx.lineTo(b, c.h); ctx.lineTo(a, c.h); } else { const g = c.camX * c.ppm, S = 17, j1 = Math.ceil((b + g) / S); ctx.lineTo(b, end - 6); for (let j = j1; j * S - g > a - S; j--) { const X = j * S - g, y = end - 9 + 22 * hash(j, 8); ctx.lineTo(clamp(X, a, b), y); ctx.lineTo(clamp(X - S * 0.35, a, b), y + 5); ctx.lineTo(clamp(X - S * 0.9, a, b), y + 1); } ctx.lineTo(a, end - 6); }
+    ctx.beginPath(); ctx.moveTo(a, kerb - 5); ctx.lineTo(b, kerb - 5); if (proper) { ctx.lineTo(b, c.h); ctx.lineTo(a, c.h); } else { const g = c.camX * c.ppm, S = (17 * c.ppm) / 62, j1 = Math.ceil((b + g) / S); ctx.lineTo(b, end - 6); for (let j = j1; j * S - g > a - S; j--) { const X = j * S - g, y = end - 9 + 22 * hash(j, 8); ctx.lineTo(clamp(X, a, b), y); ctx.lineTo(clamp(X - S * 0.35, a, b), y + 5); ctx.lineTo(clamp(X - S * 0.9, a, b), y + 1); } ctx.lineTo(a, end - 6); }
     ctx.closePath(); ctx.fillStyle = P.road; ctx.fill();
     ctx.fillStyle = P.knock; ctx.fillRect(a, pave, b - a, kerb - 5 - pave);
   }
@@ -50,22 +51,23 @@ export function drawPavement(ctx: Ctx, p: Pen, c: Cam, look: Look, x0: number, x
     ctx.stroke();
     if (lean && view.slopeAt(i * 1.4) - view.slopeAt(i * 1.4 + 0.4) > 0.012) { ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(X + 10, y + 22); ctx.lineTo(X + 36, hill(X + 26) + 24); ctx.moveTo(X + 27, hill(X + 26) + 16); ctx.lineTo(X + 37, hill(X + 26) + 24); ctx.lineTo(X + 26, hill(X + 26) + 31); ctx.stroke(); }
   }
-  if (!proper && !written) litter(ctx, p, c, look, m0, m1, D, free);
-  if (look === 4) { ctx.globalAlpha = 0.55; ctx.lineWidth = 1.1; ctx.strokeStyle = BIRO; ctx.beginPath(); const g0 = Math.floor(c.camX * c.ppm / 9), g1 = g0 + c.w / 9 + 3; for (let i = g0; i < g1; i++) { const X = i * 9 - c.camX * c.ppm; if (X < x0 - 12 || X > x1 || pits.some(([a, b]) => X > a - 10 && X < b + 2)) continue; const y = hill(X); ctx.moveTo(X + 8, y + 3); ctx.lineTo(X + 2 + hash(i, 1) * 3, y + 17 + 5 * hash(i, 2)); } ctx.stroke(); ctx.globalAlpha = 1; }
+  if (view.paused !== undefined) { if (D > 200 && !proper) { p.halo = 0; p.mono = ''; p.amp = 0; const z = c.w * 0.15; hopscotch(ctx, p, c.w * 0.12, c.ground + D * 0.88 - z - 24, z, PAL[look].shadow, 3); } } // somebody has to pass the time
+  else if (!proper && !written) litter(ctx, p, c, look, m0, m1, D, free);
+  if (look === 4) { ctx.globalAlpha = 0.55; ctx.lineWidth = 1.1; ctx.strokeStyle = BIRO; ctx.beginPath(); const J = (9 * c.ppm) / 62, g0 = Math.floor(c.camX * c.ppm / J), g1 = g0 + c.w / J + 3; for (let i = g0; i < g1; i++) { const X = i * J - c.camX * c.ppm; if (X < x0 - 12 || X > x1 || pits.some(([a, b]) => X > a - 10 && X < b + 2)) continue; const y = hill(X); ctx.moveTo(X + 8, y + 3); ctx.lineTo(X + 2 + hash(i, 1) * 3, y + 17 + 5 * hash(i, 2)); } ctx.stroke(); ctx.globalAlpha = 1; }
   p.halo = 0; p.mono = ''; for (const [a, b] of pits) if (b > x0 - 20 && a < x1 + 20) hole(ctx, p, a, b, hill(a), hill(b), holeDepth(c), look === 4 ? BIRO : INK, c.w / 390);
   // the line he walks on
   p.halo = 0; p.amp = proper || c.calm ? 0 : 0.7;
   p.begin(3); p.line(poly([x0 - 8, kerb - 5, (x0 + x1) / 2, kerb - 4, x1 + 8, kerb - 5], false), proper ? 1.2 : 2, look === 4 ? BIRO : proper ? P.line : INK, 1);
   for (const [a, b, l, r] of lines) {
-    if (b - a < 2) continue; const ink = look === 4 ? BIRO : proper ? P.line : INK, g0 = c.camX * c.ppm, k0 = Math.floor((a + g0) / 26), pts: number[] = [a, hill(a)];
-    for (let k = k0 + 1; k * 26 - g0 < b - 2; k++) { const X = k * 26 - g0; pts.push(X, hill(X) + (proper ? 0 : (hash(k, 77) - 0.5) * 1.8)); } pts.push(b, hill(b)); if (pts.length < 6) pts.splice(2, 0, (a + b) / 2, hill((a + b) / 2));
+    if (b - a < 2) continue; const ink = look === 4 ? BIRO : proper ? P.line : INK, g0 = c.camX * c.ppm, J = (26 * c.ppm) / 62, k0 = Math.floor((a + g0) / J), pts: number[] = [a, hill(a)];
+    for (let k = k0 + 1; k * J - g0 < b - 2; k++) { const X = k * J - g0; pts.push(X, hill(X) + (proper ? 0 : (hash(k, 77) - 0.5) * 1.8)); } pts.push(b, hill(b)); if (pts.length < 6) pts.splice(2, 0, (a + b) / 2, hill((a + b) / 2));
     p.begin(proper ? 1 : 5 + c.step * 3); p.line({ p: pts, closed: false }, proper ? 1.6 : 4.6, ink, 1);
     for (const [on, X, d] of [[l, a, 1], [r, b, -1]] as [boolean, number, number][]) if (on) { const y = hill(X); p.begin(d + 3); p.fill(spline([[X + d * 1, y - 5], [X + d * 9, y - 5.5], [X + d * 13, y - 1], [X + d * 8, y + 4.5], [X + d * 1, y + 5]], true), ink); p.fill(circle(X + d * 18, y + 6, 1.9), ink); } // the pen stopped here, and leaked
   }
   ctx.restore();
 }
 
-export const holeDepth = (c: Cam): number => (c.h - c.ground) * 0.25;
+export const holeDepth = (c: Cam): number => (c.h - c.ground) * 0.22;
 // rubbed out until the paper tore. White fibres, the page underneath, then nothing
 export function hole(ctx: Ctx, p: Pen, a: number, b: number, ya: number, yb: number, deep: number, ink: string, u: number): void {
   const w = b - a, n = Math.max(5, Math.round(w / 11)), rag = (grow: number, seed: number): Shape => {
@@ -78,13 +80,16 @@ export function hole(ctx: Ctx, p: Pen, a: number, b: number, ya: number, yb: num
   p.amp = amp;
 }
 // what lies on a pavement: somebody's chalk, a drain, a snail, bird feet
-const BITS = ['M0,0 26,-3! 27,17! 1,20! 0,0!|26,-3 52,-6! 53,14! 27,17!|52,-6 78,-9! 79,11! 53,14!|7,5 16,3! 11,16!|33,2 42,0! 37,13!|59,-1 68,-3! 63,10!', 'M0,4 6,-6 24,-8 32,2 26,11 8,12 0,4 z|8,-5 9,10|16,-7 17,11|24,-7 25,10', 'M0,8 28,8|10,6 8,-4 17,-9 24,-2 20,5 14,2 16,-3|0,8 -3,0|3,7 2,-1', 'M0,0 5,6|5,6 -1,9|5,6 9,-1|22,8 27,14|27,14 21,17|27,14 31,7|44,2 49,8|49,8 43,11|49,8 53,1', 'M0,0 9,4 6,12 -3,9 0,0 z|4,6 14,14'].map((s) => s.slice(1).split('|').map(parse));
+const BITS = ['M0,0 26,-3! 27,17! 1,20! 0,0!|26,-3 52,-6! 53,14! 27,17!|52,-6 78,-9! 79,11! 53,14!|7,5 16,3! 11,16!|33,2 42,0! 37,13!|59,-1 68,-3! 63,10!', 'M0,4 6,-6 24,-8 32,2 26,11 8,12 0,4 z|8,-5 9,10|16,-7 17,11|24,-7 25,10', 'M-9,11 6,14 34,13 39,11|-9,11 -14,3 -11,-2 -5,1 0,8|-11,-2 -15,-11|-7,-1 -7,-11|5,12 4,-2 14,-12 27,-9 32,2 26,12|13,8 12,0 18,-4 24,0 22,6 17,5', 'M0,0 5,6|5,6 -1,9|5,6 9,-1|22,8 27,14|27,14 21,17|27,14 31,7|44,2 49,8|49,8 43,11|49,8 53,1', 'M0,0 9,4 6,12 -3,9 0,0 z|4,6 14,14'].map((s) => s.slice(1).split('|').map(parse));
+function hopscotch(ctx: Ctx, p: Pen, X: number, Y: number, z: number, ink: string, seed: number): void {
+  '12777'.split('').forEach((n, j) => { const x = X + j * z, y = Y - j * 3; p.begin(seed + j); p.line(poly([x, y, x + z, y - 3, x + z + 1, y + z - 4, x + 1, y + z]), 3, ink, 0.9); drawText(ctx, n, x + z * 0.5, y + z * 0.72, z * 0.72, { color: ink, weight: 0.13, align: 'center', seed: seed + j }); });
+}
 function litter(ctx: Ctx, p: Pen, c: Cam, look: Look, m0: number, m1: number, D: number, free: (x: number) => boolean): void {
   p.halo = 0; p.mono = ''; p.amp = 0.4;
   for (let i = m0 - 3; i <= m1; i++) { // one dry thing every 15 m, and a snail or some feet in between
     const slot = ((i % 11) + 11) % 11; if (slot !== 0 && slot !== 6) continue; const X = sx(c, i * 1.4 + 0.3), hop = slot === 0; if (!free(X + 10) || !free(X + (hop ? 190 : 70))) continue; const y = c.ground + D * (hop ? 0.5 : 0.62);
-    if (!hop) { const k = 1 + Math.floor(hash(i, 62) * 4); ctx.save(); ctx.translate(X, y); p.begin(i); for (const q of BITS[k]) p.line(q, 2.6, PAL[look].paveMark, 0.8); ctx.restore(); continue; }
-    const ink = PAL[look].paveMark; '12777'.split('').forEach((n, j) => { const z = 34 * (c.w / 390), x = X + j * z, yy = y - j * 3; p.begin(i + j); p.line(poly([x, yy, x + z, yy - 3, x + z + 1, yy + z - 4, x + 1, yy + z]), 3, ink, 0.9); drawText(ctx, n, x + z * 0.5, yy + z * 0.72, z * 0.72, { color: ink, weight: 0.13, align: 'center', seed: i + j }); });
+    if (!hop) { const k = 1 + Math.floor(hash(i, 62) * 3); ctx.save(); ctx.translate(X, y); p.begin(i); for (const q of BITS[k]) p.line(q, 2.6, PAL[look].paveMark, 0.8); ctx.restore(); continue; }
+    hopscotch(ctx, p, X, y, 34 * (c.w / 390), PAL[look].paveMark, i);
   }
 }
 // a shadow is a zigzag too, and it always leans the same way
@@ -97,14 +102,16 @@ export function shadow(ctx: Ctx, c: Cam, look: Look, x: number, w: number, y: nu
 
 export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
   if (m.edge) { const X = sx(c, m.x); ctx.save(); ctx.translate(X, y + 20); ctx.scale(0.5, 0.5); ctx.translate(-X, -y - 20); drawMark(ctx, p, c, { ...m, edge: false }, y); ctx.restore(); return; } // still to come: waits at the edge, half size
-  const x = sx(c, m.x), s = clamp(m.strength), k = (m.kind === 'coneX' ? 10 : 13) * (0.78 + 0.3 * s) * (c.w / 390), cy = y + (m.bump ? 29 : 20) * (c.w / 390);
+  const x = sx(c, m.x), s = clamp(m.strength), k = (m.kind === 'coneX' ? 10 : 13) * (0.78 + 0.3 * s) * (c.w / 390), cy = y + (m.bump ? 38 : 20) * (c.w / 390);
   p.halo = 0; p.amp = c.calm ? 0 : 0.8;
   const X = [[-k, -k * 0.8, 0, 0, k, k * 0.86], [k, -k * 0.86, 0, 0, -k * 1.02, k * 0.8]].map((q) => ({ closed: false, p: q.map((v, i) => v + (i % 2 ? cy : x)) }));
   const col = m.kind === 'coneX' ? '#b03500' : RED, w = (m.kind === 'coneX' ? 4.4 : 5.4) * (c.w / 390);
   ctx.globalAlpha = 0.55 + 0.45 * s;
   if (m.kind === 'o' && m.bump) { // letting go now ends against something that hangs: the ring is broken open at the top, and there is the lid it would hit
-    const ring: number[] = []; for (let i = 0; i <= 16; i++) { const a = -0.96 + (i / 16) * (Math.PI * 2 - 1.22), out = i === 0 || i === 16 ? 1.32 : 1; ring.push(x + Math.cos(a) * k * 1.12 * out, cy + Math.sin(a) * k * 0.86 * out); }
-    const o = { closed: false, p: ring }, lid = { closed: false, p: [x - k * 1.15, cy - k * 1.5, x, cy - k * 1.56, x + k * 1.2, cy - k * 1.48] }; p.begin(41); p.line(o, w + 3, PAPER, 1); p.line(lid, w + 4, PAPER, 1); p.begin(41 + c.step); p.line(o, w, col, 0.8); p.line(lid, w * 1.25, col, 0.9);
+    const ring: number[] = []; for (let i = 0; i <= 16; i++) { const a = -1.12 + (i / 16) * (Math.PI * 2 - 0.86), out = i === 0 ? 1.34 : i === 16 ? 0.72 : 1; ring.push(x + Math.cos(a) * k * 1.12 * out, cy + Math.sin(a) * k * 0.86 * out); }
+    const o = { closed: false, p: ring }, tilt = -0.21, C = Math.cos(tilt), N = Math.sin(tilt), at = (a: number, b: number): [number, number] => [x + k * 0.1 + (a * C - b * N) * k, cy - k * 1.42 + (a * N + b * C) * k], line = (...q: [number, number][]): { closed: boolean; p: number[] } => ({ closed: false, p: q.flatMap(([a, b]) => at(a, b)) });
+    const lid = line([-0.95, 0], [0, 0.03], [0.62, 0]), knock = [line([0.82, -0.3], [1.02, -0.5], [1.22, -0.7]), line([0.98, 0.16], [1.2, 0.12], [1.46, 0.08])]; // knock, knock. Both on one side, or it is a face
+    p.begin(41); p.line(o, w + 3, PAPER, 1); p.line(lid, w + 3, PAPER, 1); p.begin(41 + c.step); p.line(o, w, col, 0.8); p.line(lid, w, col, 0.9); for (const q of knock) p.line(q, w * 0.62, col, 0.7);
   } else if (m.kind === 'o') {
     const o = circle(x, cy, k * 1.12, k * 0.86); p.begin(41); p.line(o, w + 3, PAPER, 1); p.begin(41 + c.step); p.line(o, w, col, 0.7);
     if (s > 0.5) p.line(circle(x + 1, cy - 1, k * 1.2, k * 0.92), w * 0.45, col, 0.4);
@@ -127,19 +134,22 @@ const STYLE: Record<PavementText['style'], { size: number; weight: number; color
 };
 const cache = new Shelf<{ c: HTMLCanvasElement }>(5e6);
 interface Row { t: PavementText; text: string; x: number; y: number; w: number; h: number; size: number; st: (typeof STYLE)['title']; opts: TextOpts }
-export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string): void {
+export interface Box { key: string; x: number; y: number; w: number; h: number; base: number }
+// Room is made by leaving out, first how far home was, then the old record; only then by writing smaller. Nothing on the page goes under 18 px if it can be helped.
+const FITS: [number, string[]][] = [[1, []], [0.94, []], [0.88, []], [1, ['homeWas']], [0.88, ['homeWas']], [0.88, ['homeWas', 'best']], [0.78, ['homeWas', 'best']], [0.68, ['homeWas', 'best']]];
+export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string): Box[] {
   const u = Math.min(c.w / 390, (c.h - c.ground) / 255), D = c.h - c.ground, m = 16, floor = Math.min(c.h - c.bottom - 2, c.ground + D * 0.885); let rows: Row[] = []; if (texts.some((t) => t.style === 'excuse')) texts = texts.filter((t) => t.style === 'excuse' || t.style === 'score'); // he has the page to himself
-  for (const shrink of [1, 0.92, 0.84, 0.76, 0.68, 0.62]) { // the longest excuse, in Danish, on the shortest phone, still fits
+  for (const [shrink, without] of FITS) { // the longest excuse, in Danish, on the shortest phone, still fits
     rows = [];
     const hole = holes.some(([a, b]) => b > -10 && a < c.w + 10), measured = texts.some((t) => t.style === 'measure' && t.key !== 'sandwich' && sx(c, t.x) > -c.w * 0.5 && sx(c, t.x) < c.w * 0.9);
     for (const t of texts) {
-      if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || (lesson && t.style !== 'record')) continue; // on paper: houseNotes()
+      if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || without.includes(t.key) || (lesson && t.style !== 'record')) continue; // on paper: houseNotes()
       if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
       const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 } : STYLE[t.style], text = tr(t.key, t.vars), size = st.size * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK ? '#101a50' : st.color, maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
       const L = layout(text, size, opts); let x = sx(c, t.x);
       if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, Math.max(m, c.w - L.width - m)); // what matters stays on the page
       if (x > c.w + 10 || x + L.width < -20) continue;
-      rows.push({ t, text, x, y: c.ground + D * (t.style === 'excuse' && under ? 0.315 : st.top) + (hole && t.style === 'place' ? 0.4 * c.ppm : 0), w: L.width, h: L.height, size, st, opts });
+      rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * st.top) + (hole && t.style === 'place' ? 0.4 * c.ppm : 0), w: L.width, h: L.height, size, st, opts });
     }
     const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); for (const r of stuck) r.x = x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
@@ -157,6 +167,7 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
     if (!img) { img = canvas((r.w + 30) * c.dpr, (r.h + r.size) * c.dpr); const g = img.getContext('2d')!; g.scale(c.dpr, c.dpr); drawText(g, r.text, 10, r.size, r.size, r.opts); cache.put(key, { c: img }); }
     ctx.drawImage(img, r.x - 10, base - r.size, img.width / c.dpr, img.height / c.dpr);
   }
+  return rows.map((r) => ({ key: r.t.key, x: r.x, y: r.y, w: r.w, h: r.h, base: r.y + r.size * 0.8 }));
 }
 export const clearTexts = (): void => cache.clear();
 function titleMark(ctx: Ctx, text: string, x: number, y: number, size: number, rev: number): void { // the dot over the i is the x
@@ -177,13 +188,13 @@ export function undrawnNote(ctx: Ctx, c: Cam, o: ObstacleView, text: string, loo
 export function houseNotes(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, hand: [number, number] | undefined, tr: (k: string) => string): void {
   const u = c.w / 390, sand = texts.find((t) => t.key === 'sandwich'), note = texts.find((t) => t.key.startsWith('miss.') && t.still !== undefined);
   const paper = (text: string, size: number, max: number, small: boolean): [HTMLCanvasElement, number, number] => {
-    const o: TextOpts = { weight: 0.125, maxWidth: max * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }, L = layout(text, size, o), W = Math.max(110 * u, L.width + 34 * u), H = L.height + 38 * u, key = 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key)?.c;
+    const o: TextOpts = { weight: 0.125, maxWidth: max * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }, L = layout(text, size, o), W = Math.max((small ? 60 : 110) * u, L.width + (small ? 26 : 34) * u), H = L.height + (small ? 26 : 38) * u, key = 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key)?.c;
     if (!img) {
       img = canvas((W + 20) * c.dpr, (H + 24) * c.dpr); const g = img.getContext('2d')!, was = p.ctx; g.scale(c.dpr, c.dpr); g.translate(8, 14); p.ctx = g; p.halo = 0; p.mono = ''; p.amp = 0; p.begin(2);
       const slip = poly([1, 2, W * 0.5, 0, W, 3, W - 2, H * 0.5, W + 1, H - 1, W * 0.55, H, 0, H - 3, 2, H * 0.5]);
       p.fill(moved(slip, 3, 4), look === 3 ? '#0f0b38' : 'rgba(60,40,70,.28)'); p.fill(slip, look === 4 || small ? '#fff' : '#ffe98f'); if (look !== 4 && !small) { g.globalAlpha = 0.5; p.scrib(slip, '#ffdc5e', 5, 17, 1.12, 8); g.globalAlpha = 1; } p.line(slip, 1.8 * u, look === 4 ? BIRO : INK);
       if (!small) { p.shape(circle(W / 2, 1, 7.5 * u), RED, 1.8 * u); p.line(S(`${W / 2 - 3},-1 ${W / 2 - 1},-3 ${W / 2 + 2},-3`), 1.8, '#fff'); }
-      drawText(g, text, 17 * u, 15 * u + size * 0.86, size, o); p.ctx = was; cache.put(key, { c: img });
+      drawText(g, text, (small ? 13 : 17) * u, (small ? 9 : 15) * u + size * 0.86, size, o); p.ctx = was; cache.put(key, { c: img });
     }
     return [img, W, H];
   };
@@ -192,13 +203,13 @@ export function houseNotes(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look
   if (sorry && !note) { // what the thing says when it makes room. Above the wall, because the pavement is needed for the thumb
     const [img, W, H] = paper(tr('shoved'), 21 * u, 190, true), out = seg(sorry.t, 2.5, 2.8), x = clamp(sx(c, sorry.x) - W * 0.2, 14 * u, c.w - W - 14 * u); put(img, W, H, x, c.ground - 2.2 * c.ppm - H - out * out * 40, 0.03 - out * 0.3, c.calm ? 1 : back(clamp(sorry.t / 0.16)) * (1 - out));
   }
-  if (note) {
+  if (note) { // pinned: it unfolds from the pin, inside the picture from the first moment
     const s = note.still!, [img, W, H] = paper(tr(note.key), 27 * u, 236, false), x = c.w - W - 14 * u, y = Math.max(c.h * 0.16, c.ground - 3.05 * c.ppm - H), out = seg(s, 0.94, 1);
-    put(img, W, H, x, y - out * out * 60, -0.03 + out * 0.35, c.calm ? 1 : s < 0.05 ? 1.35 - 0.35 * clamp(s / 0.05) : 1);
-  } else if (sand && hand && sand.t < 8) {
-    const [img, W, H] = paper(tr('sandwich'), 20 * u, 170, true), x = Math.max(10 * u, hand[0] - W * 0.3), y = Math.min(hand[1] - 0.95 * c.ppm, c.ground - 1.75 * c.ppm) - H, ex = x + W * 0.32;
-    p.halo = 0; p.mono = ''; p.amp = 0; p.begin(8); p.line(spline([[ex, y + H - 4], [ex + 9 * u, (y + H + hand[1]) / 2 - 4 * u], [hand[0] - 5 * u, (y + H + hand[1]) / 2 + 8 * u], [hand[0], hand[1]]], false), 2.2 * u, look === 4 ? BIRO : look === 3 ? '#fff8ea' : INK, 0.9);
-    put(img, W, H, x, y, 0.045, 1); p.fill(circle(ex, y + H - 6 * u, 2.6 * u), INK);
+    put(img, W, H, x, y - out * out * 60, -0.03 + out * 0.35, c.calm ? 1 : lerp(0.3, 1, smooth(s / 0.06)));
+  } else if (sand && hand && sand.t < 5.4) { // a luggage label, behind him. Out of the way of anything that hangs
+    const [img, W, H] = paper(tr('sandwich'), 18 * u, 88, true), x = Math.max(6 * u, hand[0] - W - 4 * u), y = hand[1] - 0.62 * c.ppm - H, ex = x + W * 0.5;
+    p.halo = 0; p.mono = ''; p.amp = 0; p.begin(8); p.line(spline([[ex, y + H - 4], [ex + 5 * u, (y + H + hand[1]) / 2], [hand[0] - 5 * u, (y + H + hand[1]) / 2 + 6 * u], [hand[0], hand[1]]], false), 2.2 * u, look === 4 ? BIRO : look === 3 ? '#fff8ea' : INK, 0.9);
+    put(img, W, H, x, y, 0.05, 1); p.fill(circle(ex, y + H - 6 * u, 2.6 * u), INK);
   }
 }
 
@@ -215,22 +226,37 @@ export function redPencil(p: Pen, c: Cam, t: number, x: number, y: number, rx: n
   }
 }
 
-// how close that was. The red pencil measures everything
-export function nearMisses(ctx: Ctx, c: Cam, list: { x: number; y: number; cm: number; t: number }[], gy: (x: number) => number): void {
-  const u = c.w / 390; for (const n of list) {
-    if (n.t > 1.25) continue; const text = n.cm + ' cm', size = 25 * u, m = measureText(text, size, { weight: 0.15 }), k = c.calm ? 1 : back(clamp(n.t / 0.14)), gone = seg(n.t, 0.95, 1.25), x = clamp(sx(c, n.x) + 9 * u, 6 * u, c.w - m.width - 8 * u), y = gy(n.x) - n.y * c.ppm - (c.calm ? 0 : gone * 12 * u);
-    ctx.save(); ctx.globalAlpha = 1 - gone; ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(-0.06); drawText(ctx, text, 0, 0, size, { weight: 0.15, color: RED, halo: PAPER, seed: 4 + n.cm, drunk: 0.4 });
-    ctx.restore();
-  }
+// what comes next, a blink before it does: a torn corner at the edge of the page, with a quick red picture and an arrow. It hangs above everything it announces
+const SIGNS: Partial<Record<ObstacleView['id'], [string, number][]>> = {
+  barrier: [['-9,-27! 9,-27! 9,10! -9,10! z', 3.4], ['-8,-8 8,-19', 3.6], ['-8,6 8,-5', 3.6], ['0,10 0,22', 3.4], ['-10,23 10,22', 3.6], ['-3,-34 4,-34', 5]],
+  crossout: [['-15,-20 15,-25 -16,-12 16,-14 -16,-3 16,-4 -15,8 16,6 -14,20 15,18', 3.8], ['-13,-24 14,20', 3], ['13,-26 -14,21', 3]],
+  jogger: [['0,-31 -7,-25 0,-18 7,-25 0,-31 z', 3.4], ['0,-17 2,2', 3.8], ['2,2 -9,9 -12,21', 3.6], ['2,2 11,9 19,14', 3.6], ['1,-12 -10,-6 -15,-12', 3.4], ['1,-12 10,-3 16,-8', 3.4]],
+};
+export function comingUp(ctx: Ctx, p: Pen, c: Cam, id: ObstacleView['id'], show: number): void {
+  const what = SIGNS[id]; if (!what || show <= 0) return; const k = c.w / 390, W = 74, y = c.ground - 2.3 * c.ppm;
+  ctx.save(); ctx.translate(c.w - W * k * (c.calm ? 1 : show), y); ctx.scale(k, k); p.halo = 0; p.mono = ''; p.amp = 0; p.begin(6);
+  const tag = poly([5, -39, 40, -42, W + 12, -40, W + 12, 36, 42, 38, 3, 35, 9, 14, 0, -4, 8, -22]); p.fill(moved(tag, -2, 4), 'rgba(40,24,60,.3)'); p.fill(tag, '#fffdf4'); p.line(tag, 2.2, INK);
+  for (const [s, w] of what) p.line(moved(S(s), 50, 3), w, RED, 0.8);
+  p.line(S('30,1 21,0 12,1'), 3.4, RED); p.line(S('18,-6 11,1! 18,8'), 3.4, RED); ctx.restore(); // it comes from there, this way
+}
+// how close that was. Centimetres are written on the pavement, like at the door, with a tick up to the thing as it moves off
+export function nearMisses(ctx: Ctx, p: Pen, c: Cam, list: { x: number; y: number; cm: number; t: number }[], gy: (x: number) => number): void {
+  const n = list.filter((q) => q.t <= 1.25).sort((a, b) => a.t - b.t)[0]; if (!n) return; // the latest
+  const u = c.w / 390, size = 27 * u, x = 16 * u, y = c.ground + (c.h - c.ground) * 0.17, gone = seg(n.t, 1.05, 1.25), to = sx(c, n.x), text = n.cm + ' cm'; ctx.globalAlpha = 1 - gone;
+  drawText(ctx, text, x, y + size * 0.8, size, { weight: 0.15, color: WORD, seed: 4 + n.cm, drunk: 0.6, reveal: c.calm ? 1 : clamp(n.t / 0.16) });
+  if (to > -30 * u) { p.halo = 0; p.mono = ''; p.amp = 0; p.begin(5); const X = Math.max(to, 3), Y = gy(n.x) + 5 * u, s = x + 12 * u; p.line(spline([[s, y - 1], [(s * 2 + X) / 3, y - 7 * u], [X, Y]], false), 3 * u, WORD, 0.7); p.line(spline([[X - 7 * u, Y + 5 * u], [X, Y, 1], [X + 7 * u, Y + 6 * u]], false), 3 * u, WORD, 0.7); }
+  ctx.globalAlpha = 1;
 }
 // after the first fall ever: a thumb that taps, and the word
-export function again(ctx: Ctx, p: Pen, c: Cam, t: number, text: string): void {
-  const u = c.w / 390, D = c.h - c.ground, size = 25 * u, m = measureText(text, size, { weight: 0.15 }), x = c.w - Math.max(50 * u, m.width / 2 + 14 * u), y = c.ground + D * 0.7, tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2; drawText(ctx, text, x - m.width / 2, y - 21 * u, size, { weight: 0.15, color: INK, seed: 3 });
-  p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.6; p.begin(3); ctx.save(); ctx.translate(x, y + 4 * u + tap * 7 * u); ctx.scale(u, u); drawThumb(p, tap > 0.55); ctx.restore();
+export function again(ctx: Ctx, p: Pen, c: Cam, t: number, text: string, boxes: Box[]): void { // on the last row, beside how far home was. The word only where there is room for it
+  const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, x = c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
+  const base = Math.min(Math.max(last ? last.base : 0, under), c.h - 26 * u), tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2, left = x - 24 * u - w;
+  if (boxes.every((b) => b.x + b.w + 16 * u < left || b.y > base + 6 * u || b.y + b.h < base - size * 0.8)) drawText(ctx, text, left, base, size, { weight: 0.15, color: INK, seed: 3 });
+  p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.6; p.begin(3); ctx.save(); ctx.translate(x, base + (2 + tap * 7) * u); ctx.scale(u, u); drawThumb(p, tap > 0.55); ctx.restore();
 }
 function drawThumb(p: Pen, pressed: boolean): void {
   const g = '#3b3f52'; p.shape({ ...S('-15,64! -17,22 -16,2 0,-12 16,2 17,24 30,34 34,64!'), closed: true }, '#fff', 4, g, 0, 0); p.line(S('-8,2 0,-6 9,2 8,14 -7,14 z'), 2.6, g); p.line(S('-9,30 0,33 9,30'), 2.4, g); p.line(S('-8,38 0,41 8,38'), 2.4, g);
-  if (pressed) for (const k of [-1, 0, 1]) p.line({ closed: false, p: [k * 20, -20 + Math.abs(k) * 7, k * 24, -26 + Math.abs(k) * 7, k * 28, -33 + Math.abs(k) * 7] }, 4, g);
+  if (pressed) for (const k of [-1, 0, 1]) p.line({ closed: false, p: [k * 20, -20 + Math.abs(k) * 7, k * 23, -25 + Math.abs(k) * 7, k * 26, -30 + Math.abs(k) * 7] }, 4, g);
 }
 // the artist helps, once: a pencil thumb, pressing for as long as is needed
 export function thumb(ctx: Ctx, p: Pen, c: Cam, q: { x: number; xEnd: number; down: boolean }, t: number): void {

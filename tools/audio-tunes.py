@@ -55,7 +55,13 @@ def ours():
     r = json.loads(subprocess.run(['node', '--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', src], capture_output=True, text=True, check=True).stdout)
     # from one start to the next, so that a hole counts as length
     seq = lambda p: [(m, (p[i + 1][0] - x) if i + 1 < len(p) else l) for i, (x, m, l) in enumerate(p)]
-    return {k: seq(p) for k, p in r.items()}
+    src = "import {TUNES} from '%s/src/audio/tunes.ts';console.log(JSON.stringify(TUNES))" % ROOT
+    t = json.loads(subprocess.run(['node', '--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', src], capture_output=True, text=True, check=True).stdout)
+    def sung(s): # a rest belongs to the note before it, for whoever is listening
+        out = []
+        for m, l in degrees(s): out.append((m, l)) if m is not None else out.__setitem__(-1, (out[-1][0], out[-1][1] + l))
+        return [(m + 7, l) for m, l in out]
+    return {**{k: seq(p) for k, p in r.items()}, **{f'{w} {i + 1}': sung(x) for w, both in t.items() for i, x in enumerate(both)}}
 
 def opening(a, b):
     """How many intervals from the very first note of b are found somewhere in a."""

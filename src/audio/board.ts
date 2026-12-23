@@ -1,20 +1,24 @@
 // The sound board (audio.html) and the renderer that tools/audio-render.py drives.
 import type { FallKind, GagId, GameEvent, GameView, ObstacleId, PlaceId, TrickId } from '../contract';
-import { createBand } from './band';
-import { forgetHiccups, hiccup } from './hic';
+import { bake } from './bake';
+import { createDesk } from './desk';
+import { createFinale } from './finale';
+import { createWorld } from './world';
+import { TUNES, type Player } from './tunes';
+import { COMMON, forgetHiccups, hiccup, RARE } from './hic';
 import { createAudio } from './index';
 import { seedRnd } from './dsp';
 import { GAGS } from './gags';
-import { HI, KIT, type Name } from './sounds';
+import { EVENING } from './quiet';
 import { VOICES } from './voices';
-import { level } from './dsp';
 import { createWalk, type Walk } from './pretend';
 import { createGame } from '../core/game';
 import { CLUMSY, createBot } from '../core/bot';
 import { STEP } from '../core/tuning';
+import { evening, SOFA } from './evening';
 
 type Timed = [number, GameEvent];
-interface Scene { d: number; sound?: Name; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number; gag?: GagId };
+interface Scene { d: number; sound?: string; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number; gag?: GagId; sofa?: boolean };
   /** This cue of the gag is left out, so that the rest can be measured. */ without?: number; press?: [number, number][]; each?: (v: GameView, t: number) => void; seed?: number }
 const PLACES: Record<PlaceId, string> = { 1: 'Our street', 2: 'Nearly our street', 3: "The hat's family", 4: 'The margin', 5: 'Tomorrow' };
 const TRICKS: TrickId[] = ['oneEye', 'dejaVu', 'catching', 'words', 'lean'];
@@ -77,11 +81,12 @@ export const WALKS: Record<string, Scene> = {
 };
 /** The real game with the test player's thumb. This is the one that counts. */
 const GAMES: Record<string, Scene> = {
+  'game sofa': { d: 180, game: { dist: 0, first: true, sofa: true, seed: 22 } },
   'game first run': { d: 40, game: { dist: 0, first: true } }, 'game from 0': { d: 60, game: { dist: 0 } },
   ...Object.fromEntries([60, 170, 280, 390, 560].map((dist) => [`game from ${dist}`, { d: 30, game: { dist } } satisfies Scene])),
 };
 function real(o: NonNullable<Scene['game']>): Walk {
-  const game = createGame({ seed: o.seed ?? 5, dist: o.dist, firstRun: o.first ?? false }), bot = createBot(game, CLUMSY, 3);
+  const game = createGame({ seed: o.seed ?? 5, ...(o.sofa ? {} : { dist: o.dist }), firstRun: o.first ?? false }), bot = createBot(game, o.sofa ? SOFA : CLUMSY, 3);
   let left = 0, down = false;
   const door = (): void => { // a steady thumb: down just before the doormat, up at 11 cm, so that there is a measurement
     const v = game.run.visit, cm = v ? game.view().house?.keyCm : undefined;
@@ -101,8 +106,16 @@ const DOORS: Record<string, Scene> = Object.fromEntries((Object.keys(GAGS) as Ga
   ([[1, 51], [3, 161]] as const).map(([p, dist]) => [`visit ${gag} ${p}`, { d: 8, game: { dist, gag } } satisfies Scene])));
 /** Only the hiccup at the door, to compare the gags with. */
 const BARE: Record<string, Scene> = { 'door hic': { d: 4, events: [[0.1, { type: 'hic', how: 'house', power: 1 }], [1.3, { type: 'land', power: 1 }]] } };
-const SPEECH: Record<string, Scene> = Object.fromEntries((Object.keys(VOICES) as Name[]).map((n) => [`voice ${n}`, { d: 1.8, sound: n }]));
-const spoken = (c: BaseAudioContext, n: Name): void => { const x = level(KIT[n](), HI), b = c.createBuffer(1, x.length, HI), s = c.createBufferSource(); b.getChannelData(0).set(x); s.buffer = b; s.connect(c.destination); s.start(c.currentTime + 0.1); };
+/** Anything that bake.ts can make, on its own. */
+const SPEECH: Record<string, Scene> = {
+  ...Object.fromEntries(Object.keys(VOICES).map((n) => [`voice ${n}`, { d: 1.8, sound: `kit:${n}` }])),
+  ...Object.fromEntries(['small', 'mid', 'slip', 'itself', 'answer1', 'answer2', 'answer3', 'answer4', ...COMMON, ...RARE].map((n) => [`kind ${n}`, { d: 2.2, sound: `hic:${n}` }])),
+  ...Object.fromEntries([...new Set(Object.values(EVENING).flat())].map((n) => [`quiet ${n}`, { d: 2.2, sound: `kit:${n}` }])),
+};
+const NEIGHBOURS = (Object.keys(TUNES) as Player[]).flatMap((w) => [`neighbour ${w} 1`, `neighbour ${w} 2`]);
+const spoken = (c: BaseAudioContext, what: string): void => {
+  const { data, sr } = bake(what), b = c.createBuffer(1, data.length, sr), s = c.createBufferSource(); b.getChannelData(0).set(data); s.buffer = b; s.connect(c.destination); s.start(c.currentTime + 0.1);
+};
 const ALL: Record<string, Scene> = { ...BARE, ...DOORS, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
 const idle = (): Walk => { const w = createWalk({ place: 1 }); w.view.hik.mode = 'sit'; return w; };
 
@@ -119,6 +132,7 @@ function play(scene: Scene, walk: Walk, from: number, to: number, fire: (e: Game
 }
 
 async function render(name: string, seed = 7, without = -1): Promise<{ sr: number; ch: string[]; log: [number, string][]; ms: number; worst: number }> {
+  if (name.startsWith('neighbour ')) { const [, who, n] = name.split(' '); return neighbour(who as Player, Number(n) - 1, seed); }
   const s = ALL[name]!, sr = 44100, cues = GAGS[s.game?.gag ?? 'spoon'].cues, kept = cues[without];
   if (kept) cues[without] = [kept[0], kept[1], -90, kept[3] ?? 1];
   const ctx = new OfflineAudioContext(2, Math.ceil(s.d * sr), sr), log: [number, string][] = [], audio = createAudio({ ctx, seed, spy: (n, at) => log.push([at, JSON.stringify({ voice: n })]), late: (slot) => log.push([ctx.currentTime, JSON.stringify({ late: slot })]) });
@@ -140,19 +154,27 @@ async function render(name: string, seed = 7, without = -1): Promise<{ sr: numbe
   }
   const b = await ctx.startRendering();
   if (kept) cues[without] = kept;
-  const b64 = (f: Float32Array): string => { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let o = ''; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(o); };
   return { sr, ch: [b64(b.getChannelData(0)), b64(b.getChannelData(1))], log, ms, worst };
 }
 
-/** Every note the band would play in one place, without playing it: the check that G is really missing. */
-function notes(place: PlaceId, tricks: TrickId[]): number[] {
-  const all: number[] = [], b = createBand({ note: (_i, m) => all.push(Math.round(m)), hit: () => {} });
-  b.place = place; b.tricks = tricks; b.sings = true; b.stepTime = 0.25;
-  for (let t = 0, land = 0; t < 400; t += 0.05) { if (t > land) { b.start(t, land === 0); land += 2.1 + (t % 3); } b.run(t); }
-  for (let round = 0; round < 40; round++) { const from = 400 + round * 9; b.start(from, false); for (let t = from; t < from + 5; t += 0.05) { b.due = from + 2.3; b.run(t); } b.stop(); b.due = undefined; b.lullaby(from + 5); }
+/** Every note of the song, at many doors, for a sleeping man and when he hums it: the check that the last one is really missing. */
+function notes(): number[] {
+  const all: number[] = [], f = createFinale({ note: (_i, m) => all.push(Math.round(m)) });
+  for (let r = 0; r < 60; r++) { const from = r * 20; for (let t = from; t < from + 5; t += 0.05) { f.due = from + 1.4 + (r % 9) * 0.2; f.run(t); } f.due = undefined; f.run(from + 6); f.lullaby(from + 7); f.hums(from + 15); }
   return all;
 }
-Object.assign(window, { hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES), visits: Object.keys(DOORS), voices: Object.keys(SPEECH) } });
+/** One neighbour, passed at walking speed. */
+async function neighbour(who: Player, tune: number, seed: number): Promise<{ sr: number; ch: string[]; log: [number, string][]; ms: number; worst: number }> {
+  const sr = 44100, d = 19, ctx = new OfflineAudioContext(2, d * sr, sr), desk = createDesk({ ctx, seed }), world = createWorld(desk), walk = createWalk({ place: 2, auto: false });
+  desk.build(ctx, true); world.ask(who, tune); let t = 0, q = 0;
+  for (let k = 1; k / 60 < d - 0.01; k++) {
+    const at = Math.ceil(((k / 60) * sr) / 128) * 128; if (at <= q) continue; q = at;
+    void ctx.suspend(at / sr).then(() => { walk.tick(1 / 60, false); desk.comeOn(); world.frame(walk.view, 0.25, true, 0); t += 1 / 60; void ctx.resume(); });
+  }
+  const b = await ctx.startRendering(); return { sr, ch: [b64(b.getChannelData(0)), b64(b.getChannelData(1))], log: [], ms: 0, worst: 0 };
+}
+const b64 = (f: Float32Array): string => { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let o = ''; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(o); };
+Object.assign(window, { hikEvening: evening, hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikKinds: { common: COMMON, rare: RARE }, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES), visits: Object.keys(DOORS), voices: Object.keys(SPEECH), neighbours: NEIGHBOURS } });
 
 // ---------- the board
 const audio = createAudio();
@@ -172,7 +194,8 @@ for (const n of Object.keys(EVENTS)) button(n.startsWith('hic') ? 'hics' : n.sta
 for (const [p, n] of Object.entries(PLACES)) button('places', n, () => start({ d: 1e9 }, createWalk({ place: Number(p) as PlaceId })));
 for (const n of Object.keys(WALKS).filter((k) => !/^place \d/.test(k))) button('walks', n, () => start(WALKS[n]!, createWalk(WALKS[n]!.walk!)));
 let speaker: AudioContext | undefined;
-for (const n of Object.keys(SPEECH)) button('voices', n.slice(6), () => spoken(speaker ??= new AudioContext(), SPEECH[n]!.sound!));
+for (const n of Object.keys(SPEECH)) button(n.startsWith('kind') ? 'kinds' : n.startsWith('quiet') ? 'quiets' : 'voices', n.replace(/^\w+ /, ''), () => spoken(speaker ??= new AudioContext(), SPEECH[n]!.sound!));
+for (const n of NEIGHBOURS) button('neighbours', n.slice(10), () => { void neighbour(...([n.split(' ')[1], Number(n.split(' ')[2]) - 1, Date.now() % 1000] as [Player, number, number])).then((r) => { const c = speaker ??= new AudioContext(), f = r.ch.map((x) => new Float32Array(Uint8Array.from(atob(x), (y) => y.charCodeAt(0)).buffer)), b = c.createBuffer(2, f[0]!.length, r.sr), s = c.createBufferSource(); f.forEach((x, i) => b.getChannelData(i).set(x)); s.buffer = b; s.connect(c.destination); s.start(); }); });
 for (const n of Object.keys(GAMES)) button('games', n.slice(5), () => start(GAMES[n]!, real(GAMES[n]!.game!)));
 button('places', 'Stop', () => { walking = false; walk = idle(); scene = { d: 1e9 }; audio.events([{ type: 'restart' }]); });
 const hold = el('hold');

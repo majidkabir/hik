@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import { createGame, type Game } from '../src/core/game';
-import { GAG_ORDER, HOUSE, STEP, TEXT } from '../src/core/tuning';
+import { streetWidth } from '../src/core/camera';
+import { CAMERA, FIRST, GAG_ORDER, HOUSE, STEP, TEXT } from '../src/core/tuning';
 import { keyMetres } from '../src/core/visit';
 import { clear, emptyStreet, pass, put, until } from './play';
 
@@ -95,11 +96,39 @@ it('the measurement stays whole on the screen for 1.6 s after he has landed', ()
   until(g, () => !g.run.body.flying); pass(g, 1.5, () => { expect(text().x - g.view().camX).toBeCloseTo(TEXT.margin, 1); });
 });
 
-it('at every door he stays clear of the right edge, mug and all, and the first name on the pavement is whole until he lands', () => {
+it('the first name on the pavement is whole until he lands', () => {
   const g = createGame({ seed: 1 });
   until(g, () => { const v = g.view(), title = v.texts.find(t => t.style === 'title'); if (!g.run.visit!.landed) expect(title!.x).toBeCloseTo(v.camX + TEXT.margin, 5); return !!g.run.visit!.landed; });
   expect(g.view().texts.some(t => t.style === 'title')).toBe(false);
-  for (const dist of [40, 480]) { const { g: at } = dare(0.2, 0.5, dist); pass(at, 4, () => { const { hik, camX, streetW } = at.view(); expect(camX + streetW - hik.x).toBeGreaterThan(0.55); }); }
+});
+
+describe('the camera at a door', () => {
+  const LIMIT = 0.55, FAST = 0.65; // of the screen, and of the screen in a second
+  /** Where he is on the screen at every step, from the gate until everything is as before. `after`: what he does behind the door. */
+  function follow(g: Game, after: (t: number) => void = () => {}): void {
+    let last: number | undefined, wide = g.view().streetW, landed = 0;
+    until(g, () => {
+      const { hik, camX, streetW } = g.view(), at = (hik.x - camX) / streetW, t = landed ? g.run.t - landed : 0;
+      expect(at).toBeLessThanOrEqual(LIMIT);
+      if (last !== undefined) expect(Math.abs(at - last) / STEP).toBeLessThan(FAST);
+      expect(Math.abs(streetW - wide) / STEP).toBeLessThan(2); // metres of street in a second
+      if (!landed && g.run.visit?.landed) landed = g.run.t;
+      if (landed) after(t);
+      if (t > CAMERA.home + 0.05) expect(at).toBeCloseTo(CAMERA.hik, 3);
+      if (landed) expect(camX + streetW - hik.x).toBeGreaterThan(Math.min(4, (1 - CAMERA.hik) * streetWidth(hik.x) - 0.01)); // sees as much ahead as anywhere, or 4 m
+      last = at; wide = streetW;
+      return t > 4 || !!g.run.fallen;
+    });
+  }
+  it.each([20, 160, 480, 990])('he stays left of the middle and moves softly (from %i m)', dist => { follow(atGate(dist)); });
+  it('also when he lets go early, or hops at once behind the door', () => {
+    for (const before of [0.1, 0.8, 1.4]) { const { g } = dare(before, 0.1); follow(g, t => { if (Math.abs(t - 0.2) < STEP) { g.press(); g.release(); } if (Math.abs(t - 0.8) < STEP) { g.press(); g.release(); } }); }
+  });
+  it('at the very first door, too, and she is seen whole', () => {
+    const g = createGame({ seed: 1 }), { camX, streetW } = g.view();
+    expect(camX).toBeLessThan(FIRST.start); expect(camX + streetW).toBeGreaterThan(FIRST.door + HOUSE.width);
+    follow(g);
+  });
 });
 
 it('just missing his best is said, and only then', () => {

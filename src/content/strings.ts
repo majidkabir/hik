@@ -19,6 +19,7 @@ const TEXT = {
   resume: ['Carry on', 'Videre'],
   settings: ['Settings', 'Indstillinger'],
   sound: ['Sound', 'Lyd'],
+  music: ['Music', 'Musik'],
   vibration: ['Vibration', 'Vibration'],
   calm: ['Calm motion', 'Rolige bevægelser'],
   language: ['Language', 'Sprog'],

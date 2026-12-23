@@ -1,6 +1,6 @@
 // Plays the game with the same two calls that a thumb has. It only knows what is on the screen.
 import type { Game } from './game';
-import { cameraLeft, streetWidth } from './camera';
+import { camera } from './camera';
 import { Pace } from './pace';
 import { createRandom, type Random } from './random';
 import type { Run } from './run';
@@ -38,7 +38,7 @@ export function createBot(game: Game, who: Player, seed: number): Bot {
   }
 
   function onTheStreet(): void {
-    const { body: b, live, t } = run, edge = cameraLeft(run) + streetWidth(b.x);
+    const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     for (const q of live) if (!sight.has(q.key) && q.x < edge) sight.set(q.key, t);
     const known = live.filter(q => !q.away && !q.harmless && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     const now = known.map(q => q.key).join() + (b.flying ? 'up' : '') + (b.holding ? 'hold' : '');

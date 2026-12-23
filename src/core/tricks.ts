@@ -16,7 +16,7 @@ export function poolFor(spot: Spot, ids: readonly TrickId[]): Pick[] {
   let pool: Pick[] = POOL[spot.place];
   if (ids.includes('words')) pool = singles(pool).filter(p => WORDS.includes(p));
   if (ids.includes('oneEye')) pool = pool.filter(p => DOUBLES.includes(p));
-  if (ids.includes('catching')) pool = ['cone', 'cone', 'cone', ...singles(pool)];
+  if (ids.includes('catching')) pool = ['cone', 'cone', 'cone', ...pool];
   return pool;
 }
 const possible = (spot: Spot, ids: readonly TrickId[]): boolean => new Set(poolFor(spot, ids)).size > 1;

@@ -42,7 +42,7 @@ describe('text', () => {
 describe('saves', () => {
   const store = (text?: string): Storage => { let v = text ?? null; return { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage; };
   it('come back as they were', () => {
-    const s = store(), save = { progress: { ...createProgress(), best: 212, closest: 11, missed: 4, excuses: ['bin.1', 'slipped'], notes: ['overRoof' as const], firstDone: true }, settings: { sound: false, vibration: true, calm: true, language: 'da' as const } };
+    const s = store(), save = { progress: { ...createProgress(), best: 212, closest: 11, missed: 4, excuses: ['bin.1', 'slipped'], notes: ['overRoof' as const], firstDone: true }, settings: { sound: false, music: false, vibration: true, calm: true, language: 'da' as const } };
     keep(save, s); expect(load(s)).toEqual(save);
   });
   it('start fresh when there is nothing, nonsense, or another version', () => {
@@ -51,7 +51,7 @@ describe('saves', () => {
   it('drop what does not belong', () => {
     const { progress, settings } = load(store(JSON.stringify({ version: 1, best: -3, closest: 'x', missed: 2.7, excuses: ['bin.1', 'bin.1', 'nope', 4], notes: ['lace', 'x'], settings: { language: 'fr', calm: 1 } })));
     expect(progress).toEqual({ ...createProgress(), missed: 2, excuses: ['bin.1'], notes: ['lace'] });
-    expect(settings).toEqual({ sound: true, vibration: true, calm: undefined, language: undefined });
+    expect(settings).toEqual({ sound: true, music: true, vibration: true, calm: undefined, language: undefined });
   });
   it('a phone that refuses to store is no problem', () => {
     const broken = { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } } as unknown as Storage;

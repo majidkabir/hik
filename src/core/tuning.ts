@@ -8,7 +8,7 @@ export const PREPARE_EVERY = 4; // steps between two pieces of work on the stree
 export const BODY = { half: 0.25, stand: 0.85, held: 0.6, duckTime: 0.08, reach: 0.6, middle: 0.43 };
 export const HAT = { half: 0.15, tall: 0.18, tipped: 0.05, spin: 0.9 };
 /** A near miss is written beside the thing in centimetres. Things that hang do not count: a bent lamp is always near. */
-export const NEAR = { within: 0.35, shows: 1.2 };
+export const NEAR = { within: 0.45, shows: 1.2 };
 export const HIC = {
   gravity: 24,
   tap: 0.1, full: 0.9, low: 0.8, high: 2.6,
@@ -83,14 +83,14 @@ export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks';
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
-  3: ['cone', 'cone', 'barrier', 'undrawn', 'lamp+barrier'],
+  3: ['cone', 'cone', 'barrier', 'undrawn', 'lamp+barrier', 'lamp+barrier'],
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
 export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4 };
 export const GAP = {
   notice: 0.3, spread: 0.25, slack: 0.7, slackOver: 220, early: 0.6, earlyOver: 30, // the first 60 m are kind
-  window: 0.16, spare: 0.1, coneSpare: 0.35, coneAgain: 0.15, // a cone after a cone: he is thinking of cones already
+  window: 0.16, spare: 0.1, coneSpare: 0.2, coneAgain: 0.15, // a cone after a cone: he is thinking of cones already
  
   hangExit: 0.1, hangSpare: 0.25, hangEntry: 0.3,
   bikesExit: 0.1, bikesEntry: 0.45, washingExit: 0.35, washingEntry: 0.35,
@@ -116,8 +116,9 @@ export const AGAIN = { head: 1.3, slack: 1.5, then: 1.4 };
 /** Section 9. Every launch starts at the gate. The first run ever is fixed to the second trick, and two mistakes in it are free. */
 export const FIRST = {
   start: -8, door: -4.5, due: 2.2, // seconds until his own hic at the gate
-  mistakes: 2, loop: 60, shove: 4, shoveTime: 0.5, sorry: 1.2, room: 1.9, // seconds between a thing that moved and the next
-  thumbHold: 0.65, thumbTap: 0.15, thumbAhead: 6,
+  mistakes: 2, loop: 60, shove: 5.5, shoveTime: 0.5, sorry: 1.2, room: 1.9, // seconds between a thing that moved and the next
+  taught: 0.4, // a hold this long shows what holding does; only after one do mistakes count
+  thumbHold: 0.85, thumbTap: 0.15, thumbAhead: 6,
   things: [['bin', 16.8], ['lamp', 29], ['bin', 38], ['kerb', 47]] as [ObstacleId, number][],
   bikesAfterGift: 4.2,
   eye: { from: 83, to: 106, things: [['bin', 88], ['lamp', 94], ['bin', 102.3]] as [ObstacleId, number][] },
@@ -129,8 +130,9 @@ export const COMING = { ids: ['crossout', 'barrier', 'jogger'] as ObstacleId[], 
 
 /** Section 10. */
 export const CAMERA = {
-  near: 5.8, far: 6.8, farAt: 500, hik: 0.14, home: 0.16,
-  atHouse: 0.74, follow: 0.8, stay: 0.7, back: 2.3, // he runs ahead to 0.74 and 0.8, for 0.7 s the house stays in the picture, then the street comes back
+  near: 5.8, far: 6.8, farAt: 500, hik: 0.14,
+  // At a door: from the gate on the street widens, he gets ahead to just under the middle, and is back in his place 1.5 s after the landing
+  wide: 8, atHouse: 0.48, home: 1.5, narrows: 2.5,
 };
 
 /** Text on the pavement: metres past the landing, or past Hik for `ahead`. */

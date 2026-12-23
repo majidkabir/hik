@@ -26,7 +26,7 @@ export interface Fallen { kind: FallKind; by: ObstacleId; t: number; vy: number 
 export interface Run {
   t: number; seed: number;
   street: Street; body: Body;
-  wasX: number; wasY: number; wasLeft: number; wasStride: number; // one step ago, for drawing in between
+  wasX: number; wasY: number; wasLeft: number; wasWidth: number; wasStride: number; // one step ago, for drawing in between
   live: Live[]; seen: Set<number>;  // keys of things and pick-ups that have already come to life
   snacks: Snack[]; texts: Written[];
   gag: GagId; lastGag: GagId;       // at the next door, and at the last one
@@ -50,6 +50,7 @@ export interface Session {
   progress: Progress; random: Random; emit: (e: GameEvent) => void;
   gags: GagId[];                    // still to come, when all have been seen
   known: Set<ObstacleId>;           // what somebody new has got past, so that the thumb need not show it any more
+  taught: boolean;                  // has once held it in long enough to see what that does
   goes: number;                     // how often he has started again since the game was opened
 }
 export function say(run: Run, style: PavementText['style'], key: string, x: number, vars?: PavementText['vars']): void {

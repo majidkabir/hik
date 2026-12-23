@@ -63,6 +63,11 @@ it('the back button goes back, pauses, and leaves', () => {
   a.go('settings'); expect(a.session.back(0)).toBe(true); expect(a.page).toBe('pause');
   expect(a.session.back(0)).toBe(false);
 });
+it('after a fall back leaves at once, and nothing can be paused', () => {
+  const a = open(); put(a.game, 'bin', a.body.x + 1); a.wait(1500);
+  expect(a.session.back(0)).toBe(false); a.pause(); expect(a.page).toBeUndefined();
+  a.go('fridge'); expect(a.session.back(0)).toBe(true); expect(a.page).toBeUndefined(); expect(a.session.back(0)).toBe(false);
+});
 it('the record is kept without a fall, and the chalk line stays where it was', () => {
   const save = { ...createProgress(), best: 50, firstDone: true }, a = open(emptyStreet(70, { save }));
   a.wait(1000); a.away();

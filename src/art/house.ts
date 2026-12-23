@@ -17,6 +17,10 @@ const pi = Math.PI;
 
 // The visit runs on seconds since the hic: 0.35 s of turn, then the tag. The flight takes 1.2 s of that.
 interface Clock { on: boolean; s: number; f: number; g: number } // f: 0..1 through the flight, g: 0..1 through what comes after
+// When he has landed and the picture moves on, she comes hopping after him a little, so that what she does can still be seen. Then she goes back, because that is where the door is.
+export function follow(h: HouseView, v: GameView): { dx: number; hop: number } {
+  if (h.phase !== 'tag' && h.phase !== 'done') return { dx: 0, hop: 0 }; const off = clamp((v.camX - h.x) / 3.2); return { dx: 1.02 * Math.sin(off * pi), hop: 0.17 * Math.abs(Math.sin(off * pi * 4)) * (off < 1 ? 1 : 0) };
+}
 export const clock = (h: HouseView): Clock => { const on = h.phase === 'turn' || h.phase === 'tag' || h.phase === 'done', s = h.phase === 'turn' ? h.p * 0.35 : h.phase === 'tag' ? 0.35 + h.p * 2.25 : on ? 2.6 : 0; return { on, s, f: clamp(s / 1.2), g: clamp((s - 1.2) / 1.4) }; };
 
 export function gagPose(h: HouseView, v: GameView, calm: boolean): HousePose {
@@ -44,6 +48,7 @@ export function gagPose(h: HouseView, v: GameView, calm: boolean): HousePose {
   }
   if (h.phase === 'done' && h.gag === 'straightThrough') { o.lights = [1, 1, 1, 0]; o.lid = 0.25; }
   if (h.phase === 'done') o.turn = 0;
+  if (h.gag !== 'lace' && h.gag !== 'birdBox' && h.gag !== 'otherSide') { const f = follow(h, v); o.dx += f.dx; o.hop += calm ? 0 : f.hop; }
   return o;
 }
 

@@ -12,6 +12,9 @@
 - No white rims. The black line separates things from the backdrop; by day there is only a 1.5 px sliver of missed paper on one side, and in place 3, where black on black would vanish, a thin warm scratched rim.
 - A hole (`undrawn`) is torn: white fibres, the page below, then near-black, with an ink blot on both sides. Dark in every place, never squares.
 - The house answers on a butter-yellow slip pinned to the wall (white in place 4), still on the screen for 2.6 s, clear of the thumb. The same slip hangs on the fridge.
+- One piece of writing at a time on the pavement. When room is short, leave out (`FITS` in `ground.ts`) before writing smaller.
+- After the landing the house hops a little way after him (`follow()` in `house.ts`), so that her reaction stays in the picture.
+- What needs an early touch (`crossout`, `barrier`, `jogger`) is announced by a torn corner at the right edge, 1.8 m or more above the pavement: a red scribble of it and an arrow, until the thing is in the picture.
 - Lines boil on 9 drawings a second, at most 0.6 px. Calm: one drawing, no boil, no shake.
 - Red `#cf1126` means "this is true": x, o, the ring, the measuring line at the door. Red words are `#a80a1c`, for contrast. Red is never used for anything else on the pavement.
 - The strip 0 to 0.95 m behind the pavement line stays one quiet tone, so obstacles stand out. Pavement is light in every place.
@@ -68,5 +71,7 @@ Made by code: `node tools/art-font.mjs` (fonts), `node tools/art-ui.mjs` (settin
 
 ## Memory and speed
 - Finished pictures live on a `Shelf` (`pen.ts`), counted in bytes: backdrop 43 MB, figures 9, texts 5, words 4. Only what is on the screen or about to be is kept; `Backdrop.ahead()` draws the next place 2 ms at a time during the last 26 m, and Our street while he lies there.
+- At a door the street gets wider, so `ppm` changes every frame. Whatever is cached is made once for the closest view and shown smaller; whatever repeats in fixed pixels scrolls by `Cam.ref`, never by `ppm`.
+- Keep the pictures used in one frame small: past a limit Chrome stops and waits, 25 ms and more in every frame (skies are therefore halves, and The margin has none).
 - Clip only to rectangles. A ragged clip over the whole height cost up to 130 ms a frame; draw the ragged edge on top instead.
 - `paused` in the view: he stands on one leg, the eyes move, the bin looks at its watch, and nothing is written on the pavement. If he was in the air above the strip he hangs from its edge: keep `.carry-on` in `ui.css` and `0.64` in `index.ts` the same.

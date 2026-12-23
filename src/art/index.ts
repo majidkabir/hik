@@ -2,13 +2,13 @@
 import type { Art, GameView, ObstacleView } from '../contract';
 import { canvas, clamp, type Ctx, hash, Pen, Shelf, smooth } from './pen';
 import { PAVEMENT } from './sheet';
-import { again, type Cam, clearTexts, drawMark, drawPavement, drawTexts, holeDepth, houseNotes, nearMisses, plank, redPencil, shadow, sx, thumb, undrawnNote } from './ground';
+import { again, type Box, type Cam, clearTexts, comingUp, drawMark, drawPavement, drawTexts, holeDepth, houseNotes, nearMisses, plank, redPencil, shadow, sx, thumb, undrawnNote } from './ground';
 import { drawHat, drawHik, HC, hang, poseOf, powerOf, stumble } from './hik';
 import { Backdrop } from './backdrop';
 import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
 import { drawObstacle, drawPickup, drips, type Env, wordHeight } from './things';
 import { drawText, measureText } from './lettering';
-import { drawHouse, dimension, houseBehind, visitPose } from './house';
+import { drawHouse, dimension, follow, houseBehind, visitPose } from './house';
 import { drawSticker } from './stickers';
 import { Words } from './words';
 
@@ -19,11 +19,11 @@ export function createArt(): Art {
   function render(ctx: Ctx, v: GameView, o: Opts): void {
     if (o.w !== W || o.h !== H) resize(o.w, o.h, dpr);
     const ppm = o.w / v.streetW, still = o.calm || v.boo > 0.5, step = still ? 0 : Math.floor(v.t * 9);
-    const cam: Cam = { w: o.w, h: o.h, ppm, ground: Math.round(o.h * PAVEMENT), camX: v.camX, dpr, bottom: o.safeBottom, calm: still, step };
+    const cam: Cam = { ref: o.w / 6.2, w: o.w, h: o.h, ppm, ground: Math.round(o.h * PAVEMENT), camX: v.camX, dpr, bottom: o.safeBottom, calm: still, step };
     const next: Look = v.nextPlace ?? ((v.place % 5) + 1) as Look, bx = v.placeBlend > 0.001 ? o.w * (1 - v.placeBlend) : o.w + 40;
     const lookAt = (px: number): Look => (v.boo > 0.5 ? 6 : px < bx || bx > o.w + 20 ? v.place : next);
     const words = (k: string): string => o.tr(k);
-    const p = new Pen(ctx), lw = clamp(2.35 * (o.w / 390) * (100 / ppm), 3, 5.4), px = 100 / ppm; // lw: one ink line, in cm
+    const p = new Pen(ctx), lw = clamp(2.35 * Math.min(v.streetW, 6.8) * 100 / 390, 3, 5.4), px = 100 / ppm; // lw: one ink line, in cm
     setNight(v.night > 1, v.place === 5);
     ctx.save();
 
@@ -55,9 +55,9 @@ export function createArt(): Art {
     let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { let d = 1e9; for (const q of v.obstacles) if (q.id === h.fall.by && q.ghost === undefined) { const e = Math.abs(clamp(h.x, q.x, q.x + q.w) - h.x); if (e < d) { d = e; culprit = q; } } if (culprit && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const want = culprit.x - 0.62 - h.x; if (want < 0 && want > -1.1) fallDx = want * smooth(h.fall.t / 0.3); } }
     const hx = sx(cam, h.x + fallDx);
     if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.16, 0.4, 1));
-    let notes: (() => void) | undefined; if (v.paused === undefined) drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr);
-    if (v.boo < 0.5 && !h.fall && v.paused === undefined) notes = () => houseNotes(ctx, p, cam, v.texts, lookAt(o.w * 0.5), h.sandwich && h.mode !== 'visit' ? [hx - 0.42 * ppm, hg - (h.y + 0.84) * ppm] : undefined, o.tr);
-    p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again')); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) drawMark(ctx, p, cam, m, gy(m.x));
+    let notes: (() => void) | undefined, boxes: Box[] = []; if (v.paused === undefined) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr);
+    if (v.boo < 0.5 && !h.fall && v.paused === undefined) notes = () => houseNotes(ctx, p, cam, v.texts, lookAt(o.w * 0.5), h.sandwich && h.mode !== 'visit' && !v.obstacles.some((q) => q.lo > 0.05 && q.x + q.w > h.x - 0.6 && q.x < h.x + 4) ? [hx - 0.42 * ppm, hg - (h.y + 0.84) * ppm] : undefined, o.tr);
+    p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) drawMark(ctx, p, cam, m, gy(m.x));
 
     // 3. what is in the way. When he sleeps she stands behind all of it, and leans over
     const asleep = v.house && v.house.phase === 'waiting' && h.mode === 'asleep';
@@ -65,7 +65,7 @@ export function createArt(): Art {
     const atM = (x: number, y: number, f: () => void): void => { ctx.save(); ctx.translate(sx(cam, x), gy(x) - y * ppm); ctx.scale(ppm / 100, ppm / 100); f(); ctx.restore(); };
     const sprite = (to: Ctx | undefined, ob: ObstacleView, look: Look, e: Env, key: string): boolean => { // three drawings of it, shown in turn; six bicycles stand still
       const n = still || ob.id === 'bikes' ? 0 : step % 3, f = (c2: Ctx): void => { const was = p.ctx; p.ctx = c2; twice(look, false, ob.id.length * 97 + n * 13, () => drawObstacle(p, ob, e)); p.ctx = was; };
-      return sprites.draw(to, `${key}|${look === 3 ? 3 : isBiro(look) ? 4 : look === 6 ? 6 : 1}|${still && ob.id !== 'bikes' ? 's' : n}`, ob, ppm / 100, dpr, f);
+      return sprites.draw(to, `${key}|${look === 3 ? 3 : isBiro(look) ? 4 : look === 6 ? 6 : 1}|${still && ob.id !== 'bikes' ? 's' : n}`, ob, (o.w / 580) * dpr, f);
     };
     let early = true; // what is still outside the picture is drawn in advance, one thing a frame
     const obstacle = (ob: ObstacleView): void => {
@@ -103,7 +103,7 @@ export function createArt(): Art {
     if (v.house && v.house.phase !== 'behind' && !asleep) {
       const q = visitPose(pose, v, v.house, still); hikY = q.y; hikDx = q.dx; hide = q.hide; cut = q.cut;
       const hs = v.house, look = lookAt(sx(cam, hs.x + 1));
-      shadow(ctx, cam, look, sx(cam, hs.x), 3.2 * ppm, cam.ground, 1);
+      shadow(ctx, cam, look, sx(cam, hs.x + (hs.gag === 'lace' || hs.gag === 'birdBox' || hs.gag === 'otherSide' ? 0 : follow(hs, v).dx)), 3.2 * ppm, cam.ground, 1);
       atM(hs.x, 0, () => twice(look, false, 7 + step * 3, () => drawHouse(p, hs, v, env(look), 'back')));
       front = () => atM(hs.x, 0, () => { setPen(look, false); p.begin(9 + step * 3); drawHouse(p, hs, v, env(look), 'front'); });
     }
@@ -129,13 +129,17 @@ export function createArt(): Art {
 
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
-    if (v.nears?.length && !h.fall) nearMisses(ctx, cam, v.nears, gy);
+    if (v.nears?.length && !h.fall && !v.thumb && !boxes.length) nearMisses(ctx, p, cam, v.nears, gy); // one thing at a time on the pavement
+    if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture
+      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
+      if (seen) comingUp(ctx, p, cam, seen.id, clamp((0.27 - seen.in) / 0.06)); else if (inside) comingUp(ctx, p, cam, inside.id, still ? 1 : clamp((0.8 - (edge - inside.x)) / 0.25));
+    }
     // 5. the red pencil
     if (v.hitStop >= 0 && h.fall && (h.mode === 'fall' || h.mode === 'sit' || h.mode === 'asleep')) {
       const best = culprit;
       if (best) { // round all of it, with air
         const u = o.w / 390, out = best.id === 'crossout' ? [11, 10] : best.id === 'barrier' ? [0, 6] : best.id === 'bin' ? [0, 4] : [0, 0], x0 = sx(cam, best.x) - (out[0] / 100) * ppm, w = Math.min(best.w * ppm + (out[0] / 100) * ppm, o.w * 0.5), lift = (best.y ?? 0) * ppm, hangs = best.lo > 0.05;
-        const lo = best.id === 'undrawn' ? -holeDepth(cam) : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : 58 * u) : lift + (best.hi + out[1] / 100) * ppm, wide = best.w * ppm > o.w * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
+        const lo = best.id === 'undrawn' ? -holeDepth(cam) * 0.6 + 18 * u : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : 58 * u) : lift + (best.hi + out[1] / 100) * ppm, wide = best.w * ppm > o.w * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
         redPencil(p, cam, v.hitStop, cx, gy(best.x) - (lo + hi) / 2, w / 2 + 18 * u, (hi - lo) / 2 + 18 * u);
       }
     }
@@ -152,16 +156,16 @@ function stillLife(o: ObstacleView, e: Env): string {
   if (o.word) return `${o.id}${f}${o.w}`;
   switch (o.id) {
     case 'kerb': case 'crossout': return o.id + f; case 'bin': return a === 0 ? 'bin' + f : ''; case 'barrier': return 'barrier' + (Math.floor(o.t) % 2);
-    case 'lamp': return a === 0 || a === 1 ? 'lamp' + a : ''; case 'cone': return o.y ? '' : a === 0 ? 'cone' + f : a === 1 ? `cone${f}c${Math.round(e.hikDx * 2)}` : '';
+    case 'lamp': return a === 0 || a === 1 ? 'lamp' + a + f : ''; case 'cone': return o.y ? '' : a === 0 ? 'cone' + f : a === 1 ? `cone${f}c${Math.round(e.hikDx * 2)}` : '';
     case 'bikes': return !o.fallen || o.fallen.every((q) => q === 0) ? 'bikes0' : ''; default: return '';
   }
 }
 class Sprites {
   private all = new Shelf<{ c: HTMLCanvasElement; k: number; x: number; y: number }>(9e6);
   clear(): void { this.all.clear(); }
-  draw(ctx: Ctx | undefined, key: string, o: ObstacleView, k: number, dpr: number, f: (c: Ctx) => void): boolean { // ctx is in cm with the origin at the front edge
-    let s = this.all.get(key); const big = Math.ceil(k * dpr * 6) / 6, had = !!s;
-    if (!s || s.k < big * 0.99 || s.k > big * 1.45) {
+  draw(ctx: Ctx | undefined, key: string, o: ObstacleView, big: number, f: (c: Ctx) => void): boolean { // ctx is in cm with the origin at the front edge
+    let s = this.all.get(key); const had = !!s;
+    if (!s) { // always made for the closest view; the browser makes them smaller
       const l = o.id === 'bikes' ? 60 : 45, r = o.id === 'lamp' || o.id === 'bikes' ? 90 : 45, t = o.id === 'lamp' ? 370 : o.id === 'crossout' || o.id === 'barrier' ? 195 : 150, c = canvas((o.w * 100 + l + r) * big, (t + 22) * big), g = c.getContext('2d')!;
       g.scale(big, big); g.translate(l, t); f(g); s = this.all.put(key, { c, k: big, x: -l, y: -t });
     }

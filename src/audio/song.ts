@@ -1,6 +1,6 @@
 // "Trinnet der mangler" (The missing stair), a waltz for people with one shoe.
 // The last note is G. It is not in the tune, the chords, the bass, the bells or the voices, and nobody in the game ever reaches it.
-// Hik remembers the beginning (A), the band has the middle (B, C, E), the house has the end (D).
+// Hik remembers the beginning (A), the street has the middle (B, C, E), the house has the end (D).
 // See docs/SOUND.md.
 
 /** F sharp, the last note but one. This is as far as anybody gets. */
@@ -31,17 +31,11 @@ const E: Phrase = { chords: ['Bm', 'Am', 'D7', 'D7'], bars: [
   [[0, 71, 1], [1, 66, 2]], [[0, 72, 1], [1, 69, 2]], [[0, 64, 1], [1, 66, 1]], [[0, 72, 3]]] };
 
 export const PHRASES = { A, B, C, D, E };
-export const SONG: Phrase[] = [A, B, A, D, C, E, A, D];
+/** What somebody in a window plays, once in a long while. */
+export const OURS: Phrase[] = [PHRASES.A, PHRASES.B, PHRASES.C, PHRASES.E];
 
-/** The bass alternates between the root and this. */
-export const FIFTH: Record<ChordId, number> = { D7: 45, Bm: 54, Am: 52, Fo: 48, B7: 54, E5: 47, A7: 52 };
-
-/** Nearly our street is printed with the wrong ink: same tune, F natural for F sharp. */
-export const wrongInk = (m: number): number => { const p = m % 12; return p === 6 || p === 3 || p === 1 ? m - 1 : m; };
-
-/** The last four footsteps before his own hiccup: C D E F sharp, and then hic instead of the last note. */
-export const CLIMB = [72, 74, 76, 78];
-export const climb = (pitch: number): number => CLIMB[Math.min(3, Math.max(0, Math.round(pitch * 4) - 1))]!;
+/** The last four footsteps before his own hiccup go up, a tone at a time. Where they begin is different every run. */
+export const climb = (pitch: number, key: number): number => 72 + key + 2 * Math.min(3, Math.max(0, Math.round(pitch * 4) - 1));
 
 /** Six bicycle bells, a pile of thirds from D. The next third after E is G, so that one is skipped. */
 export const BELLS = [74, 78, 81, 84, 88, 95];

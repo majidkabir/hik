@@ -1,6 +1,7 @@
-// The hiccup. A real one is a gasp that the throat slams shut on, so every one here has the same five parts:
-// (lips burst) - gasp - voice leaps and breaks - throat shuts - whatever is left falls out afterwards.
-import { between, mix, noise, pick, rnd, sing, strike, unit, type Curve, type Modes } from './dsp';
+// The hiccup. Small ones are a jerk of the body, short and dry, because there are three hundred of them in an evening.
+// The joke is in the long holds: what comes out then is one of many different animals, and nobody knows which. kinds.ts chooses.
+import { between, creak, mix, noise, pick, rnd, sing, strike, through, unit, type Curve, type Modes } from './dsp';
+import { speak } from './voices';
 
 export type How = 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone';
 
@@ -20,9 +21,9 @@ const HOUSE: Modes = [[118, 1, 0.3], [187, 1, 0.22], [298, 0.9, 0.16], [421, 0.9
 /** What the voice does on its way up: [x, share of the climb, x, share...], and how loud, on the same x. */
 type Shape = 'leap' | 'crack' | 'flip' | 'stairs' | 'croak' | 'twice';
 const SHAPES: Shape[] = ['leap', 'crack', 'flip', 'stairs', 'croak', 'twice'];
-let bag: Shape[] = [], lastMouth = -1, count = 0;
+let bag: Shape[] = [], lastMouth = -1;
 /** For measuring: the same seed gives the same hiccups again. */
-export const forgetHiccups = (): void => { bag = []; lastMouth = -1; count = 0; };
+export const forgetHiccups = (): void => { bag = []; lastMouth = -1; };
 /** Every shape once before any comes back, so a hundred hiccups are never a sample being replayed. */
 const nextShape = (): Shape => {
   if (!bag.length) { bag = [...SHAPES, 'leap', 'crack']; for (let i = bag.length; i--;) { const j = Math.floor(rnd() * (i + 1)), a = bag[i]!; bag[i] = bag[j]!; bag[j] = a; } }
@@ -54,75 +55,138 @@ function stop(sr: number, tail: Mouth['tail'], size: number): Float32Array {
   return unit(sing(sr, { d: 0.09, f0: [0, 300 * size, 1, 210 * size], a: [0, 0.8, 1, 0], f: [270 * size, 1100 * size, 2300 * size], tilt: 1800 }));
 }
 
-/** power 0..1 */
-export function hiccup(sr: number, how: How, power: number, itself = false): Float32Array {
-  // At the door the house joins in: his biggest one, and a wooden answer with every window in it. Once, in one gag, it is the house's own.
-  if (how === 'house') return itself ? houseHic(sr) : mix(sr, [[unit(hiccup(sr, 'let', 1)), 0, 0.8], [unit(houseHic(sr)), 0.1, 1]]);
-  if (how === 'cone') return coneHic(sr);
-  count++;
+/** The ordinary one, with a pop of the cheeks in front if they were full. Returns when the throat shuts, too. */
+function plain(sr: number, p: number, shape: Shape = nextShape(), size = between(1, 1.16)): { parts: Part[]; end: number; hi: number } {
   let i = Math.floor(rnd() * MOUTHS.length);
   if (i === lastMouth) i = (i + 1) % MOUTHS.length;
   lastMouth = i;
-  const m = MOUTHS[i]!, shape = nextShape(), parts: [Float32Array, number, number][] = [];
+  // The big ones leap well over an octave.
+  const m = MOUTHS[i]!, lo = (215 + 40 * p) * between(0.86, 1.12), hi = (440 + 520 * p) * between(0.88, 1.12), d = (0.115 + 0.085 * p) * between(0.8, 1.25);
+  const b = 0.022 + 0.02 * p, t = b * 0.8 + 0.016, main = gulp(sr, d, lo, hi, m, size, 0.5 - 0.12 * p, between(0.6, 1.6), shape), end = t + main.length / sr;
+  return { hi, end, parts: [
+    [unit(noise(sr, b, [0, 0.3, 0.2, 1, 1, 0], [0, 500, 1, 1300], 1.2)), 0, 0.35 + 0.25 * p], [unit(noise(sr, 0.03, [0, 0, 0.5, 1, 1, 0], [0, 900, 1, 1900], 1.4)), b * 0.8, 0.3],
+    [main, t, 1], [unit(strike(sr, 0.14, CHEST, 0.0015)), t + d * 0.1, 0.35 + 0.4 * p], [stop(sr, m.tail, 1.05), end + between(0.006, 0.02), 0.5]] };
+}
+type Part = [Float32Array, number, number];
+type Buf = Float32Array;
 
-  if (how === 'after') {
-    // Swallowed: the mouth stays shut, so it goes off in the nose and the stomach.
-    const f = between(250, 330);
-    parts.push([unit(sing(sr, { d: 0.1, f0: [0, f, 0.6, f * 1.55, 1, f * 1.2], a: [0, 0.1, 0.2, 1, 0.85, 0.9, 1, 0], f: [300, 1050, 2200], tilt: 2200, oq: 0.5, br: 0.06 })), 0, 1]);
-    parts.push([unit(strike(sr, 0.12, CHEST, 0.002)), 0.085, 0.55]);
-    if (rnd() < 0.4) parts.push([unit(noise(sr, 0.09, [0, 0, 0.3, 1, 1, 0], [0, 1300, 1, 2100], 3)), 0.15, 0.14]);
-    return mix(sr, parts);
-  }
+/** Hardly a sound at all: something shuts in the throat and the chest gives a jerk. This is what happens when nobody has saved anything up. */
+function small(sr: number): Buf {
+  const f = between(190, 330), way = Math.floor(rnd() * 5), tick = (at: number, g = 0.6): Part => [unit(noise(sr, 0.014, [0, 1, 0.3, 0.5, 1, 0], between(900, 2100), 1.8)), at, g];
+  const chest: Part = [unit(strike(sr, 0.09, CHEST.map(([a, b, c]) => [a * between(0.95, 1.3), b, c * 0.7]), 0.002)), 0.03, 0.8];
+  const mouth = (d: number, up: number, br: number): Buf => unit(sing(sr, { d, f0: [0, f, 1, f * up], a: [0, 0.2, 0.3, 1, 0.9, 0.8, 1, 0], f: [300, 1050, 2200], tilt: 1500, oq: 0.55, br }));
+  if (way === 0) return mix(sr, [tick(0), chest]);                                              // only the throat
+  if (way === 1) return mix(sr, [[mouth(0.045, 1.35, 0.1), 0, 1], chest, tick(0.045, 0.35)]);    // mouth shut
+  if (way === 2) return mix(sr, [[unit(noise(sr, 0.05, [0, 0, 0.7, 1, 1, 0], [0, 800, 1, 1700], 2)), 0, 0.5], tick(0.048), chest]); // a sip of air
+  if (way === 3) return mix(sr, [chest, [mouth(0.035, 0.8, 0.2), 0.012, 0.6]]);                  // stomach
+  return mix(sr, [tick(0, 0.4), [mouth(0.06, 1.7, 0.05), 0.008, 0.8], chest]);                   // nearly a hic
+}
 
-  const p = how === 'own' ? Math.min(power, 0.35) : power;
-  // Lower and rounder for the small ones; the big ones leap well over an octave. It always jumps past G.
-  const lo = (how === 'own' ? 245 : 215 + 40 * p) * between(0.86, 1.12);
-  const hi = (how === 'own' ? 430 : 440 + 520 * p) * between(0.88, 1.12);
-  const d = (how === 'own' ? 0.105 : 0.115 + 0.085 * p) * between(0.8, 1.25);
-  let t = 0;
+const far = (sr: number, x: Buf): Buf => unit(through(sr, x, [[520, 1, 0.02], [860, 0.8, 0.02], [1350, 0.4, 0.015]], 0.02));
+const voice = (sr: number, d: number, f0: Curve, f1: Curve, f2: Curve, more = {}): Buf =>
+  unit(sing(sr, { d, f0, a: [0, 0, 0.1, 1, 0.6, 0.8, 1, 0], f: [f1, f2, 2700], br: 0.05, tilt: 2700, jit: 0.02, ...more }));
 
-  if (how === 'let' && p > 0.12) {
-    // The cheeks were full. They go first.
-    const b = 0.022 + 0.02 * p;
-    parts.push([unit(noise(sr, b, [0, 0.3, 0.2, 1, 1, 0], [0, 500, 1, 1300], 1.2)), 0, 0.35 + 0.25 * p]);
-    t = b * 0.8;
-  }
-  if (how === 'slip') {
-    // It gets out between the lips: a leak that flutters faster and faster, then two hiccups fighting for the door.
-    const l = between(0.13, 0.18);
-    parts.push([unit(sing(sr, { d: l, f0: [0, 340, 1, 470], a: [0, 0.2, 0.7, 1, 1, 0.3], f: [420, 1150, 2500], br: 0.3, tr: [between(26, 34), 0.95], tilt: 3500 })), 0, 0.5]);
-    t = l * 0.92;
-  }
-  parts.push([unit(noise(sr, 0.03, [0, 0, 0.5, 1, 1, 0], [0, 900, 1, 1900], 1.4)), t, 0.22 + 0.15 * p]);
-  t += 0.016;
-  const hi1 = how === 'slip' ? hi * 0.72 : hi, d1 = how === 'slip' ? d * 0.6 : d;
-  const main = gulp(sr, d1, lo, hi1, m, between(1, 1.16), 0.5 - 0.12 * p, between(0.6, 1.6), how === 'slip' ? 'croak' : shape);
-  parts.push([main, t, 1]);
-  parts.push([unit(strike(sr, 0.14, CHEST, 0.0015)), t + d1 * 0.1, 0.35 + 0.4 * p]);
-  t += main.length / sr;
-  if (how === 'slip') {
-    parts.push([gulp(sr, d * 0.85, hi * 0.5, hi * 1.18, pick(MOUTHS), 1.08, 0.36, 1.2), t + 0.022, 1]);
-    t += 0.022 + d * 0.85;
-  }
-  parts.push([stop(sr, m.tail, 1.05), t + between(0.006, 0.02), 0.5]);
-  t += 0.03;
+/** How it starts is as much of the character as how it ends, so nearly every kind brings its own opening. */
+function start(sr: number, lo: number, hi: number, d: number, mouth: number, size: number, shape: Shape, tail: Mouth['tail'] = 'k'): { parts: Part[]; end: number } {
+  const k = between(0.93, 1.08), x = gulp(sr, d, lo * k, hi * k, MOUTHS[mouth]!, size, 0.45, 1, shape), end = 0.01 + x.length / sr;
+  return { end, parts: [[x, 0.01, 1], [unit(strike(sr, 0.1, CHEST, 0.0015)), 0.02, 0.5], [stop(sr, tail, size), end + 0.008, 0.45]] };
+}
 
-  if (how === 'slip') {
-    // spinning: his voice goes round with him
-    parts.push([unit(sing(sr, { d: 0.5, f0: [0, 620, 1, 330], a: [0, 0, 0.08, 1, 0.6, 0.6, 1, 0], f: [[0, 420, 1, 330], [0, 900, 1, 720], 2400], tr: [7.5, 0.85], br: 0.05, tilt: 2200 })), t + 0.05, 0.28]);
-  } else if (how === 'let' && p > 0.55 && rnd() < 0.78) {
-    // On the way up there is time to be surprised.
-    const o = between(0.9, 1.1), up = rnd() < 0.35;
-    parts.push([unit(sing(sr, { d: 0.2 + 0.24 * p, f0: up ? [0, 420 * o, 0.7, 640 * o, 1, 700 * o] : [0, 660 * o, 0.3, 610 * o, 1, 300 * o], a: [0, 0, 0.12, 1, 0.5, 0.7, 1, 0], f: [[0, 520, 1, 350], [0, 1050, 1, 760], 2500], br: 0.06, tilt: 2400, jit: 0.02 })), t + 0.045, 0.2 + 0.14 * p]);
-  } else if (count > 3 && rnd() < 0.2) {
-    // Now and then, an opinion about it.
-    const kind = Math.floor(rnd() * 4);
-    if (kind === 0) for (const k of [0, 0.09]) parts.push([unit(strike(sr, 0.03, [[1250 + k * 2500, 1, 0.012], [2300, 0.5, 0.009]])), t + 0.13 + k, 0.2]); // smacks his lips
-    if (kind === 1) parts.push([unit(sing(sr, { d: 0.17, f0: [0, 300, 0.4, 270, 1, 340], a: [0, 0, 0.2, 1, 1, 0], f: [280, 1050, 2200], tilt: 1500 })), t + 0.1, 0.3]); // "mm?"
-    if (kind === 2) parts.push([unit(noise(sr, 0.12, [0, 0, 0.6, 1, 1, 0], [0, 1500, 1, 2700], 3)), t + 0.12, 0.2]); // sniff
-    if (kind === 3) parts.push([gulp(sr, 0.05, hi * 0.9, hi * 1.35, MOUTHS[0]!, 1.2, 0.5, 1), t + 0.1, 0.35]); // a very small one that was behind it
+/** What a long hold may turn into. Different animals, not different sizes of one. */
+const KINDS = {
+  /** The honest one. */
+  plain: (sr) => mix(sr, plain(sr, 0.85).parts),
+  /** All that air, through a hole the size of a pin. */
+  squeak: (sr) => { const f = between(1250, 1700); return mix(sr, [[unit(noise(sr, 0.05, [0, 0, 0.8, 1, 1, 0], 700, 1)), 0, 0.3], [voice(sr, 0.13, [0, f * 0.62, 0.7, f, 1, f * 1.12], 1500, 2900, { oq: 0.75, tilt: 5000 }), 0.045, 1], [stop(sr, 'k', 1.3), 0.18, 0.2]]); },
+  /** One, and then the one behind it, which was in a hurry. */
+  double: (sr) => { const a = plain(sr, 0.45, 'leap'), b = plain(sr, 1, 'leap'), at = a.end + between(0.05, 0.09); return mix(sr, [...a.parts, ...b.parts.map(([x, t, g]): Part => [x, t + at, g])]); },
+  /** Back down again at the last moment. */
+  swallowed: (sr) => { const f = between(330, 400); return mix(sr, [[voice(sr, 0.16, [0, f, 0.3, f * 1.25, 1, f * 0.42], [0, 420, 1, 260], [0, 1000, 1, 700], { tilt: 1500 }), 0, 1],
+    [voice(sr, 0.09, [0, 170, 0.6, 330, 1, 420], [0, 280, 1, 620], 1300, { oq: 0.8 }), 0.2, 0.75], [unit(strike(sr, 0.12, CHEST, 0.003)), 0.19, 0.8], [voice(sr, 0.24, [0, 250, 1, 205], 280, 1050, { tilt: 1300 }), 0.42, 0.3]]); },
+  /** Out of the bottle. The cork goes first, and then a little sigh from the neck. */
+  cork: (sr) => mix(sr, [[unit(strike(sr, 0.12, [[540, 1, 0.055], [1090, 0.5, 0.03], [1720, 0.25, 0.015]], 0.0008)), 0, 1], [unit(noise(sr, 0.02, [0, 1, 1, 0], 1400, 1)), 0, 0.4],
+    [unit(noise(sr, 0.36, [0, 0, 0.1, 1, 0.5, 0.35, 1, 0], [0, 900, 1, 2200], 1.6)), 0.03, 0.3]]),
+  /** Between the teeth: it leaves as a whistle. */
+  whistle: (sr) => { const f = between(1150, 1500), n = Math.floor(sr * 0.46), w = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++) { const x = i / n; ph += (f * (0.62 + 0.75 * Math.sin(x * 2.5))) / sr; w[i] = Math.sin(6.28318 * ph) * Math.min(1, x * 20) * (1 - x) ** 0.6; }
+    return mix(sr, [[unit(noise(sr, 0.07, [0, 0, 0.7, 1, 1, 0.2], [0, 2600, 1, 3600], 1.6)), 0, 0.5], [unit(w), 0.055, 1], [unit(noise(sr, 0.42, [0, 0.6, 0.1, 1, 1, 0], f * 1.6, 5)), 0.055, 0.2], [unit(strike(sr, 0.1, CHEST, 0.002)), 0.05, 0.4]]); },
+  /** He wanted to say something about it. */
+  words: (sr) => { const a = start(sr, 250, 390, 0.09, 1, 1.1, 'leap', 'p'), s = between(-1, 3); return mix(sr, [...a.parts, [pick([
+    () => speak('hik', [['ho', 9 + s, 12 + s, 0.13], ['nø', 7 + s, 6 + s, 0.12], ['ho', 9 + s, 2 + s, 0.26]]), () => speak('hik', [['na', 4 + s, 4 + s, 0.1], ['na', 7 + s, 7 + s, 0.1], ['na', 11 + s, 5 + s, 0.3]]),
+    () => speak('hik', [['hø', 2 + s, 2 + s, 0.17], ['jo', 5 + s, 5 + s, 0.09, 0.6], ['jo', 5 + s, -3 + s, 0.24]]), () => speak('hik', [['o', 12 + s, 12 + s, 0.09], ['ho', 3 + s, 4 + s, 0.12], ['o', 12 + s, 8 + s, 0.2]])])(), a.end + 0.05, 1]]); },
+  /** It went up instead of out, and rattled about in the hat. */
+  inhat: (sr) => { const x = mix(sr, plain(sr, 0.7).parts), hat = unit(through(sr, x, PLASTIC.map(([f, g, t]) => [f * 0.8, g, t * 1.4]))); return mix(sr, [[hat, 0, 1],
+    ...[0.05, 0.13, 0.2, 0.25, 0.285].map((t, i): Part => [unit(strike(sr, 0.05, PLASTIC.map(([f, g, d]) => [f * (1 + i * 0.05), g, d * 0.5]))), x.length / sr + t - 0.05, 0.4 - i * 0.06])]); },
+  /** As if there was nobody in there. */
+  hollow: (sr) => { const f = between(150, 185), x = voice(sr, 0.2, [0, f, 0.8, f * 1.7, 1, f * 1.5], [0, 380, 1, 460], [0, 700, 1, 900], { br: 0.3, oq: 0.7 }), room = unit(through(sr, mix(sr, [[x, 0, 1], [new Float32Array(Math.floor(sr * 0.5)), 0.2, 0]]), [[262, 0.7, 0.3], [524, 1, 0.34], [790, 0.7, 0.26], [1050, 0.4, 0.2]]));
+    return mix(sr, [[room, 0, 1], [x, 0, 0.35]]); },
+  /** His voice cannot decide where to live. */
+  yodel: (sr) => { const f = between(290, 340), g = f * pick([1.5, 1.68, 2]); return mix(sr, [...[f, g, f, g].map((h, i): Part => [voice(sr, i === 3 ? 0.24 : 0.085, [0, h * 0.97, 0.2, h, 1, h * (i === 3 ? 0.86 : 1)], i % 2 ? 420 : 700, i % 2 ? 2000 : 1200, { br: 0.02 }), i * 0.088, 1])]); },
+  /** An enormous breath, a pause in which everybody waits, and then this. */
+  tiny: (sr) => mix(sr, [[unit(noise(sr, 0.3, [0, 0, 0.8, 1, 1, 0], [0, 500, 1, 2300], 1.8)), 0, 0.5], [voice(sr, 0.04, [0, 620, 1, 900], 700, 2300), 0.52, 0.34], [stop(sr, 'k', 1.3), 0.56, 0.12]]),
+  /** A frog he has not mentioned. */
+  croak: (sr) => mix(sr, [[unit(creak(sr, 0.3, [0, 46, 0.6, 72, 1, 118], [0, 0, 0.1, 1, 0.8, 1, 1, 0], [[330, 1, 0.012], [620, 1, 0.012], [1150, 0.7, 0.01], [2300, 0.3, 0.006]], 0.06)), 0, 1], [stop(sr, 'p', 0.9), 0.3, 0.6]]),
+  /** The machine did not start. It started. */
+  stutter: (sr) => { const k = pick([3, 4, 5]), a = start(sr, 290, 560, 0.07, 2, 1.1, 'leap'), gap = between(0.085, 0.11); return mix(sr, [...Array.from({ length: k }, (_, i): Part => [mix(sr, [[unit(noise(sr, 0.03, [0, 0, 0.5, 1, 1, 0], 1300 + i * 120, 1.5)), 0, 0.5], [voice(sr, 0.035, [0, 260 + i * 25, 1, 330 + i * 30], 560, 1700), 0.018, 0.7]]), i * gap, 0.6 + i * 0.05]), ...a.parts.map(([x, t, g]): Part => [x, t + k * gap, g])]); },
+  /** Everybody thought it was a sneeze. So did he. */
+  sneeze: (sr) => { const a = start(sr, 380, 760, 0.06, 0, 1.05, 'flip'), ah = (f: number, d: number): Buf => voice(sr, d, [0, f, 1, f * 1.3], 720, 1300, { br: 0.35 }); return mix(sr, [[ah(290, 0.13), 0, 0.4], [ah(350, 0.16), 0.24, 0.55], ...a.parts.map(([x, t, g]): Part => [x, t + 0.5, g]), [unit(noise(sr, 0.14, [0, 1, 0.3, 0.5, 1, 0], [0, 4200, 1, 2600], 0.9)), 0.5 + a.end, 0.35]]); },
+  /** Down the stairs, on its behind. */
+  slide: (sr) => { const f = between(880, 1050); return mix(sr, [[unit(noise(sr, 0.03, [0, 1, 1, 0], 1500, 1.2)), 0, 0.4], [voice(sr, 0.85, [0, f * 0.8, 0.07, f, 0.2, f * 0.98, 1, f * 0.2], [0, 600, 1, 320], [0, 1900, 1, 700], { br: 0.05, vib: [6.5, 0.6] }), 0.015, 1], [unit(strike(sr, 0.12, CHEST, 0.002)), 0.86, 0.7]]); },
+  /** Sucked in, not let out. */
+  backwards: (sr) => { const x = mix(sr, plain(sr, 0.75, 'leap').parts).reverse(); for (let i = 0; i < 60; i++) x[i]! *= i / 60; return mix(sr, [[unit(x), 0, 1], [unit(strike(sr, 0.1, CHEST, 0.002)), x.length / sr - 0.02, 0.7]]); },
+  /** Somebody else's door needs oil. */
+  hinge: (sr) => mix(sr, [[unit(creak(sr, 0.26, [0, 90, 0.5, 260, 1, 620], [0, 0, 0.15, 0.7, 0.9, 1, 1, 0], [[640, 1, 0.02], [1180, 0.9, 0.02], [1900, 0.6, 0.015]], 0.08)), 0, 0.9], [voice(sr, 0.09, [0, 480, 1, 900], 600, 2100), 0.2, 0.7], [stop(sr, 'k', 1), 0.29, 0.5]]),
+  /** Lips only. A horse would understand. */
+  horse: (sr) => mix(sr, [[voice(sr, 0.4, [0, 230, 0.2, 290, 1, 170], [0, 420, 1, 360], [0, 1000, 1, 850], { tr: [between(21, 27), 0.97], br: 0.35 }), 0, 1], [unit(noise(sr, 0.36, [0, 0, 0.2, 1, 1, 0], 800, 0.9, 60)), 0.02, 0.3]]),
+
+  // ---------- the street has an opinion
+  /** It comes back from the end of the road, twice, and each time it is less sure. */
+  echo: (sr) => { const f = between(300, 360), x = mix(sr, [[voice(sr, 0.09, [0, f * 0.95, 1, f], 700, 1200), 0, 0.9], [voice(sr, 0.17, [0, f * 1.95, 0.8, f * 2, 1, f * 1.8], 460, 1900), 0.1, 1], [stop(sr, 'k', 1), 0.275, 0.4]]), y = far(sr, x.slice()); return mix(sr, [[x, 0, 1], [y, 0.62, 0.36], [y, 1.22, 0.17]]); },
+  /** A window: shh. And it is shut. */
+  window: (sr) => { const a = plain(sr, 1, 'crack', 0.92); return mix(sr, [...a.parts, [unit(noise(sr, 0.42, [0, 0, 0.1, 1, 0.7, 0.8, 1, 0], [0, 2700, 1, 3200], 1.1)), a.end + 0.42, 0.24], [far(sr, strike(sr, 0.2, HOUSE.map(([f, g, d]) => [f * 1.7, g, d * 0.5]))), a.end + 1.0, 0.24]]); },
+  /** A dog, some gardens away. */
+  dog: (sr) => { const a = start(sr, 165, 390, 0.13, 1, 0.82, 'leap', 'p'), wof = (k: number): Buf => far(sr, sing(sr, { d: 0.12, f0: [0, 210 * k, 0.3, 390 * k, 1, 230 * k], a: [0, 0.3, 0.2, 1, 1, 0], f: [[0, 500, 0.4, 820, 1, 480], 1350, 2500], oq: 0.35, drive: 4, br: 0.2, jit: 0.05 })), k = between(0.85, 1.25);
+    return mix(sr, [...a.parts, [wof(k), a.end + 0.5, 0.27], [wof(k * 1.04), a.end + 0.76, 0.3], ...(rnd() < 0.4 ? [[wof(k * 0.95), a.end + 1.4, 0.18] as Part] : [])]); },
+  /** A cat, who was asleep. */
+  cat: (sr) => { const a = start(sr, 480, 830, 0.12, 3, 1.35, 'flip', 'n'), f = between(520, 640); return mix(sr, [...a.parts, [far(sr, sing(sr, { d: 0.55, f0: [0, f * 0.8, 0.35, f * 1.25, 1, f * 0.7], a: [0, 0, 0.12, 0.7, 0.4, 1, 1, 0], f: [[0, 330, 0.4, 950, 1, 420], [0, 2300, 0.45, 1500, 1, 900], 3100], oq: 0.35, tilt: 5000 })), a.end + 0.5, 0.3]]); },
+  /** One of the bicycles took it personally. */
+  bell: (sr) => { const a = start(sr, 420, 900, 0.055, 0, 1.25, 'leap'), f = pick([1320, 1480, 1760]); const d = (at: number, g: number): Part => [unit(strike(sr, 0.7, [[f, 1, 0.7], [f * 1.004, 0.6, 0.5], [f * 2.76, 0.4, 0.2]])), at, g]; return mix(sr, [...a.parts, d(a.end + 0.38, 0.2), d(a.end + 0.5, 0.16)]); },
+
+  // ---------- once in a long while
+  /** It turned into a note, and he decided to stay on it. */
+  opera: (sr) => { const a = start(sr, 230, 700, 0.1, 2, 0.95, 'leap', 'n'), f = pick([466, 494, 554]); return mix(sr, [...a.parts, [voice(sr, 1.25, [0, 700, 0.06, f, 0.85, f, 1, f * 1.06], [0, 480, 0.2, 760, 1, 720], [0, 1500, 0.2, 1200, 1, 1150], { vib: [5.6, 0.75], tilt: 4200, a: [0, 0, 0.05, 1, 0.8, 1, 1, 0] }), a.end + 0.02, 0.75]]); },
+  /** Three windows have caught it. */
+  street: (sr) => { const a = plain(sr, 1, 'twice'), o = (k: number): Buf => far(sr, gulp(sr, 0.13, 240 * k, 620 * k, pick(MOUTHS), k, 0.45, 1, 'leap')); return mix(sr, [...a.parts, [o(0.72), a.end + 0.45, 0.34], [o(1.5), a.end + 0.86, 0.26], [o(1), a.end + 1.1, 0.22]]); },
+  /** Nothing. Nothing at all. And then, when it is quite safe: */
+  late: (sr) => { const a = plain(sr, 0.35); return mix(sr, [[unit(noise(sr, 0.12, [0, 0, 0.3, 1, 1, 0], [0, 900, 1, 500], 1)), 0, 0.25], ...a.parts.map(([x, t, g]): Part => [x, t + 0.78, g * 0.55]), [speak('hik', [['m', 7, 3, 0.14]]), 1.15, 0.25]]); },
+  /** A lorry reverses in it. Three polite beeps, for safety. */
+  beeps: (sr) => { const a = start(sr, 130, 260, 0.2, 4, 0.8, 'croak', 'p'), n = Math.floor(sr * 0.13); const b = new Float32Array(n); for (let i = 0; i < n; i++) b[i] = Math.sin((6.28318 * 990 * i) / sr) * Math.min(1, i / 200, (n - i) / 400); return mix(sr, [...a.parts, ...[0.3, 0.56, 0.82].map((t): Part => [b, a.end + t, 0.16])]); },
+  /** And somebody claps, once or twice, and is embarrassed. */
+  applause: (sr) => { const a = start(sr, 260, 1150, 0.3, 0, 1.05, 'stairs'), clap = (): Buf => far(sr, noise(sr, 0.03, [0, 1, 0.3, 0.4, 1, 0], between(1000, 1500), 1.2)); return mix(sr, [...a.parts, ...[0.55, 0.76, 0.95, 1.2].map((t, i): Part => [clap(), a.end + t, 0.3 - i * 0.05])]); },
+} satisfies Record<string, (sr: number) => Buf>;
+
+export type Kind = keyof typeof KINDS;
+export const RARE: readonly Kind[] = ['opera', 'street', 'late', 'beeps', 'applause'];
+export const COMMON: readonly Kind[] = (Object.keys(KINDS) as Kind[]).filter((k) => !RARE.includes(k));
+
+/** 'small', 'mid', 'slip', 'cone', 'itself' (the house's own), 'answer1' to 'answer4' (what she says to his) or one of the kinds. */
+export function hiccup(sr: number, what: string): Float32Array {
+  if (what === 'small') return small(sr);
+  if (what === 'mid') return mix(sr, plain(sr, 0.35).parts);
+  if (what === 'slip') { // between the lips: a leak that flutters, and then it goes round with him
+    const l = between(0.13, 0.18), a = plain(sr, 0.5, 'croak');
+    return mix(sr, [[voice(sr, l, [0, 340, 1, 470], 420, 1150, { a: [0, 0.2, 0.7, 1, 1, 0.3], br: 0.3, tr: [between(26, 34), 0.95] }), 0, 0.5], ...a.parts.map(([x, t, g]): Part => [x, t + l, g]),
+      [voice(sr, 0.5, [0, 620, 1, 330], [0, 420, 1, 330], [0, 900, 1, 720], { tr: [between(6, 9), 0.85] }), l + a.end + 0.05, 0.28]]);
   }
-  return mix(sr, parts);
+  if (what === 'cone') return coneHic(sr);
+  if (what === 'itself') return houseHic(sr);
+  // She is close, and answers: a board, a door, a pane. All of her windows only now and then.
+  const wood = (k: number, d = 1): Buf => unit(strike(sr, 0.4, HOUSE.map(([f, g, t]) => [f * k, g, t * d])));
+  if (what === 'answer1') return mix(sr, [[wood(1.1), 0, 1], [wood(1.35, 0.6), between(0.1, 0.18), 0.6]]);
+  if (what === 'answer2') return unit(creak(sr, 0.4, [0, 80, 1, 28], [0, 0, 0.1, 1, 1, 0], HOUSE.map(([f, g]) => [f * 2.4, g, 0.04])));
+  if (what === 'answer3') return mix(sr, [[wood(0.9), 0, 1], ...[0.2, 0.31, 0.38, 0.43].map((t, i): Part => [unit(strike(sr, 0.09, [[1500 + i * 210, 1, 0.05], [710, 0.5, 0.02]])), t, 0.4 - i * 0.06])]);
+  if (what === 'answer4') return mix(sr, [[wood(1), 0, 1], ...Array.from({ length: 9 }, (_, i): Part => [unit(strike(sr, 0.09, [[pick([1870, 2240, 2610, 3150]), 1, 0.05], [710, 0.55, 0.02]])), 0.05 + i * 0.045 + i * i * 0.002, 0.45 * 0.85 ** i])]);
+  return KINDS[what as Kind](sr);
 }
 
 function houseHic(sr: number): Float32Array {

@@ -72,7 +72,7 @@ It looks like somebody's noughts and crosses. It is the whole tutorial, and it i
 
 **Fairness**
 - Hit box: 0.50 wide, 0.85 tall (0.60 held). **The hat does not count.** If only the hat is touched it flies off, spins and lands back on his head. 
-- **Near miss:** less than 35 cm over something that stands. The red pencil writes how close it was beside it, "4 cm", for 1.2 s. Things that hang do not count.
+- **Near miss:** less than 45 cm over something that stands, except a kerb. The red pencil writes how close it was beside it, "4 cm", for 1.2 s. Things that hang do not count.
 - Sizes in section 6 are hit sizes. A drawing may be up to 10 % larger, never smaller.
 - For pits only the middle of his feet counts.
 - Knees bend in the frame of the touch. The hic is in the frame of the release. No input is ignored, except while he is cured. A touch in the first 0.5 s after a fall is remembered.
@@ -199,7 +199,7 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 |---|---|
 | 1 | `kerb`, `bin`, `lamp` |
 | 2 | `bin`, `washing`, `bikes`, `hammock`, `lamp` |
-| 3 | `cone` (twice as likely), `barrier`, `undrawn`, `lamp`+`barrier` |
+| 3 | `cone` (twice as likely), `barrier`, `undrawn`, `lamp`+`barrier` (twice as likely) |
 | 4 | wide `undrawn`, `crossout`, `bin`, `washing`, `hammock`, `lamp` |
 | 5 | `ducks`, `jogger`, `bikes`, `washing`, `kerb`, `hammock`+`ducks` |
 
@@ -211,7 +211,7 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 
 | | exit(A): time until he can be back on his feet | entry(B): time needed before it |
 |---|---|---|
-| ones you hop | flight of a full hic released as late as possible | shortest hold with a 0.16 s window + time to rise to its height + 0.10 (`cone`: + 0.35, after another cone + 0.15) |
+| ones you hop | flight of a full hic released as late as possible | shortest hold with a 0.16 s window + time to rise to its height + 0.10 (`cone`: + 0.2, after another cone + 0.15) |
 | `lamp`, `hammock` | 0.10 + flight of the hic you had to hold | 0.30 |
 | `bikes` | 0.10 | 0.45 |
 | `washing` | 0.35 | 0.35 + 0.75 / speed |
@@ -223,7 +223,7 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **Gift:** after every house, and at every start, the first obstacle is a `kerb`. Its front edge is 0.25 m + 0.10 s × speed past the x of his own first hic. Leave him alone and he clears it. It can never end a run: if he walks into it he stumbles for 0.3 s, says nothing, and goes on at the same speed.
 - **The generator tests itself.** Nothing is put down until a way past it has been found with every release 0.05 s early or late. If there is none, it moves 0.3 s further on and is tested again, up to 12 times. A pair moves as one; its inner gap is fixed.
 - Never the same obstacle twice running, except `cone`.
-- The last 10 m before a door are clear.
+- The last 10 m before a door are clear. If there is room before them, one more thing is put down with no random part in its gap, so that the way to the door is not empty.
 
 ## 7. Pick-ups, score, and the fridge
 
@@ -269,15 +269,15 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 
 The restart is anywhere on the screen. Fridge and settings are two small drawings at the top, outside the thumb area. Not touched for 4 s: he falls asleep, and the house hops in from behind and stands over him with its porch light on.
 
-Pause: a small button at the top, or leaving the app. A hiccup he was holding stays in while the game waits, also when the finger is lifted. Touching to carry on goes on holding, and the street eases back to full speed in 0.6 s.
+Pause: a small button at the top, or leaving the app. A hiccup he was holding stays in while the game waits, also when the finger is lifted. Touching anywhere but the two buttons carries on and goes on holding. After a fall there is nothing to pause, and the street eases back to full speed in 0.6 s.
 
 ## 9. The first 60 seconds
 
 There is no title screen in front of the game. The game is running and the name is written on the pavement he walks on.
 
 - **Every launch opens at the gate**, 3.5 m before the first door, as below. A restart after a fall opens at 0 m, dropping from above.
-- **Before the first touch of a launch nothing can go wrong.** Whatever he walks into says sorry (`shoved`) and shuffles 4 m on. Things behind it make room, always at least 1.9 s apart. In the last 10 m before a door they step aside instead. If nobody has touched by the door at 60 m, he lands at 0 m again. So an untouched phone shows a bin apologising to a man all evening. Apart from the very first visit of a launch, none of it counts: no record, no missed door, nothing on the fridge, no gag used up.
-- **Somebody new** is anybody who has not yet been past the door at 60 m with his own thumb. Until then every go has the same fixed street to 170 m and two free mistakes: the thing says sorry in the same way (inside `dejaVu` it steps aside), and a pencil thumb on the pavement presses where to press and lifts where to let go. From the second go on the thumb is there before every kind of thing he has not yet got past. The thumb has the pavement for itself: no apology and no place name beside it.
+- **Before the first touch of a launch nothing can go wrong.** Whatever he walks into says sorry (`shoved`) and shuffles 5.5 m on. Things behind it make room, always at least 1.9 s apart. In the last 10 m before a door they step aside instead. If nobody has touched by the door at 60 m, he lands at 0 m again. So an untouched phone shows a bin apologising to a man all evening. Apart from the very first visit of a launch, none of it counts: no record, no missed door, nothing on the fridge, no gag used up.
+- **Somebody new** is anybody who has not yet been past the door at 60 m with his own thumb. Until then every go has the same fixed street to 170 m and two free mistakes. Before the first door they only count once he has held a hiccup for 0.4 s or more, so whoever only taps is shown the thumb as often as it takes, and that walk does not count as learnt. The thing says sorry in the same way (inside `dejaVu` it steps aside), and a pencil thumb on the pavement presses where to press and lifts where to let go. From the second go on the thumb is there before every kind of thing he has not yet got past. The thumb has the pavement for itself: no apology and no place name beside it.
 
 | Second | Metres | What happens | What the player learns |
 |---|---|---|---|
@@ -317,7 +317,7 @@ From 170 m the street is random. The next go starts at 0 m and in half a second.
 | 500 | 133 | 4.3 | 2.0 s | 1.07 | 5.8 m, 1.4 s | night 2: two tricks together |
 | 1000 | 245 | 4.6 | 2.0 s | 1.01 | 5.8 m, 1.3 s | nothing. He is just tired. |
 
-The screen shows 5.8 m of street at the start and 6.8 m from 500 m. Hik stands 14 % in from the left. The camera moves back slowly, so he starts large. At his house he runs ahead to 80 % and a little more, and the house stays in the picture until 0.7 s after the landing. The street has caught up 2.3 s after it.
+The screen shows 5.8 m of street at the start and 6.8 m from 500 m. Hik stands 14 % in from the left. The camera moves back slowly, so he starts large. At his house the street widens gently to 8.0 m from the gate on, so that the house can be seen whole. While he flies he gets ahead to 48 % of the screen, never over 55 %, and is back at 14 % 1.5 s after the landing. The street is as narrow as before after 2.5 s.
 
 Obstacles do not need finer timing as it gets faster (windows get wider with speed). It gets harder because there is less time to think, less gap to recover in, and one hic starts to decide the next.
 
@@ -365,6 +365,7 @@ Hik writes the excuses. The house writes the notes. The artist writes everything
 | `resume` | Carry on | Videre |
 | `settings` | Settings | Indstillinger |
 | `sound` | Sound | Lyd |
+| `music` | Music | Musik |
 | `vibration` | Vibration | Vibration |
 | `calm` | Calm motion | Rolige bevægelser |
 | `language` | Language | Sprog |

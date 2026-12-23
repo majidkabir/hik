@@ -84,6 +84,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     }
     return [head(tr('settings')), el('div', 'rows',
       row('sound', s.sound, () => change({ sound: !s.sound })),
+      row('music', s.music, () => change({ music: !s.music })),
       row('vibration', s.vibration, () => change({ vibration: !s.vibration })),
       row('calm', act.calm(), () => change({ calm: !act.calm() })),
       languages,

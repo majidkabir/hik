@@ -49,15 +49,15 @@ function remember(): void {
   void phone?.copySave(text);
 }
 function applySettings(): void {
-  audio.setOn(settings.sound); document.documentElement.lang = lang();
+  audio.setOn(settings.sound); audio.setMusic?.(settings.music); document.documentElement.lang = lang();
   stage.surface.setAttribute('aria-label', tr('a11yPlay'));
   remember();
 }
 
 const fingers = createFingers(session);
 listen(stage.surface, fingers);
-frame.addEventListener('pointerdown', e => { // carrying on after a pause is already a hold
-  if (!(e.target instanceof Element) || !e.target.closest('.carry-on')) return;
+frame.addEventListener('pointerdown', e => { // in a pause a touch anywhere but on the two buttons carries on, and is already a hold
+  if (!screens.pausing || !(e.target instanceof Element) || e.target.closest('footer')) return;
   e.preventDefault(); session.carryOn(e.timeStamp, true); fingers.forget(); fingers.down(e.pointerId, e.timeStamp);
 });
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (screens.open) screens.back(); else session.stop(now()); } });

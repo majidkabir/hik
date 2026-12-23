@@ -17,7 +17,7 @@ export const GAGS: Record<GagId, { cues: Cue[]; joke: number }> = {
   // off on the mat, under the house. It comes down behind him, and he wipes his feet again
   doormat: { cues: [[0.34, 'slide', 10], [1.14, 'hop', 4, 0.85], [1.3, 'scuff', 1], [1.54, 'scuff', 1, 1.2], [1.98, 'hSigh', 15]], joke: 0 },
   // a light for every room he comes through, and then both doors, politely
-  straightThrough: { cues: [[0.36, 'pane', 8, 0.85], [0.46, 'pane', 8, 0.95], [0.56, 'pane', 8, 1.07], [0.66, 'pane', 8, 1.2], [0.72, 'creak', 1], [1.8, 'politely', 8], [2.18, 'politely', 11, 0.92], [2.45, 'hYes', 7]], joke: 6 },
+  straightThrough: { cues: [[0.36, 'pane', 8, 0.85], [0.46, 'pane', 8, 0.95], [0.56, 'pane', 8, 1.07], [0.66, 'pane', 8, 1.2], [0.72, 'creak', 1], [1.8, 'politely', 9], [2.18, 'politely', 11, 0.92], [2.45, 'hYes', 7]], joke: 6 },
   // in through the letter box, out of the chimney at 0.72, flapping, and round again
   withThePost: { cues: [[0.44, 'flap', 8], [0.53, 'paper', -4, 1.5], [0.75, 'pop', 9, 0.9], [0.9, 'paper', 3], [1.04, 'paper', 2, 1.2], [1.3, 'pop', 3, 0.7], [1.7, 'hOh', 0]], joke: 2 },
   // it was the house. Then it comes down
@@ -31,5 +31,5 @@ export const GAGS: Record<GagId, { cues: Cue[]; joke: number }> = {
   // good evening. It lifts its chimney back
   goodEvening: { cues: [[0.45, 'mmYes', 6], [1.2, 'stone', 3], [1.66, 'hEvening', 10], [2.3, 'stone', 4, 1.15]], joke: 2 },
   // tied to a lamp post: hop, drag, hop, drag
-  lace: { cues: [[0.38, 'cloth', 7], [0.6, 'drag', 2], [1.25, 'hop', 1], [1.3, 'drag', 0, 1.1], [1.77, 'hop', 1], [1.82, 'drag', 0, 0.95], [2.29, 'hop', 0], [2.35, 'hHmm', 0]], joke: 1 },
+  lace: { cues: [[0.38, 'cloth', 7], [0.6, 'drag', 2], [1.25, 'hop', 1], [1.3, 'drag', 0, 1.1], [1.77, 'hop', 1], [1.82, 'drag', 0, 0.95], [2.29, 'hop', 0], [2.5, 'hHmm', 10]], joke: 1 },
 };

@@ -107,12 +107,12 @@ describe('details', () => {
     expect(q.x).toBeCloseTo(x - 0.9, 1); expect(events.some(e => e.type === 'joggerHi')).toBe(true);
   });
   it('a near miss is measured in centimetres and written for a moment; a lamp is always near and does not count', () => {
-    const g = emptyStreet(10), q = put(g, 'kerb', g.run.body.x + 0.74);
-    hold(g, 0.1); // just over it
+    const g = emptyStreet(10), q = put(g, 'cone', g.run.body.x + 1.55);
+    hold(g, 0.3); // just over it
     const near = until(g, () => q.passed).find(e => e.type === 'near');
     expect(g.run.fallen).toBeUndefined();
     expect(near).toMatchObject({ x: q.x + q.w / 2, cm: Math.round(q.nearest * 100) }); expect(q.nearest).toBeLessThan(NEAR.within);
-    expect(g.view().nears).toMatchObject([{ y: 0.2, cm: Math.round(q.nearest * 100) }]);
+    expect(g.view().nears).toMatchObject([{ y: 0.7, cm: Math.round(q.nearest * 100) }]);
     pass(g, NEAR.shows + 0.1); expect(g.view().nears).toHaveLength(0);
     const h = emptyStreet(10), lamp = put(h, 'lamp', h.run.body.x + 1); lamp.act = 1; h.press();
     expect(until(h, () => lamp.passed).some(e => e.type === 'near')).toBe(false);

@@ -114,6 +114,7 @@ export interface Art {
 export interface GameAudio {
   unlock(): void;                                   // first touch
   setOn(on: boolean): void;
+  setMusic?(on: boolean): void;                     // music only; steps, hum and hiccups go on
   suspend(): void; resume(): void;
   events(list: GameEvent[]): void;
   frame(view: GameView): void;                       // hum follows hik.hold, music follows place, tricks, boo

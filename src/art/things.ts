@@ -34,14 +34,14 @@ function bin(p: Pen, o: ObstacleView, e: Env): void {
   const c = p.ctx; c.save(); c.translate(3, -86 - y); c.rotate(-nod * 0.75); F(p, '-3,2! -2,-6 14,-13 52,-13 66,-5 67,2! z', '#0b7f86', w); F(p, '56,-11! 68,-13! 70,-7! 60,-4! z', '#0b7f86', w * 0.8); c.restore();
 }
 function lamp(p: Pen, o: ObstacleView, e: Env): void {
-  const w = e.lw, k = smooth(o.act), c = p.ctx, un = -o.lo * 100;
+  const w = e.lw, k = smooth(o.act), c = p.ctx, un = -o.lo * 100, iron = e.night > 1 && e.pal === PAL[3] ? '#58c9bb' : '#2f8f8a'; // green on green would be lost
   // foot stands behind and to the right; it leans down over the pavement to look at him
   const bx = 108, hy = un - 27, top = Math.min(hy - 34, -262), hx = lerp(62, 30, k);
   const pole = spline([[bx, 0, 1], [bx + 3, -120], [bx + 9 * k, lerp(-235, -215, k)], [lerp(bx - 8, 84, k), top], [lerp(bx - 34, 42, k), top + 18 * k], [hx, hy - 12, 1]], false);
-  p.tube(pole, 7, '#2f8f8a', w * 0.95); F(p, '96,0! 98,-18! 119,-18! 121,0! z', '#2f8f8a', w);
+  p.tube(pole, 7, iron, w * 0.95); F(p, '96,0! 98,-18! 119,-18! 121,0! z', iron, w);
   if (p.halo <= 0 && k > 0.6 && !e.biro) { c.globalAlpha = 0.5 * k; p.scrib(poly([4, un + 4, 56, un + 4, 78, -2, -22, -2]), '#ffe14d', 5, 11, 0.15, 6); c.globalAlpha = 1; }
   c.save(); c.translate(hx, hy); c.rotate((1 - k) * 0.25);
-  F(p, '-30,24! -25,2 -12,-13 12,-13 25,2 30,24! z', '#2f8f8a', w * 1.1); F(p, '-26,20 0,16 26,20 20,27 -20,27 z', '#ffe14d', w * 0.9);
+  F(p, '-30,24! -25,2 -12,-13 12,-13 25,2 30,24! z', iron, w * 1.1); F(p, '-26,20 0,16 26,20 20,27 -20,27 z', '#ffe14d', w * 0.9);
   p.shape(circle(-12, 2, 6.4), '#fff', w * 0.7, p.ink, 0, 0); p.shape(circle(5, 1, 6.4), '#fff', w * 0.7, p.ink, 0, 0); p.fill(circle(-14, 4, 2.6), p.ink); p.fill(circle(3, 3, 2.6), p.ink);
   L(p, '-21,-8 -12,-10', w * 0.8); L(p, '2,-11 12,-9', w * 0.8, undefined, 0, 1); c.restore();
 }

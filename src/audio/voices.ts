@@ -82,6 +82,7 @@ export const VOICES = {
     const e = pick(['løe', 'le', 'lø'] as const);
     return speak('hik', [['ho', a[0] + k, a[1] + k, 0.21 * s], ['l3', b[0] + k, b[1] + k, 0.11 * s, 0.6], ['3m', c[0] + k, c[1] + k, 0.12 * s, 0.6], [e, d[0] + k, d[1] + k, 0.4 * s, 0.9]]);
   },
+  sigh: () => pick([() => speak('hik', [['hø', 5, -6, 0.5]]), () => speak('hik', [['ha', 2, 0, 0.18], ['m', -2, -5, 0.3]]), () => M([breath(0.4, 1300, 600), 0, 1], [speak('hik', [['u', -2, -4, 0.2, 0.6]]), 0.3, 0.3])])(),
   hiksnore: () => M([speak('hik', [['3', -9, -6, 0.5]], { tr: [24, 0.9] }), 0, 1], [breath(0.5, 1500, 900, 5), 0.85, 0.25], [speak('hik', [['u', 9, 7, 0.4, 0.5]]), 0.9, 0.12]),
   proper: () => speak('proper', [['da', 0, 0, 0.17, 0.5], ['me', 2, 2, 0.17, 1.2], ['di', 4, 4, 0.17, 1.4]]), // D, E, F sharp, exactly
   // The house, 110 to 290 Hz: always under Hik. Three ways of saying each thing, and never at quite the same height or speed.

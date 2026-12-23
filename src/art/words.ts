@@ -22,12 +22,12 @@ export class Words {
   draw(ctx: Ctx, v: GameView, c: Cam, lookAt: (x: number) => Look, gy: (x: number) => number): void {
     for (const s of this.list) {
       const X = (s.x - c.camX) * c.ppm, age = v.t - s.t; if (X < -c.ppm * 2.6 || X > c.w + 20) continue;
-      const em = lerp(0.76, 1.42, Math.pow(s.power, 0.85)) * (s.door ? 0.8 : 1) * c.ppm, text = s.slip ? 'KIH' : s.power < 0.22 ? 'hik' : 'HIK', look = lookAt(X), x0 = X + 0.5 * c.ppm, y0 = gy(s.x) - (s.door ? 1.2 : 1.02) * c.ppm, tilt = s.slip ? 0.16 : -0.11;
+      const em = lerp(0.76, 1.42, Math.pow(s.power, 0.85)) * (s.door ? 0.8 : 1) * (c.w / 5.8), zoom = (c.ppm * 5.8) / c.w, text = s.slip ? 'KIH' : s.power < 0.22 ? 'hik' : 'HIK', look = lookAt(X), x0 = X + 0.5 * c.ppm, y0 = gy(s.x) - (s.door ? 1.2 : 1.02) * c.ppm, tilt = s.slip ? 0.16 : -0.11;
       const edge = look === 4 ? BIRO : look === 3 ? '#0f0b38' : PAL[look].line, put = (g: Ctx, x: number, y: number, n: number, k: number): void => {
         const pen = look === 4 ? 0.2 : 0.185, rim = (2.5 * (c.w / 390) * 200) / em / 100, same = { seed: 5 + n * 3, drunk: 1.5 };
         g.save(); g.translate(x, y); g.scale(k, k); drawText(g, text[n], -rim * 0.31 * em, 0, em, { ...same, weight: pen + rim, color: edge }); drawText(g, text[n], 0, 0, em, { ...same, weight: pen, color: PALE[look] }); g.restore(); };
       const wide = (n: number): number => (text[n].toLowerCase() === 'i' ? 0.34 : 0.6) * em, at = [0, wide(0), wide(0) + wide(1)];
-      ctx.save(); ctx.translate(x0, y0); ctx.rotate(tilt);
+      ctx.save(); ctx.translate(x0, y0); ctx.rotate(tilt); ctx.scale(zoom, zoom); // drawn once, for the closest view
       if (age < 0.3 && !c.calm) for (let n = 0; n < 3; n++) { const k = back(clamp((age - n * 0.035) / 0.13)); if (k > 0.05) put(ctx, at[n] * clamp(age / 0.12), -em * 0.12 * (1 - clamp(age / 0.12)), n, k); }
       else {
         const key = text + edge + em.toFixed(0) + c.dpr; let img = this.img.get(key)?.c;

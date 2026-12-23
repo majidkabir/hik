@@ -7,10 +7,10 @@ import { isTextKey } from '../content/strings';
 export const KEY = 'hik';
 const VERSION = 1;
 
-export interface Settings { sound: boolean; vibration: boolean; calm?: boolean; language?: Lang } // not set: as the phone has it
+export interface Settings { sound: boolean; music: boolean; vibration: boolean; calm?: boolean; language?: Lang } // not set: as the phone has it
 export interface Save { progress: Progress; settings: Settings }
 
-const fresh = (): Save => ({ progress: createProgress(), settings: { sound: true, vibration: true } });
+const fresh = (): Save => ({ progress: createProgress(), settings: { sound: true, music: true, vibration: true } });
 
 export function load(store: Storage | undefined = storage()): Save {
   try { return read(JSON.parse(store?.getItem(KEY) ?? 'null')); } catch { return fresh(); }
@@ -40,7 +40,7 @@ function read(raw: unknown): Save {
   };
   const s = isRecord(raw.settings) ? raw.settings : {};
   save.settings = {
-    sound: s.sound !== false, vibration: s.vibration !== false,
+    sound: s.sound !== false, music: s.music !== false, vibration: s.vibration !== false,
     calm: typeof s.calm === 'boolean' ? s.calm : undefined,
     language: s.language === 'en' || s.language === 'da' ? s.language : undefined,
   };

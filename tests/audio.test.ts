@@ -2,13 +2,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import code from '../src/audio/index.ts?raw';
 import contract from '../src/contract.ts?raw';
-import type { PlaceId, TrickId } from '../src/contract';
 import { bake } from '../src/audio/bake';
-import { createBand } from '../src/audio/band';
 import { createDesk } from '../src/audio/desk';
 import { GAGS } from '../src/audio/gags';
 import { KIT } from '../src/audio/sounds';
-import { BELLS, CHORDS, CLIMB, ENDING, FIFTH, PHRASES } from '../src/audio/song';
+import { createFinale } from '../src/audio/finale';
+import { COMMON, RARE } from '../src/audio/hic';
+import { createKinds } from '../src/audio/kinds';
+import { BELLS, CHORDS, ENDING, PHRASES } from '../src/audio/song';
+import { read, TUNES } from '../src/audio/tunes';
 import { centsFor } from '../src/audio/door';
 import { HOUSE } from '../src/core/tuning';
 
@@ -16,19 +18,21 @@ const isG = (m: number): boolean => Math.round(m) % 12 === 7;
 
 describe('the song', () => {
   it('has no last note anywhere it is written down', () => {
-    const written = [...Object.values(PHRASES).flatMap((p) => p.bars.flat().map((n) => n[1])), ...ENDING.map((n) => n[1]), ...Object.values(CHORDS).flat(), ...Object.values(FIFTH), ...BELLS, ...CLIMB];
+    const written = [...Object.values(PHRASES).flatMap((p) => p.bars.flat().map((n) => n[1])), ...ENDING.map((n) => n[1]), ...Object.values(CHORDS).flat(), ...BELLS];
     expect(written.filter(isG)).toEqual([]);
   });
-  it('is never played to the end, in any place, with any trick, at any door, or to a sleeping man', () => {
-    const tricks: TrickId[][] = [[], ['oneEye'], ['dejaVu'], ['words'], ['lean']];
-    for (const place of [1, 2, 3, 4, 5] as PlaceId[]) for (const t of tricks) {
-      const played: number[] = [], b = createBand({ note: (_i, m) => { played.push(m); }, hit: () => {} });
-      b.place = place; b.tricks = t; b.sings = true;
-      for (let s = 0, land = 0; s < 200; s += 0.05) { if (s > land) { b.start(s, land === 0); land += 2.1 + (s % 3); } b.run(s); }
-      for (let r = 0; r < 20; r++) { const from = 300 + r * 9; b.start(from, false); for (let s = from; s < from + 4; s += 0.05) { b.due = from + 2.3; b.run(s); } b.stop(); b.due = undefined; b.lullaby(from + 5); }
-      expect(played.length).toBeGreaterThan(100);
-      expect(played.filter(isG)).toEqual([]);
+  it('is never played to the end, at any door, for a sleeping man, or when he hums it', () => {
+    const played: number[] = [], f = createFinale({ note: (_i, m) => { played.push(m); } });
+    for (let r = 0; r < 60; r++) {
+      const from = r * 20;
+      for (let t = from; t < from + 5; t += 0.05) { f.due = from + 1.4 + (r % 9) * 0.2; f.run(t); }
+      f.due = undefined; f.run(from + 6); f.lullaby(from + 7); f.hums(from + 15);
     }
+    expect(played.length).toBeGreaterThan(1000);
+    expect(played.filter(isG)).toEqual([]);
+  });
+  it('is not finished by the neighbours either: none of their tunes ends on its own home note', () => {
+    for (const [who, both] of Object.entries(TUNES)) for (const t of both) expect(((read(t).at(-1)![0] ?? 1) + 24) % 12, who).not.toBe(0);
   });
   it('limps: every phrase has bars that are short-long or long-short', () => {
     for (const p of Object.values(PHRASES)) for (const bar of p.bars.slice(0, 2)) expect(bar.map((n) => n[2]).sort()).toEqual([1, 2]);
@@ -45,6 +49,15 @@ describe('the door', () => {
   });
 });
 
+describe('the big hiccups', () => {
+  it('are at least twelve kinds, never the same within five, the rare ones really rare', () => {
+    expect(COMMON.length).toBeGreaterThanOrEqual(12);
+    const k = createKinds(), heard: string[] = []; k.run();
+    for (let i = 0, t = 0; i < 3000; i++, t += 8) { if (i % 6 === 0) k.run(); const x = k.choose(t); k.heard(x, t); expect(heard.slice(-5), `${i}`).not.toContain(x); heard.push(x); }
+    for (const r of RARE) { const n = heard.filter((x) => x === r).length; expect(n, r).toBeGreaterThan(3000 / 75); expect(n, r).toBeLessThan(3000 / 30); }
+  });
+});
+
 describe('every noise', () => {
   it('can be made, and neither begins nor ends with a click', () => {
     for (const n of Object.keys(KIT)) {
@@ -57,9 +70,9 @@ describe('every noise', () => {
   it('may be thrown away when the shelf is full, but never a hiccup that lies ready', () => {
     vi.stubGlobal('AudioBuffer', class { getChannelData() { return new Float32Array(200_000); } });
     const late: string[] = [], desk = createDesk({ ctx: {} as BaseAudioContext, late: (slot) => late.push(slot) });
-    desk.want('hic:own:0'); for (let i = 0; i < 6; i++) desk.bakeOne();
+    desk.want('hic:cork'); for (let i = 0; i < 6; i++) desk.bakeOne();
     for (let i = 0; i < 400; i++) desk.get(`kit:tk#${i}`);
-    late.length = 0; desk.get('hic:own:0'); expect(late).toEqual([]);
+    late.length = 0; desk.get('hic:cork'); expect(late).toEqual([]);
     desk.get('kit:tk#0'); expect(late).toEqual(['kit:tk#0']);
     vi.unstubAllGlobals();
   });

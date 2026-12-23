@@ -6,18 +6,24 @@ import { amp, gain, MIX } from './mix';
 import type { Name } from './sounds';
 import { VOICES } from './voices';
 
-/** spy hears about everything anybody says, and late about every sound that had to be made in the frame that needed it. */
-export interface AudioOptions { ctx?: BaseAudioContext; seed?: number; spy?: (name: string, at: number) => void; late?: (slot: string) => void }
+/** For measuring. spy hears about everything anybody says, heard about every sound that is played, late about every one that was not ready. */
+export interface AudioOptions {
+  ctx?: BaseAudioContext; seed?: number;
+  spy?: (name: string, at: number) => void; heard?: (slot: string, at: number, db: number, seconds: number) => void; late?: (slot: string) => void;
+}
 /** shut: cannot be said with a hiccup in the mouth. dip: somebody else, who only lowers his voice. */
 type Says = 'shut' | 'dip';
-export interface Live { src: AudioBufferSourceNode; gain: GainNode; pan?: StereoPannerNode; from: number; band: boolean; says?: Says }
-export interface PlayOptions { t?: number; db: number; rate?: number; pan?: number; len?: number; band?: boolean; to?: AudioNode; says?: Says }
+export interface Live { src: AudioBufferSourceNode; gain: GainNode; pan?: StereoPannerNode; from: number; band: boolean; away?: boolean; says?: Says }
+export interface PlayOptions { t?: number; db: number; rate?: number; pan?: number; len?: number; band?: boolean; away?: boolean; to?: AudioNode; says?: Says }
 export interface HitOptions { t?: number; rate?: number; pan?: number; band?: boolean }
 
-const VARIANTS = 3, SAYINGS = 6;  // of every noise, and of everything anybody says
+const VARIANTS = 3, STEPS = 6;    // of every noise, and of the feet, which are heard most
+/** Said once and then made again, so that nobody ever repeats himself exactly. */
+const MOUTHFUL = 2;
 const MOST = 44;                  // sounds at once
-const SHELF = 300;                // sounds kept; the one that has not been used for longest goes first, but never a hiccup that lies ready
-const HIS: ReadonlySet<string> = new Set<Name>(['mumble', 'ohq', 'proud', 'cones']);
+const NOTES = 70;                 // of these, notes
+const SHELF = 320;                // sounds kept; the one that has not been used for longest goes first, but never a hiccup that lies ready
+const HIS: ReadonlySet<string> = new Set<Name>(['mumble', 'ohq', 'proud', 'cones']), FEET: ReadonlySet<string> = new Set<Name>(['shoe', 'sock', 'land', 'pshoe', 'psock']);
 const isVoice = (n: Name): boolean => n in VOICES;
 
 export type Desk = ReturnType<typeof createDesk>;
@@ -27,16 +33,20 @@ export function createDesk(o: AudioOptions) {
   let master!: GainNode, fx!: GainNode, voice!: GainNode, music!: GainNode, behind!: GainNode, wall!: BiquadFilterNode, echo!: GainNode;
   const shelf = new Map<string, AudioBuffer>(), asked = new Set<string>(), live = new Set<Live>();
   const seed = o.seed ?? (Date.now() & 0x7fffffff);
-  let later: { at: number; go: () => void; his: boolean }[] = [];
+  let later: { at: number; go: () => void; his: boolean; keep?: boolean }[] = [];
   seedRnd(seed);
 
   // ---------- making sounds. The worker makes them ahead of time; whatever is missing is made on the spot.
+  const named = new WeakMap<AudioBuffer, string>();
   let baker: Worker | undefined;
   const queue: [string, string][] = [];
   const put = (slot: string, data: Float32Array, sr: number): AudioBuffer => {
     const b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: sr }); // needs no context, so it can come first
-    b.getChannelData(0).set(data); shelf.set(slot, b); asked.delete(slot);
-    if (shelf.size > SHELF) for (const old of shelf.keys()) if (!old.startsWith('hic:')) { shelf.delete(old); break; }
+    b.getChannelData(0).set(data); shelf.set(slot, b); if (o.heard) named.set(b, slot); asked.delete(slot);
+    if (shelf.size > SHELF) { // the neighbours' notes first: they come once and are gone
+      const keys = [...shelf.keys()], notes = keys.filter((k) => k.startsWith('inst:')), old = notes.length > NOTES ? notes[0] : keys.find((k) => !k.startsWith('hic:'));
+      if (old) shelf.delete(old);
+    }
     return b;
   };
   if (!o.ctx && typeof Worker !== 'undefined') {
@@ -68,10 +78,10 @@ export function createDesk(o: AudioOptions) {
     const made = bake(whatIs(slot)); return put(slot, made.data, made.sr);
   }
   /** For sounds that must never come twice: takes it off the shelf and orders the next. */
-  function take(slot: string): AudioBuffer { const b = get(slot); shelf.delete(slot); want(slot); return b; }
+  function take(slot: string, again = true): AudioBuffer { const b = get(slot); shelf.delete(slot); if (again) want(slot); return b; }
 
   const lastOf = new Map<Name, number>();
-  const versions = (n: Name): number => (isVoice(n) ? SAYINGS : VARIANTS);
+  const versions = (n: Name): number => (isVoice(n) ? MOUTHFUL : FEET.has(n) ? STEPS : VARIANTS);
   function version(n: Name): string { // never the same one twice running, and rather one that is ready
     const many = versions(n), was = lastOf.get(n) ?? -1, free = Array.from({ length: many }, (_, i) => i).filter((i) => i !== was);
     const ready = free.filter((i) => shelf.has(`kit:${n}#${i}`)), from = ready.length ? ready : free, i = from[Math.floor(rnd() * from.length)]!;
@@ -129,6 +139,24 @@ export function createDesk(o: AudioOptions) {
     for (const g of [voice.gain, behind.gain]) { g.cancelScheduledValues(ctx!.currentTime); g.setTargetAtTime(1, ctx!.currentTime, 0.002); }
   }
 
+  /** A window for one neighbour: everything that comes out of it goes through the same hole in the same wall. */
+  function bus(cut: number, low: number, tiles: number) {
+    const c = ctx!, input = c.createGain(), top = c.createBiquadFilter(), bottom = c.createBiquadFilter(), out = c.createGain(), side = c.createStereoPanner ? c.createStereoPanner() : undefined;
+    top.type = 'lowpass'; top.frequency.value = cut; top.Q.value = 0.6; bottom.type = 'highpass'; bottom.frequency.value = low; bottom.Q.value = 0.6;
+    input.channelCount = 1; input.channelCountMode = 'explicit'; out.gain.value = 0;
+    const room = c.createDelay(0.3), wet = c.createGain(); room.delayTime.value = 0.071; wet.gain.value = tiles;
+    input.connect(top); top.connect(bottom); bottom.connect(out); bottom.connect(room); room.connect(wet); wet.connect(out);
+    if (side) { out.connect(side); side.connect(music); } else out.connect(music);
+    return {
+      in: input as AudioNode,
+      place(level: number, pan: number, cutAt: number): void { const t = c.currentTime; out.gain.setTargetAtTime(level, t, 0.12); side?.pan.setTargetAtTime(pan, t, 0.12); top.frequency.setTargetAtTime(cutAt, t, 0.12); },
+      close(tau: number): void {
+        out.gain.cancelScheduledValues(c.currentTime); out.gain.setTargetAtTime(0, c.currentTime, tau);
+        tidy(tau * 7, () => { for (const n of [input, top, bottom, out, room, wet, side]) n?.disconnect(); });
+      },
+    };
+  }
+
   // ---------- playing
   const drop = (l: Live): void => { l.src.disconnect(); l.gain.disconnect(); l.pan?.disconnect(); live.delete(l); };
   function play(b: AudioBuffer, p: PlayOptions): Live | undefined {
@@ -140,7 +168,7 @@ export function createDesk(o: AudioOptions) {
     }
     const t = Math.max(ctx.currentTime, p.t ?? 0), src = ctx.createBufferSource(), vol = ctx.createGain(), peak = amp(p.db);
     src.buffer = b; src.playbackRate.value = p.rate ?? 1; vol.gain.value = peak; src.connect(vol);
-    const l: Live = { src, gain: vol, from: t, band: !!p.band, ...(p.says ? { says: p.says } : {}) };
+    const l: Live = { src, gain: vol, from: t, band: !!p.band, away: !!p.away, ...(p.says ? { says: p.says } : {}) };
     let end: AudioNode = vol;
     if (p.pan && ctx.createStereoPanner) { const n = ctx.createStereoPanner(); n.pan.value = clamp(p.pan, -1, 1); vol.connect(n); end = l.pan = n; }
     end.connect(p.to ?? (p.band ? music : fx));
@@ -148,6 +176,7 @@ export function createDesk(o: AudioOptions) {
     if (p.len !== undefined) { vol.gain.setValueAtTime(peak, t + p.len); vol.gain.setTargetAtTime(0, t + p.len, 0.03); src.stop(t + p.len + 0.24); }
     src.onended = () => drop(l);
     live.add(l);
+    o.heard?.(named.get(b) ?? '', t, p.db, p.len ?? b.duration);
     return l;
   }
   /** Fade something that is sounding, or cancel it if it has not begun. */
@@ -156,13 +185,7 @@ export function createDesk(o: AudioOptions) {
     if (l.from > t) { l.src.stop(0); g.cancelScheduledValues(0); g.value = 0; return; }
     g.cancelScheduledValues(t); g.setTargetAtTime(0, t, tau); l.src.stop(t + tau * 9);
   }
-  function hushBand(tau: number, sag = 0): void {
-    if (!ctx) return;
-    for (const l of live) if (l.band) {
-      if (sag) l.src.playbackRate.setTargetAtTime(l.src.playbackRate.value * sag, ctx.currentTime, tau * 1.5); // the bellows run out of air
-      hush(l, ctx.currentTime, tau);
-    }
-  }
+  function hushSong(tau: number): void { if (ctx) for (const l of live) if (l.band && !l.away) hush(l, ctx.currentTime, tau); }
   /** Hik cannot talk with his mouth shut, and nobody talks over the four steps or the hold. */
   function hushTalk(): void {
     if (!ctx) return;
@@ -170,10 +193,12 @@ export function createDesk(o: AudioOptions) {
     for (const l of live) if (l.says === 'shut') hush(l, t, 0.012); else if (l.says) { l.gain.gain.setTargetAtTime(l.gain.gain.value * 0.2, t, 0.02); delete l.says; }
     later = later.filter((l) => !l.his);
   }
-  function hushAll(tau: number): void { if (!ctx) return; later = []; for (const l of live) hush(l, ctx.currentTime, tau); }
+  function hushAll(tau: number): void { if (!ctx) return; later = later.filter((l) => l.keep); for (const l of live) if (!l.away) hush(l, ctx.currentTime, tau); }
 
   /** Something that is to be heard a little later waits here, so that it can still be called off. */
   function soon(dt: number, go: () => void, his = false): void { if (ctx) later.push({ at: ctx.currentTime + dt, go, his }); }
+  /** The same, for putting things away: nobody can call that off. */
+  function tidy(dt: number, go: () => void): void { later.push({ at: ctx!.currentTime + dt, go, his: false, keep: true }); }
   function comeOn(): void {
     const t = ctx!.currentTime, now = later.filter((l) => l.at <= t + 0.012);
     if (!now.length) return;
@@ -185,7 +210,7 @@ export function createDesk(o: AudioOptions) {
     const { t = 0, ...rest } = h;
     if (t > 0.03) { soon(t, () => hit(n, db, rest), HIS.has(n)); return; }
     if (isVoice(n)) o.spy?.(n, ctx.currentTime);
-    play(get(version(n)), {
+    play(isVoice(n) ? take(version(n)) : get(version(n)), {
       db, t: ctx.currentTime + t, rate: (h.rate ?? 1) * (n === 'proper' ? 1 : 0.985 + 0.03 * rnd()), pan: h.pan ?? 0, band: !!h.band,
       ...(isVoice(n) ? { says: HIS.has(n) ? 'shut' : 'dip' } : {}),
     });
@@ -194,6 +219,6 @@ export function createDesk(o: AudioOptions) {
   return {
     get ctx() { return ctx; }, get now() { return ctx?.currentTime ?? 0; }, get playing() { return live.size; },
     get master() { return master; }, get voice() { return voice; }, get music() { return music; },
-    build, room, spotlight, lightsUp, play, hit, soon, comeOn, hush, hushBand, hushTalk, hushAll, want, wantKit, get, take, bakeOne,
+    build, room, bus, spotlight, lightsUp, version, play, heard: (slot: string, at: number, seconds: number): void => o.heard?.(slot, at, 0, seconds), hit, soon, comeOn, hush, hushSong, hushTalk, hushAll, want, wantKit, get, take, bakeOne,
   };
 }

@@ -1,7 +1,7 @@
 // At the door everything that was only a part is the whole song, holding the note before the last.
 // The house holds F sharp. Hik is under her by one cent for every centimetre, so the beating slows down as he gets closer.
-import type { GameView, PlaceId } from '../contract';
-import type { Band } from './band';
+import type { GameView } from '../contract';
+import type { Finale } from './finale';
 import { clamp, hz, rnd } from './dsp';
 import type { Desk } from './desk';
 import { amp, gain, MIX } from './mix';
@@ -15,34 +15,30 @@ export const centsFor = (cm: number): number => clamp(cm <= 100 ? cm : 100 + (cm
 /** The nearest recording, and how much faster to play it. */
 export const recording = (inst: Inst, midi: number): [string, number] => { const base = Math.round(midi / 3) * 3; return [`inst:${inst}:${base}`, 2 ** ((midi - base) / 12)]; };
 
-const TOP: Record<PlaceId, Inst> = { 1: 'reed', 2: 'whistle', 3: 'cone', 4: 'hum', 5: 'whistle' };
 /** Who comes in, in this order. Nobody but the house may be near F sharp 370, or the beating is lost. */
-const PARTS: [Inst | 'top', number, number][] = [
-  ['still', LEAD, 2], ['bom', 50, -5], ['reed', 57, -9], ['reed', 60, -9], ['still', LEAD - 12, -5], ['hum', 69, -9], ['hum', 74, -10], ['top', 81, -13]];
+const PARTS: [Inst, number, number][] = [
+  ['still', LEAD, 4], ['bom', 50, -5], ['reed', 57, -9], ['reed', 60, -9], ['still', LEAD - 12, -5], ['hum', 69, -9], ['hum', 74, -10], ['horn', 81, -14]];
 const LAMP = [0, 1, 0.7, 0.35, 0.12, 0.16, 0.05, 0.06];
 
-export function createDoor(desk: Desk, band: Band) {
+export function createDoor(desk: Desk, finale: Finale) {
   let tutti: GainNode | undefined, joined = 0, keyWas = 0, creep = 0;
   let porch: { osc: OscillatorNode; gain: GainNode } | undefined, wave: PeriodicWave | undefined;
 
-  function together(v: GameView, dt: number): void {
+  /** With the song, or, when it was heard a moment ago, with only the one note that he can measure himself against. */
+  function together(v: GameView, dt: number, song: boolean): void {
     const cm = atDoor(v), t = desk.now;
-    if (cm === undefined) { band.due = undefined; keyWas = 0; return; }
+    if (cm === undefined) { finale.due = undefined; keyWas = 0; return; }
     if (keyWas > cm && dt > 0) { const speed = (keyWas - cm) / dt; creep = creep ? creep + (speed - creep) * 0.2 : speed; } else if (!keyWas) creep = v.hik.speed * 100;
     keyWas = cm;
-    if (cm > 100) { // the whole band plays the end of the song, so that its long note falls on the doormat
-      band.due = t + (cm - 100) / Math.max(creep, 60);
-      if (!band.playing) band.start(t, false);
-      return;
-    }
-    band.due ??= t;
+    if (cm > 100) { finale.due = song ? t + (cm - 100) / Math.max(creep, 60) : undefined; return; }
+    if (song) finale.due ??= t;
     if (!v.hik.holding) return;
     if (!tutti) { tutti = desk.ctx!.createGain(); tutti.gain.value = 0; tutti.connect(desk.voice); joined = 0; }
-    if (joined < PARTS.length) { // one after another, a frame apart
-      const [who, m, d] = PARTS[joined++]!, [slot, rate] = recording(who === 'top' ? TOP[v.place] : who, m);
+    if (joined < (song ? PARTS.length : 1)) { // one after another, a frame apart
+      const [who, m, d] = PARTS[joined++]!, [slot, rate] = recording(who, m);
       desk.play(desk.get(slot), { db: MIX.together + d, rate, pan: who === 'still' ? 0 : (rnd() - 0.5) * 0.8, band: true, to: tutti });
     }
-    tutti.gain.setTargetAtTime(gain(-10 * clamp(cm / 100, 0, 1)), t, 0.04);
+    tutti.gain.setTargetAtTime(gain(-6 * clamp(cm / 100, 0, 1)), t, 0.04);
   }
 
   /** The porch light. It holds F sharp, and waits. */

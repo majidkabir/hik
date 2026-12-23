@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { CLUMSY } from '../src/core/bot';
 import { createGame, type Game } from '../src/core/game';
+import { createRandom } from '../src/core/random';
 import { createProgress } from '../src/core/run';
 import { ALIVE, FALL, FIRST, STEP } from '../src/core/tuning';
 import { emptyStreet, hics, offer, pass, play, put, until } from './play';
@@ -33,15 +34,35 @@ describe('opening the app', () => {
       const { thumb } = g.view();
       if (!g.run.fallen && !!thumb?.down !== g.run.body.holding) { if (thumb?.down) g.press(); else g.release(); }
     };
-    it('has two free mistakes in every go and is shown how, until he has been at the door at 60 m', () => {
-      const g = createGame({ seed: 1, firstRun: true });
-      for (let go = 0; go < 4; go++) {
-        let helped = 0, { mercy } = g.run;
-        until(g, () => { tap(g); if (g.run.mercy < mercy) { mercy = g.run.mercy; helped++; expect(g.view().thumb!.xEnd).toBeGreaterThan(g.view().thumb!.x); } return !!g.run.fallen; });
+    it('who only taps is shown the thumb at everything and gets to the door; it does not count as learnt', () => {
+      const g = createGame({ seed: 1, firstRun: true }); const shown = new Set<number>();
+      until(g, () => { tap(g); const { thumb } = g.view(); if (thumb) shown.add(thumb.x); return g.run.body.x > 60 || !!g.run.fallen; }, 60);
+      expect(g.run.fallen).toBeUndefined(); expect(shown.size).toBeGreaterThan(2); expect(g.progress.firstDone).toBe(false);
+      until(g, () => { tap(g); return !!g.run.fallen; }, 60); expect(g.run.body.x).toBeGreaterThan(64); // there mistakes count again
+    });
+    it('who has once held it in has two free mistakes in every go', () => {
+      const g = createGame({ seed: 1, firstRun: true }); g.press(); pass(g, 0.5); g.release();
+      for (let go = 0; go < 3; go++) {
+        let helped = 0, { mercy } = g.run; expect(mercy).toBe(2);
+        until(g, () => { tap(g); if (g.run.mercy < mercy) { mercy = g.run.mercy; helped++; expect(g.view().thumb).toBeDefined(); } return !!g.run.fallen; });
         expect(helped, `go ${go}`).toBe(2); expect(g.progress.firstDone).toBe(false);
         pass(g, 0.6); g.press(); g.release();
-        expect(g.run.mercy).toBe(2);
       }
+    });
+    it('who copies the thumb a little late, and shakily, mostly gets to the door', () => {
+      let far = 0;
+      for (let who = 1; who <= 40; who++) {
+        const r = createRandom(who), g = createGame({ seed: who, firstRun: true, save: { ...createProgress(), excuses: ['bin.1'] } });
+        const late = (): number => 0.1 + 0.16 * (r() - 0.5); let due: { t: number; down: boolean } | undefined, shown = false;
+        until(g, () => {
+          const down = !!g.view().thumb?.down;
+          if (down !== shown) { shown = down; due = { t: g.run.t + late(), down }; }
+          if (due && g.run.t >= due.t) { if (due.down) g.press(); else g.release(); due = undefined; }
+          return g.run.body.x > 60 || !!g.run.fallen;
+        }, 60);
+        if (!g.run.fallen) far++;
+      }
+      expect(far).toBeGreaterThan(26);
     });
     it('from the second go sees the thumb before the first bin, and gets to the door by doing what it shows', () => {
       const save = { ...createProgress(), excuses: ['bin.1'] }, g = createGame({ seed: 1, firstRun: true, save });
@@ -52,8 +73,7 @@ describe('opening the app', () => {
     });
     it('the thumb has the pavement for itself', () => {
       const g = createGame({ seed: 1, firstRun: true }); g.run.touched = true;
-      until(g, () => { if (g.view().thumb) expect(g.view().texts.filter(t => t.style === 'place' || t.key === 'shoved')).toEqual([]); return !!g.run.fallen; });
-      expect(g.view().thumb).toBeUndefined();
+      until(g, () => { if (g.view().thumb) expect(g.view().texts.filter(t => t.style === 'place' || t.key === 'shoved')).toEqual([]); return g.run.body.x > 58; });
     });
     it('things that make room never walk through the gate', () => {
       const g = createGame({ seed: 1, firstRun: true });

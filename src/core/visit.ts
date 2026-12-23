@@ -64,7 +64,7 @@ export function missDoor(run: Run, s: Session, hic: Hic): void {
   fly(b, 0, 4 * high / T, 8 * high / T ** 2, T);
   forget(b); b.sinceHic = 0;
   if (counts) {
-    if (run.touched && v.door > 0) p.firstDone = true; // he has seen how it goes
+    if (s.taught && v.door > 0) p.firstDone = true; // he has seen how it goes
     p.missed++;
     p.notes = [...p.notes.filter(id => id !== v.gag), v.gag]; // the newest is always last
   }

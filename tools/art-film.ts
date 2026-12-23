@@ -28,7 +28,7 @@ function step(): void {
 const until = (at: number, f?: () => boolean): void => { while (t < at && !f?.()) step(); };
 if (q.get('when') === 'door') until(120, () => !!game.run.visit && game.run.visit.since === undefined && game.view(1).house!.keyCm! < num('cm', 250) && game.run.t > num('after', 0));
 else if (q.get('when') === 'hic') until(120, () => game.run.visit?.since !== undefined && t > 1); else if (q.get('when') === 'fall') until(200, () => !!game.run.fallen); else if (q.get('when') === 'by') { let last = game.run.fallen; for (let i = 0; i < 40; i++) { until(t + 60, () => !!game.run.fallen && game.run.fallen !== last); last = game.run.fallen; if (last?.by === q.get('by')) break; until(t + 0.5); game.press(); game.release(); } } // fall until it is over this
-  else if (q.get('when') === 'dist') until(400, () => game.run.body.x > num('at', 0));
+  else if (q.get('when') === 'near') until(300, () => !!game.view(1).nears?.some((m) => m.t < 0.1)); else if (q.get('when') === 'sign') until(200, () => game.run.body.x > num('at', 0) && !!game.view(1).coming?.some((s) => s.id === q.get('by'))); else if (q.get('when') === 'dist') until(400, () => game.run.body.x > num('at', 0));
 until(t + num('from', 0));
 const out = document.createElement('canvas'), rows = Math.ceil(n / cols), G = 4; out.width = (cols * (cw - cx + G)) * k; out.height = rows * (ch - cy + G) * k; document.body.append(out); const o = out.getContext('2d')!;
 const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; const c = cv.getContext('2d')!; art.resize(w, h, k);
@@ -43,4 +43,5 @@ for (let i = 0; i < n; i++) {
   const v = game.view(1), X = near ? (v.hik.x - v.camX) * w / v.streetW - cw * 0.45 : cx, Y = near ? h * 0.715 - ch + 26 : cy;
   o.fillStyle = '#777'; o.fillRect((i % cols) * (cw - cx + G) * k, Math.floor(i / cols) * (ch - cy + G) * k, (cw - cx) * k, (ch - cy) * k); o.drawImage(cv, X * k, Y * k, (cw - cx) * k, (ch - cy) * k, (i % cols) * (cw - cx + G) * k, Math.floor(i / cols) * (ch - cy + G) * k, (cw - cx) * k, (ch - cy) * k); until(t + num('gap', 0.07));
 }
+if (q.has('log')) console.log(JSON.stringify(game.view(1).nears), game.view(1).hik.x.toFixed(1), JSON.stringify(game.view(1).texts.map((t) => [t.key, +(t.x - game.view(1).camX).toFixed(1)])));
 (window as unknown as { ready: boolean }).ready = true;

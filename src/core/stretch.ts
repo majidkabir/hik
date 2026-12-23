@@ -167,6 +167,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       clear = zone.to + TRICK.clearBefore;
     }
     yield* walkTo(end, clear);
+    const p = choose([]), b = blockOf(p); // one more, close behind, so that the way to the door is not empty
+    if (yield* putFrom(b, Math.max(clear, back + v() * (leave + GAP.notice + enter(b.ids[0]!)) * slackAt(back)))) last = p;
   }
   function* walkTo(limit: number, notBefore: number, zone?: Zone): Work {
     for (;;) {

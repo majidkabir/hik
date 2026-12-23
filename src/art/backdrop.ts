@@ -2,13 +2,14 @@
 import type { GameView } from '../contract';
 import { type Cam } from './ground';
 import { drawHik, stand } from './hik';
-import { circle, clamp, type Ctx, hash, lerp, Pen, S, moved, Shelf, smooth, spline } from './pen';
-import { type Chunk, buildAgain, buildFar, buildGranny, buildNear, buildSky, CHUNK, coneFace, type Look, PAL, gridPattern } from './places';
+import { drawText } from './lettering';
+import { canvas, circle, clamp, type Ctx, hash, lerp, Pen, S, moved, Shelf, smooth, spline } from './pen';
+import { type Chunk, buildAgain, buildFar, buildGranny, buildNear, buildSky, ring, CHUNK, coneFace, type Look, PAL, gridPattern } from './places';
 
 const NEAR = 0.5, FAR = 0.26; // how fast each end of the paper goes by
 export class Backdrop {
   private q = 1; private frame = -1; private said = ''; private allowed = ''; private wanted = new Set<string>();
-  private store = new Shelf<Partial<Chunk> & { c: HTMLCanvasElement }>(43e6, (k) => k[0] === 'a' || this.wanted.has(k)); // keys: kind, then place, then which stretch
+  private store = new Shelf<Partial<Chunk> & { c: HTMLCanvasElement }>(43e6, (k) => k[0] === 'a' || this.wanted.has(k.replace(/r$/, ''))); // keys: kind, then place, then which stretch
   private jobs = new Map<string, Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }>>();
   reset(dpr: number, w: number, h: number): void { this.q = Math.min(dpr, 2, Math.sqrt(1.6e6 / (w * h))); this.store.clear(); this.jobs.clear(); this.allowed = ''; }
   get bytes(): number { return this.store.bytes; }
@@ -22,7 +23,9 @@ export class Backdrop {
   private starter(kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, late: boolean, c: Cam, top: number, words: (k: string) => string): () => Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }> {
     const wrap = function* (g: Generator<undefined, HTMLCanvasElement>): Generator<undefined, { c: HTMLCanvasElement }> { return { c: yield* g }; };
     if (kind === 'n') return () => buildNear(look, i, late, this.near(c), words); if (kind === 'f') return () => buildFar(look, i, late, this.far(c) * this.q);
-    if (kind === 's') return () => wrap(buildSky(look, c.w, c.ground + 8, top, c.ground, this.q, late)); return () => wrap(this.granny(c));
+    // A sky is kept as two halves, and only the half that is seen is shown: where two places meet, too many pictures in one frame made the browser stop and wait
+    const shelf = this.store, halves = function* (g: Generator<undefined, HTMLCanvasElement>, key: string): Generator<undefined, { c: HTMLCanvasElement }> { const c = yield* g, m = Math.ceil(c.width / 2), cut = (x: number): HTMLCanvasElement => { const d = canvas(m, c.height); d.getContext('2d')!.drawImage(c, -x, 0); return d; }; yield; shelf.put(key + 'r', { c: cut(m) }); yield; const left = { c: cut(0) }; c.width = c.height = 0; return left; };
+    if (kind === 's') return () => halves(buildSky(look, c.w, c.ground + 8, top, c.ground, this.q, late), 's' + look + (late && look !== 6 ? 'l' : '')); return () => wrap(this.granny(c));
   }
   private near(c: Cam): number { return (c.w / 6.4 / 100) * this.q; }
   private far(c: Cam): number { return (c.h * 0.31) / 470; }
@@ -33,8 +36,8 @@ export class Backdrop {
     const night = Math.floor(v.dist / 500) * 500, end = night + ENDS[v.place - 1], late = v.night > 1, next = v.nextPlace ?? ((v.place % 5) + 1) as Look, street = c.w / c.ppm, wants: [string, () => ReturnType<ReturnType<Backdrop['starter']>>][] = [];
     const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean): void => { wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l ? 'l' : '') : kind + look + i + (l ? 'l' : ''), this.starter(kind, look, i, l, c, top, words)]); };
     const range = (look: Look, from: number, to: number, l: boolean): void => {
-      want('s', look, 0, l); if (look === 3) want('g', 3, 0, false);
-      const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9; for (let i = Math.floor((from * part * c.ppm - pad) / W); i * W - to * part * c.ppm < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l); };
+      if (look !== 4) want('s', look, 0, l); if (look === 3) want('g', 3, 0, false);
+      const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9, z = part * (kind === 'n' ? c.ppm : c.ref); for (let i = Math.floor((from * z - pad) / W); i * W - to * z < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l); };
       all('n', NEAR, CHUNK * c.ppm); if (look !== 5) all('f', FAR, CHUNK * 100 * this.far(c));
     };
     const tidy = v.boo > 0 || v.pickups.some((k) => k.id === 'boo' && k.x - c.camX < street * 2), soon = end - c.camX < 26 || v.placeBlend > 0, down = !!v.hik.fall;
@@ -46,21 +49,24 @@ export class Backdrop {
     this.wanted = new Set(wants.map((w) => w[0])); // what is on the screen is always among them
     const until = performance.now() + (down ? 3 : 2); for (const [key, start] of wants) { if (this.store.has(key)) continue; if (!this.jobs.has(key) && this.store.room() < (key[0] === 'f' ? 3.3e6 : 4.3e6)) break; if (!this.make(key, false, start, until)) break; }
   }
-  private granny(c: Cam): Generator<undefined, HTMLCanvasElement> { return buildGranny(c.w * 0.66, Math.min(c.ground * 0.68, c.ppm * 7.4), c.ppm, this.q); }
+  private granny(c: Cam): Generator<undefined, HTMLCanvasElement> { return buildGranny(c.w * 0.66, Math.min(c.ground * 0.68, c.ref * 7.4), this.q); }
   geometry(c: Cam, safeTop: number): { top: number; far: number } { const top = safeTop + 46; return { top, far: this.far(c) }; } // far pavement, and scale of the far side (px per cm)
 
   draw(ctx: Ctx, look: Look, v: GameView, c: Cam, safeTop: number, x0: number, x1: number, words: (k: string) => string, behind?: () => void): void {
     const G = this.geometry(c, safeTop), late = v.night > 1 || (v.place === 5 && look === 1), P = PAL[look], still = c.calm || look === 6;
     const said = words('noteWho'); if (said !== this.said) { this.said = said; this.store.drop((k) => k[0] === 'n'); this.jobs.clear(); } // another language
-    const sky = this.make('s' + look + (late && look !== 6 ? 'l' : ''), true, this.starter('s', look, 0, late, c, G.top, words))!.c;
-    ctx.drawImage(sky, 0, 0, c.w, c.ground + 8);
-    if (look === 4) { const cell = 13, off = -((c.camX * c.ppm * NEAR) % (cell * 4)); ctx.save(); ctx.translate(off, 0); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = gridPattern(ctx, cell, c.dpr); ctx.fillRect(x0 - off, 0, x1 - x0, c.ground); ctx.restore(); }
+    if (look === 4) { ctx.fillStyle = P.sky; ctx.fillRect(x0, 0, x1 - x0, c.ground + 8); if (!late) { const q = new Pen(ctx); ring(q, c.w * 0.63, lerp(G.top, c.ground, 0.5), c.w * 0.17); } } // nearly nothing: no picture needed
+    else {
+      const key = 's' + look + (late && look !== 6 ? 'l' : ''), start = this.starter('s', look, 0, late, c, G.top, words); if (!this.store.has(key + 'r')) this.store.drop((k) => k === key); const left = this.make(key, true, start)!.c, right = this.store.get(key + 'r')?.c, half = left.width / this.q;
+      if (x0 < half) ctx.drawImage(left, 0, 0, half, c.ground + 8); if (right && x1 > half) ctx.drawImage(right, half - 0.5, 0, half, c.ground + 8);
+    }
+    if (look === 4) { const cell = 13, off = -((c.camX * c.ref * NEAR) % (cell * 4)); ctx.save(); ctx.translate(off, 0); ctx.fillStyle = gridPattern(ctx, cell, c.dpr, true); ctx.fillRect(x0 - off, 0, x1 - x0, c.ground); ctx.restore(); }
     if (look === 5) sun(ctx, c, G, v, still);
-    if (look === 3) { const w = c.w * 0.66, x = c.w * 0.76 - ((v.camX * c.ppm * 0.05) % (c.w * 0.3)), b = c.ground - c.ppm * 0.9, ht = Math.min(c.ground * 0.68, c.ppm * 7.4), g = this.make('g3', true, this.starter('g', 3, 0, false, c, G.top, words))!.c; ctx.drawImage(g, x - w / 2, b - ht - 4, w, ht + 8); const q = new Pen(ctx); q.amp = 0; q.begin(2); coneFace(q, x, b - 2.35 * c.ppm - 34, w / 165, 1, clamp(((v.hik.x - c.camX) * c.ppm - x) / 120, -1, 1), 2.8, '#170f38'); } // the hat's grandmother: far away and still the biggest
+    if (look === 3) { const w = c.w * 0.66, sway = (v.camX * c.ref * 0.05) % (c.w * 0.6), x = c.w * 0.76 - Math.min(sway, c.w * 0.6 - sway), b = c.ground - c.ppm * 0.9, ht = Math.min(c.ground * 0.68, c.ref * 7.4), g = this.make('g3', true, this.starter('g', 3, 0, false, c, G.top, words))!.c; ctx.drawImage(g, x - w / 2, b - ht - 4, w, ht + 8); const q = new Pen(ctx), side = (m: number): number => lerp(w * 0.46, w * 0.085, ((m - 0.9) * c.ppm) / ht), Y = (m: number): number => c.ground - m * c.ppm; q.fill({ closed: true, p: [x - side(2.52), Y(2.52), x + side(2.52), Y(2.52), x + side(3.1), Y(3.1), x - side(3.1), Y(3.1)] }, '#fff'); q.amp = 0; q.begin(2); coneFace(q, x, b - 2.35 * c.ppm - 34, w / 165, 1, clamp(((v.hik.x - c.camX) * c.ppm - x) / 120, -1, 1), 2.8, '#170f38'); } // the hat's grandmother: far away and still the biggest
     const p = new Pen(ctx); p.amp = still ? 0 : 0.5;
     // the far side: the paper turned round
     if (look !== 6) {
-      const s = G.far, W = CHUNK * 100 * s, cam = c.camX * FAR * c.ppm; if (look === 5) walkers(ctx, p, c, G, v, still);
+      const s = G.far, W = CHUNK * 100 * s, cam = c.camX * FAR * c.ref; if (look === 5) walkers(ctx, p, c, G, v, still);
       ctx.fillStyle = P.far; ctx.fillRect(x0, 0, x1 - x0, G.top - 3); ctx.strokeStyle = look === 4 ? '#c3d2f3' : P.skyMark; ctx.globalAlpha = look === 5 ? 0.3 : 0.42; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); for (let X = -8 - (cam % 34), j = Math.floor(cam / 34); X < c.w + 40; X += 34, j++) { ctx.moveTo(X + 20 + 8 * hash(j, 1), -6); ctx.lineTo(X + 6 * hash(j, 2), G.top - 14 - 16 * hash(j, 3)); } ctx.stroke(); ctx.globalAlpha = 1;
       if (look !== 5) { ctx.globalAlpha = 0.4; ctx.strokeStyle = P.shadow; ctx.lineWidth = 3; ctx.beginPath(); const g = cam % 46; for (let X = x0 - 46; X < x1 + 46; X += 46) { ctx.moveTo(X - g + 12, G.top - 6); ctx.lineTo(X - g, G.top - 30); } ctx.stroke(); ctx.globalAlpha = 1; }
       for (let i = Math.floor((cam - 90 * s) / W); i * W - cam < c.w + 90 * s; i++) {
@@ -77,6 +83,10 @@ export class Backdrop {
     for (let i = Math.floor((cam - 90 * s) / W); i * W - cam < c.w + 90 * s; i++) {
       const X = i * W - cam; if (X > x1 + 90 * s || X + W < x0 - 90 * s) continue;
       const t = this.tile('n', look, i, late, c, words), k = s / big; ctx.drawImage(t.c, X - t.pad * s, c.ground - t.top * s, t.c.width * k, t.c.height * k);
+      for (const sl of t.slots) if (sl.kind === 'who') { // "who is this?", but not behind something that hangs there
+        const a = X + sl.x * s, b = a + sl.w * s, near = [...v.obstacles.filter((q) => q.lo > 0.05 || q.word), ...v.pickups].map((q) => { const z = (q.x - c.camX) * c.ppm, w = 'w' in q ? q.w * c.ppm : 0; return Math.max(a - z - w, z - b) / c.ppm; }), show = clamp((Math.min(9, ...near) - 1.5) / 0.6);
+        if (show > 0 && b > 0 && a < c.w) { ctx.globalAlpha = show; drawText(ctx, words('noteWho'), a, c.ground + sl.y * s, sl.h * s, { color: P.line, weight: 0.06, seed: sl.k }); ctx.globalAlpha = 1; }
+      }
       for (const sl of t.slots) if (sl.kind === 'quiet') quiet.push([X + (sl.x - 30) * s, X + (sl.x + sl.w + 30) * s]);
       if (look !== 6) { ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, c.ground - 0.99 * c.ppm); ctx.clip(); } // whatever happens in a window happens behind the garden wall
       if (look !== 6) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, c.ground + sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7, c, v, still, false);
@@ -127,7 +137,7 @@ function other(ctx: Ctx, p: Pen, c: Cam, G: { top: number; far: number }, v: Gam
   const z = G.far * 1.05; ctx.save(); ctx.translate(x, G.top - 3); ctx.scale(-z, -z); p.ink = v.place === 4 ? '#1b36b0' : v.place === 3 ? '#17104a' : '#33405e'; p.begin(8); p.amp = still ? 0 : 0.8; drawHik(p, o, 4.6); ctx.restore(); p.ink = '#17131f';
 }
 function walkers(ctx: Ctx, p: Pen, c: Cam, G: { top: number }, v: GameView, still: boolean): void { // everybody else has slept and is on the way to work, along the other end of the paper
-  const col = ['#7fa6b8', '#c98878', '#94a878', '#a98bb0', '#d6a04e'], k = c.h / 844, span = 88 * k, go = v.camX * FAR * c.ppm + (still ? 0 : v.t * 11), i0 = Math.floor(go / span) - 1, r = (i: number, s: number): number => hash(i, s, 21);
+  const col = ['#7fa6b8', '#c98878', '#94a878', '#a98bb0', '#d6a04e'], k = c.h / 844, span = 88 * k, go = v.camX * FAR * c.ref + (still ? 0 : v.t * 11), i0 = Math.floor(go / span) - 1, r = (i: number, s: number): number => hash(i, s, 21);
   for (let i = i0; i * span - go < c.w + 40; i++) {
     const x = i * span - go + 26 * r(i, 2), a = still ? 0.7 : v.t * 5 + i * 2, H = (112 + r(i, 5) * 46) * k, s = Math.sin(a) * H * 0.13, y = G.top - 3, C = col[((i % 5) + 5) % 5], D = col[(((i * 3 + 1) % 5) + 5) % 5], w = (15 + r(i, 6) * 7) * k; p.begin(i); p.amp = still ? 0 : 0.7;
     ctx.globalAlpha = 0.8; for (const q of [s, -s]) { p.line({ closed: false, p: [x, y + H * 0.4, x + q * 0.4, y + H * 0.2, x + q, y] }, 7.5 * k, D, 1); p.line({ closed: false, p: [x + q - 2, y + 2, x + q + 5 * k, y + 2, x + q + 10 * k, y + 3] }, 6 * k, D, 1); }

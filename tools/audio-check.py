@@ -22,45 +22,42 @@ def f0(m, lo=80, hi=1500):
         if r[k] > .9 * best and r[k] >= r[k - 1] and r[k] >= r[k + 1]: i = k; break
     return SR / i, r[i] / r[0]
 
-print('1. Is the last note (G) really never played? Notes in 400 s of band, singing, forty doors and forty lullabies')
+print('1. Is the last note (G) of the song really never played?')
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(); pg.goto(f'file://{os.path.abspath(O)}/board.html?render'); pg.wait_for_function('!!window.hikNotes')
-    for pl in range(1, 6):
-        for tr in ([], ['oneEye'], ['dejaVu'], ['words'], ['lean']):
-            n = pg.evaluate('([p, t]) => window.hikNotes(p, t)', [pl, tr]); g = sum(1 for x in n if x % 12 == 7)
-            if g or not tr: print(f'   place {pl} {tr or ""}: {len(n)} notes, {g} G')
-    print('2. A hundred of each hiccup: length, lowest and highest pitch in the voiced part, brightness, ms to make')
-    for how, pw in [('own', 0), ('let', .2), ('let', .6), ('let', 1), ('slip', .35), ('after', 0), ('house', 1), ('cone', .5)]:
-        r = pg.evaluate('''([h, p]) => { const o = []; let ms = 0; for (let i = 0; i < 100; i++) { const a = performance.now(), x = window.hikHic(44100, h, p); ms += performance.now() - a; if (i < 40) o.push(btoa(String.fromCharCode(...new Uint8Array(new Int16Array(x.map((v) => v * 12000)).buffer).slice(0, 60000)))); } return [o, ms / 100]; }''', [how, pw])
-        L, lo, hi, ce = [], [], [], []
-        for s in r[0]:
-            m = np.frombuffer(base64.b64decode(s), '<i2') / 12000.; e = np.sqrt(np.convolve(m ** 2, np.ones(220) / 220, 'same')); on = np.where(e > .1 * e.max())[0]; L.append((on[-1] - on[0]) / SR)
-            t = []
-            for i in range(on[0], min(len(m) - 700, on[0] + int(.33 * SR)), 300):
-                w = m[i:i + (1100 if how == 'house' else 600)]
-                if np.sqrt(np.mean(w ** 2)) > .3 * e.max():
-                    f, q = f0(w, 70 if how == 'house' else 170); q > .55 and t.append(f)
-            if t: lo.append(min(t)); hi.append(max(t))
-            f, P = signal.welch(m, SR, nperseg=1024); ce.append((f * P).sum() / P.sum())
-        print(f'   {how:6}{pw:4}: {np.mean(L)*1e3:4.0f} ms (sd {np.std(L)*1e3:3.0f}), {np.median(lo):4.0f} -> {np.median(hi):4.0f} Hz (sd {np.std(hi):3.0f}), centre {np.mean(ce):4.0f} Hz (sd {np.std(ce):3.0f}), {r[1]:.1f} ms')
+    n = pg.evaluate('window.hikNotes()'); print(f'   sixty doors, sixty lullabies, sixty times humming it: {len(n)} notes, {sum(1 for x in n if x % 12 == 7)} G')
+    print('2. The kinds of big hiccup: 6 of each. Length, where most of it lies, and which other kind is most like it (1 = as different as two of the same kind)')
+    kinds = pg.evaluate('window.hikKinds'); ALL = kinds['common'] + kinds['rare']; F = {}
+    def shape(m):
+        """What it is like, roughly as an ear would file it: 14 bands by 20 moments of its own length, and the length."""
+        f, t, S = signal.spectrogram(m, SR, nperseg=1024, noverlap=768); e = np.geomspace(120, 9000, 15); B = np.array([S[(f >= a) & (f < z)].sum(0) + 1e-9 for a, z in zip(e, e[1:])]); B = np.log10(B); B = np.maximum(B, B.max() - 4) - B.max()
+        T = np.linspace(0, .9, 24); return np.concatenate([np.interp(T, t, r, right=-4) for r in B])
+    for k in ALL:
+        F[k] = [np.frombuffer(base64.b64decode(x), '<f4').astype(float) for x in pg.evaluate("""(k) => Array.from({ length: 6 }, () => { const u = new Uint8Array(window.hikHic(44100, k).buffer); let o = ''; for (let i = 0; i < u.length; i += 32768) o += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(o); })""", k)]
+    V = {k: [shape(m) for m in x] for k, x in F.items()}; dist = lambda a, z: np.mean([np.sqrt(np.mean((x - y) ** 2)) for x in a for y in z if x is not y]); own = np.mean([dist(v, v) for v in V.values()])
+    for k in ALL:
+        near = min((dist(V[k], V[o]) / own, o) for o in ALL if o != k); m = F[k][0]; f, P = signal.welch(m, SR, nperseg=1024)
+        print(f"   {'(rare) ' if k in kinds['rare'] else ''}{k:10} {np.mean([len(x) for x in F[k]])/SR*1e3:5.0f} ms, centre {(f*P).sum()/P.sum():5.0f} Hz, nearest {near[1]} at {near[0]:.1f}")
     GAGS = pg.evaluate('window.hikGags'); b.close()
 
-print('3. The last four footsteps, on a phone speaker: pitch found, and how far above the music of the last half second')
-m, log = load('last four steps'); steps = [t for t, e in log if '"pitch"' in e]
-print('   alone:', [round(f0(m[int((t + .012) * SR):int((t + .06) * SR)], 450, 900)[0]) for t in steps], 'Hz, wanted [523, 587, 659, 740]')
-for pl in range(1, 6):
-    m, log = load(f'place {pl}'); q = phone(m); S = [(t, json.loads(e)['pitch']) for t, e in log if '"pitch"' in e]; d = [rms(q, t, t + .05) - rms(q, t - .06, t - .005) for t, k in S if k > .4]
-    H = [t for t, e in log if '"hic"' in e]; W = [t for t, e in log if '"land"' in e]
-    hic = np.mean([rms(q, t + .02, t + .14) for t in H]); mus = np.mean([rms(q, t + .1, t + .8) for t in W if t + 1 < 30])
-    print(f'   place {pl}: steps rise {np.median(d):4.1f} dB above what was there; hiccup {hic:5.1f}, band {mus:5.1f} dB, so {hic - mus:4.1f} dB apart')
-
+print('3. The last four footsteps, on a phone speaker, against everything else at that moment; small and big hiccups')
+m, log = load('last four steps'); steps = [t for t, e in log if '"pitch"' in e]; q = phone(m)
+peak = lambda x: np.fft.rfftfreq(1 << 16, 1 / SR)[np.argmax(np.abs(np.fft.rfft(x * np.hanning(len(x)), 1 << 16)) * (np.fft.rfftfreq(1 << 16, 1 / SR) > 380))]; p4 = [round(peak(m[int((t + .012) * SR):int((t + .07) * SR)])) for t in steps]; print('   alone:', p4, 'Hz, a tone at a time is 1.12:', [round(z / a, 2) for a, z in zip(p4, p4[1:])])
+m, log = load('game sofa'); q = phone(m); d, small, big = [], [], []
+for t, e in log:
+    e = json.loads(e)
+    if e.get('pitch', 0) > .4: d.append(rms(q, t + .005, t + .06) - rms(q, t - .07, t - .01))
+    if e.get('type') == 'hic' and e['how'] in ('own', 'let'):
+        if e['how'] == 'own' or e['power'] < .3: small.append(max(rms(q, t + x, t + x + .1) for x in (0, .03, .06)))
+        elif e['power'] >= .55: big.append(max(rms(q, t + x, t + x + .1) for x in np.arange(0, .7, .05)))
+print(f'   steps rise {np.median(d):.0f} dB above what was there (worst tenth {np.percentile(d, 10):.0f}); small hiccups {np.median(small):.0f} dB, big ones {np.median(big):.0f} dB')
 print('4. The hum')
 m, log = load('hold to the slip'); t0 = next(t for t, e in log if 'holdStart' in e); q = phone(m)
 trk = [round(f0(m[int((t0 + x) * SR):int((t0 + x + .05) * SR)], 190, 480)[0]) for x in np.arange(.05, 1.35, .1)]
-print('   pitch every 0.1 s from the touch:', trk, 'Hz (F sharp 370, the note that never comes 392)'); print(f'   on a phone: at 0.1 s {rms(q, t0+.08, t0+.18):.1f}, at 0.8 s {rms(q, t0+.75, t0+.85):.1f}, just before it slips {rms(q, t0+1.2, t0+1.3):.1f} dB')
+print('   pitch every 0.1 s from the touch:', trk, 'Hz '); print(f'   on a phone: at 0.1 s {rms(q, t0+.08, t0+.18):.1f}, at 0.8 s {rms(q, t0+.75, t0+.85):.1f}, just before it slips {rms(q, t0+1.2, t0+1.3):.1f} dB')
 
 print('5. The door: how fast the house and Hik beat against each other after the measurement')
-for cm in (3, 11, 64):
+for cm in (3, 11):
     m, _ = load(f'measure {cm} cm'); s = m[int(.45 * SR):int(1.45 * SR)]; s = signal.sosfilt(signal.butter(3, [320, 420], 'band', fs=SR, output='sos'), s); env = np.abs(signal.hilbert(s)); env = env - env.mean()
     F = np.abs(np.fft.rfft(env * np.hanning(len(env)), 1 << 18)); fr = np.fft.rfftfreq(1 << 18, 1 / SR); k = (fr > .5) & (fr < 40)
     print(f'   {cm} cm: {fr[k][F[k].argmax()]:.1f} Hz, theory {370 * (1 - 2 ** (-cm / 1200)):.1f}')
@@ -97,13 +94,46 @@ print('6. Bicycle bells'); m, log = load('bikes'); T = [t for t, e in log if 'bi
 print('   strongest partial after each:', [int(f[P.argmax()]) for t in T for f, P in [signal.welch(m[int((t + .03) * SR):int((t + .078) * SR)], SR, nperseg=2048, nfft=16384)]], 'Hz, bells 587 740 880 1047 1319 1976')
 print('7. Cured: level in the middle of it'); m, log = load('cured'); print(f'   band before {rms(m, 1, 2.4):.1f}, during {rms(m, 4.6, 6.8):.1f} dB (footsteps only)')
 
-print('8. Who speaks, in the real game with the test player')
-for n in ('game from 0', 'game from 60', 'game from 170', 'game from 280', 'game from 390', 'game from 560'):
-    m, log = load(n); V = [(t, json.loads(e)['voice']) for t, e in log if 'voice' in e]; his = [t for t, v in V if v in ('mumble', 'ohq', 'proud', 'cones')]; C = [t for t, e in log if '"pitch"' in e and json.loads(e)['pitch'] > .05]
-    c = {v: sum(1 for _, x in V if x == v) for _, v in V}; print(f'   {n}, {len(m)/SR:.0f} s: {c}; small talk that began on top of a climbing step: {sum(1 for t in his if any(0 <= t - s < .2 for s in C))}')
+print('8. An evening on the sofa: 15 minutes of real runs, one after the other. Times per minute, and in all')
+import collections, statistics
+OFTEN = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'land', 'hic small', 'hic mid', 'the four steps'}   # his body, and what the player has to know
+MADE_UP = {'mumble'}                                                                                        # new every time, twice a minute
+TOGETHER = {'hop', 'clatter', 'bell', 'pane', 'scuff', 'peep', 'leaves', 'drag', 'tip', 'tomp', 'politely', 'stone', 'paper', 'tock', 'plank', 'knock', 'pop'}  # several at a time belong to one moment
+bad = 0
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(); pg.goto(f'file://{os.path.abspath(O)}/board.html?render'); pg.wait_for_function('!!window.hikNotes')
+    for seed in (21, 22, 23):
+        r = pg.evaluate('(s) => window.hikEvening(15, s)', seed); H = r['heard']; C = collections.Counter(); last = {}; gaps = collections.defaultdict(list)
+        songs = [(h[0], h[1], h[3]) for h in H if h[0].startswith(('song', 'world'))]; inside = lambda t: any(a - .3 <= t <= a + l + 1.5 for _, a, l in songs)
+        body = [(t, t + l) for slot, t, _, l in H if slot.split('#')[0] not in {'kit:' + x for x in OFTEN} | {'hic:small', 'hic:mid'} and not slot.startswith(('cluck', 'inst', 'leak'))]
+        for slot, t, _, _ in sorted(H, key=lambda h: h[1]):
+            k = slot.split('#')[0].split(':'); k = {'kit': k[-1], 'hic': 'hic ' + k[-1], 'cluck': 'the four steps', 'bell': 'bell', 'song': ' '.join(k), 'world': ' '.join(k), 'two': 'measurement'}.get(k[0])
+            if k is None or (not k.startswith(('song', 'world', 'hic')) and k in ('plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough') and inside(t)): continue
+            if k in TOGETHER and t - last.get(k, -9) < 3: last[k] = t; continue
+            if k in last: gaps[k].append(t - last[k])
+            last[k] = t; C[k] += 1
+        cover = np.zeros(9000, bool)
+        for a, z in body: cover[int(a * 10):int(z * 10) + 1] = True
+        still = best = 0
+        for x in cover: still = 0 if x else still + 1; best = max(best, still)
+        R = r['runs']; share = sum(l for _, _, l in songs) / 9; rest = [z - a - l for (_, a, l), (_, z, _) in zip(songs, songs[1:]) if z - a - l > 3]
+        print(f'   evening {seed}: {len(R)} runs, median {statistics.median(R):.0f} s; music {share:.0f} % of the time, quiet between {min(rest):.0f} to {max(rest):.0f} s, median {statistics.median(rest):.0f}; nothing but his own body {100 * (1 - cover.mean()):.0f} % of the time, longest {best / 10:.0f} s')
+        print('     his body:', ', '.join(f'{k} {C[k]/15:.1f}' for k in sorted(OFTEN | MADE_UP, key=lambda k: -C[k]) if C[k]))
+        top = [(k, n) for k, n in C.most_common() if k not in OFTEN | MADE_UP]; over = [(k, n) for k, n in top if n / 15 > 1.2]; bad += len(over)
+        print('     most heard of the rest:', ', '.join(f'{k} {n/15:.1f} ({n})' for k, n in top[:14])); print('     more than 1.2 a minute:', over or 'none')
+        print('     the song:', {k: C[k] for k in C if k.startswith('song') or k.endswith('ours')}, '| neighbours:', {k[6:]: C[k] for k in C if k.startswith('world') and not k.endswith('ours')})
+        K = [h[0].split(':')[1].split('#')[0] for h in sorted(H, key=lambda h: h[1]) if h[0].startswith('hic:')]; K = [k for k in K if k in ALL]
+        print(f'     big hiccups: {len(K)}, {len(set(K))} kinds; closest repeat {min([j - i for i in range(len(K)) for j in range(i + 1, len(K)) if K[i] == K[j]] or [99])} apart;', dict(collections.Counter(K).most_common(30)))
+    off = pg.evaluate('() => window.hikEvening(4, 24, false)')['heard']; kinds_off = {h[0].split(':')[0] for h in off}
+    print('   with the music switched off:', 'songs or neighbours heard' if kinds_off & {'song', 'world'} else 'no songs, no neighbours', '| still there:', ', '.join(w for w, k in (('four steps', 'cluck'), ('hiccups', 'hic'), ('hum', 'leak'), ('feet and things', 'kit')) if k in kinds_off or k == 'leak'), '| note to measure against at the door:', any(h[0] == 'inst:still:66' for h in off))
+    b.close()
+print(f'   {bad} things too often')
+m, log = load('game sofa'); e = np.sqrt(np.convolve(m ** 2, np.ones(int(.4 * SR)) / int(.4 * SR), 'same'))[::4410]; q = e < 10 ** (-38 / 20); run = best = 0
+for x in q: run = run + 1 if x else 0; best = max(best, run)
+print(f'   three minutes of it as sound: half of the time below {db(np.median(e)):.0f} dB, {100 * q.mean():.0f} % below -38 dB')
 print('9. How much of each voice a phone can play (share of energy above 300 Hz)')
 rep = json.load(open(os.path.join(O, 'report.json'))) if os.path.exists(os.path.join(O, 'report.json')) else {}
 print('   ' + ', '.join(f"{k[6:]} {v['over300']}" for k, v in rep.items() if k.startswith('voice')))
 print('10. Sounds that were not ready and had to be made in the frame that needed them (there is no worker here, so the first seconds do not count)')
-for n in ('game from 0', 'game from 60', 'game from 170', 'game from 280', 'game from 390', 'game from 560'):
+for n in ('game sofa', 'game from 60', 'game from 170', 'game from 280', 'game from 390', 'game from 560'):
     m, log = load(n); L = [(round(t, 1), json.loads(e)['late']) for t, e in log if '"late"' in e and t > 12]; print(f'   {n}: {len(L)} {L[:8]}')

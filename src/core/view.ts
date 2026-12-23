@@ -1,7 +1,7 @@
 // The picture of a run that drawing and sound get. Nothing here changes anything.
 import type { GameView, HikMode, HikView, HouseView, ObstacleView } from '../contract';
 import { hitHeight } from './body';
-import { cameraLeft, streetWidth } from './camera';
+import { camera } from './camera';
 import { asleep } from './ending';
 import { bikeFlat, type Live } from './live';
 import { marksOf } from './marks';
@@ -11,7 +11,7 @@ import { BIKES, BOO, COMING, FALL, FIRST, GAP, GHOST, HIC, HOUSE, JOGGER, LAMP, 
 import { keyMetres } from './visit';
 
 export function viewOf(run: Run, progress: Progress, part: number): GameView {
-  const { body: b, street } = run, x = lerp(run.wasX, b.x, part), spot = spotAt(x), streetW = streetWidth(x), camX = lerp(run.wasLeft, cameraLeft(run), part), right = camX + streetW;
+  const { body: b, street } = run, x = lerp(run.wasX, b.x, part), spot = spotAt(x), { left, width } = camera(run), streetW = lerp(run.wasWidth, width, part), camX = lerp(run.wasLeft, left, part), right = camX + streetW;
   const lifted = b.cured > 0 ? Math.min((BOO.lasts - b.cured) / BOO.blink, 1) : 0, stretch = street.at(x);
   return {
     t: run.t, dist: Math.max(0, x), night: spot.night, place: spot.place,

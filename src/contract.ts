@@ -13,6 +13,8 @@ export type FallKind = 'trip' | 'bonk' | 'woken' | 'out';
 export type HikMode = 'walk' | 'air' | 'fall' | 'sit' | 'asleep' | 'cured' | 'visit';
 
 export interface HikView {
+  hats?: number;         // cones that came along, 0..3 (docs/FUN.md 1.4)
+  big?: boolean;         // held 1.15 s or more: completely still, a big one is ready
   x: number; y: number; vy: number; speed: number; // x is the middle of his feet
   mode: HikMode;
   holding: boolean;
@@ -34,6 +36,9 @@ export interface HikView {
 }
 
 export interface ObstacleView {
+  squash?: number;       // 1..0 after he came down on its lid
+  startled?: number;     // 1..0 lamp bolt upright, not solid
+  gone?: boolean;        // cone went along as a hat: do not draw
   key: number; id: ObstacleId;
   x: number;             // front (left) edge
   w: number;
@@ -62,13 +67,15 @@ export interface HouseView {
   resultCm?: number;     // the measurement, once there is one
 }
 
-export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; strength: number; sleepy?: boolean; edge?: boolean;
+export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; y?: number; big?: boolean; /* o on a lid; o with a second ring */ strength: number; sleepy?: boolean; edge?: boolean;
   bump?: boolean;        // o only: letting go now would hit something that hangs; draw it broken open at the top
 } // edge: its place is beyond the right edge of the screen; it waits there, half size
 
 export interface PavementText { key: string; vars?: Record<string, string | number>; x: number; t: number; style: 'title' | 'place' | 'note' | 'excuse' | 'score' | 'record' | 'measure'; still?: number } // still: hangs still on the screen, not on the street (the house's note, `miss.*`); 0..1 through its time
 
 export interface GameView {
+  lids?: { x: number; y: number; n: number; t: number }[]; // the number the red pencil writes on a lid as he leaves it
+  doorAt?: number;       // where the next door is
   t: number; dist: number; night: number; place: PlaceId;
   placeBlend: number;    // 0..1 how far the next place has taken over at the right edge
   tricks: TrickId[];
@@ -94,6 +101,8 @@ export type GameEvent =
   | { type: 'holdStart' } | { type: 'full' }
   | { type: 'hic'; power: number; how: 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone'; }
   | { type: 'land'; power: number }
+  | { type: 'bounce'; id: ObstacleId; n: number; power: number } | { type: 'big' } | { type: 'startle' }
+  | { type: 'hatOn'; n: number } | { type: 'hatLost'; left: number } | { type: 'pavement'; n: number }
   | { type: 'near'; cm?: number; x?: number } | { type: 'hat' } | { type: 'stumble' }
   | { type: 'bikeFall'; i: number } | { type: 'coneCaught' } | { type: 'lampBend' } | { type: 'joggerHi' } | { type: 'ducks' }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }

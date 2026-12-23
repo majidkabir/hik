@@ -40,3 +40,11 @@ TypeScript, Vite, plain Canvas 2D, WebAudio. No game engine. Capacitor wraps the
 
 ## How we work
 Each role has a maker and a reviewer. The reviewer scores each aspect out of 10 and lists exact faults. A role passes when every aspect is 9 or more and no fault marked "must fix" is open. Scores are honest: 9 means a studio would ship it. The product owner settles disagreements.
+
+## Fun, and staying fun (added after the owner's 10-minute test)
+The owner played for ten minutes: he understood it without help, laughed, and then got tired of the hiccup and the music. So the measure is no longer "is it funny" but **"is minute 30 still funny"**.
+
+- "One more go" is earned with surprise, skill and curiosity. Never with streaks, guilt, timers, fake rewards, notifications or anything that makes stopping feel bad. A good place to stop is part of a good game.
+- Every run should hold at least one thing the player has not seen in the last ten runs.
+- Skill must be visible: a good player looks different, and feels it.
+- Repetition is a bug. Anything seen or heard more than about once a minute must be either silent, tiny or information.

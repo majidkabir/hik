@@ -6,7 +6,7 @@ import { drawText } from './lettering';
 import { circle, type Ctx, moved, parse, Pen, poly, spline } from './pen';
 import { INK } from './places';
 
-export const PICTURES: Record<string, [number, number]> = { 'sound-on': [100, 100], 'sound-off': [100, 100], 'vibration-on': [100, 100], 'vibration-off': [100, 100], 'calm-on': [100, 100], 'calm-off': [100, 100], 'mat-en': [170, 62], 'mat-da': [170, 62], hall: [350, 170] };
+export const PICTURES: Record<string, [number, number]> = { 'sound-on': [100, 100], 'sound-off': [100, 100], 'music-on': [100, 100], 'music-off': [100, 100], 'vibration-on': [100, 100], 'vibration-off': [100, 100], 'calm-on': [100, 100], 'calm-off': [100, 100], 'mat-en': [170, 62], 'mat-da': [170, 62], hall: [350, 170] };
 export function drawPicture(ctx: Ctx, id: string): void {
   const p = new Pen(ctx), w = 4.4; p.amp = 0; p.fine = 2; p.begin(3); ctx.save();
   const L = (s: string, k = 1, c?: string): void => p.line(parse(s), w * k, c), F = (s: string, c: string, k = 1): void => p.shape(parse(s), c, w * k);
@@ -18,6 +18,20 @@ export function drawPicture(ctx: Ctx, id: string): void {
       ctx.restore();
       if (on) { L('20,46 13,54 17,64'); L('9,42 1,55 7,71', 0.9); L('90,40 97,48 95,58'); L('98,30 108,46 104,64', 0.9); }
       else { p.shape(moved(parse(SOCK), 62, 80, -0.5, -1.5, 1.5), '#fff', w); p.line(moved(parse('-4,-5 5,-5.5'), 62, 80, -0.5, -1.5, 1.5), w * 1.5, HC.green); p.line(moved(parse('-5,0 4,-0.5'), 62, 80, -0.5, -1.5, 1.5), w * 1.5, HC.green); }
+      break;
+    }
+    case 'music-on': case 'music-off': { // somebody in the street plays the trumpet, or has been asked not to
+      const on = id === 'music-on';
+      F('10,12! 60,10! 62,84! 9,85! z', '#fff', 1.1); F('17,19! 54,17! 55,77! 16,78! z', on ? '#2a2358' : '#ffb547'); F('3,84! 68,82! 67,93! 4,94! z', '#2c9a55');
+      if (on) { // the shutter stands open on the left, a cheek and a hand can be seen
+        F('10,14! -3,20! -4,80! 10,84! z', '#ee4327'); L('4,24 3,76', 0.8);
+        p.shape(circle(25, 47, 12, 13), HC.pink, w); L('19,42 23,39 27,42', 0.9); p.shape(circle(33, 52, 7.5), HC.pinkL, w * 0.8);
+        F('40,49! 72,45 84,38 96,22! 101,48! 98,74! 85,60 72,56 40,56! z', '#ffc81f', 1.1); L('50,56 50,68 70,68 70,56', 1.3); L('52,48 52,39', 1.3); L('60,47 60,37', 1.3); L('68,46 68,38', 1.3); L('86,42 92,34', 1, '#fff'); F('47,58 58,57 63,63 56,70 46,67 z', HC.pink, 0.8);
+        L('78,6 76,18', 1.1); L('78,6 90,3 88,15', 1.1); p.fill(circle(73, 19, 4.4, 3.4), INK); p.fill(circle(85, 16, 4.4, 3.4), INK);
+      } else { // shut. The shutters too
+        F('10,13! 35,12! 35,84! 9,85! z', '#ee4327'); F('36,12! 61,11! 62,83! 36,84! z', '#ee4327'); for (const y of [24, 36, 48, 60, 72]) { L(`15,${y} 30,${y - 1}`, 0.8, '#8a2a16'); L(`41,${y - 1} 56,${y - 2}`, 0.8, '#8a2a16'); }
+        L('29,49 43,48', 1.6); // and bolted
+      }
       break;
     }
     case 'vibration-on': case 'vibration-off': { // a washing machine. when it spins, it walks

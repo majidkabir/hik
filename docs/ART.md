@@ -41,7 +41,7 @@ From 500 m every place has a second set (`LATER`): coral sky and violet roofs, p
 |---|---|
 | `.top` | small buttons, top right, on the far pavement. Buttons inside are `.icon` |
 | `.page[data-screen=settings / fridge / pause]` | a page over the street. `header` with an `.icon` and `h1` first |
-| `.rows` > `.row[data-key=sound / vibration / calm][aria-checked]` | a thing on the wall inside the front door; its picture follows `aria-checked`. State also in words, `b.on` or `b.off` |
+| `.rows` > `.row[data-key=sound / music / vibration / calm][aria-checked]` | a thing on the wall inside the front door; its picture follows `aria-checked`. State also in words, `b.on` or `b.off` |
 | `.rows` > `div.row` > `button[lang=en / da]` | the two doormats; the picked one `.chosen` |
 | `.carry-on`, `.big`, `footer` | pause: a strip torn across the street, which stays visible behind it |
 | `.facts`, `.door` > `.slip.house`, `.slip.hik`, `.slip.empty` | the fridge: paper from the house, paper from Hik, a lone magnet |

@@ -37,6 +37,7 @@
 .page .row { position: relative; display: flex; align-items: center; width: 100%; min-height: 104px; gap: 14px; text-align: left; font-size: 28px; padding: 6px 0; }
 .page .row[data-key]::before { content: ''; flex: none; width: 88px; height: 88px; background: center / contain no-repeat; }
 .page .row[data-key='sound']::before { background-image: url('./ui/sound-off.svg'); } .page .row[data-key='sound'][aria-checked='true']::before { background-image: url('./ui/sound-on.svg'); }
+.page .row[data-key='music']::before { background-image: url('./ui/music-off.svg'); } .page .row[data-key='music'][aria-checked='true']::before { background-image: url('./ui/music-on.svg'); }
 .page .row[data-key='vibration']::before { background-image: url('./ui/vibration-off.svg'); } .page .row[data-key='vibration'][aria-checked='true']::before { background-image: url('./ui/vibration-on.svg'); }
 .page .row[data-key='calm']::before { background-image: url('./ui/calm-off.svg'); } .page .row[data-key='calm'][aria-checked='true']::before { background-image: url('./ui/calm-on.svg'); }
 .page button.row:not([data-key]) { min-height: 60px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
@@ -49,7 +50,7 @@
 .page div.row { flex-wrap: wrap; gap: 4px 10px; margin-top: 12px; padding-top: 30px; } .page div.row > span { flex: 1 0 100%; }
 .page div.row::before { content: ''; position: absolute; z-index: -1; inset: 0 -18px -100vh -16px; background: linear-gradient(#fff 0 17px, var(--ink) 17px 21px, transparent 21px), linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(1deg, transparent 0 37px, rgb(122 69 38 / .45) 37px 40px), var(--strokes), #edbd84; }
 /* what stands inside that door: room for the other shoe, post nobody has opened, and somewhere to hang a hat */
-@media (min-height: 770px) { .rows::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); height: clamp(96px, 100vh - 672px, 190px); background: url('./ui/hall.svg') center bottom / contain no-repeat; pointer-events: none; } }
+@media (min-height: 838px) { .rows::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); height: clamp(78px, 100vh - 764px, 190px); background: url('./ui/hall.svg') center bottom / contain no-repeat; pointer-events: none; } }
 .page .row > button { flex: 1 1 0; min-height: 88px; padding: 58px 4px 4px; font-size: 24px; background: center 4px / auto 56px no-repeat; }
 .page .row > button[lang='en'] { background-image: url('./ui/mat-en.svg'); } .page .row > button[lang='da'] { background-image: url('./ui/mat-da.svg'); }
 .page .row > button.chosen { font-weight: 700; text-decoration: underline; text-decoration-thickness: 5px; text-decoration-color: var(--red); text-underline-offset: 6px; } .page .row > button:not(.chosen) { font-weight: 400; }

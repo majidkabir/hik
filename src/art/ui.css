@@ -111,7 +111,7 @@
 .page .hung input { box-sizing: border-box; margin: 0; padding: 0; border: 0; border-bottom: 2.5px dashed rgb(27 54 176 / .55); border-radius: 0; background: none; color: transparent; caret-color: transparent; font: 20px sans-serif; text-align: center; outline: none; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
 .page .hung input::selection { background: rgb(255 210 60 / .5); color: transparent; }
 .page .hung input:focus-visible { border-bottom: 3px solid #1b36b0; }
-.caret { display: none; width: 3px; border-radius: 2px; background: var(--red); animation: caret 1s steps(1) infinite; } .typing .caret { display: block; } @keyframes caret { 50% { opacity: 0; } }
+.caret { display: none; width: 3px; border-radius: 2px; background: var(--red); animation: caret 1s steps(1) infinite; } .typing .caret { display: block; } @keyframes caret { 50% { opacity: 0; } } @media (prefers-reduced-motion: reduce) { .caret { animation: none; } .paper { transition: none; } }
 .hint { display: none; left: 9%; width: 25%; color: #1b36b0; font-size: 17px; line-height: 1; text-align: center; transform: rotate(-7deg); pointer-events: none; } .empty .hint { display: block; }
 .feet { flex: 1; max-height: 190px; display: flex; justify-content: center; align-items: center; gap: 18px; padding: 8px 10px 0; white-space: nowrap; }
 .page .feet button { font-size: 21px; padding: 8px 16px 10px; background: var(--paper); clip-path: polygon(0 10%, 9% 3%, 18% 9%, 30% 2%, 44% 8%, 57% 1%, 71% 8%, 85% 2%, 100% 9%, 98% 92%, 86% 98%, 70% 91%, 52% 99%, 36% 92%, 20% 99%, 2% 93%); }

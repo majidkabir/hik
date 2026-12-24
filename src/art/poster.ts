@@ -26,8 +26,8 @@ export const paperOf = (s: Pick<Sheet, 'tonight' | 'place'>): Paper => ({ ...PLA
 
 /** Where things stand. On the evening he turned round the sheet was filled in from the other end. */
 interface Plan { title: [y: number, size: number]; pic: [y: number, h: number]; name: [y: number, size: number]; lines: number; found: number; cut: number; strips: 1 | -1 }
-const PLAN: Plan = { title: [80, 70], pic: [92, 131], name: [257, 36], lines: 283, found: 347, cut: 361, strips: 1 };
-export const planOf = (tonight?: TonightId): Plan => tonight === 'turned' ? { title: [425, 70], pic: [230, 131], name: [212, 36], lines: 136, found: 111, cut: 88, strips: -1 }
+const PLAN: Plan = { title: [80, 66], pic: [92, 131], name: [257, 36], lines: 283, found: 347, cut: 361, strips: 1 };
+export const planOf = (tonight?: TonightId): Plan => tonight === 'turned' ? { title: [424, 66], pic: [230, 131], name: [212, 36], lines: 136, found: 111, cut: 88, strips: -1 }
   : tonight === 'moon' ? { ...PLAN, title: [72, 60], pic: [82, 148], name: [263, 34], lines: 287, found: 348 } : tonight === 'hush' ? { ...PLAN, title: [66, 42], pic: [84, 139] } : PLAN;
 /** Where the name goes; y is the line it stands on. */
 export const nameBox = (tonight?: TonightId): { x: number; y: number; w: number; h: number } => ({ x: LEFT + 20, y: planOf(tonight).name[0], w: WIDE - 40, h: 49 });
@@ -36,21 +36,27 @@ export const tiltOf = (seed: number, tonight?: TonightId): number => tonight ===
 
 /** Never wider than its place: a long line is written a little smaller. */
 function fit(text: string, size: number, wide: number, o: TextOpts): number { const w = layout(text, size, o).width; return w > wide ? size * wide / w : size; }
-export function write(ctx: Ctx, text: string, y: number, size: number, o: TextOpts, wide = WIDE - 26, x = MID): number { const s = fit(text, size, wide, o); drawText(ctx, text, x, y, s, { align: 'center', drunk: 0.7, ...o }); return s; }
+export function write(ctx: Ctx, text: string, y: number, size: number, o: TextOpts, wide = WIDE - 32, x = MID): number { const s = fit(text, size, wide, o); drawText(ctx, text, x, y, s, { align: 'center', drunk: 0.7, ...o }); return s; }
 
 // ---------- the name ----------
 /** Can the hand write all of it? Letters that only have a stand-in do not count: nobody likes to be called something else. */
 export const canWrite = (name: string): boolean => [...name].every((c) => c === ' ' || c === '\u200c' || isPersianText(c) || !!glyph(c, true));
 const PLAINER = "'Chalkboard SE', 'Comic Sans MS', 'Comic Neue', 'Coming Soon', casual, 'Marker Felt', cursive, sans-serif"; // whatever a phone has that looks as if somebody wrote it
+/** Somebody has scribbled beside it, if the name leaves room for that. */
+function scribble(ctx: Ctx, s: Sheet, name: number): void {
+  const P = paperOf(s), y = planOf(s.tonight).name[0]; if (!s.note || name > WIDE - 190) return;
+  const o: TextOpts = { weight: 0.11, color: P.ink === INK ? BIRO : P.ink, seed: 9, align: 'center', maxWidth: 78, lineHeight: 0.98 }, { lines } = layout(s.note, 13.5, o);
+  ctx.save(); ctx.translate(LEFT + WIDE - 46, y - 14); ctx.rotate(-0.13); drawText(ctx, s.note, 0, 4 - (lines.length - 1) * 7, 13.5, o); ctx.restore();
+}
 /** Writes the name, and says how wide it is and where each letter ends, for whoever is still typing. `reveal`: the last letter is on its way. */
-export function writeName(ctx: Ctx, name: string, s: Pick<Sheet, 'tonight' | 'place' | 'seed'>): { size: number; upTo(n: number): number } {
-  const { name: [y, big] } = planOf(s.tonight), color = paperOf(s).ink, wide = WIDE - 40;
+export function writeName(ctx: Ctx, name: string, s: Sheet): { size: number; upTo(n: number): number } {
+  const joined = needsPersian(name), at = planOf(s.tonight).name, y = at[0] - (joined ? 5 : 0), big = at[1] * (joined ? 0.9 : 1), color = paperOf(s).ink, wide = WIDE - 40;
   if (canWrite(name)) {
-    const o: TextOpts = { weight: 0.155, color, seed: s.seed % 97 + 1, drunk: s.tonight === 'tidy' ? 0 : 0.8 }, size = fit(name, big, wide, o); if (name.trim()) drawText(ctx, name, MID, y, size, { ...o, align: 'center' });
+    const o: TextOpts = { weight: 0.155, color, seed: s.seed % 97 + 1, drunk: s.tonight === 'tidy' ? 0 : 0.8 }, size = fit(name, big, wide, o); if (name.trim()) drawText(ctx, name, MID, y, size, { ...o, align: 'center' }); scribble(ctx, s, layout(name, size, o).width);
     return { size, upTo: (n) => layout(name.slice(0, n), size, o).width };
   }
   ctx.save(); ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const font = (q: number): void => { ctx.font = `700 ${q}px ${PLAINER}`; }; font(big * 0.92);
-  const size = big * 0.92 * Math.min(1, wide / ctx.measureText(name).width); font(size); ctx.fillText(name, MID, y); ctx.restore();
+  const size = big * 0.92 * Math.min(1, wide / ctx.measureText(name).width); font(size); ctx.fillText(name, MID, y); const long = ctx.measureText(name).width; ctx.restore(); scribble(ctx, s, long);
   return { size, upTo: (n) => { ctx.save(); font(size); const w = ctx.measureText(name.slice(0, n)).width; ctx.restore(); return w; } };
 }
 
@@ -90,7 +96,7 @@ function sheet(ctx: Ctx, p: Pen, s: Sheet): void {
   ctx.strokeStyle = P.line; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(LEFT + 2, L.cut); ctx.lineTo(LEFT + WIDE - 2, L.cut); ctx.stroke(); ctx.setLineDash([]);
 }
 
-/** Hangs it up: everything but the name, which somebody is still writing. */
+/** Hangs it up: everything but the name and what is scribbled beside it. */
 export function drawSheet(ctx: Ctx, s: Sheet): void {
   const p = new Pen(ctx), L = planOf(s.tonight), P = paperOf(s), eve = s.tonight, neat = eve === 'tidy'; p.amp = neat ? 0 : 0.5; wall(ctx, p, s);
   ctx.save(); hang(ctx, s);
@@ -98,7 +104,7 @@ export function drawSheet(ctx: Ctx, s: Sheet): void {
   sheet(ctx, p, s);
   const o: TextOpts = { color: P.ink, weight: 0.125, drunk: neat ? 0 : 0.7, seed: s.seed % 89 };
   const joined = needsPersian(s.title); // tall hats and low tails
-  write(ctx, s.title, L.title[0] - (joined ? 11 * L.title[1] / 70 : 0), L.title[1] * (joined ? 0.74 : 1), { color: eve === 'hush' ? P.ink : P.red, weight: eve === 'hush' ? 0.12 : 0.19, seed: s.seed % 13 + 1, drunk: neat ? 0 : 1 }, WIDE - 40);
+  write(ctx, s.title, L.title[0] - (joined ? 11 * L.title[1] / 66 : 0), L.title[1] * (joined ? 0.78 : 1), { color: eve === 'hush' ? P.ink : P.red, weight: eve === 'hush' ? 0.12 : 0.19, seed: s.seed % 13 + 1, drunk: neat ? 0 : 1 }, WIDE - 40);
   frame(ctx, p, s, L, P);
   s.lines.forEach((t, i) => write(ctx, t, L.lines + i * 19.6, eve === 'hush' ? 15.5 : 17.8, { ...o, seed: o.seed! + i * 7 }));
   write(ctx, s.found, L.found, 18.4, { ...o, color: P.red, weight: 0.13 });
@@ -128,12 +134,11 @@ function extras(ctx: Ctx, p: Pen, s: Sheet, L: Plan, P: Paper): void {
   const eve = s.tonight; p.halo = 0;
   if (eve === 'glasswater') for (const [x, y, r] of [[296, 60, 27], [303, 71, 26]] as const) { ctx.globalAlpha = 0.3; p.begin(r); p.line(circle(x, y, r), 5, '#3aa0d8'); ctx.globalAlpha = 1; } // somebody put a glass on it
   if (eve === 'ducks') for (let i = 0; i < 11; i++) { const x = LEFT + 6 + (i % 2) * 5, y = 352 - i * 25; p.begin(i); for (const a of [-0.5, 0, 0.5]) p.line({ closed: false, p: [x, y, x + 3 * Math.sin(a * 1.6), y - 4, x + 7 * Math.sin(a * 1.6), y - 7] }, 1.5, '#e07b00'); }
-  if (eve === 'birthday') { const c = ['#ffd400', '#ff5fa2', '#12a5a0', '#7a4be0', '#ff7a00', '#2742e8']; p.line(spline([[LEFT - 6, 22], [MID - 70, 34], [MID, 24], [MID + 80, 35], [LEFT + WIDE + 8, 20]], false), 1.8, INK); for (let i = 0; i < 11; i++) { const x = LEFT + 8 + i * 29.5, y = 27 + 5 * Math.sin(i * 1.25 - 0.4); p.begin(i); p.shape(poly([x - 8, y, x + 9, y + 1, x + 1, y + 17]), c[i % 6]!, 1.5); } }
+  if (eve === 'birthday') { const c = ['#ffd400', '#ff5fa2', '#12a5a0', '#7a4be0', '#ff7a00', '#2742e8']; p.line(spline([[LEFT - 20, 2], [MID - 80, 9], [MID, 3], [MID + 80, 9], [LEFT + WIDE + 20, 1]], false), 1.8, INK); for (let i = 0; i < 11; i++) { const x = LEFT + 8 + i * 29.5, y = 6 + 2.5 * Math.sin(i * 1.25 - 0.4); p.begin(i); p.shape(poly([x - 8, y, x + 9, y + 1, x + 1, y + 16]), c[i % 6]!, 1.5); } }
   else if (eve === 'laundry') { p.line({ closed: false, p: [-30, 13, 180, 21, 400, 10] }, 2.6, INK); for (const x of [58, 180, 300]) { p.begin(x); p.shape(poly([x - 4.5, 3, x + 4.5, 3, x + 4, 33, x - 4, 33]), '#d9954e', 1.8); p.line({ closed: false, p: [x - 4, 19, x + 4, 18.5] }, 1.8, INK); } }
   else if (eve === 'digging') for (const [x, y, r] of [[40, 26, -0.6], [322, 24, 0.55]] as const) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); p.begin(x); p.fill(poly([-34, -9, 34, -8, 33, 9, -34, 8]), '#fff'); for (let i = 0; i < 4; i++) p.fill(poly([-32 + i * 18, -9, -22 + i * 18, -9, -28 + i * 18, 9, -38 + i * 18, 9]), RED); p.line(poly([-34, -9, 34, -8, 33, 9, -34, 8]), 1.5, INK); ctx.restore(); }
   else if (eve === 'tidy') for (const x of [40, 320]) for (const y of [34, 354]) { ctx.fillStyle = '#8b8f98'; ctx.fillRect(x - 6, y - 1, 12, 2.2); } // stapled, with a ruler
   else if (eve === 'hurry') tape(p, 318, 26, 0.5); else if (L.strips < 0) { tape(p, 40, 428, 0.55); tape(p, 322, 428, -0.5); } else { tape(p, 38, 26, -0.52); tape(p, 324, 25, 0.5); }
-  if (s.note) { ctx.save(); ctx.translate(LEFT + WIDE - 46, L.name[0] - 14); ctx.rotate(-0.13); const o: TextOpts = { weight: 0.11, color: P.ink === INK ? BIRO : P.ink, seed: 9, align: 'center', maxWidth: 78, lineHeight: 0.98 }; const m = layout(s.note, 13.5, o); drawText(ctx, s.note, 0, 4 - (m.lines.length - 1) * 7, 13.5, o); ctx.restore(); }
 }
 function lastly(ctx: Ctx, p: Pen, s: Sheet): void { // on top of paper and wall
   const eve = s.tonight, { w, h } = SIZE;
@@ -143,9 +148,10 @@ function lastly(ctx: Ctx, p: Pen, s: Sheet): void { // on top of paper and wall
 
 // ---------- the picture ----------
 /** Draws the moment with the game's own art, from closer by: the phone stays a phone, and we look at a part of it through a magnifying glass. */
+// The moon hangs where the height of the phone puts it (src/art/eves.ts), so its phone is as high as it takes to have it look over his shoulder.
 export function pictureOf({ view, box }: Pick<Shot, 'view' | 'box'>, w: number, h: number, lang: Lang, tr: Tr): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); const [x0, , x1, y1] = widened(box, h / w);
-  const wide = x1 - x0, street = Math.max(5.6, wide), W = 390, H = Math.max(700, ((y1 + 0.5) * W) / street / PAVEMENT), ppm = W / street, camX = x0 - (street - wide) / 2, ground = Math.round(H * PAVEMENT), k = w / (wide * ppm);
+  const wide = x1 - x0, moon = view.tonight === 'moon' && !view.hik.fall, street = Math.max(moon ? 4.4 : 5.6, wide), W = 390, ppm = W / street, H = moon ? (46 + ppm * (view.hik.y + 1.62) / 0.53) / PAVEMENT : Math.max(700, (y1 + 0.5) * ppm / PAVEMENT), camX = x0 - (street - wide) / 2, ground = Math.round(H * PAVEMENT), k = w / (wide * ppm);
   const ctx = c.getContext('2d', { alpha: false })!, art = createArt(), o = { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang, tr }, blend = view.placeTo === undefined ? 0 : clamp((camX + street - view.placeTo) / street, 0, 1.1);
   const v: GameView = { ...view, slopeAt: () => 0, camX, streetW: street, placeBlend: blend }; art.resize(W, H, k);
   for (let i = 0; i < 2; i++) { ctx.setTransform(k, 0, 0, k, -(x0 - camX) * ppm * k, -(ground - y1 * ppm) * k); art.render(ctx, v, o); } // twice: some layers are prepared in the first drawing

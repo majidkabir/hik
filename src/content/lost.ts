@@ -47,12 +47,15 @@ export function linesOf(block: string): Line[] {
 }
 const fits = (l: Line, facts: Facts, told: Facts): boolean => l.needs.every(q => (q[0] === '!' ? !facts.has(q.slice(1)) : q[0] === '=' ? told.has(q.slice(1)) : facts.has(q)));
 /** What only this walk could say comes before what is always true; the picture and an answer to another line come before everything. */
-const weight = (l: Line): number => l.needs.reduce((w, q) => w * (q[0] === '=' ? 14 : q.startsWith('pic:') ? 12 : q[0] === '!' ? 1 : WEAK.has(q) ? 1.5 : 3.2), 1);
+const weight = (l: Line): number => l.needs.reduce((w, q) => w * (q[0] === '=' ? 14 : q.startsWith('pic:') ? 12 : q.startsWith('by:') ? 6 : q[0] === '!' ? 1 : WEAK.has(q) ? 1.3 : 3.2), 1);
 /** True so often that it is nothing special. */
-const WEAK = new Set(['empty', 'sent:milk', 'door', 'doors2', 'evening', 'hello', 'bikes', 'ducks', 'cones', 'startle', 'hats', 'long', 'hic20', 'near', 'big']);
+const WEAK = new Set(['empty', 'sent:milk', 'door', 'doors2', 'evening', 'hello', 'bikes', 'ducks', 'cones', 'startle', 'hats', 'long', 'hic20', 'near', 'big', 'record']);
 
 function pick(r: Random, block: string, facts: Facts, told: Set<string>, tags: Set<string>, old: ReadonlySet<string>): Line {
-  const all = linesOf(block).filter(l => fits(l, facts, told) && !l.tags.some(t => tags.has(t))), fresh = all.filter(l => !old.has(l.text.split(' / ')[0]!)), list = fresh.length ? fresh : all;
+  return pickFrom(r, linesOf(block).filter(l => fits(l, facts, told) && !l.tags.some(t => tags.has(t))), tags, told, old);
+}
+function pickFrom(r: Random, all: readonly Line[], tags: Set<string>, told: Set<string>, old: ReadonlySet<string>): Line {
+  const fresh = all.filter(l => !old.has(l.text.split(' / ')[0]!)), list = fresh.length ? fresh : all;
   let left = r() * list.reduce((sum, l) => sum + weight(l), 0);
   const l = list.find(q => (left -= weight(q)) < 0) ?? list[list.length - 1]!;
   for (const t of l.tags) tags.add(t); for (const q of l.needs) if (q[0] !== '!') told.add(q.replace('=', ''));
@@ -62,8 +65,8 @@ function pick(r: Random, block: string, facts: Facts, told: Set<string>, tags: S
 export type Said = [first: string, second: string, third: string, found: string, ...note: string[]];
 export function choose(lang: Lang, t: Told, pic: MomentId, old: ReadonlySet<string> = new Set(), turn = 0): Said {
   const r = createRandom(t.seed * 31 + t.far + turn * 7919), L = LOST[lang], facts = factsOf(t, pic), told = new Set<string>(), tags = new Set<string>();
-  const whole = linesOf(L.whole).filter(l => fits(l, facts, told)), rare = whole.some(l => l.needs.some(q => RARE.has(q))), fresh = whole.some(l => !old.has(l.text.split(' / ')[0]!));
-  if (whole.length && (rare ? turn % 3 !== 2 : r() < 0.6 && turn % 2 === 0 && fresh)) return pick(r, L.whole, facts, told, tags, old).text.split(' / ') as Said;
+  const all = linesOf(L.whole).filter(l => fits(l, facts, told)), seen = all.filter(l => l.needs.includes(pic)), whole = seen.length ? seen : all, rare = whole.some(l => l.needs.some(q => RARE.has(q))), fresh = whole.some(l => !old.has(l.text.split(' / ')[0]!));
+  if (whole.length && (rare ? turn % 3 !== 2 : r() < 0.6 && turn % 2 === 0 && fresh)) return pickFrom(r, whole, tags, told, old).text.split(' / ') as Said;
   const middle = pick(r, L.middle, facts, told, tags, old), visible = new Set([...facts].filter(f => told.has(f) || pic === 'fall' || !/^(by:|word|slipped)/.test(f))); // what is neither said nor to be seen cannot be joked about
   const first = pick(r, L.first, visible, told, tags, old), found = pick(r, L.found, visible, told, tags, old), note = r() < 0.5 ? [pick(r, L.notes, visible, told, tags, old).text] : [];
   return [first.text, ...middle.text.split(' / ') as [string, string], found.text, ...note];

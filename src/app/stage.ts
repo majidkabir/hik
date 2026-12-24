@@ -36,6 +36,11 @@ export function createStage(frame: HTMLElement, { boxes, fps }: { boxes: boolean
     art.resize(size.w, H, dpr);
   }
   window.addEventListener('resize', fit);
+  // An iPhone tells about the island at the top a moment after the first picture, and without a resize.
+  new ResizeObserver(() => {
+    const safe = getComputedStyle(frame);
+    if ((parseFloat(safe.paddingTop) || 0) !== size.safeTop || (parseFloat(safe.paddingBottom) || 0) !== size.safeBottom) fit();
+  }).observe(frame);
   canvas.addEventListener('contextrestored', fit); // the system may throw pictures away behind other apps
   fit();
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Sends the store page in store/ to App Store Connect: texts, notes for the reviewer, pictures, film. Never submits anything.
+"""Sends the store page in store/ to App Store Connect: texts, notes for the reviewer, pictures, film, and picks the newest
+build. Never submits anything.
 
     python3 .github/scripts/asc_store.py [--look]
 
@@ -107,7 +108,13 @@ def main():
     detail = call('GET', f"/v1/appStoreVersions/{version['id']}/appStoreReviewDetail").get('data')
     if detail and all(detail['attributes'].get(k) for k in ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail')): patch('appStoreReviewDetails', detail, {'notes': notes})
     else: print('::warning::Notes for the reviewer not sent: Apple takes them only when name, phone and e-mail are filled in, in App Store Connect. Then run this again.')
-    print('Builds:', ', '.join(f"{b['attributes']['version']} {b['attributes']['processingState']}" for b in call('GET', f'/v1/builds?filter[app]={APP}&limit=5&sort=-uploadedDate')['data']) or 'none')
+    builds = call('GET', f'/v1/builds?filter[app]={APP}&limit=5&sort=-uploadedDate')['data']
+    print('Builds:', ', '.join(f"{b['attributes']['version']} {b['attributes']['processingState']}" for b in builds) or 'none')
+    ready = next((b for b in builds if b['attributes']['processingState'] == 'VALID' and not b['attributes'].get('expired')), None)
+    has = call('GET', f"/v1/appStoreVersions/{version['id']}/build").get('data')
+    if ready and (not has or has['id'] != ready['id']):
+        call('PATCH', f"/v1/appStoreVersions/{version['id']}/relationships/build", {'data': {'type': 'builds', 'id': ready['id']}})
+        print('  build', ready['attributes']['version'], 'now belongs to this version')
 
 
 if __name__ == '__main__': main()

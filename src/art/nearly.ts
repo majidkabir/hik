@@ -67,9 +67,13 @@ export function looksDown(o: Pose, t: number, way: number, calm: boolean): void 
 }
 
 // ---------- the last duckling ducks ----------
+/** Whatever he does with his feet, they must not come down yet. 0: the splits. 1: he pulls them up with both hands. 2: he runs, on the spot. */
 function overDucks(o: Pose, n: NearlyView): void {
-  const p = n.p, a = p * 4; put(o, { eyes: 'pop', mouth: 'hic', lookX: -0.2, lookY: 1, handL: [-24 + 8 * wave(a, 1), 22 + 16 * wave(a + 0.25, 1)], handR: [25 + 7 * wave(a, 1), 26 - 14 * wave(a + 0.25, 1)], lean: 0.12 * wave(a, 0.5), bend: 0 });
-  o.dy += 4 * Math.abs(wave(a, 1)); o.footL = [-9 - 6 * wave(a, 1), 14 * Math.max(0, wave(a, 1)), 0.9]; o.footR = [9 + 6 * wave(a, 1), 14 * Math.max(0, -wave(a, 1)), 0.9]; o.legs = 31; o.body = 74; o.wide = 0.94; // on the tips of his toes
+  const p = n.p, a = p * 4, k = smooth(seg(p, 0.02, 0.16)) * (1 - smooth(seg(p, 0.72, 0.95)));
+  put(o, { eyes: 'pop', mouth: 'hic', lookX: -0.7, lookY: 1, bend: 0 });
+  if (n.way === 0) put(o, { legs: lerp(28, 20, k), footL: [lerp(-12, -58, k), lerp(0, 17, k), 0.5 * k], footR: [lerp(12, 56, k), lerp(0, 19, k), -0.5 * k], handL: [-30, 22 + 5 * wave(a, 1)], handR: [32, 24 - 5 * wave(a, 1)], elbowL: 6, elbowR: -6, mouth: 'wavy' });
+  if (n.way === 1) put(o, { legs: lerp(28, 9, k), body: lerp(71, 58, k), wide: 1 + 0.16 * k, footL: [-15, lerp(0, 12, k), 0.7 * k], footR: [15, lerp(0, 14, k), 0.4 * k], handL: [lerp(-20, 4, k), lerp(20, -34, k)], elbowL: -16, handR: [22, 26], mouth: k > 0.5 ? 'puff' : 'hic', cheekL: 8 * k, cheekR: 8 * k });
+  if (n.way === 2) put(o, { legs: 33, body: 74, wide: 0.94, dy: o.dy + 4 * Math.abs(wave(a, 1)), footL: [-6 + 24 * wave(a, 1), 4 + 16 * Math.max(0, wave(a + 0.25, 1)), 0.7], footR: [6 - 24 * wave(a, 1), 4 + 16 * Math.max(0, -wave(a + 0.25, 1)), 0.7], handL: [-26 + 8 * wave(a, 1), 24], handR: [27 + 7 * wave(a, 1), 26], lean: -0.12 });
 }
 /** The children who have learnt it. 0: flat, wings over their heads. 1: under the hat. 2: heads down, tails up, as on the lake. */
 export function duckling(p: Pen, x: number, i: number, last: boolean, down: number, way: number, w: number, look: number, calm: boolean, usual: () => void): void {

@@ -92,7 +92,7 @@ export function createArt(): Art {
       const n = still || ob.id === 'bikes' ? 0 : step % 3, f = (c2: Ctx): void => { const was = p.ctx; p.ctx = c2; twice(look, false, ob.id.length * 97 + n * 13, () => drawObstacle(p, ob, e)); p.ctx = was; };
       return sprites.draw(to, `${chalk ? 'd' : ''}${key}|${look === 3 ? 3 : isBiro(look) ? 4 : look === 6 ? 6 : 1}|${still && ob.id !== 'bikes' ? 's' : n}`, ob, (o.w / 580) * dpr, f);
     };
-    const dance = h.nearly?.id === 'waltz' && h.nearly.p < 1 ? h.nearly : undefined;
+    const dance = h.nearly?.id === 'waltz' && h.nearly.p < 1 && eve !== 'swapped' ? h.nearly : undefined;
     let early = true; // what is still outside the picture is drawn in advance, one thing a frame
     const obstacle = (ob: ObstacleView): void => {
       if (dance && ob.id === 'jogger' && ob.nearly) return; // she is drawn with him
@@ -148,6 +148,7 @@ export function createArt(): Art {
       front = () => atM(hs.x, 0, () => { setPen(look, false); p.begin(9 + step * 3); houseAt(hs, look, 'front'); });
     }
     const rare = v.rare; if (rare?.id === 'gust' && !rare.landed && rare.t > 0.15) pose.noHat = true; if (rare?.id === 'horse' && rare.phase === 'ride') hide = true; if (rare?.id === 'hand' && rare.phase === 'in') hide = true; if (h.inBed !== undefined) hide = true;
+    if (eve === 'swapped' && h.nearly?.id === 'waltz' && h.nearly.p < 1) { const n = h.nearly, k = Math.sin(n.p * Math.PI) ** 0.4; hikY += (1.3 - hikY) * k; hikDx = (n.x + n.w / 2 - h.x) * k; } // she has never carried a house before, and it does not show
     if (v.paused !== undefined && !h.fall) { // the pause strip is torn across the sky (.carry-on in ui.css). If he is up there he hangs from its edge, so that he can always be seen
       hide = false; cut = undefined; const edge = cam.ground - 0.64 * o.w - (sx(cam, h.x + hikDx) - o.w / 2) * 0.056 - 12, most = (cam.ground - edge) / ppm - 1.2; if (hikY > most) { hikY = most; hang(pose); }
     }
@@ -156,7 +157,7 @@ export function createArt(): Art {
       if (h.fall?.kind === 'out') { fallOut(h.fall.t); return; }
       if (h.safe > 0 && !still && Math.floor(v.t * 9) % 2) ctx.globalAlpha = 0.55;
       ctx.save(); if (cut !== undefined) { ctx.beginPath(); ctx.rect(0, 0, sx(cam, cut), o.h); ctx.clip(); }
-      const ahead = hatAhead(h), partner = dance && v.obstacles.find((q) => q.id === 'jogger' && q.nearly);
+      const ahead = eve === 'swapped' ? undefined : hatAhead(h), partner = dance && v.obstacles.find((q) => q.id === 'jogger' && q.nearly);
       if (dance && partner) atM(dance.x + dance.w / 2 + (h.x - dance.x - dance.w / 2) * smooth(dance.p), 0, () => twice(hl, true, 501 + step * 29, () => waltz(p, dance, pose, lw, still, (turned, arms) => { const c = p.ctx; c.save(); if (turned) c.scale(-1, 1); c.translate(-25, 0); jogger(p, partner, { ...env(hl), t: partner.t }, arms); c.restore(); })));
       else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => self(), h.big ? 3.2 : 0));
       if (ahead) atM(h.x + ahead.x, hikY + ahead.y, () => twice(hl, true, 77, () => { ctx.save(); ctx.rotate(ahead.turn); hatOn(p, lw, h.hats); ctx.restore(); })); ctx.globalAlpha = 1; ctx.restore();

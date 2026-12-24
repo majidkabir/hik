@@ -35,6 +35,7 @@ export function fall(run: Run, s: Session, q: Live): void {
   if (run.tonight === 'hush') say(run, 'score', run.woken ? 'woke' : 'wokeNone', x, { n: run.woken });
   say(run, 'score', 'homeWas', x, { n: Math.max(1, Math.ceil(street.at(body.x).door - body.x)) });
   if (run.bestWas > 0) { if (n > run.bestWas) say(run, 'score', 'newBest', x); else if (n >= run.bestWas * FALL.nearly) say(run, 'score', 'best', x, { n: run.bestWas }); } // her list hangs there otherwise
+  if (kind === 'out') for (const t of run.texts) if (t.style === 'excuse' || t.style === 'score') t.t = -NEARLY.looks; // he writes when he has landed, not while he is still looking at us
   if (progress.firstDone && run.touched) progress.walks++;
   bank(run, progress);
 }

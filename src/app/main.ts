@@ -43,6 +43,7 @@ const motor = phone?.haptics ?? browserHaptics;
 let play = (): void => {};
 const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
+if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
 
 const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang });
 const session = createSession({

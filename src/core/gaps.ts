@@ -48,5 +48,5 @@ export function slackAt(x: number, part = 0.25): number {
 /** Seconds between first knowing about a thing and the last moment to touch. */
 export function timeToDecide(id: ObstacleId, s: Size, x: number, v: number): number {
   const seen = (streetWidth(x) * (1 - CAMERA.hik) - BODY.half) / closing(id, v), hold = shortestHold(id, s, v);
-  return seen + (COMING.ids.includes(id) ? COMING.notice : 0) - hold - rise(hicHeight(hold), s);
+  return seen + (COMING.notice[id] ?? 0) - hold - rise(hicHeight(hold), s);
 }

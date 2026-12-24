@@ -6,9 +6,10 @@ import { createRandom, type Random } from './random';
 import type { Run } from './run';
 import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
-import { COMING, HIC, HOUSE, JOGGER, LID, STEP } from './tuning';
+import { HIC, HOUSE, JOGGER, LID, STEP } from './tuning';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
+import { noticeOf } from './nearly';
 
 export interface Player {
   reaction: number;       // seconds from seeing something to doing something about it
@@ -24,6 +25,7 @@ export const PRACTISED: Player = { reaction: 0.2, shaky: 0.03, lapse: 0.02, laps
 
 const MARGINS = [0.1, 0.05, 0.02, STEP, 0];
 const BOAST = { room: 1.4, hold: 1.25 }; // seconds
+const SURPRISE = 0.1; // seconds more, for something that he did not reckon with
 interface Plan { press: number; release: number } // on the clock of the run
 
 export interface Bot { play(): void }
@@ -45,9 +47,10 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
   }
 
   function onTheStreet(): void {
-    if (run.body.bed) return; // nothing to do for half a second
+    if (run.body.bed || run.body.nearly) return; // nothing to do but laugh
+    if (run.body.over && !down && !(plan && run.t >= plan.press) && run.body.over.t >= who.reaction + SURPRISE) { plan = { press: run.t, release: run.t + HIC.tap }; return; } // he sees that there is no pavement, and does the only thing there is
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
-    const sign = (q: Live): number => (COMING.ids.includes(q.id) ? COMING.notice * (run.street.speed(b.x) + (q.id === 'jogger' ? JOGGER.speed : 0)) : 0); // it is announced at the edge
+    const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (q.id === 'jogger' ? JOGGER.speed : 0)); // it is announced at the edge
     for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q)) sight.set(q.key, t);
     const known = live.filter(q => !q.away && !q.harmless && !q.startled && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;

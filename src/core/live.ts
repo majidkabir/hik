@@ -4,7 +4,7 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { sitting } from './way';
-import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NOD, STARTLE, STEP } from './tuning';
+import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   t: number;              // seconds alive
@@ -21,8 +21,16 @@ export interface Live extends Thing {
   shoved?: number;        // first run: seconds since it said sorry
   shovedFrom: number;
   passed: boolean;
+  called?: boolean;       // she has said good morning from round the corner
   nearest: number;        // smallest distance between the two while they were at the same place
   lies: number;           // height of a bin before it sits up
+  ear?: boolean;          // a lamp post: he hiccuped right in it
+  nothing?: number;       // a hole: for how long he has walked on it without looking down
+}
+/** Section 18: the street puts up with less, the further from home he is. */
+export function patience(x: number): number {
+  const { patience: p } = NEARLY, i = p.findIndex(([at]) => x < at), [a, much] = p.at(i - 1)!, [b, less] = p.at(i)!; // before the first and after the last it stays as it is
+  return i <= 0 ? p.at(i)![1] : lerp(much, less, (x - a) / (b - a));
 }
 export type Emit = (e: GameEvent) => void;
 export type Touch = 'body' | 'hat' | undefined;
@@ -34,6 +42,7 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.caught !== undefined || q.away || q.harmless) return;
   const ahead = q.x - front;
   if (q.id === 'lamp' && !q.word && !q.startled && isLoud(height) && ahead > 0 && ahead < STARTLE.hears) { q.startled = STEP; emit({ type: 'startle' }); }
+  if (q.id === 'lamp' && !q.word && !q.startled && ahead + q.w + 2 * BODY.half > 0 && ahead + q.w + 2 * BODY.half < STARTLE.under * patience(front)) { q.startled = STEP; q.ear = true; } // when he was nearly past
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
@@ -41,15 +50,16 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
 export const bikeFlat = (q: Live, i: number): number => clamp(((q.caught ?? 0) - i * BIKES.apart) / BIKES.fall);
 
 /** Everything around him goes on by one step. A cone's own hic is heard by the next ones. */
-export function stepThings(live: readonly Live[], front: number, emit: Emit): void {
-  for (const q of live) stepThing(q, front, emit);
+export function stepThings(live: readonly Live[], front: number, emit: Emit, waits = false): void {
+  for (const q of live) stepThing(q, front, emit, waits);
   for (const q of live) {
     if (q.id !== 'cone' || q.harmless || q.caught === undefined || q.caught < CONE.puff || q.caught - STEP >= CONE.puff) continue;
     emit({ type: 'hic', how: 'cone', power: hicPower(CONE.high) });
     for (const next of live) if (next.id === 'cone' && !next.row && !next.rung && !next.harmless && !next.away && next.caught === undefined && next.x > q.x && next.x - q.x < CONE.hears) { next.caught = 0; next.rung = true; emit({ type: 'coneCaught' }); }
   }
 }
-export function stepThing(q: Live, front: number, emit: Emit): void {
+/** `waits`: he is being danced with, or lies across something. Whoever else is out running waits her turn, on the spot. */
+export function stepThing(q: Live, front: number, emit: Emit, waits = false): void {
   q.t += STEP; q.wasX = q.x; q.wasY = q.y;
   const ahead = q.x - front, over = ahead < 0 && ahead > -(q.w + 2 * BODY.half);
   if (q.away) q.aside = Math.min(1, q.aside + STEP / ASIDE.time);
@@ -82,8 +92,7 @@ export function stepThing(q: Live, front: number, emit: Emit): void {
     }
     case 'jogger':
       if (ahead <= JOGGER.startsAt) q.running = true;
-      if (q.running) q.x -= JOGGER.speed * STEP;
-      if (ahead <= JOGGER.hiAt && q.act === 0) emit({ type: 'joggerHi' });
+      if (q.running && !waits) q.x -= JOGGER.speed * STEP;
       if (ahead <= JOGGER.hiAt) q.act = Math.min(1, q.act + STEP / JOGGER.hiTime);
       break;
     case 'bikes':
@@ -109,11 +118,11 @@ export const catches = (q: Live, lid?: Live, plain = false): boolean => q.id !==
 /** 1 when he shouts at it, down to 0 when it has got over it. Not solid until then. */
 export const shy = (q: Live): number => (q.startled ? Math.max(0, 1 - q.startled / STARTLE.time) : 0);
 
-/** The thing whose lid he comes down on in this step, if there is one. There is room for two in the hammock. People, ducks, mistakes and words have none. */
+/** The thing whose lid he comes down on in this step, if there is one. There is room for two in the hammock. People, ducks and mistakes have none. BIN is a bin, also from above. */
 export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
-  if (!b.flying || b.vy > 0) return undefined;
-  const above = (q: Live): boolean => (q.id === 'hammock' ? b.y >= HAMMOCK.from && topOf(b) >= HAMMOCK.least : LID.ids.includes(q.id) && b.y >= q.hi + q.y - LID.grace);
-  return live.find(q => above(q) && !q.word && (q.shoved === undefined || q.shoved >= FIRST.shoveTime) && touch(q, b) === 'body');
+  if (!b.flying || b.nearly || b.vy > 0) return undefined;
+  const above = (q: Live): boolean => (q.id === 'hammock' ? !q.word && b.y >= HAMMOCK.from && topOf(b) >= HAMMOCK.least : LID.ids.includes(q.id) && b.y >= q.hi + q.y - (q.row ? LID.row : LID.grace));
+  return live.find(q => above(q) && (q.shoved === undefined || q.shoved >= FIRST.shoveTime) && touch(q, b) === 'body');
 }
 
 /** Is Hik in it? Only the hat does not count. */
@@ -128,7 +137,7 @@ export function touch(q: Live, b: Body): Touch {
     }
     return undefined;
   }
-  const lo = q.lo + q.y, hi = q.hi + q.y, head = b.y + hitHeight(b);
+  const lo = q.lo + q.y, hi = q.hi + q.y, head = b.y + (q.id === 'lamp' && b.holding ? BODY.held : hitHeight(b)); // it can see that he is on his way down
   if (b.y < hi && head > lo) return 'body';
   const tip = head + lerp(HAT.tall, HAT.tipped, b.duck);
   return lo > 0 && b.y < hi && tip > lo && b.x + HAT.half > q.x && b.x - HAT.half < q.x + q.w ? 'hat' : undefined;

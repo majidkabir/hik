@@ -1,5 +1,5 @@
 // The picture of a run that drawing and sound get. Nothing here changes anything.
-import type { GameView, HikMode, HikView, HouseView, ObstacleView } from '../contract';
+import type { GameView, HikMode, HikView, HouseView, NearlyView, ObstacleView } from '../contract';
 import { hitHeight } from './body';
 import { camera } from './camera';
 import { asleep } from './ending';
@@ -7,9 +7,10 @@ import { tidiness } from './evening';
 import { riding } from './rare';
 import { bikeFlat, shy, type Live } from './live';
 import { marksOf } from './marks';
+import { noticeOf } from './nearly';
 import { clamp, lerp, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, COMING, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, TEXT, WRONG } from './tuning';
+import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, TEXT, WRONG } from './tuning';
 import { keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -30,7 +31,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
     texts: run.texts.filter(t => t.from === undefined && (!run.thumb || t.style !== 'place')).map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
-    boo: lifted, hitStop: run.fallen?.t ?? 0,
+    boo: lifted, hitStop: run.fallen ? (run.fallen.kind === 'out' ? Math.max(0, run.fallen.t - NEARLY.looks) : run.fallen.t) : 0, // the pencil waits until he has understood
     slopeAt: street.ground,
     seed: run.seed, missed: progress.missed,
     nears: run.nears, lids: run.lids, coming: comingUp(run, x, right),
@@ -43,7 +44,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
 /** Things that need an early touch and are just about to come into the picture. */
 function comingUp(run: Run, x: number, right: number): GameView['coming'] {
   const v = run.street.speed(x);
-  return run.live.filter(q => COMING.ids.includes(q.id) && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (q.running ? JOGGER.speed : 0)) })).filter(c => c.in < COMING.notice);
+  return run.live.filter(q => noticeOf(q) && !q.away && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (q.id === 'jogger' ? JOGGER.speed : 0)), of: noticeOf(q) })).filter(c => c.in < c.of);
 }
 
 function modeOf(run: Run): HikMode {
@@ -67,9 +68,14 @@ function hikView(run: Run, x: number, part: number): HikView {
     slope: -run.street.lean(x), hatOff: run.hatOff,
     sandwich: run.sandwich, safe: run.safe,
     fall: fallen && { kind: fallen.kind, t: fallen.t, by: fallen.by },
+    nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
   };
+}
+
+function nearlyView({ nearly: n, body: b }: Run): NearlyView | undefined {
+  return n && { id: n.id, way: n.way, p: b.nearly ? clamp(b.airT / b.airFor) : 1, t: n.t, after: n.after, x: n.q.x, w: n.q.w, top: n.q.hi };
 }
 
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
@@ -81,6 +87,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
     asleep: q.asleep, wet: q.wet, word: q.word, aside: q.aside || undefined, plank: q.plank || undefined,
     squash: q.squash ? 1 - q.squash / LID.squash : undefined, startled: shy(q) || undefined, guest: q === run.bed && body.bed ? body.bed.t / HAMMOCK.time : undefined, gone: q.gone || undefined,
+    nearly: run.nearly?.q === q ? nearlyView(run) : undefined,
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
   };
   if (q.ghost === undefined) return [real];

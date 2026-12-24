@@ -4,6 +4,7 @@ import { between, clamp, creak, mix, noise, pick, sing, strike, through, unit, h
 
 export { INST, LO, type Inst } from './instruments';
 import { LO } from './instruments';
+import { tone } from './tone';
 import type { MORE } from './passing';
 import { RATTLES } from './tin';
 export const HI = 44100;
@@ -141,6 +142,7 @@ export const KIT = {
   inhat: () => u(through(HI, say(0.4, [0, 290, 0.3, 260, 0.6, 340, 1, 300], mm, [0, 0, 0.12, 1, 0.45, 0.4, 0.6, 1, 1, 0]), [[505, 1, 0.03], [1010, 0.6, 0.02]], 0.1)), // "mm-mm?" from under the hat
   shake: () => M([air(0.05, [0, 0, 0.3, 1, 1, 0], 700, 1), 0, 1], [air(0.05, [0, 0, 0.3, 1, 1, 0], 800, 1), 0.2, 0.9], [air(0.05, [0, 0, 0.3, 1, 1, 0], 700, 1), 0.4, 0.8]),
   mmYes: () => M([say(0.12, [0, 280, 1, 330], mm), 0, 0.8], [say(0.24, [0, 370, 1, 300], mm), 0.15, 1]),
+  boing: () => u(tone(LO, { d: 0.75, f: 185, soft: (k) => 1 / k ** 1.2, hard: (k) => 1 / k ** 0.6, env: [0, 0, 0.004, 1, 0.3, 0.45, 0.75, 0], shine: [0, 1, 0.75, 0], bend: [0, -7, 0.05, 5, 0.12, -4, 0.19, 4, 0.26, -3, 0.33, 2.4, 0.4, -1.8, 0.48, 1.2, 0.56, -0.7, 0.65, 0.3, 0.75, 0], loose: 0.05 })), // a lamp post with a spring in its neck
   mmHm: () => say(0.3, [0, 260, 0.4, 240, 1, 390], mm),
   hey: () => M([say(0.16, [0, 330, 1, 370], [[0, 480, 1, 560], [0, 900, 1, 1000], 2500]), 0, 0.8], [say(0.5, [0, 440, 0.1, 445, 1, 425], [[0, 560, 1, 480], [0, 950, 1, 850], 2500], [0, 0, 0.06, 1, 0.6, 0.7, 1, 0], { vib: [5.5, 0.3] }), 0.19, 1], [say(0.5, [0, 294, 1, 290], [[0, 560, 1, 480], 950, 2500], [0, 0, 0.06, 1, 0.6, 0.7, 1, 0], { vib: [4.8, 0.3] }), 0.2, 0.7]),
   // ---- the street answers

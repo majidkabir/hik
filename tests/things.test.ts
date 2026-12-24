@@ -143,7 +143,7 @@ describe('the second night', () => {
   it('things that need an early touch are announced before they can be seen, and leave time to decide', () => {
     const g = emptyStreet(900), q = put(g, 'crossout', g.run.body.x + 8);
     until(g, () => !!g.view().coming?.length); const { camX, streetW } = g.view();
-    expect(g.view().coming).toMatchObject([{ id: 'crossout' }]); expect((q.x - camX - streetW) / g.run.street.speed(900)).toBeCloseTo(COMING.notice, 1);
-    for (const id of COMING.ids) for (const x of [180, 300, 480, 900, 1500]) expect(timeToDecide(id, SIZE[id], x, walkSpeed(x)), `${id} at ${x} m`).toBeGreaterThan(COMING.least);
+    expect(g.view().coming).toMatchObject([{ id: 'crossout' }]); expect((q.x - camX - streetW) / g.run.street.speed(900)).toBeCloseTo(COMING.notice.crossout!, 1);
+    for (const id of Object.keys(COMING.notice) as ObstacleId[]) for (const x of [180, 300, 480, 900, 1500]) expect(timeToDecide(id, SIZE[id], x, walkSpeed(x)), `${id} at ${x} m`).toBeGreaterThan(COMING.least);
   });
 });

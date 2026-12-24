@@ -4,6 +4,7 @@ import { drawFetched } from './wishes';
 import { bag } from './home';
 import { circle, clamp, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline, trace } from './pen';
 import { HAT_SIZE, hatFace, type Ride, tower } from './juice';
+import { looksDown, nearlyPose } from './nearly';
 
 export type Eyes = 'apart' | 'droop' | 'pop' | 'squeeze' | 'oneShut' | 'shut' | 'cross' | 'level' | 'down' | 'wide' | 'proud';
 export type Mouth = 'roar' | 'grin' | 'puff' | 'hic' | 'wavy' | 'sleep' | 'flat' | 'think' | 'smile' | 'dots' | 'smug';
@@ -317,7 +318,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
     case 'visit': case 'walk':
       if (v.speed > 0.05 || v.mode === 'walk') walk(v.mode === 'visit' ? 0.6 : 1); else { o.lean = Math.sin(step * 0.3) * 0.05; }
       if (v.holding) holdFace();
-      if (v.sinceLand < 0.3 && v.mode === 'walk') { // flat, and the hat comes down a moment later, too far
+      if (v.sinceLand < 0.3 && v.mode === 'walk' && !v.nearly) { // flat, and the hat comes down a moment later, too far
         const fell = clamp((v.sinceHic - v.sinceLand) / 0.93, 0.5, 1), q = 1 - smooth((v.sinceLand - 0.07) / 0.13), z = v.sinceLand;
         o.body = lerp(o.body, 41, q); o.legs = lerp(o.legs, 11, q); o.wide = Math.max(o.wide, 1 + 0.42 * q * fell); if (q > 0.3) { o.lean *= 1 - q; o.bend = 0; if (!v.holding) { o.eyes = 'squeeze'; o.mouth = 'wavy'; o.handL = [-20, -6]; } o.handR = [22, 2]; o.footL = [-18, 0, 0]; o.footR = [18, 0, 0]; }
         o.hat[1] = z < 0.08 ? 27 * fell * (1 - z / 0.08) + 1 : -13 * fell * (1 - smooth((z - 0.12) / 0.17)); o.hat[2] = 0.16;
@@ -365,7 +366,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
     if (v.mode === 'walk' && !v.holding) { Object.assign(o, stand(), { sandwich: v.sandwich, hatLook: extra.family, shoes: o.shoes, carry: o.carry }); o.footR = [3, 0, 0]; o.footL = [-15, 17, 0.35]; o.lean = 0.09; o.bend = -0.12; o.handL = [-25, 14]; o.handR = [23, 15]; o.mouth = 'think'; o.hat = [2, 0, 0.27]; }
     if (o.eyes === 'droop' || o.eyes === 'pop') { o.lookX = look; o.lookY = 0.1; if (blink) o.eyes = 'shut'; }
   }
-  o.face = extra.face; tower(o, v, calm, extra.join ?? 1);
+  o.face = extra.face; tower(o, v, calm, extra.join ?? 1); nearlyPose(o, v, calm);
   return o;
 }
 export function sit(o: Pose, step: number, calm: boolean): void {
@@ -392,5 +393,5 @@ function fallPose(o: Pose, v: HikView, step: number, calm: boolean): void {
     if (t > 0.7) { sit(o, step, calm); o.hatOver = true; o.hat = [0, 0, 0.04]; }
   } else if (f.kind === 'woken') {
     o.handL = [-13, -8]; o.handR = [8, 14]; o.mug = 0.1; o.lookY = -0.9; o.lookX = 0.6; o.eyes = 'droop'; o.mouth = 'smile'; o.lean = -0.06; o.handL = [2, 36 + (calm ? 0 : Math.sin(t * 14) * 3)]; o.elbowL = 9; // shakes hands
-  } else { o.eyes = 'pop'; o.mouth = 'hic'; o.lookY = 0.8; o.handL = [-15, 38]; o.handR = [15, 38]; o.hat = [0, 14, 0.1]; o.footL = [-16, 4, 0.5]; o.footR = [15, 7, -0.4]; }
+  } else looksDown(o, t, Math.abs(Math.floor(v.x)) % 3, calm);
 }

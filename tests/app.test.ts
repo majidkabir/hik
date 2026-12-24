@@ -37,16 +37,16 @@ describe('text', () => {
     expect(rows.length).toBeGreaterThan(85);
     let group = '';
     for (const line of story.split('\n')) {
-      if (line.startsWith('**')) group = line.startsWith('**Notes') ? 'miss.' : line.startsWith('**Excuses') ? 'fall.' : '';
+      if (line.startsWith('**')) group = line.startsWith('**Notes') ? 'miss.' : line.startsWith('**Nearly') ? 'nearly.' : line.startsWith('**Phew') ? 'phew.' : line.startsWith('**Twice') ? 'twice.' : line.startsWith('**Excuses') ? 'fall.' : '';
       const [, keys, en, da] = line.split('|').map(c => c.trim());
       const names = [...(keys ?? '').matchAll(/`([^`]+)`/g)].map(m => group + m[1]);
       if (names.length === 1) expect([translate('en', names[0]!), translate('da', names[0]!)]).toEqual([en, da]);
     }
   });
-  it('has two excuses for every thing, five more, and a note for every gag: 41', () => {
+  it('has two excuses for every thing, five more, a note for every gag at the door, and one for everything that nearly went wrong: 46', () => {
     const excuses = TEXT_KEYS.filter(k => k.startsWith('fall.')), notes = TEXT_KEYS.filter(k => k.startsWith('miss.'));
     for (const id of Object.keys(SIZE)) expect(excuses.filter(k => k.startsWith(`fall.${id}.`))).toHaveLength(2);
-    expect(notes).toEqual(GAG_ORDER.map(id => `miss.${id}`)); expect(excuses.length + notes.length).toBe(41);
+    expect(notes).toEqual(GAG_ORDER.map(id => `miss.${id}`)); expect(excuses.length + notes.length + TEXT_KEYS.filter(k => k.startsWith('nearly.')).length).toBe(46);
   });
   it('only the jogger uses an exclamation mark', () => {
     for (const lang of ['en', 'da', 'fa'] as const) expect(TEXT_KEYS.filter(k => translate(lang, k).includes('!'))).toEqual(['joggerSays']);
@@ -57,7 +57,7 @@ describe('text', () => {
 describe('saves', () => {
   const store = (text?: string): Storage => { let v = text ?? null; return { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage; };
   it('come back as they were', () => {
-    const s = store(), save = { progress: { ...createProgress(), best: 212, closest: 11, chain: 4, lids: 31, walks: 9, missed: 4, excuses: ['bin.1', 'slipped'], notes: ['overRoof' as const], firstDone: true }, settings: { sound: false, music: false, vibration: true, calm: true, language: 'da' as const } };
+    const s = store(), save = { progress: { ...createProgress(), best: 212, closest: 11, chain: 4, lids: 31, walks: 9, nearly: ['waltz' as const], met: ['ducks' as const], missed: 4, excuses: ['bin.1', 'slipped'], notes: ['overRoof' as const], firstDone: true }, settings: { sound: false, music: false, vibration: true, calm: true, language: 'da' as const } };
     keep(save, s); expect(load(s)).toEqual(save);
   });
   it('start fresh when there is nothing, nonsense, or another version', () => {

@@ -1,7 +1,10 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
-import type { GameEvent } from '../contract';
-import { airTime, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { BODY, HAMMOCK, HIC, LID, STEP, WATER } from './tuning';
+import type { GameEvent, NearlyId } from '../contract';
+import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
+import { BODY, HAMMOCK, HIC, LID, NEARLY, STEP, WATER } from './tuning';
+
+/** A gag that takes him from where he was to behind the thing. `over`, `top`: where the middle of it is. */
+export interface Ride { id: NearlyId; time: number; x: number; y: number; to: number; over: number; top: number }
 
 export interface Body {
   x: number; y: number; vy: number;
@@ -13,6 +16,8 @@ export interface Body {
   afters: number;         // aftershocks still to come
   slipped: boolean;       // the last hic escaped by itself
   bed?: { t: number; x: number; y: number; to: number }; // he lies in a hammock: seconds, where he came in, and where he lies
+  nearly?: Ride;          // something funny is being done to him
+  over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
   water: number; cured: number; // seconds left
   sinceHic: number; sinceLand: number; sinceHeld: number;
@@ -60,7 +65,7 @@ export function letOut(b: Body, hic: Hic): void {
   b.slipped = hic.how === 'slip';
   if (hic.how === 'slip') { b.afters = HIC.afters; b.holding = false; }
   if (hic.how === 'after') b.afters--;
-  b.waiting = 0; b.clock = 0; b.sinceHic = 0;
+  b.waiting = 0; b.clock = 0; b.sinceHic = 0; b.over = undefined;
   launch(b, hic.height);
 }
 
@@ -79,6 +84,18 @@ export function throwOn(b: Body, top: number): Hic | undefined {
 /** He comes down beside Preben. Nothing comes out, and nobody wakes. */
 export function goToBed(b: Body, middle: number): void {
   b.bed = { t: 0, x: b.x, y: b.y, to: middle }; b.vy = 0; b.afters = 0; b.head = 0; b.slipped = false;
+}
+/** He nearly got over it. From here on it is done to him: what he had in him is knocked out, a finger that is down stays down. */
+export function carryOver(b: Body, ride: Ride): void {
+  b.nearly = ride; b.flying = true; b.airT = 0; b.airFor = ride.time; b.vy = 0; b.y0 = Math.max(ride.y, ride.top); b.v0 = 0;
+  b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+}
+function rideAt({ id, time, x, y, to, over, top }: Ride, t: number): [x: number, y: number] {
+  const k = clamp(t / time), part = (a: number, b: number): number => smooth((k - a) / (b - a));
+  if (id === 'duckling') return [lerp(lerp(x, over, part(0, 0.3)), to, part(0.5, 1)), lerp(lerp(y, top, part(0, 0.25)), 0, part(0.72, 1))];
+  if (id === 'waltz') return [lerp(x, to, part(0.1, 0.9)), lerp(y, 0, part(0, 0.2))];
+  const { on, head } = NEARLY.belly; // first over the edge, then down it, then a roll
+  return [lerp(lerp(x, over, part(0, 0.18)), to, 0.72 * part(on - 0.04, on + 0.15) + 0.28 * part(0.78, 1)), lerp(lerp(lerp(y, top, part(0, 0.12)), head, part(on + 0.05, 0.8)), 0, part(0.8, 0.94))];
 }
 function stepInBed(b: Body): void {
   const bed = b.bed!;
@@ -103,7 +120,8 @@ export function forget(b: Body): void { b.holding = false; b.waiting = 0; b.afte
 
 /** One step. Returns the hic that wants out now, if there is one; the caller lets it out. */
 export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefined {
-  if (!b.bed) b.x += speed * STEP;
+  if (b.over && ((b.over.t += STEP) && (b.flying || b.x >= b.over.to))) b.over = undefined;
+  if (!b.bed && !b.nearly) b.x += speed * STEP * (b.over ? NEARLY.look.slow : 1);
   b.sinceHic += STEP; b.sinceLand += STEP; b.sinceHeld = b.holding ? 0 : b.sinceHeld + STEP;
   b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
@@ -111,6 +129,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.bed) { stepInBed(b); return undefined; }
   if (b.flying) {
     b.airT += STEP;
+    if (b.nearly) { [b.x, b.y] = rideAt(b.nearly, b.airT); if (b.airT < b.airFor - 1e-9) return undefined; b.nearly = undefined; }
     if (b.airT < b.airFor - 1e-9) { b.y = b.y0 + b.airT * (b.v0 - b.g * b.airT / 2); b.vy = b.v0 - b.g * b.airT; return undefined; }
     b.flying = false; b.y = 0; b.vy = 0; b.clock = b.head; b.head = 0; b.sinceLand = 0;
     if (b.waiting) return { how: 'let', height: b.waiting };

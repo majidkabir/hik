@@ -7,6 +7,7 @@ import { fetchPlace } from './wishes';
 import { drawHat, drawSandwich, HC, mix } from './hik';
 import { drawText, glyph, measureText, script, strokesOf, unturn } from './lettering';
 import { claps, pressed, ringing } from './juice';
+import { duckling, earOf, motherDuck, shock } from './nearly';
 
 export interface Env { lw: number; t: number; step: number; calm: boolean; night: number; look?: Look; guest?: () => void; hikDx: number; tr: (k: string) => string; ink: string; biro: boolean; pal?: Palette; paused?: number }
 const L = (p: Pen, spec: string, w: number, c?: string, dx = 0, dy = 0, r = 0, k = 1): void => p.line(dx || dy || r || k !== 1 ? moved(S(spec), dx, dy, r, k) : S(spec), w, c);
@@ -82,10 +83,12 @@ function lamp(p: Pen, o: ObstacleView, e: Env): void {
 }
 // Somebody shouted. Bolt upright, both feet together, and it was not looking at anything
 function startledLamp(p: Pen, o: ObstacleView, e: Env, iron: string): void {
-  const w = e.lw, c = p.ctx, z = (1 - (o.startled ?? 0)) * 1.4, sh = e.calm ? 0 : Math.sin(z * 60) * 5 * Math.exp(-z * 7), X = 110 + sh, top = -300;
-  p.tube(spline([[108, 0, 1], [108, -110], [109 + sh * 0.3, -210], [X, top + 14, 1]], false), 7, iron, w * 0.95); F(p, '96,0! 98,-18! 119,-18! 121,0! z', iron, w);
+  const w = e.lw, c = p.ctx, z = (1 - (o.startled ?? 0)) * 1.4, way = earOf(o), out = way ? shock(z) * (e.calm ? 0.5 : 1) : 0, sh = e.calm ? 0 : Math.sin(z * 60) * 5 * Math.exp(-z * 7), X = 110 + sh, top = -300 - (way === 1 ? 46 : 0) * out;
+  if (way === 1) { const q: number[][] = [[108, 0, 1], [108, -110], [108, -190]]; for (let i = 0; i < 7; i++) q.push([108 + (i % 2 ? 15 : -15) * Math.min(1, out * 1.6 + 0.12), lerp(-200, top + 22, i / 6)]); q.push([X, top + 14, 1]); p.tube(spline(q, false), 5.5, iron, w * 0.9); }
+  else p.tube(spline([[108, 0, 1], [108, -110], [109 + sh * 0.3, -210], [X, top + 14, 1]], false), 7, iron, w * 0.95); F(p, '96,0! 98,-18! 119,-18! 121,0! z', iron, w);
   L(p, '-14,-6 -20,-20 -13,-31', w * 1.1, undefined, 107 + sh * 0.2, -196); L(p, '14,-6 20,-20 13,-31', w * 1.1, undefined, 109 + sh * 0.2, -196); // still trembling
   c.save(); c.translate(X + 2, top); c.rotate(-0.1);
+  if (way === 2 && out > 0.03) { p.tube({ closed: false, p: [0, 16, 0, -20 * out, 0, -52 * out] }, 4, '#c9ccd6', w * 0.8); p.shape(circle(0, 8 - 6 * out, 13, 15), '#fff3cf', w * 0.9); c.translate(0, -58 * out); c.rotate(0.3 * out); } // so that is what is in there
   F(p, '-30,24! -25,2 -12,-13 12,-13 25,2 30,24! z', iron, w * 1.1); F(p, '-26,20 0,16 26,20 20,27 -20,27 z', '#fff3cf', w * 0.9); // and the light is off
   if (p.halo <= 0) for (const x of [-15, 19]) p.fill(circle(x, 12, 5.4, 3.6), p.mono ? p.paper : '#ff8a9c');
   const look = 3.4 + (e.calm ? 0 : Math.sin(z * 5) * 0.6); for (const [x, r] of [[-5, 7.4], [12, 6.8]]) { p.shape(circle(x, 0, r), '#fff', w * 0.7, p.ink, 0, 0); p.fill(circle(x + look, -2.6, 2.5), p.ink); }
@@ -189,20 +192,21 @@ function duck(p: Pen, x: number, k: number, w: number, look: number, bob: number
   c.restore(); if (coneOn) drawHat(p, -10, hy - 8, 0.12, W * 0.55); c.restore();
 }
 function ducks(p: Pen, o: ObstacleView, e: Env): void {
+  const q = o.nearly, z = q ? (q.p < 1 ? q.p * 0.85 : 0.85 + (q.after ?? 0)) : 0, down = q ? Math.min(smooth(z / 0.08), 1 - smooth((z - 1.5) / 0.2)) : 0;
   const st = o.act > 0.1 || e.calm ? 0 : 1, b = (i: number): number => st * Math.max(0, Math.sin(e.t * 9 + i * 1.3)) * 2;
   const n = o.w < 1.7 ? 2 : 4; // while he walks slowly only two of the children are out
-  for (let i = n; i >= 1; i--) duck(p, 62 + (i - 1) * 40, 0.72, e.lw * 0.9, o.act, b(i), true, i === n, '#ffd400');
-  duck(p, 28, 1.02, e.lw, o.act, b(0), false, false, '#fff');
+  for (let i = n; i >= 1; i--) { const x = 62 + (i - 1) * 40, usual = (): void => duck(p, x, 0.72, e.lw * 0.9, o.act, b(i), true, i === n, '#ffd400'); if (q && i > n - 2) duckling(p, x, i, i === n, down, q.way, e.lw * 0.85, z, e.calm, usual); else usual(); }
+  if (z > 0.3) motherDuck(p, 28, e.lw, e.calm ? 0.6 : Math.max(0, Math.sin((z - 0.42) * 9)) * (z < 1.6 ? 1 : 0)); else duck(p, 28, 1.02, e.lw, o.act, b(0), false, false, '#fff');
 }
-function jogger(p: Pen, o: ObstacleView, e: Env): void {
+export function jogger(p: Pen, o: ObstacleView, e: Env, dances = false): void { // dances: her arms are his, and are drawn with him
   const w = e.lw, back = e.night > 1, c = p.ctx, a = o.t * 11, s = Math.sin(a), up = Math.abs(Math.cos(a)) * 3;
   c.save(); c.translate(25, -up); 
   const leg = (k: number): void => { const f = Math.sin(a + k), l = Math.max(0, Math.cos(a + k)); p.tube(noodle(0, -46, f * 21, -7 + up - l * 13, 8), 6, '#8a5a3a', w * 0.85); F(p, '6,-6! 4,3 -14,4 -14,-1 -4,-7 z', '#fff', w * 0.85, f * 21, -4 + up - l * 13, l * 0.6); };
-  leg(0); p.tube(noodle(4, -78, 15 + s * 6, -62 - s * 9, -9), 5, '#8a5a3a', w * 0.8); leg(Math.PI);
+  leg(0); if (!dances) p.tube(noodle(4, -78, 15 + s * 6, -62 - s * 9, -9), 5, '#8a5a3a', w * 0.8); leg(Math.PI);
   F(p, '-13,-84 0,-90 13,-84 11,-58 13,-42! -12,-42! -10,-60 z', back ? '#ff9a3d' : '#c8f000', w); if (back) { L(p, '-11,-76 0,-75 12,-77', w * 1.3, '#fff'); L(p, '-10,-66 0,-65 11,-67', w * 1.3, '#fff'); } p.fill(poly([-11, -56, 12, -56, 12, -44, -11, -44]), '#7a2fe0'); L(p, '-12,-56 12,-56', w * 0.8); L(p, '0,-56 0,-43', w * 0.6);
   p.shape(circle(-1, -106, 14, 15), '#8a5a3a', w); F(p, '-14,-113 0,-117 14,-113 14,-107 0,-111 -14,-107 z', '#f5222d', w * 0.8); F(p, '-8,-118 0,-126 12,-122 16,-112 8,-117 z', '#2b1b14', w * 0.7);
   L(p, '-9,-103 -7,-107 -4,-103', w * 0.8, '#fff'); F(p, '-11,-98! 0,-97! -2,-91 -8,-92 z', '#fff', w * 0.6);
-  p.tube(noodle(-4, -78, -17 - s * 5, -64 + s * 10, 9), 5, '#8a5a3a', w * 0.8); c.restore();
+  if (!dances) p.tube(noodle(-4, -78, -17 - s * 5, -64 + s * 10, 9), 5, '#8a5a3a', w * 0.8); c.restore();
 }
 
 // ---------- couldn't be bothered: the word is the thing ----------
@@ -231,7 +235,10 @@ function stretchedWhole(p: Pen, text: string, x: number, y: number, w: number, h
   b.all.forEach((s, i) => { const q = s.p.map((v, j) => (j % 2 ? y + edge + (v - b.y0) * sy : x + edge + (v - b.x0) * sx)); p.begin(i * 5 + step); if (s.dot) p.fill(circle((q[0]! + q[q.length - 2]!) / 2, (q[1]! + q[q.length - 1]!) / 2, pen * 0.9, pen * 1.02), ink); else p.line({ closed: false, p: q }, pen, ink, 0.95); });
 }
 export const wordHeight = (o: ObstacleView): number => (o.id === 'kerb' ? 0.2 : o.id === 'bin' ? o.hi : o.id === 'lamp' ? 1.15 : 1); // the box ends where the strings begin
-function word(p: Pen, o: ObstacleView, e: Env): void { unturn(p.ctx, 0, o.w * 100, () => wordIn(p, o, e)); }
+function word(p: Pen, o: ObstacleView, e: Env): void {
+  const u = 1 - (o.squash ?? 0), k = o.squash ? (e.calm ? 0.5 : 1) : 0, c = p.ctx, W = o.w * 50; // it is only ink, but it is a bin: he comes down on it and the letters give
+  c.save(); c.translate(W, 0); c.scale(1 + k * (0.3 * pressed(u) - 0.1 * ringing(u)), 1 - k * (0.42 * pressed(u) - 0.18 * ringing(u))); c.translate(-W, 0); unturn(c, 0, o.w * 100, () => wordIn(p, o, e)); c.restore();
+}
 function wordIn(p: Pen, o: ObstacleView, e: Env): void { // always drawn standing on the ground; whoever hangs it up moves it
   const W = o.w * 100, H = wordHeight(o) * 100, y = -H, t = e.tr(WORD[o.id] ?? 'wordBin'), low = o.id === 'kerb';
   p.shape(poly([0, y, W, y, W, y + H, 0, y + H]), '#fff', 0.01); if (p.halo > 0) return;

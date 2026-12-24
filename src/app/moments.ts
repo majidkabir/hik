@@ -21,7 +21,7 @@ const MOMENTS: readonly Moment[] = [
   { id: 'hats', worth: 5, is: v => v.hik.hats === 3 && up(v) && v.hik.y > 0.5 && Math.abs(v.hik.vy) < 3 && !v.hik.holding, box: v => him(v) },
   { id: 'moon', worth: 6, is: v => v.tonight === 'moon' && up(v) && v.hik.y > 1.5 && v.dist > 8, box: v => [v.hik.x - 0.7, v.hik.y - 0.12, v.hik.x + 1.8, v.hik.y + 2.3] },
   { id: 'lids', worth: 4, is: v => up(v) && !!v.lids?.some(l => l.n >= 3 && l.t > 0.1 && l.t < 0.2), box: v => [v.hik.x - 1, Math.max(-0.1, v.hik.y - 0.9), v.hik.x + 1, v.hik.y + 1.4 + 0.17 * (v.hik.hats ?? 0)] },
-  { id: 'door', worth: 4, is: v => v.house?.phase === 'approach' && v.hik.holding && (v.house.keyCm ?? 999) <= 26, box: v => [v.house!.x - 1.4, -0.15, v.house!.x + 1.2, 1.95] },
+  { id: 'door', worth: 4, is: v => v.house?.phase === 'approach' && v.hik.holding && (v.house.keyCm ?? 999) <= 26, box: v => [v.house!.x - 1.4, -0.15, v.house!.x + 1.3, 2.2] },
   { id: 'big', worth: 3, is: v => up(v) && v.hik.y > 2.6 && v.hik.sinceHic > 0.2 && v.hik.vy > 0, box: v => [v.hik.x - 1.4, v.hik.y - 0.2, v.hik.x + 1.4, v.hik.y + 1.65 + 0.17 * (v.hik.hats ?? 0)] },
   { id: 'ducks', worth: 3, is: v => up(v) && !!at(v, 'ducks') && v.hik.vy < 0 && v.hik.y > 0.45 && v.hik.y < 1, box: v => [v.hik.x - 1.3, -0.15, v.hik.x + 1.3, v.hik.y + 1.35] },
 ];

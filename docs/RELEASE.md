@@ -46,6 +46,8 @@ A run takes 10 to 15 Mac minutes, after about 5 cheap minutes of tests. While th
 
 1.0.0 (2) was submitted on 24 December 2026, 18+, free, and goes public by itself when Apple approves it.
 
+Public TestFlight link: https://testflight.apple.com/join/78F8E6Tv (group Friends). After a new TestFlight build, run **TestFlight link**.
+
 Next version: raise `version` in `package.json`; run **iPhone look** (pictures on the branch `iphone-pictures`), **TestFlight** and **Android**; make the version in App Store Connect; then **Store page** sends texts, pictures and film and picks the newest build. Submitting is done in App Store Connect.
 
 # Android

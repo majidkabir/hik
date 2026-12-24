@@ -42,11 +42,11 @@ A run takes 10 to 15 Mac minutes, after about 5 cheap minutes of tests. While th
 | Too many certificates | Run again with "First revoke old development certificates …" ticked |
 | Agreements missing | App Store Connect → **Business** → accept |
 
-# Then: the App Store
+# The App Store
 
-1. Play it for a few evenings. Say what is wrong.
-2. App Store Connect → **Hik** → **1.0 Prepare for Submission** → **App Review Information**: your name, phone and e-mail.
-3. Say yes to sending it to review.
+1.0.0 (2) was submitted on 24 December 2026, 18+, free, and goes public by itself when Apple approves it.
+
+Next version: raise `version` in `package.json`; run **iPhone look** (pictures on the branch `iphone-pictures`), **TestFlight** and **Android**; make the version in App Store Connect; then **Store page** sends texts, pictures and film and picks the newest build. Submitting is done in App Store Connect.
 
 # Android
 

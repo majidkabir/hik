@@ -101,7 +101,7 @@ for (const name of ['clumsy', 'practised']) {
   const t = seen[name];
   must(t['touches in 10 s'] >= 3.9, `${name}: ${f(t['touches in 10 s'])} touches in 10 s`);
   must(t['first 25 s as last time, %'] <= 30, `${name}: ${f(t['first 25 s as last time, %'])} % of the first 25 s is the same as last time`);
-  must(t['waits of over 4 s, % of the time'] <= 28, // the owner of the product accepted 27 on 24 December 2026; the wish is still 25
+  must(t['waits of over 4 s, % of the time'] <= 28, // Claude, as product owner, accepted 27 on 24 December 2026; Majid has not been asked; the wish is still 25
      `${name}: ${f(t['waits of over 4 s, % of the time'])} % of the time is waiting`);
   must(t['goes with nothing new, %'] <= 2, `${name}: nothing new in ${f(t['goes with nothing new, %'])} % of the goes`);
   must(t['falls over a kerb, %'] === 0, `${name}: falls over a kerb`);

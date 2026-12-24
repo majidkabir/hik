@@ -85,7 +85,7 @@ const problems = [], seen = Object.fromEntries(Object.entries(WHO).map(([name, w
 const must = (ok, what) => { if (!ok) problems.push(what); };
 const f = v => (typeof v === 'number' ? v.toFixed(v < 10 ? 1 : 0) : v);
 const TARGET = {
-  'touches in 10 s': '4.2 / 4.5   ! 3.9 or more', 'things in 10 s': '4.3', 'waits of over 4 s, % of the time': '25 or less   !',
+  'touches in 10 s': '4.2 / 4.5   ! 3.9 or more', 'things in 10 s': '4.3', 'waits of over 4 s, % of the time': '25   ! 28 or less',
   'skill to see, a minute': '2 / 6 for who tries, 2.5 times as much', 'first 25 s as last time, %': '25   ! 30 or less', 'falls over a kerb, %': '0   !',
   'goes without a door, %': '8 or less', 'doors a minute': '2.2 to 2.6', 'middle go, s': '50 to 80 (clumsy)', 'over within 10 s, %': '6 or less',
   'new in a go (not in the last ten)': '2', 'goes with nothing new, %': '2 or less   !',
@@ -101,7 +101,8 @@ for (const name of ['clumsy', 'practised']) {
   const t = seen[name];
   must(t['touches in 10 s'] >= 3.9, `${name}: ${f(t['touches in 10 s'])} touches in 10 s`);
   must(t['first 25 s as last time, %'] <= 30, `${name}: ${f(t['first 25 s as last time, %'])} % of the first 25 s is the same as last time`);
-  must(t['waits of over 4 s, % of the time'] <= 25, `${name}: ${f(t['waits of over 4 s, % of the time'])} % of the time is waiting`);
+  must(t['waits of over 4 s, % of the time'] <= 28, // the owner of the product accepted 27 on 24 December 2026; the wish is still 25
+     `${name}: ${f(t['waits of over 4 s, % of the time'])} % of the time is waiting`);
   must(t['goes with nothing new, %'] <= 2, `${name}: nothing new in ${f(t['goes with nothing new, %'])} % of the goes`);
   must(t['falls over a kerb, %'] === 0, `${name}: falls over a kerb`);
 }

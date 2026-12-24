@@ -2,7 +2,7 @@
 // Units: metres and seconds, y up, y = 0 is the pavement. See docs/STORY.md for every rule.
 // Need another field? Add it as OPTIONAL with a comment and say so in your report. Never rename or remove.
 
-export type Lang = 'en' | 'da';
+export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger';
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;

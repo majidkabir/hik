@@ -5,9 +5,12 @@ set -eu
 id=com.majidkabir.hik; mkdir -p iphone
 app=$(find build/Build/Products -name App.app -maxdepth 3 | head -1)
 phone=$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
-all = [(r, d) for r, ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in r for d in ds if d["name"].startswith("iPhone")]
-all.sort(key=lambda x: ([int(n) for n in x[0].split(".iOS-")[1].split("-")], "Pro" in x[1]["name"]))
+import json, re, sys
+found = json.load(sys.stdin)["devices"]
+all = [(r, d) for r, ds in found.items() if ".iOS-" in r for d in ds if d["name"].startswith("iPhone")]
+plain = [x for x in all if re.search(r"\.iOS-[\d-]+$", x[0])] or all # there are also odd ones, like iOS-iPhone19-...
+all = sorted(plain, key=lambda x: ([int(n) for n in re.findall(r"\d+", x[0].split(".iOS-")[1])], "Pro" in x[1]["name"]))
+print({r: len(ds) for r, ds in found.items()}, file=sys.stderr)
 print(all[-1][1]["udid"]); print(all[-1][0], all[-1][1]["name"], file=sys.stderr)')
 xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl install "$phone" "$app"

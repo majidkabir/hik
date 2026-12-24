@@ -18,7 +18,7 @@ class Copy {
     this.b = { ...b, bed: b.bed && { ...b.bed } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || hangs(q))).map(q => ({ ...q }));
   }
   private comeOut(hic: Hic): void { letOut(this.b, hic); this.heard(hic); }
-  private heard(hic: Hic, lid?: Live): void { for (const q of this.near) if (catches(q, lid)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
+  private heard(hic: Hic, lid?: Live): void { for (const q of this.near) if (catches(q, lid, hic.plain)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
   /** He lets go. True if it comes out now, false if it waits for his feet. */
   letGo(): boolean {
     const hic = release(this.b);

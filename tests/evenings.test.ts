@@ -51,8 +51,14 @@ describe('every go is another evening', () => {
     for (let i = 0; i < 12; i++) {
       put(g, 'bin', g.run.body.x + 4); until(g, () => !!g.run.fallen, 40); const { after } = g.view();
       g.restart(); expect(g.view().tonight).toBe(after!.tonight); expect(g.run.place).toBe(after!.place);
-      expect(g.view().texts.map(t => t.key)).toContain(`tonight.${after!.tonight}`); expect(save.deck.recent.at(-1)).toBe(after!.tonight);
+      expect(g.run.texts.map(t => t.key)).toContain(`tonight.${after!.tonight}`); expect(save.deck.recent.at(-1)).toBe(after!.tonight);
     }
+  });
+  it('the line is written whole when he lands, and stands still long enough to be read twice', () => {
+    const g = createGame({ seed: 7, save: knows(20) }); g.press(); g.release(); put(g, 'bin', g.run.body.x + 4); until(g, () => !!g.run.fallen, 40); while (!g.over) g.step(); g.restart();
+    const line = () => g.view().texts.find(t => t.key.startsWith('tonight.')), v = () => g.view();
+    expect(line()).toBeUndefined(); until(g, () => !!line(), 2); const from = g.run.t; expect(line()!.x - v().camX).toBeCloseTo(0.25, 2); expect(line()!.t).toBeLessThan(0.05);
+    until(g, () => { g.run.safe = 1; return line()!.x - v().camX < 0.2; }, 10); expect(g.run.t - from).toBeGreaterThan(2.8);
   });
   it('has a line for each', () => { for (const { id } of TONIGHT) expect(TEXT_KEYS).toContain(`tonight.${id}`); });
   it('nothing before the fifth go', () => { for (const walks of [0, 3]) expect(createGame({ seed: 1, save: knows(walks) }).view().tonight).toBeUndefined(); });

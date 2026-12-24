@@ -29,7 +29,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     pickups: run.snacks.map(q => ({ ...q, x: lerp(q.wasX, q.x, part), y: lerp(q.wasY, q.y, part) })),
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
-    texts: run.texts.filter(t => !run.thumb || t.style !== 'place').map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
+    texts: run.texts.filter(t => t.from === undefined && (!run.thumb || t.style !== 'place')).map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
     boo: lifted, hitStop: run.fallen?.t ?? 0,
     slopeAt: street.ground,
     seed: run.seed, missed: progress.missed,

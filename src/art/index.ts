@@ -13,7 +13,7 @@ import { eveBehind, eveFront, flameAt, lightOf } from './eves';
 import { flakes, groundOf, lookers, onThing, Other, Tracks } from './eve-ground';
 import { drawSights } from './sights';
 import { artist, drawHorse, gust, hatsOnHouse, lampAfter, late, sleepwalker, visitorIn } from './rare';
-import { answered, exhale, herPose, himAt, lights, nightOf, panes, staged, type There, veil, words as lastWords } from './home';
+import { answered, exhale, herPose, himAt, lights, night, nightOf, panes, staged, type There, veil, words as lastWords } from './home';
 import { changed, remembered, wished, wishSlip } from './wishes';
 import { hikStands, houseWalks, nextDoor } from './swap';
 import { drawHouse, dimension, follow, houseBehind, houseBody, visitPose } from './house';
@@ -161,7 +161,7 @@ export function createArt(): Art {
     };
     if (v.house && front && v.house.phase !== 'approach' && v.house.phase !== 'waiting') { if (h.mode === 'visit') { if (!hide) drawHim(); front(); notes?.(); } else { front(); notes?.(); drawHim(); } } else { front?.(); notes?.(); if (!hide) drawHim(); } // paper goes in front of the house and its tree, and behind him
 
-    if (home && v.house) { const n = nightOf(home); const an = answered(home); if (an !== undefined) houseNotes(ctx, p, cam, [{ key: 'miss.', x: 0, t: an, style: 'note', still: clamp(an * 0.12, 0, 0.9) }], lookAt(o.w * 0.5), undefined, () => o.tr('thereYouAre')); exhale(p, home, hx, hg - 0.62 * ppm, ppm / 100); if (home.phase === 'lock' && home.t < 2.6) { ctx.globalAlpha = 1 - smooth((home.t - 1.9) / 0.7); dimension(ctx, p, cam, 0, sx(cam, v.house.x), sx(cam, v.house.x), cam.ground - 1.3 * ppm); ctx.globalAlpha = 1; } if (n > 0) { veil(ctx, cam, n); if (home.phase !== 'out') panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, true, o.tr, v.place); } const door = v.house.x; atM(door, 0, () => lights(ctx, p, v, lw, still)); ctx.restore(); return; }
+    if (home && v.house) { const n = nightOf(home); const an = answered(home); if (an !== undefined) houseNotes(ctx, p, cam, [{ key: 'miss.', x: 0, t: an, style: 'note', still: clamp(an * 0.12, 0, 0.9) }], lookAt(o.w * 0.5), undefined, () => o.tr('thereYouAre')); exhale(p, home, hx, hg - 0.62 * ppm, ppm / 100); if (home.phase === 'lock' && home.t < 2.6) { ctx.globalAlpha = 1 - smooth((home.t - 1.9) / 0.7); dimension(ctx, p, cam, 0, sx(cam, v.house.x), sx(cam, v.house.x), cam.ground - 1.3 * ppm); ctx.globalAlpha = 1; } if (n > 0) { const hx0 = sx(cam, v.house.x - 0.3), hx1 = sx(cam, v.house.x + 3.6), top = cam.ground - 4.3 * ppm; night(ctx, cam, n, sx(cam, v.house.x + 1.6), still, v.t, (x, y) => !(x > hx0 && x < hx1 && y > top));  if (home.phase !== 'out') panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, true, o.tr, v.place); } const door = v.house.x; atM(door, 0, () => lights(ctx, p, v, lw, still)); ctx.restore(); return; }
     cones.draw(ctx, p, cam, gy, lw, v.t);
     if (v.nextDoor !== undefined && v.nextDoor > 1.5 && v.house && o.tr('nextDoor') !== 'nextDoor') say(ctx, o.tr('nextDoor'), sx(cam, v.house.x + 0.5), cam.ground - 1.55 * ppm, 23 * (o.w / 390), o.w);
     pickups(true); // thrown after him, in front of everything

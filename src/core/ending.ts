@@ -5,7 +5,7 @@ import { fallKind, type Live } from './live';
 import { upSpeed } from './physics';
 import { pickOne } from './random';
 import { say, type Progress, type Run, type Session } from './run';
-import { FALL, GAP, HIC, SANDWICH, STEP, TEXT } from './tuning';
+import { FALL, GAP, HIC, KIND, SANDWICH, STEP, TEXT } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -24,6 +24,7 @@ export function fall(run: Run, s: Session, q: Live): void {
   const { body, street } = run, { progress } = s, kind = fallKind(q), n = Math.max(0, Math.floor(body.x));
   run.fallen = { kind, by: q.id, t: 0, vy: Math.min(0, body.vy) };
   body.holding = false; run.thumb = undefined;
+  if (run.touched) s.short = run.t < KIND.within ? s.short + 1 : 0;
   s.emit({ type: 'fall', kind, by: q.id });
   run.texts = run.texts.filter(t => t.still === undefined);
   const excuse = chooseExcuse(run, s, q), x = body.x;

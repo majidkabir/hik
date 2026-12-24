@@ -6,10 +6,10 @@ import { createBody, fly, press, release } from './body';
 import { camera } from './camera';
 import { between, createRandom, nextSeed } from './random';
 import type { Deck } from './evening';
-import { createProgress, say, type Progress, type Run, type Session } from './run';
+import { createProgress, say, write, type Progress, type Run, type Session } from './run';
 import { bank } from './ending';
 import { createStreet, type Street, type StreetOptions } from './street';
-import { AGAIN, DROP, FALL, FIRST, GAP, HIC, LATER, RARE, ROW, SIGHTS, TEXT } from './tuning';
+import { AGAIN, DROP, FALL, FIRST, GAP, HIC, KIND, LATER, RARE, ROW, SIGHTS, TEXT } from './tuning';
 import { fateOf } from './rare';
 import { viewOf } from './view';
 import { nextGag, startAtGate } from './visit';
@@ -45,7 +45,7 @@ export interface Game {
 export function createGame(o: GameOptions): Game {
   let events: GameEvent[] = [], first = o.firstRun ?? false;
   let begun = false;
-  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { events.push(e); if (begun) attend(run, s, e); }, gags: [], known: new Set(), taught: false, goes: 0 };
+  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { events.push(e); if (begun) attend(run, s, e); }, gags: [], known: new Set(), taught: false, short: 0, goes: 0 };
   const { trick, later, rows, opens, tonight, rare } = o, test = { trick, later: later ?? (tonight || rare ? true : undefined), rows, opens, tonight, rare };
   refill(s.progress); // whatever came true just before the game was closed
   let run = o.dist === undefined && tonight !== 'none' ? launch(s, o.seed, { firstRun: first, ...test }) : begin(s, o.seed, { ...test, start: o.dist });
@@ -119,7 +119,7 @@ function launch(s: Session, seed: number, o: StreetOptions): Run {
   startAtGate(run, s);
   ({ left: run.wasLeft, width: run.wasWidth } = camera(run));
   say(run, 'title', 'title', FIRST.start + TEXT.title);
-  for (const t of run.texts) if (t.style === 'place' || t.style === 'note') t.x = TEXT.place;
+  for (const t of run.texts) if (t.from !== undefined) t.x = t.from = TEXT.place; // after the measurement
   return run;
 }
 
@@ -127,7 +127,8 @@ type Start = StreetOptions & { start?: number; tonight?: TonightId; rare?: RareI
 /** The street of a go. What he has learnt so far decides what is on it. */
 function streetFor({ progress, began }: Session, seed: number, o: Start): { street: Street; tonight?: TonightId; dealt?: Deck; fate?: RareId } {
   const { walks, lids, deck, notes } = progress, knows = !o.firstRun && o.start === undefined && !o.trick;
-  const drawn = knows && !o.tonight && !isJustYou(progress) && o.later === undefined ? draw({ walks, deck }, createRandom(seed ^ 0x3c6ef372), o.opens !== undefined) : undefined, tonight = o.tonight ?? drawn?.id;
+  const just = isJustYou(progress); // every third evening is an ordinary one then. Not all of them: somebody may need a while
+  const drawn = knows && !o.tonight && !(just && walks % 3 === 0) && o.later === undefined ? draw({ walks, deck }, createRandom(seed ^ 0x3c6ef372), just || o.opens !== undefined) : undefined, tonight = o.tonight ?? drawn?.id;
   const fate = o.rare ?? (drawn ? fateOf(createRandom(seed ^ 0x1b56c4e9), walks, notes, tonight) : undefined);
   const street = createStreet(seed, { ...o, clear: fate === 'late' || fate === 'hand' ? RARE.space[fate] : undefined, horse: fate === 'horse', later: o.later ?? (knows && walks >= LATER.goes), rows: o.rows ?? lids >= ROW.lids, fetch: progress.firstDone && !o.firstRun ? toFetch(progress) : undefined, hush: wanted(progress).includes('quiet'), notFirst: began, evening: tonightOf(tonight) });
   return { street, tonight, fate, dealt: drawn?.id && drawn.deck };
@@ -139,14 +140,14 @@ function begin(s: Session, seed: number, o: Start): Run {
   const run: Run = {
     t: 0, seed, street, body: createBody(x), wasX: x, wasY: DROP.high, wasLeft: 0, wasWidth: 0, wasStride: 0, live: [], seen: new Set(), snacks: [], texts: [],
     finger: false, stride: 0, full: false, still: false, sandwich: false, safe: 0, clear: 0, hatOff: 0, stumble: 0, tripped: -9, chain: 0, bestChain: 0, lids: [], hats: tonightOf(tonight)?.hats ?? 0, tonight, dealt, fate, woken: 0, sights: [], sightAt: between(s.random, ...SIGHTS.first),
-    first, touched: true, rounds: 0, mercy: first ? FIRST.mistakes : 0,
+    first, touched: true, rounds: 0, mercy: first ? FIRST.mistakes : s.short >= KIND.goes ? 1 : 0,
     gag: nextGag(s), lastGag: s.progress.notes[s.progress.notes.length - 1] ?? 'overRoof', nears: [], eager: false, dropping: false, bestWas: best, passedBest: best <= start, place, night, tricks: [],
     from: Math.max(0, start), doors: 0, lastCm: Infinity, errand: createErrand(s.progress, x), ready: readyFor(s.progress), justYou: isJustYou(s.progress), shoes: s.progress.home > 0, remembers: remembered(s.progress),
   };
   s.began = [place, street.spot(door).place];
   ({ left: run.wasLeft, width: run.wasWidth } = camera(run));
   fly(run.body, DROP.high, 0, 2 * DROP.high / DROP.time ** 2, DROP.time);
-  if (tonight) say(run, 'note', `tonight.${tonight}`, start + TEXT.firstPlace, undefined, TEXT.tonight); else say(run, 'place', `place${run.place}`, start + TEXT.firstPlace);
+  if (tonight) write(run, 'note', `tonight.${tonight}`, start, undefined, TEXT.tonight); else write(run, 'place', `place${run.place}`, start);
   if (tonight === 'none') run.body.cured = Infinity; // until he is at the wrong door
   if (o.again) run.body.head = AGAIN.head;
   if (best > start + TEXT.stays) say(run, 'record', 'recordLine', best);

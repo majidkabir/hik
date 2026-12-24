@@ -226,7 +226,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   /** What the place is made of, as far as he can get past it where he is now. */
   function offered(ids: readonly TrickId[]): Pick[] {
     const slowest = v() * (ids.includes('lean') ? 1 - LEAN.part : 1), pool = poolFor(spot, ids, more).filter(p =>
-      (p !== 'hammock+ducks' || v() >= DUCKLINGS.below) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id))));
+      (p !== 'hammock+ducks' || v() >= DUCKLINGS.below) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));
     return easy && new Set(pool).size < 2 ? [...pool, ...LATER.instead] : pool;
   }
   function pickOther(ids: TrickId[]): Pick {
@@ -236,7 +236,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   /** May the street say this here? */
   function sayable(name: string): boolean {
     const p = PHRASES[name]!, favourite = o.evening?.phrase === name;
-    return !!o.later && !easy && (p.places.includes(spot.place) || favourite) && !(p.late && back < PHRASE.late) && !(p.firstNight && spot.night > 1) && !(p.fast && v() < DUCKLINGS.below)
+    return !!o.later && !easy && (p.places.includes(spot.place) || favourite) && !(p.late && back < (p.late === true ? PHRASE.late : p.late)) && !(p.firstNight && spot.night > 1) && !(p.fast && v() < DUCKLINGS.below)
       && p.ids[0] !== tail && !o.said?.slice(-PHRASE.apart).includes(name) && p.ids.every(id => bestWindow(id, worstOf(id, spot, v()), v()) >= GAP.window);
   }
   const speak = (b: Block): void => { o.said?.push(b.name!); };

@@ -19,9 +19,9 @@ const knows = (more: Partial<Progress> = {}): Progress => ({ ...createProgress()
 /** On an empty street, with this one on the list. */
 function wishing(id: WishId, dist = 5): Game { return emptyStreet(dist, { save: knows({ list: [[id, 0]] }) }); }
 const yes = (g: Game, id: WishId): boolean => g.progress.wishes.includes(id);
-const drop = (g: Game, id: ObstacleId = 'bin'): void => { const q = put(g, id, g.run.body.x + 0.1); fall(g.run, { progress: g.progress, random: () => 0.5, emit: e => tell(g, e), gags: [], known: new Set(), taught: true, goes: 1 }, q); };
+const drop = (g: Game, id: ObstacleId = 'bin'): void => { const q = put(g, id, g.run.body.x + 0.1); fall(g.run, { progress: g.progress, random: () => 0.5, emit: e => tell(g, e), gags: [], known: new Set(), taught: true, short: 0, goes: 1 }, q); };
 import { attend } from '../src/core/wishes';
-const session = (g: Game) => ({ progress: g.progress, random: () => 0.5, emit: () => {}, gags: [], known: new Set<ObstacleId>(), taught: true, goes: 1 });
+const session = (g: Game) => ({ progress: g.progress, random: () => 0.5, emit: () => {}, gags: [], known: new Set<ObstacleId>(), taught: true, short: 0, goes: 1 });
 const tell = (g: Game, e: GameEvent): void => attend(g.run, session(g), e);
 /** To her door: `cm` from the lock when it comes out. */
 function atDoor(g: Game, cm: number, visit = g): void { until(visit, () => !!g.run.visit && !g.run.body.flying); g.run.visit!.cm = cm; g.run.visit!.since = 0; atHerDoor(g.run, session(g), g.run.visit!, cm / 100); }
@@ -105,7 +105,9 @@ describe('the list', () => {
     expect(g.view().wishes).toEqual([{ id: 'lid', done: true }, { id: 'closer', done: undefined }, { id: 'milk', done: undefined }, { id: 'hat', fresh: true }]);
     const six = WISHES.slice(0, WISH.eager).map(w => w.id), after = (thought: number, list: [WishId, number][]): WishId[] => { const p = knows({ wishes: six, list, thought }); refill(p); return wanted(p); };
     expect(after(WISH.every - 1, [['three', 2], ['milk', 1]])).toEqual(['three']); expect(after(WISH.every, [['three', 2]])).toEqual(['three', 'sandwich']);
-    expect(after(WISH.atLeast - 1, [])).toEqual([]); expect(after(WISH.atLeast, [])).toEqual(['three']);
+    expect(after(0, [])).toEqual(['near']); // her list is never empty: one of those that take a while
+    const most = [...new Set([...six, ...WISH.long])], bare = (thought: number): WishId[] => { const p = knows({ wishes: most, list: [], thought }); refill(p); return wanted(p); };
+    expect(bare(WISH.atLeast - 1)).toEqual([]); expect(bare(WISH.atLeast)).toEqual(['three']);
   });
   it('never two of a kind if it can be helped', () => {
     const p = knows(); for (let i = 0; i < 18; i++) { p.wishes.push(wanted(p)[0]!); p.thought = 99; refill(p); const kinds = wanted(p).map(id => WISHES.find(w => w.id === id)!.kind); if (i < 13) expect(new Set(kinds).size, wanted(p).join()).toBe(kinds.length); }

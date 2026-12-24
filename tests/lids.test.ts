@@ -56,9 +56,12 @@ describe('a lid', () => {
     expect(bounces(events)).toHaveLength(1); expect(hics(events)).toHaveLength(0); expect(g.run.body.holding).toBe(true); expect(cone.caught).toBeUndefined();
     let top = 0; until(g, () => { top = Math.max(top, g.run.body.y); return !g.run.body.flying; }); expect(top).toBeCloseTo(1 + LID.held, 1);
   });
-  it('is heard like any other hic', () => {
-    const g = emptyStreet(180); onto(g, 'bin'); const events: GameEvent[] = []; const cone = put(g, 'cone', g.run.body.x + 6);
+  it('is heard like any other hic, if it is his own doing', () => {
+    const g = emptyStreet(180); onto(g, 'bin'); hold(g, 0.3); const events: GameEvent[] = []; const cone = put(g, 'cone', g.run.body.x + 4.4);
     events.push(...comesDown(g)); expect(events).toContainEqual({ type: 'coneCaught' }); expect(cone.caught).toBeDefined();
+  });
+  it('but what a lid throws out of him sends up no cone just where he comes down', () => {
+    const g = emptyStreet(180); onto(g, 'bin'); const cone = put(g, 'cone', g.run.body.x + 6); comesDown(g); expect(cone.caught).toBeUndefined();
   });
   it('his clock starts on the pavement', () => {
     const g = emptyStreet(100); onto(g, 'bin'); comesDown(g); until(g, () => !g.run.body.flying);
@@ -221,7 +224,7 @@ describe('never the same start', () => {
     for (let seed = 1; seed <= 80; seed++) { const s = createStreet(seed, { later: true, again: true }).at(0); expect(s.zones).toEqual([]); for (const t of s.things) expect(LATER.notYet).not.toContain(t.id); expect(s.things.length).toBeGreaterThan(2); }
   });
   it('"Night 2" is written when the night changes', () => {
-    const g = createGame({ seed: 4, dist: 480, later: true }); until(g, () => { g.run.safe = 1; return g.run.body.x > 506; }, 60);
+    const g = createGame({ seed: 4, dist: 480, later: true }); until(g, () => { g.run.safe = 1; return g.run.body.x > 516; }, 60);
     expect(g.view().texts.filter(t => t.key === 'night').map(t => t.vars)).toEqual([{ n: 2 }]);
   });
   it('while he is slow the ducks bring only two of the children', () => {

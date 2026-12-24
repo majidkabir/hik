@@ -9,11 +9,11 @@ const WHO = { clumsy: c.CLUMSY, practised: c.PRACTISED, 'shows off': { ...c.PRAC
 /** `n` goes with one save, for somebody who already knows the way. */
 function measure(who, n, seed) {
   const save = { ...c.createProgress(), firstDone: true, walks: c.EVENING.from, lids: c.ROW.lids };
-  const g = c.createGame({ seed, save }), bot = c.createBot(g, who, seed + 1), runs = [], last = new Map();
+  const g = c.createGame({ seed, save }), bot = c.createBot(g, who, seed + 1), runs = [], last = new Map(); let alone = 0;
   g.press(); g.release();
   for (let i = 0; i < n; i++) {
     const { run } = g, r = { t: 0, x: 0, by: '', touches: [], things: 0, lids: 0, near: 0, big: 0, hats: 0, doors: 0, chain: 0, at: [], said: {}, phrase: undefined, early: new Set(), fresh: [], fallen: undefined }, met = new Set(), here = new Set();
-    let held = false;
+    let held = false; if (c.isJustYou(save) && ++alone > 9) save.home = 1; // they never try to go home; people do
     const saw = id => {
       if (run.t < 25) r.early.add(id);
       if (here.has(id)) return; here.add(id);

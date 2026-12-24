@@ -7,7 +7,7 @@ import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, stepThing
 import { rubOut, stepRare } from './rare';
 import { answer, stepSights } from './sights';
 import { clamp, hicPower, isBig } from './physics';
-import { say, type Run, type Session } from './run';
+import { say, write, type Run, type Session } from './run';
 import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, LID, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
@@ -20,9 +20,9 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
   tell(run, s, hic);
 }
 /** It is heard. */
-function tell(run: Run, s: Session, { how, height }: Hic, lid?: Live): void {
+function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): void {
   s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
-  for (const q of run.live) if (catches(q, lid)) hear(q, run.body.x + BODY.half, s.emit, height);
+  for (const q of run.live) if (catches(q, lid, plain)) hear(q, run.body.x + BODY.half, s.emit, height);
   wakes(run, height); answer(run, s);
 }
 /** On the evening when they have only just gone to sleep. */
@@ -109,6 +109,7 @@ function comeAlive(run: Run): void {
   run.snacks = run.snacks.filter(q => q.x > left - ALIVE.behind && q.taken < 1);
   run.texts = run.texts.filter(t => (t.still === undefined ? t.x > left - TEXT.stays : t.still < 1));
   for (const t of run.texts) {
+    if (t.from !== undefined) { if (body.x < t.from) { t.t = 0; continue; } t.from = undefined; t.x = left; }
     if (t.still !== undefined) t.still = t.t / TEXT.houseNote;
     if (t.stay > 0 && t.x < left + TEXT.margin && (t.stay -= STEP) <= 0) t.x = left + TEXT.margin;
   }
@@ -216,8 +217,8 @@ function notice(run: Run, s: Session): void {
   if (place !== run.place) {
     run.place = place; s.emit({ type: 'place', place });
     const at = from + HOUSE.landing + TEXT.place;
-    say(run, 'place', place === 5 && night > 1 ? 'place5b' : `place${place}`, at);
-    if (night !== run.night) { run.night = night; say(run, 'place', 'night', at + TEXT.night, { n: night }); }
+    write(run, 'place', place === 5 && night > 1 ? 'place5b' : `place${place}`, at);
+    if (night !== run.night) { run.night = night; write(run, 'place', 'night', at, { n: night }); }
   }
   const tricks = stretch.zones.filter(z => x >= z.from && x < z.to).flatMap(z => z.ids);
   for (const id of tricks) if (!run.tricks.includes(id)) s.emit({ type: 'trick', id, on: true });

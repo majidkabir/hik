@@ -40,10 +40,10 @@ export function refill(p: Progress, all = false): WishId[] {
     if (tired && was[1] < WISH.patience) continue;
     const others = slots.flatMap((q, j) => (q && j !== i && !isDone(q[0]) ? [kind(q[0])] : []));
     const fresh = WISHES.map(w => w.id).filter(id => !isDone(id) && ![...slots, ...back].some(q => q?.[0] === id)), old = back.map(([id]) => id);
-    const next = [fresh, old].map(line => line.find(id => !others.includes(kind(id))) ?? line[0]).find(id => id);
-    const left = slots.some((q, j) => q && j !== i && !isDone(q[0]));
-    if (!tired && !all && p.thought < (p.wishes.length < WISH.eager ? 0 : left ? WISH.every : WISH.atLeast)) { slots[i] = undefined; continue; }
-    p.thought = 0;
+    const left = slots.some((q, j) => q && j !== i && !isDone(q[0])), long = !tired && !all && !left && p.wishes.length >= WISH.eager ? WISH.long.find(id => fresh.includes(id)) : undefined;
+    const next = long ?? [fresh, old].map(line => line.find(id => !others.includes(kind(id))) ?? line[0]).find(id => id);
+    if (!long && !tired && !all && p.thought < (p.wishes.length < WISH.eager ? 0 : left ? WISH.every : WISH.atLeast)) { slots[i] = undefined; continue; }
+    if (!long) p.thought = 0;
     if (!next) { slots[i] = tired ? [was[0], 0] : undefined; continue; }
     back = back.filter(([id]) => id !== next);
     if (tired) { back.push([was[0], 0]); letGo.push(was[0]); }

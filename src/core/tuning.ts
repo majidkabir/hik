@@ -1,5 +1,5 @@
 // Every number of docs/STORY.md. Metres and seconds. Nothing else in src/core holds a number that a designer may want to change.
-import type { GagId, ObstacleId, PavementText, PlaceId, RareId, TrickId } from '../contract';
+import type { GagId, ObstacleId, PavementText, PlaceId, RareId, TrickId, WishId } from '../contract';
 
 export const STEP = 1 / 120;
 export const PREPARE_EVERY = 4; // steps between two pieces of work on the street behind the next door
@@ -8,7 +8,7 @@ export const PREPARE_EVERY = 4; // steps between two pieces of work on the stree
 export const BODY = { half: 0.25, stand: 0.85, held: 0.6, duckTime: 0.08, reach: 0.6, middle: 0.43 };
 export const HAT = { half: 0.15, tall: 0.18, tipped: 0.05, spin: 0.9 };
 /** A near miss is written beside the thing in centimetres. Things that hang do not count: a bent lamp is always near. */
-export const NEAR = { within: 0.45, shows: 1.2 };
+export const NEAR = { within: 0.25, shows: 1.2 };
 export const HIC = {
   gravity: 24,
   tap: 0.1, full: 0.9, low: 0.8, high: 2.6,
@@ -24,8 +24,8 @@ export const PACE = { slow: 3.0, gain: 1.7, over: 350, stepsPerSecond: 3, stepsP
 export const LID = { ids: ['bin', 'barrier', 'cone'] as ObstacleId[], grace: 0.25, plain: 0.8, held: 0.5, squash: 0.35, shows: 1.2, told: 3, stays: 1.2 };
 /** Bins front to front exactly one plain throw apart. Only for somebody who has landed on a lid before. */
 export const ROW = { lids: 3, from: 60, chance: 0.45, bins: [3, 5] as const, cones: 4 };
-/** The street talks in sentences: several things with gaps of their own, in seconds from the back of one to the front of the next. `late`: only from 140 m on, for who holds in the air. `hard`: the hardest one of a place comes last before a door. */
-export interface Phrase { ids: ObstacleId[]; gaps: number[]; places: PlaceId[]; hard: number; late?: true; firstNight?: true; fast?: true; beat?: number } // beat: front to front, in seconds, instead of gaps
+/** The street talks in sentences: several things with gaps of their own, in seconds from the back of one to the front of the next. `late`: only from 140 m on, or from there on, for who holds in the air. `hard`: the hardest one of a place comes last before a door. */
+export interface Phrase { ids: ObstacleId[]; gaps: number[]; places: PlaceId[]; hard: number; late?: true | number; firstNight?: true; fast?: true; beat?: number } // beat: front to front, in seconds, instead of gaps
 export const PHRASES: Record<string, Phrase> = {
   politeTwice: { ids: ['lamp', 'lamp'], gaps: [0.12], places: [1, 2, 4], hard: 1 },
   spend: { ids: ['lamp', 'bin'], gaps: [0.76], places: [1, 2, 4], hard: 2 },
@@ -36,11 +36,11 @@ export const PHRASES: Record<string, Phrase> = {
   hush: { ids: ['hammock', 'lamp', 'bin'], gaps: [0.15, 0.76], places: [2, 4], hard: 6, late: true },
   ring: { ids: ['bikes', 'washing'], gaps: [0.35], places: [2, 5], hard: 2 },
   digging: { ids: ['barrier', 'barrier'], gaps: [1.4], places: [3], hard: 5, late: true },
-  moth: { ids: ['undrawn', 'undrawn'], gaps: [1.0], places: [3, 4], hard: 4, late: true },
-  horses: { ids: ['crossout', 'crossout'], gaps: [1.5], places: [4], hard: 7, late: true },
+  moth: { ids: ['undrawn', 'undrawn'], gaps: [1.0], places: [3, 4], hard: 4, late: 245 },
+  horses: { ids: ['crossout', 'crossout'], gaps: [1.5], places: [4], hard: 7, late: 350 },
   lidWash: { ids: ['bin', 'washing'], gaps: [0.7], places: [2, 4], hard: 3 },
-  rush: { ids: ['jogger', 'jogger', 'jogger'], gaps: [1.4, 1.4], places: [5], hard: 6, late: true, firstNight: true },
-  moving: { ids: ['ducks', 'jogger'], gaps: [1.45], places: [5], hard: 5, late: true, fast: true },
+  rush: { ids: ['jogger', 'jogger', 'jogger'], gaps: [1.4, 1.4], places: [5], hard: 6, late: 245, firstNight: true },
+  moving: { ids: ['ducks', 'jogger'], gaps: [1.45], places: [5], hard: 5, late: 245, fast: true },
 };
 export const PHRASE = { chance: 0.55, favourite: 0.5, breath: 0.2, late: 140, apart: 2, tries: 4, settle: 0.6 };
 export const HATS = 3;
@@ -77,7 +77,7 @@ export const NIGHT = 500;
 export const PLACE_ENDS = [60, 170, 280, 390, 500];
 /** Once he knows the way (so many goes after the first door): doors sooner, places in any order, tricks anywhere, and an easy stretch to begin with. */
 export const LATER = { goes: 3, head: 0.8, // seconds: behind a door his own hic is already on its way
-  ends: [45, 140, 245, 350, 500], notYet: ['jogger', 'ducks', 'barrier', 'crossout', 'undrawn'] as ObstacleId[], instead: ['lamp', 'bin'] as ObstacleId[] };
+  ends: [45, 140, 245, 350, 500], notYet: ['jogger', 'ducks', 'barrier', 'crossout', 'undrawn', 'washing'] as ObstacleId[], instead: ['lamp', 'bin'] as ObstacleId[] };
 
 /** Every go is another evening, from this many goes on. `patience`: so long after the last one that only comes once in a hundred, the next go gets one. */
 export const EVENING = { from: 4, apart: 10, rare: 1 / 20, rareFrom: 15, once: 1 / 100, onceFrom: 40, patience: 149, untidy: 1.2, tidies: 0.3, wakes: 1.61, sleepless: [3, 4] as PlaceId[] };
@@ -168,6 +168,9 @@ export const DROP = { high: 3, time: 0.5 };
 /** One more go: his own hic is already on its way and the first gap is short, so that something happens soon. The gap after that is kind. */
 export const AGAIN = { head: 1.3, slack: 1.5, then: 1.4 };
 
+/** Two goes running that were over at once: in the next, the first thing he walks into says sorry instead. Only before the first door, and nobody mentions it. */
+export const KIND = { goes: 2, within: 10 };
+
 /** Section 9. Every launch starts at the gate. The first run ever is fixed to the second trick, and two mistakes in it are free. */
 export const FIRST = {
   start: -8, door: -4.5, due: 2.2, // seconds until his own hic at the gate
@@ -190,10 +193,10 @@ export const CAMERA = {
   wide: 8, atHouse: 0.48, home: 1.5, narrows: 2.5,
 };
 
-/** Text on the pavement: metres past the landing, or past Hik for `ahead`. */
+/** Text on the pavement: metres past the landing, or past Hik for `ahead`. `stay`: seconds that it stands still at the left edge. Places and evenings are written there, whole, in front of him. */
 export const TEXT = {
-  margin: 0.25, stay: { title: Infinity, measure: 1.6, place: 1 } as Partial<Record<PavementText['style'], number>>, houseNote: 2.6,
-  title: -1, firstPlace: 5.5, tonight: 1.6, sandwich: 6, place: 13, night: 4, ahead: 1.2, sorry: 2.6, stays: 14,
+  margin: 0.25, stay: { title: Infinity, measure: 1.6, place: 1.8, note: 1.4 } as Partial<Record<PavementText['style'], number>>, houseNote: 2.6,
+  title: -1, tonight: 3.2, sandwich: 6, place: 9.5, ahead: 1.2, sorry: 2.6, stays: 14,
 };
 
 export const GAG_ORDER: GagId[] = ['overRoof', 'spoon', 'turnsRound', 'doormat', 'straightThrough', 'withThePost', 'houseHasIt', 'otherSide', 'birdBox', 'highDoor', 'goodEvening', 'lace'];
@@ -201,7 +204,8 @@ export const GAG_ORDER: GagId[] = ['overRoof', 'spoon', 'turnsRound', 'doormat',
 /** Section 15. Her list: so many at a time, so many goes with the same one before she lets it go, and so many that are enough. The numbers at which she has got something ready for him. */
 export const WISH = {
   shown: 3, patience: 8, enough: 20,
-  every: 5, atLeast: 4, eager: 6, // at once for the first few; then she thinks of a new one at most every fifth go, or every fourth if nothing is left. That is what makes the list last
+  every: 7, eager: 6, // at once for the first few; then she thinks of a new one at most every seventh go. That is what makes the list last
+  long: ['near', 'hats3', 'wave', 'far', 'five', 'quiet'] as Exclude<WishId, 'justYou'>[], atLeast: 3, // but her list is never empty: if nothing is left, one of those that take a while, at once; or, when they are used up, a few goes later
   silence: 6.3, // seconds of empty street behind a glass of water, once in a go, while she would like to hear nothing
   ready: [3, 6, 9, 12, 15, 18, 19, 20] as const, shows: 1.6, after: 1.7, // after: seconds behind a door, so that the measurement is read first
   closer: 60, sandwich: 30, eleven: 11, near: 10, three: 3, five: 5, hats: 3, sleeps: 2, wave: 4, quiet: 8, away: 4, alone: { metres: 20, things: 2 },
@@ -213,7 +217,7 @@ export const FETCH = { low: { y: 2.1, entry: 0.95, exit: 0.5 }, high: { y: 3.3, 
 export const CLIMB = { sandwich: [30, 30, 25, 20, 15] as const };
 /** Section 16. Home. Metres from the lock, metres a second, and seconds. */
 export const HOME = {
-  early: 0.5,                       // on the evening when she wants only him: touched at most so long before it is due
+  early: 0.75,                      // on the evening when she wants only him: touched at most so long before it is due
   within: 0.07,                     // after that: so close when it would slip
   slowFrom: 0.1, slowAt: 0.045, last: 0.12, // the last centimetres
   in: 4.4, dark: 17, touch: 10, out: 5.4, bag: 2.5,

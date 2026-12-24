@@ -34,7 +34,7 @@ const types = (list: GameEvent[]): string[] => list.map(e => e.type);
 const atLock = (g: Game): boolean => g.run.home?.phase === 'lock';
 
 describe('the evening when she wants only him', () => {
-  it.each([STEP, 0.05, 0.25, 0.5])('touched %f s before it is due, it does not slip, and the key goes in', before => {
+  it.each([STEP, 0.05, 0.25, 0.5, 0.75])('touched %f s before it is due, it does not slip, and the key goes in', before => {
     const g = touch(before), cms: number[] = [];
     const events = until(g, () => { const { keyCm } = g.view().house!; if (keyCm !== undefined) cms.push(Math.round(keyCm)); return atLock(g); });
     expect(types(events).filter(t => t === 'homing' || t === 'lock')).toEqual(['homing', 'lock']); expect(hics(events)).toEqual([]);
@@ -47,8 +47,8 @@ describe('the evening when she wants only him', () => {
     until(g, () => near(g) <= HOUSE.due); const t = g.run.t; until(g, () => { if (near(g) <= 0.03) three ||= g.run.t; return atLock(g); });
     expect(g.run.t - t).toBeGreaterThan(1.7); expect(g.run.t - t).toBeLessThan(2.3); expect(g.run.t - three).toBeGreaterThan(0.24);
   });
-  it('0.6 s too early is an ordinary slip', () => {
-    const g = touch(0.6), events = until(g, () => g.run.visit!.since !== undefined);
+  it('0.85 s too early is an ordinary slip', () => {
+    const g = touch(0.85), events = until(g, () => g.run.visit!.since !== undefined);
     expect(types(events)).not.toContain('homing'); expect(g.run.body.slipped || g.run.visit!.cm === undefined).toBe(true); expect(g.progress.home).toBe(0);
   });
   it('a moment too late: his own hic was first', () => {

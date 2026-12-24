@@ -114,7 +114,7 @@ describe('lids', () => {
       if (run.t - last < 2.5 && run.fallen) fell++;
     }
     expect(aimed).toBeGreaterThan(100); expect(landed / aimed).toBeGreaterThan(off > 0.12 ? 0.5 : 0.75); // at 0.15 s a cone is simply missed, and that hurts nobody
-    expect(fell).toBeLessThanOrEqual(1); // 0.5 % of all four together; one in about 490 was found: thrown off a bin, his own hic sends up a cone just where he lands
+    expect(fell).toBe(0); // there was one in about 490: thrown off a bin, his own hic sent up a cone just where he came down. What a lid throws out of him is no longer catching
   });
 
   it.each([60, 300, 480])('a row of three and of five is ridden to the end from 0.18 s early to 0.1 s late (%i m)', dist => {

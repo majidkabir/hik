@@ -42,7 +42,7 @@ export function drawPavement(ctx: Ctx, p: Pen, c: Cam, look: Look, x0: number, x
   }
   ctx.fillStyle = proper ? P.line : P.paveMark; ctx.strokeStyle = ctx.fillStyle; ctx.lineCap = 'round';
   // slabs: the first row done properly, then he got bored
-  const written = !!view.thumb || view.texts.some((t) => t.style !== 'record' && t.still === undefined && t.key !== 'sandwich' && t.x > c.camX - 4 && t.x < c.camX + c.w / c.ppm); // no lines through what is written
+  const written = !!view.thumb || !!view.home || view.texts.some((t) => t.style !== 'record' && t.still === undefined && t.key !== 'sandwich' && t.x > c.camX - 4 && t.x < c.camX + c.w / c.ppm); // no lines through what is written
   const m0 = Math.floor(c.camX / 1.4) - 1, m1 = Math.ceil((c.camX + c.w / c.ppm) / 1.4) + 1, dep = Math.min(62, D * 0.26);
   const free = (X: number): boolean => X > x0 - 60 && X < x1 + 40 && !pits.some(([a, b]) => X > a - 6 && X < b + 26);
   for (let i = m0; i <= m1; i++) {
@@ -88,8 +88,8 @@ function hopscotch(ctx: Ctx, p: Pen, X: number, Y: number, z: number, ink: strin
 }
 function litter(ctx: Ctx, p: Pen, c: Cam, look: Look, m0: number, m1: number, D: number, free: (x: number) => boolean): void {
   p.halo = 0; p.mono = ''; p.amp = 0.4;
-  for (let i = m0 - 3; i <= m1; i++) { // one dry thing every 15 m, and a snail or some feet in between
-    const slot = ((i % 11) + 11) % 11; if (slot !== 0 && slot !== 6) continue; const X = sx(c, i * 1.4 + 0.3), hop = slot === 0; if (!free(X + 10) || !free(X + (hop ? 190 : 70))) continue; const y = c.ground + D * (hop ? 0.5 : 0.62);
+  for (let i = m0 - 3; i <= m1; i++) { // a snail or some feet every 15 m, and the hopscotch seldom enough to be a find
+    const slot = ((i % 55) + 55) % 55; if (slot % 11 !== 6 && slot !== 20) continue; const X = sx(c, i * 1.4 + 0.3), hop = slot === 20; if (!free(X + 10) || !free(X + (hop ? 190 : 70))) continue; const y = c.ground + D * (hop ? 0.5 : 0.62);
     if (!hop) { const k = 1 + Math.floor(hash(i, 62) * 3); ctx.save(); ctx.translate(X, y); p.begin(i); for (const q of BITS[k]) p.line(q, 2.6, PAL[look].paveMark, 0.8); ctx.restore(); continue; }
     hopscotch(ctx, p, X, y, 34 * (c.w / 390), PAL[look].paveMark, i);
   }
@@ -155,7 +155,8 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
     for (const t of texts) {
       if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || without.includes(t.key) || (lesson && t.style !== 'record')) continue; // on paper: houseNotes()
       if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
-      const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: STYLE.place.top } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style], text = tr(t.key, t.vars), size = st.size * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
+      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: STYLE.place.top } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style], size = st.size * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
+      if (t.style === 'note') { text = sentences(text, size, opts); opts.maxWidth = even(text, size, opts); }
       const L = layout(text, size, opts); let x = sx(c, t.x);
       if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, Math.max(m, c.w - L.width - m)); // what matters stays on the page
       if (x > c.w + 10 || x + L.width < -20) continue;
@@ -179,6 +180,10 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
   }
   return rows.map((r) => ({ key: r.t.key, x: r.x, y: r.y, w: r.w, h: r.h, base: r.y + r.size * 0.8 }));
 }
+/** Two short sentences that do not fit beside each other stand under each other. */
+export function sentences(text: string, size: number, o: TextOpts): string { const wide = (s: string): number => measureText(s, size, { ...o, maxWidth: undefined }).width, two = text.split(/(?<=\.) /); return two.length === 2 && wide(text) > o.maxWidth! && two.every((s) => wide(s) <= o.maxWidth!) ? two.join('\n') : text; }
+/** Two lines of about the same length, and not one long one and a lonely word. */
+function even(text: string, size: number, o: TextOpts): number { const max = o.maxWidth!; if (text.includes('\n')) return max; const all = measureText(text, size, { ...o, maxWidth: undefined }).width; return all <= max || all > max * 1.9 ? max : Math.min(max, all * 0.58); }
 export const clearTexts = (): void => cache.clear();
 function titleMark(ctx: Ctx, text: string, x: number, y: number, size: number, rev: number): void { // the dot over the i is the x
   const w = { weight: 0.165, drunk: 0.8 }, i = text.indexOf('i'); let at = x;

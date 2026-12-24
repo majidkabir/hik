@@ -40,7 +40,8 @@ export interface Visit {
 }
 export interface Snack { fetch?: FetchId; key: number; id: PickupId; x: number; y: number; wasX: number; wasY: number; t: number; taken: number }
 /** `stay`: seconds that it waits at the left edge before it scrolls away, so that it is always read whole. */
-export interface Written extends PavementText { stay: number }
+/** `from`: not written yet. As soon as he is there, the pencil writes it at the left edge, whole, instead of letting it slide in cut in half. */
+export interface Written extends PavementText { stay: number; from?: number }
 export interface Fallen { kind: FallKind; by: ObstacleId; t: number; vy: number }
 
 export interface Run {
@@ -88,8 +89,13 @@ export interface Session {
   known: Set<ObstacleId>;           // what somebody new has got past, so that the thumb need not show it any more
   taught: boolean;                  // has once held it in long enough to see what that does
   began?: PlaceId[];                // the first two places of the last go, so that the next one begins somewhere else
+  short: number;                    // goes running that were over at once
   goes: number;                     // how often he has started again since the game was opened
 }
 export function say(run: Run, style: PavementText['style'], key: string, x: number, vars?: PavementText['vars'], stay = TEXT.stay[style] ?? 0): void {
   run.texts.push({ key, vars, x, t: 0, style, stay });
+}
+/** Something to be read, written when he is at `from`. */
+export function write(run: Run, style: PavementText['style'], key: string, from: number, vars?: PavementText['vars'], stay = TEXT.stay[style] ?? 0): void {
+  run.texts.push({ key, vars, x: from, t: 0, style, stay, from });
 }

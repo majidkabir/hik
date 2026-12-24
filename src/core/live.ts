@@ -104,7 +104,7 @@ function stepCone(q: Live): void {
 }
 
 /** A hiccup on top of a cone is not catching: the others are holding their breath for the one under him. */
-export const catches = (q: Live, lid?: Live): boolean => q.id !== 'cone' || lid?.id !== 'cone';
+export const catches = (q: Live, lid?: Live, plain = false): boolean => q.id !== 'cone' || !lid || (lid.id !== 'cone' && (!plain || !!lid.row)); // and none that a lid threw out of him: it would send one up just where he comes down. (In a row the street has reckoned with it.)
 
 /** 1 when he shouts at it, down to 0 when it has got over it. Not solid until then. */
 export const shy = (q: Live): number => (q.startled ? Math.max(0, 1 - q.startled / STARTLE.time) : 0);

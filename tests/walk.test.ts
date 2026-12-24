@@ -23,6 +23,13 @@ describe('opening the app', () => {
     expect(save).toMatchObject({ best: 0, missed: 1, excuses: [], notes: ['overRoof'] }); expect(save.closest).toBeUndefined();
     expect(events.filter(e => e.type === 'hic' && e.how === 'house').length).toBeGreaterThan(5);
   });
+  it('after two goes that were over at once, the first thing says sorry in the next one. Once, and only before the first door', () => {
+    const g = createGame({ seed: 3, save: { ...createProgress(), firstDone: true, walks: 3 } }), bump = (): void => { put(g, 'bin', g.run.body.x + 2); until(g, () => !!g.run.fallen || g.run.live.some(q => q.shoved !== undefined), 5); };
+    const again = (): void => { while (!g.over) g.step(); g.restart(); until(g, () => !g.run.body.flying); };
+    g.press(); g.release(); until(g, () => !!g.run.visit?.landed); bump(); expect(g.run.fallen).toBeDefined(); again(); bump(); expect(g.run.fallen).toBeDefined();
+    again(); bump(); expect(g.run.fallen).toBeUndefined(); expect(g.run.mercy).toBe(0); bump(); until(g, () => !!g.run.fallen, 10);
+    again(); expect(g.run.mercy).toBe(1); until(g, () => { g.run.safe = 1; return !!g.run.visit; }, 40); expect(g.run.mercy).toBe(0);
+  });
   describe('somebody new', () => {
     /** Somebody who thinks it is a jump button: a tap a little before everything. */
     const tap = (g: Game): void => {

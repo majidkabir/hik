@@ -17,7 +17,7 @@ export interface Body {
   water: number; cured: number; // seconds left
   sinceHic: number; sinceLand: number; sinceHeld: number;
 }
-export interface Hic { how: Extract<GameEvent, { type: 'hic' }>['how']; height: number }
+export interface Hic { how: Extract<GameEvent, { type: 'hic' }>['how']; height: number; plain?: boolean } // plain: a lid threw him, he had nothing to do with it
 
 export const createBody = (x: number): Body => ({
   x, y: 0, vy: 0, flying: false, airT: 0, airFor: 0, y0: 0, v0: 0, g: HIC.gravity,
@@ -69,12 +69,12 @@ export function letOut(b: Body, hic: Hic): void {
  * With a finger down he only bobs, and goes on holding: then nothing comes out, and nobody hears it.
  */
 export function throwOn(b: Body, top: number): Hic | undefined {
-  const height = b.holding ? LID.held : b.waiting || LID.plain, up = upSpeed(height);
+  const plain = !b.waiting, height = b.holding ? LID.held : b.waiting || LID.plain, up = upSpeed(height);
   b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
   fly(b, top, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * top)) / HIC.gravity);
   if (b.holding) return undefined;
   b.sinceHic = 0;
-  return { how: 'let', height };
+  return { how: 'let', height, plain };
 }
 /** He comes down beside Preben. Nothing comes out, and nobody wakes. */
 export function goToBed(b: Body, middle: number): void {

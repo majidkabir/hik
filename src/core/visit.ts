@@ -19,6 +19,7 @@ export const passing = (v?: Visit): boolean => v?.since !== undefined && !v.land
 
 export function arrive(run: Run, s: Session, door: number): void {
   run.visit = { door, gag: run.justYou ? 'overRoof' : run.gag, from: run.body.x, hicAt: 0, climb: climbOf(run.doors) };
+  if (!run.first && run.touched) run.mercy = 0; // from here on he is himself again
   run.body.afters = 0;
   run.body.limit = HIC.limit; // nerves: water does not help here
   if (isWrong(run, door)) { run.visit.wrong = -STEP; return; } // he does not even get nervous
@@ -104,7 +105,7 @@ export function land(run: Run): void {
   else if (v.cm > 100) say(run, 'measure', 'fromDoorM', x, { n: Math.round(v.cm / 100) });
   else say(run, 'measure', GAGS[v.gag].measured, x, { n: v.cm });
   if (v.before !== undefined && v.cm! < v.before) say(run, 'measure', 'newClosest', x);
-  else if (v.before !== undefined && v.cm! <= v.before + HOUSE.narrowly) say(run, 'measure', 'closest', x, { n: v.before }); // so close to it
+  else if (v.before !== undefined && v.cm! > v.before && v.cm! <= v.before + HOUSE.narrowly) say(run, 'measure', 'closest', x, { n: v.before }); // so close to it
   run.texts.push({ style: 'note', key: `miss.${v.gag}`, x, t: 0, stay: 0, still: 0 });
 }
 

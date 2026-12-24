@@ -77,9 +77,9 @@ One developer, one artist, an hour. No new button, nothing to explain: every rul
 
 | Key | English | Danish |
 |---|---|---|
-| `noPavement` | {n} without the pavement | {n} uden fortov |
+| `noPavement` | {n} without the pavement | {n} uden at røre fortovet |
 
-No points, no multiplier. The number is the reward, and wave 3 gives it reasons. Best ever is kept (`progress.chain`) and shown on the fridge as `bestChain`: "Without the pavement: {n}" / "Uden fortov: {n}".
+No points, no multiplier. The number is the reward, and wave 3 gives it reasons. Best ever is kept (`progress.chain`) and shown on the fridge as `bestChain`: "Without the pavement: {n}" / "Uden at røre fortovet: {n}".
 
 **The row.** Three to five standing bins, front to front exactly one plain bounce apart: `0.516 s × speed`. Land on the first one and they carry him along: hic, hic, hic, hic. **Measured:** the whole row is ridden with a release anywhere from 0.18 s early to 0.12 s late, at 60, 300 and 600 m, for 3 and for 5.
 - It cannot be passed without lids, so it is only put down once `progress.lids >= 3`, and never before 60 m, never in a trick, at most once in a stretch. Night 1 only.
@@ -223,14 +223,14 @@ Draw: 1 in 100 `once`; else 1 in 20 `rare`; else the deck. `?night=<id>` in `tes
 | `birthday` | The hat has a birthday. | Hatten har fødselsdag. | `cone` × 4 everywhere, `catching`; he starts with one extra hat | trick |
 | `hush` | They've only just gone to sleep. | De er lige faldet i søvn. | Every hic of 1.7 m or more wakes one window: light on, a face. After the fall `woke` | window slots |
 | `bed` | The artist has gone to bed. | Tegneren er gået i seng. | `words` in every slot, a pencil lies where he dropped it | trick |
-| `glasses` | He has found some glasses. Not his. | Han har fundet et par briller. Ikke sine. | `oneEye` in every slot, and he wears them | trick |
+| `glasses` | He has found some glasses. Not his. | Han har fundet et par briller. De er ikke hans. | `oneEye` in every slot, and he wears them | trick |
 | `tidy` | Somebody has tidied up. | Nogen har ryddet op. | The world is drawn as in `boo`. Every hic spoils it for 2.5 s | `view.boo` |
 | `hurry` | The house is in a hurry. | Huset har travlt. | A door every 55 m | `ends` |
 | `morning` | It's morning already. Sorry. | Det er allerede morgen. Beklager. | Tomorrow comes first and third, `jogger` × 2 | `order` |
 | `laundry` | Washing day. Everything. | Storvask. Det hele. | `washing` × 3; a `boo` every 120 to 160 m | weights |
 | `glasswater` | Everybody has put a glass of water out. | Alle har stillet et glas vand ud. | `water` every 50 to 70 m: an evening of big ones | treats |
 | `digging` | They are digging. They don't know why. | De graver. De ved ikke hvorfor. | `barrier`, `undrawn` × 3 everywhere, one digger always looking into a hole | weights |
-| `other` *rare* | There is one more out tonight. | Der er en mere ude i aften. | On the far side of the street, upside down, another Hik walks along. He hics 0.4 s after you. At the first door his house opens and he goes in. The light goes out. Yours looks at you | `drawHik` turned over |
+| `other` *rare* | There is one more out tonight. | Der er én til ude i aften. | On the far side of the street, upside down, another Hik walks along. He hics 0.4 s after you. At the first door his house opens and he goes in. The light goes out. Yours looks at you | `drawHik` turned over |
 | `snow` *rare* | It has snowed. He has noticed. | Det har sneet. Det har han opdaget. | White pavement; footprints, x, and the shape of every landing stay | `drawPavement` |
 | `turned` *rare* | He turned round. Don't ask. | Han vendte om. Spørg ikke. | Everything mirrored, he walks left. Only `drawText`, numbers and words are turned back | one `scale(-1, 1)` |
 | `moon` *rare* | The moon came down to have a look. | Månen er kommet ned for at kigge. | It hangs a metre over the roofs, follows him, and has caught them: hops when he does. A big one makes it hide | backdrop |
@@ -330,8 +330,8 @@ Independent of tonight, at most one in a run, never before 60 m. Event `{ type: 
 - **Weights:** `birthday` was too kind (hats save him) and has barriers and holes as well; `bed` has more bins, washing and Preben; `hurry` has joggers and bins.
 - **Sights** wait 19 to 25 s, which with the doors in between makes about half a minute. **Rare things** begin with the sixth go. `late` and `hand` get an empty stretch of street.
 - **Checked:** perfect player, all 20 evenings on ten streets each and all sentences ten times each: 0 falls. Clumsy, 60 goes for each evening that changes the street: middle go 35 to 110 s.
-- **Falls for each sentence, not reached:** the limit is twice its share. In 500 to 900 clumsy goes `moving`, `moth`, `rush` and `horses` caused two to four times theirs, each with about ten falls. Longer gaps (1.45, 1.4 and 1.5 s) did not clearly help. They are 1 % of the street each. The next knob is to begin them later than 140 m.
-- **One trap is left:** thrown off a bin, his own hic can send up a cone just where he lands. 1 in about 490 landings.
+- **Falls for each sentence:** the limit is twice its share. `moving`, `moth`, `rush` and `horses` caused two to four times theirs when they began at 140 m. They now begin at 245 m, `horses` at 350. In 540 clumsy goes each causes 1 to 2 % of the falls; that is too few falls for an exact ratio, but it is no longer where goes end.
+- **The trap behind a lid is gone:** what a lid throws out of him is heard by everything except cones. A hic that he lets go himself still is.
 - **A bedsheet never shares a stretch with something to fetch:** without a hiccup he could not reach it.
 
 # Wave 3: something to walk home for
@@ -351,29 +351,29 @@ The house wants a few things. Three at a time, in her handwriting, on one slip. 
 | 1 | `lid` | Say hello to a bin. From above. | Hils på en skraldespand. Ovenfra. | 1 lid |
 | 2 | `closer` | Come a bit closer. 60 cm is fine. | Kom lidt tættere på. 60 cm er fint. | 60 cm or closer |
 | 3 | `milk` | Milk. | Mælk. | fetched, low |
-| 4 | `hat` | Bring one of the cones. They never visit. | Tag en kegle med. De kommer aldrig på besøg. | through a door with an extra hat |
-| 5 | `loud` | One big one. So I know where you are. | Et ordentligt et. Så ved jeg, hvor du er. | a big one |
+| 4 | `hat` | Bring one of the cones. They never visit. | Tag en af keglerne med. De kommer aldrig på besøg. | through a door with an extra hat |
+| 5 | `loud` | One really big hiccup. So I know where you are. | Et ordentligt hik. Så ved jeg, hvor du er. | a big one |
 | 6 | `preben` | Let Preben sleep. Twice. | Lad Preben sove. To gange. | past two hammocks in a run |
-| 7 | `three` | Three lids without the pavement. | Tre låg uden fortov. | chain of 3 |
+| 7 | `three` | Three lids in a row. No touching the pavement. | Tre låg i træk. Uden at røre fortovet. | chain of 3 |
 | 8 | `sandwich` | 30 cm. I've made you a sandwich. | 30 cm. Jeg har smurt en mad. | 30 cm or closer |
-| 9 | `lamp` | Frighten a lamp post. Only a little. | Gør en lygtepæl bange. Kun lidt. | `startle` |
+| 9 | `lamp` | Frighten a lamp post. Only a little. | Giv en lygtepæl et chok. Bare et lille et. | `startle` |
 | 10 | `pate` | Liver pâté. It's on the high shelf. | Leverpostej. Den står højt. | fetched, high |
-| 11 | `near` | Come home with your trousers in one piece. 10 cm is enough. | Pas på bukserne. 10 cm er nok. | near miss of 10 cm or less |
+| 11 | `near` | You needn't jump that high. 10 cm over is plenty. | Du behøver ikke hoppe så højt. 10 cm over er rigeligt. | near miss of 10 cm or less |
 | 12 | `postcard` | A picture of the hat's family. | Et billede af hattens familie. | fetched, low, place 3 |
-| 13 | `wave` | Get the whole family going. | Få gang i hele familien. | 4 cones hic from one of his |
+| 13 | `wave` | Give the whole cone family the hiccups. | Giv hele keglefamilien hikke. | 4 cones hic from one of his |
 | 14 | `two` | Two sandwiches in a row. Don't waste them. | To madder i træk. Spild dem ikke. | 30 cm at two doors running |
-| 15 | `quiet` | Eight seconds without. Just to hear it. | Otte sekunder uden. Bare for at høre det. | 8 s between two hics (water helps) |
+| 15 | `quiet` | Eight seconds without a hiccup. Just to hear it. | Otte sekunder uden hik. Bare for at høre det. | 8 s between two hics (water helps) |
 | 16 | `pencil` | A new red pencil. The artist keeps borrowing mine. | En ny rød blyant. Tegneren låner altid min. | fetched, high, The margin |
 | 17 | `hats3` | We are four for breakfast. All with hats. | Vi bliver fire til morgenmad. Alle med hat. | through a door with 3 extra hats |
 | 18 | `hammock` | See if there is room next to Preben. | Se, om der er plads ved siden af Preben. | lands in a hammock |
-| 19 | `far` | Bread. From the good baker. She is quite far away. | Brød. Fra den gode bager. Det er lidt langt. | fetched, low, after 350 m |
-| 20 | `bikes` | Ring all the bells. From far away. | Ring med alle klokkerne. På afstand. | tips the bikes from 4 m or more |
-| 21 | `alone` | Leave him alone for once. He can do it himself. | Lad ham være i fred. Han kan godt selv. | 20 m and 2 things without a touch |
-| 22 | `five` | Five. Without the pavement. Show-off. | Fem. Uden fortov. Pralhals. | chain of 5 |
+| 19 | `far` | Bread. From the good baker. She is quite far away. | Brød. Fra den gode bager. Det er et stykke vej. | fetched, low, after 350 m |
+| 20 | `bikes` | Ring all the bicycle bells. From far away. | Få alle cykelklokkerne til at ringe. På afstand. | tips the bikes from 4 m or more |
+| 21 | `alone` | Leave him alone for once. He can do it himself. | Lad ham nu være. Han kan godt selv. | 20 m and 2 things without a touch |
+| 22 | `five` | Five in a row. Show-off. | Fem i træk. Pralhals. | chain of 5 |
 | 23 | `eleven` | 11 cm. I will hold the door. | 11 cm. Jeg holder døren. | 11 cm or closer |
 | 24 | `light` | A bulb. For the light outside. | En pære. Til lampen udenfor. | fetched, high, the last thing before a door |
 
-After **20 of the 24** the list has one line (so the hardest four stop nobody; they come back on the list once he has been home): `justYou`: **"Nothing else. Just you." / "Ikke mere. Bare dig."**
+After **20 of the 24** the list has one line (so the hardest four stop nobody; they come back on the list once he has been home): `justYou`: **"Nothing else. Just you." / "Ikke andet. Bare dig."**
 
 Aim: the 20th at 60 to 90 runs for somebody who tries. **Not measured;** bots do not want anything. What they do without trying, share of runs on the prototype, clumsy / practised: 60 cm 81 / 95 %, two hammocks 49 / 84 %, past 350 m 37 / 81 %, near miss of 10 cm 37 / 33 %, 30 cm 32 / 63 %, a lid by accident 25 / 12 %, a hat by accident 7 / 4 %, two sandwiches running 5 / 14 %, 11 cm 1 / 3 %. Ten seconds of quiet never happened, which is why it is eight. Count the rest with testers; the knobs are the eight runs and the 20.
 
@@ -403,7 +403,7 @@ Yes. Once. For those who want it.
 When the list says "Just you", every door is a chance. Nothing is announced. It begins like all the others: gate, key, x on the mat.
 
 1. He holds it in. The number falls: 64, 30, 11. The player knows what comes at 1.35 s.
-2. It does not come. On this one evening, whoever is holding when the key is at 100 cm (touched at most 0.5 s before) cannot slip any more. No precision, only trust. From 10 cm he goes slower (0.72 → 0.12 m/s). He stops shaking. The hum stops. **3. 2. 1. 0.** A click.
+2. It does not come. On this one evening, whoever is holding when the key is at 100 cm (touched at most 0.75 s before; it was 0.5) cannot slip any more. No precision, only trust. From 10 cm he goes slower (0.72 → 0.12 m/s). He stops shaking. The hum stops. **3. 2. 1. 0.** A click.
 3. Nothing more happens. He stands there with the key in the lock, holding his breath, **for as long as the finger is down.**
 4. The player has to let go. In the whole game letting go has meant one thing. Now he lets go, and it is quiet.
 5. The door opens. He goes in. It closes. The last note of the song, **the G that is never played in the whole game, is played.** Once, by a tired piano.
@@ -439,7 +439,7 @@ Counters in the save, one drawing each, no text and no announcement. Noticing is
 
 **Built, and what turned out different (3.1 to 3.4)**
 
-- **A new wish is not always written at once.** The bots who try were through all 24 in 25 to 50 goes. Now the first six are replaced at once, then at most one every fifth go (`WISH.every`). Numbers: `tools/wish-check.mjs`.
+- **A new wish is not always written at once.** The bots who try were through all 24 in 25 to 50 goes. Now the first six are replaced at once, then at most one every seventh go (`WISH.every`), and if nothing is left, one that takes a while at once (`WISH.long`): an empty list is no reason for another go. Numbers: `tools/wish-check.mjs`.
 - **"Say hello to a bin" wants a bin.** A barrier would have made the sentence untrue.
 - **"High" can be reached with nearly all he has,** not only from a lid or with a big one. The height stayed.
 - **"Never mind."** hangs on her slip, where the wish was.

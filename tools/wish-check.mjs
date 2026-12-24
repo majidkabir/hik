@@ -34,7 +34,7 @@ for (const [name, who] of Object.entries(WHO)) {
   const list = Array.from({ length: N }, (_, i) => evening(who, 100 + i * 37)), of = k => list.map(e => e[k]).sort((a, b) => a - b);
   console.log(`\n${name}, ${N} evenings: 20 wishes after ${f(middle(of('twenty')))} goes (${f(of('twenty')[0])} to ${f(of('twenty').at(-1))}), home after ${f(middle(of('home')))}, all 24 after ${f(middle(of('all')))} (${f(of('all')[0])} to ${f(of('all').at(-1))}); let go ${(list.reduce((a, e) => a + e.letGo, 0) / N).toFixed(1)} times; ${(middle(list.map(e => e.t / 60))).toFixed(0)} minutes`);
   console.log('   goes on the list until it came true, on average:', c.WISHES.map(({ id }) => { const done = list.filter(e => e.at[id]).length; return `${id} ${(list.reduce((a, e) => a + (e.hung[id] ?? 0), 0) / Math.max(1, done)).toFixed(1)}${done < N ? ` (${done} of ${N})` : ''}`; }).join(', '));
-  if (name === 'practised' && !(middle(of('all')) >= 60 && middle(of('all')) <= 95)) bad = true;
+  if (!(middle(of('home')) >= 30 && middle(of('home')) <= 90) || middle(list.map(e => e.t / 60)) < 60) bad = true;
 }
-console.log(bad ? '\nPROBLEM  all 24 should take somebody practised who tries 60 to 90 goes' : '\nWithin the limits.');
+console.log(bad ? '\nPROBLEM  home should take somebody who tries 30 to 90 goes, and all of it an hour or more' : '\nWithin the limits.');
 process.exitCode = bad ? 1 : 0;

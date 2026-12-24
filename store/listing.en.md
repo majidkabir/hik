@@ -72,7 +72,7 @@ When he falls, he writes home to say sorry. When he misses the door, the house w
 - One thumb, phone upright, a minute or two at a time
 - Works without internet
 - No ads, no account, nothing to buy
-- In English and Danish
+- In English, Danish and Persian
 - Sound, vibration and calm motion can be set as you like
 
 Hik is a grown-up who has had a few too many. Nobody drinks alcohol in the game, and being drunk doesn't help him with anything. A glass of water does.

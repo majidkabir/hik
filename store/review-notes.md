@@ -26,6 +26,6 @@ He can get home. When most of the wishes have come true (at least an hour of pla
 
 The whole game is inside the app and runs without a connection. It uses the phone's haptics and storage.
 There is no account, no ads and no purchases, and it collects no data. The privacy text is under Settings, Privacy.
-Languages: English and Danish. To switch: tap pause at the top, then Settings, then Language.
+Languages: English, Danish and Persian. To switch: tap pause at the top, then Settings, then Language.
 Sound follows the silent switch.
 ```

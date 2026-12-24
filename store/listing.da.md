@@ -72,7 +72,7 @@ Når han falder, skriver han hjem og siger undskyld. Når han misser døren, skr
 - Én tommelfinger, telefonen på højkant, et minut eller to ad gangen
 - Virker uden internet
 - Ingen reklamer, ingen konto, intet at købe
-- På dansk og engelsk
+- På dansk, engelsk og persisk
 - Lyd, vibration og rolige bevægelser kan slås til og fra
 
 Hik er en voksen mand, der har fået en tår over tørsten. Ingen drikker alkohol i spillet, og det hjælper ham ikke at være fuld. Det gør et glas vand.

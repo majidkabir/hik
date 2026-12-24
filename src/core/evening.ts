@@ -20,7 +20,7 @@ export function draw({ walks, deck }: Pick<Progress, 'walks' | 'deck'>, r: Rando
   if (!atGate && waited >= 0 && (r() < EVENING.once || waited >= EVENING.patience)) return next(once[deck.onces % once.length]!, { onceAt: walks, onces: deck.onces + 1 });
   const fresh = (list: TonightId[]): TonightId[] => list.filter(id => !deck.recent.includes(id));
   if (walks >= EVENING.rareFrom && r() < EVENING.rare) { const rare = fresh(of('rare')); if (rare.length) return next(pickOne(r, rare)); }
-  const left = deck.left.length ? deck.left : of('common'), id = pickOne(r, fresh(left));
+  const left = fresh(deck.left).length ? deck.left : of('common'), id = pickOne(r, fresh(left)); // a save can be left with nothing but what has just been
   return next(id, { left: left.filter(q => q !== id) });
 }
 

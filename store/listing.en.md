@@ -1,5 +1,8 @@
 # Listing, English
 
+> **Changed 24 December 2026, paste again in App Store Connect:** Promotional text, Description. The two addresses are new.
+> **Not changed:** Name, Subtitle, Keywords, What's new, everything for Google Play except the description.
+
 Each block is ready to paste. The limit is in brackets.
 
 ## App Store
@@ -17,7 +20,7 @@ Nearly home. Again.
 
 **Promotional text** (170)
 ```
-Hik lives at number 7. His house got worried and went out to look for him. They keep missing each other.
+Hik lives at number 7. His house got worried and went out to look for him. They keep missing each other. And they are out of milk.
 ```
 
 **Keywords** (100)
@@ -30,9 +33,8 @@ hiccup,endless,runner,one thumb,doodle,funny,offline,cartoon,jump,arcade,silly,h
 The first version. He is not home yet.
 ```
 
-**Support URL**: the public address of `store/site/index.html`
-**Privacy policy URL**: the public address of `store/site/privacy.html`
-Both are ready but not published yet.
+**Support URL**: `https://majidkabir.github.io/hik/`
+**Privacy policy URL**: `https://majidkabir.github.io/hik/privacy.html`
 
 ## Google Play
 
@@ -61,9 +63,13 @@ Every time the key is nearly in, he hiccups. He goes over the roof, or under the
 
 On the way there are bins, six parked bicycles, a lamp post that worries about him, and Preben, who is asleep. The street slopes, doubles and repeats itself. In one place the artist couldn't be bothered and just wrote BIN.
 
-When he falls, he writes home to say sorry. When he misses the door, the house writes back. It all goes up on the fridge.
+A bin can be walked into. It can also be landed on, and then it throws him on. A traffic cone comes along, on top of the one he thinks is a hat.
 
-- One thumb, phone upright, about a minute at a time
+Once he knows the way, every walk is a different evening. The power is out and the lamp posts are sorry. The ducks are moving house. Everybody has put a glass of water out. Once in a while the moon comes down to have a look.
+
+When he falls, he writes home to say sorry. When he misses the door, the house writes back. It would also like a few things, if he is out anyway: milk, a visit from one of the cones, one really big hiccup. It all goes up on the fridge.
+
+- One thumb, phone upright, a minute or two at a time
 - Works without internet
 - No ads, no account, nothing to buy
 - In English and Danish

@@ -36,33 +36,52 @@
       "da": "Han har hikke.\nDu holder den inde."
     },
     {
-      "id": "3-hat",
-      "scene": "hat",
-      "en": "The hat\nhas family.",
-      "da": "Hatten\nhar familie."
+      "id": "3-hats",
+      "scene": "hats",
+      "en": "He went out\nwith one hat.",
+      "da": "Han gik i byen\nmed én hat."
     },
     {
-      "id": "4-preben",
-      "scene": "preben",
+      "id": "4-moon",
+      "scene": "moon",
+      "en": "The moon came down\nto have a look.",
+      "da": "Månen er kommet ned\nfor at kigge."
+    },
+    {
+      "id": "5-preben",
+      "scene": "bed",
       "en": "Do not\nwake Preben.",
       "da": "Væk ikke\nPreben."
     },
     {
-      "id": "5-excuse",
-      "scene": "excuse",
-      "en": "He has an excuse\nfor every fall.",
-      "da": "Han har en undskyldning\ntil hvert fald."
-    },
-    {
-      "id": "6-word",
-      "scene": "word",
-      "en": "This is also\nPreben.",
-      "da": "Det her er også\nPreben."
+      "id": "6-milk",
+      "scene": "milk",
+      "en": "The house only\nasked for milk.",
+      "da": "Huset bad\nbare om mælk."
     }
   ],
-  "feature": {
-    "w": 1024,
-    "h": 500,
-    "scene": "feature"
+  "wide": {
+    "feature": {
+      "w": 1024,
+      "h": 500,
+      "to": "google-play",
+      "scene": "feature",
+      "title": true,
+      "note": "Google Play banner"
+    },
+    "header": {
+      "w": 1920,
+      "h": 1080,
+      "to": "app-store",
+      "scene": "header",
+      "note": "App Store header. SIZE NOT CONFIRMED: put in the one that Apple's page gives (creative assets specifications)"
+    },
+    "search": {
+      "w": 1920,
+      "h": 1080,
+      "to": "app-store",
+      "scene": "search",
+      "note": "App Store search results. SIZE NOT CONFIRMED: as above"
+    }
   }
 }

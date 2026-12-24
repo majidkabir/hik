@@ -12,11 +12,11 @@ export interface TestOptions { seed?: number; dist?: number; trick?: TrickId; to
 
 export function testOptions(q: URLSearchParams): TestOptions {
   const number = (key: string): number | undefined => { const v = q.get(key); return v !== null && Number.isFinite(+v) ? +v : undefined; };
-  const place = number('place'), trick = q.get('trick'), known = trick !== null && trick in TRICK.first;
+  const place = number('place'), trick = q.get('trick'), known = trick !== null && Object.hasOwn(TRICK.first, trick);
   const home = number('home'), wish = q.get('wish'), prepared = !!home || isWish(wish);
   const dist = number('dist') ?? (home ? PLACE_ENDS[0]! - 18 : undefined) ?? (place && place > 1 && PLACE_ENDS[place - 2] ? PLACE_ENDS[place - 2]! + HOUSE.landing : undefined);
   const night = q.get('night'), tonight = isTonight(night) ? night : undefined;
-  const seldom = q.get('rare'), rare = seldom !== null && seldom in RARE.chance ? seldom as RareId : undefined;
+  const seldom = q.get('rare'), rare = seldom !== null && Object.hasOwn(RARE.chance, seldom) ? seldom as RareId : undefined;
   const boxes = q.get('debug') === '1', bot = q.get('bot') === '1';
   return {
     seed: number('seed'), dist, trick: known ? trick as TrickId : undefined, tonight, rare,

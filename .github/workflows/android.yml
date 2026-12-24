@@ -103,6 +103,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
+          disk-size: 4096M # this phone wants 7 GB for its data, and the runner has less left. Then it never starts
           script: bash .github/scripts/try-android.sh
 
       - uses: actions/upload-artifact@v4

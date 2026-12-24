@@ -45,18 +45,20 @@ export class Backdrop {
     const range = (look: Look, from: number, to: number, l: boolean, eve = this.eve): void => {
       if (look !== 4) want('s', look, 0, l, eve); if (look === 3) want('g', 3, 0, false, eve);
       const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9, z = part * (kind === 'n' ? c.ppm : c.ref); for (let i = Math.floor((from * z - pad) / W); i * W - to * z < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l, eve); };
-      all('n', NEAR, CHUNK * c.ppm); if (look !== 5) all('f', FAR, CHUNK * 100 * this.far(c));
+      all('n', NEAR, CHUNK * c.ppm); if (look !== 5 && look !== 6) all('f', FAR, CHUNK * 100 * this.far(c));
     };
     const tidy = v.boo > 0 || v.tonight === 'tidy' || v.nextDoor !== undefined || v.pickups.some((k) => k.id === 'boo' && k.x - c.camX < street * 2), soon = end - c.camX < 26 || v.placeBlend > 0, down = !!v.hik.fall, then = v.after ?? { place: 1 as Look };
     range(v.place, c.camX, Math.min(c.camX + (down ? 0 : street * 1.4), end), late);
     if (soon) range(next, end, end + 1, (v.nextNight ?? v.night) > 1); if (down) range(then.place, -1, 1, ('night' in then ? then.night ?? 1 : 1) > 1, ('tonight' in then && then.tonight) || ''); // the next walk
-    if (tidy) { want('s', 6, 0, false, ''); for (let i = 0; i < 4; i++) want('n', 6, i, late, ''); }
+    if (tidy) range(6, c.camX, c.camX + street * 1.2, late, ''); // only what is in the picture: all four of them and a place border are more than fits, and then everything is drawn again in every frame
     const allowed = [v.place + tag(this.eve), soon ? next + tag(this.eve) : '', down ? then.place + tag(('tonight' in then && then.tonight) || '') : '', tidy ? '6' : ''].filter(Boolean), out = (k: string): boolean => !allowed.some((a) => k[1] === a[0] && (k[0] === 'g' || (k.replace(/\+$/, '').split('@')[1] ?? '') === (a.split('@')[1] ?? '')));
     if (allowed.join() !== this.allowed) { this.allowed = allowed.join(); this.store.drop(out); for (const k of this.jobs.keys()) if (out(k)) this.jobs.delete(k); }
     this.wanted = new Set(wants.map((w) => w[0])); // what is on the screen is always among them
     const until = performance.now() + (down ? 3 : 2); for (const [key, start] of wants) { if (this.store.has(key)) continue; if (!this.jobs.has(key) && this.store.room() < (key[0] === 'f' ? 3.3e6 : 4.3e6)) break; if (!this.make(key, false, start, until)) break; }
   }
   private granny(c: Cam): Generator<undefined, HTMLCanvasElement> { return buildGranny(c.w * 0.66, Math.min(c.ground * 0.68, c.ref * 7.4), this.q); }
+  /** For a picture in which only the tidy world is seen: gets ready what is under it. */
+  under(v: GameView, c: Cam, safeTop: number, words: (k: string) => string): void { if (this.frame === v.t) return; this.frame = v.t; this.eve = v.tonight ?? ''; this.ahead(v, c, this.geometry(c, safeTop).top, words); }
   farScale(c: Cam): number { return this.far(c); }
   geometry(c: Cam, safeTop: number): { top: number; far: number } { const top = safeTop + 46; return { top, far: this.far(c) }; } // far pavement, and scale of the far side (px per cm)
 

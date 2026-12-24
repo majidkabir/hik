@@ -1,5 +1,8 @@
 # Listing, dansk
 
+> **Ændret 24. december 2026, sæt ind igen i App Store Connect:** Kampagnetekst, Beskrivelse. De to adresser er nye.
+> **Ikke ændret:** Navn, Undertitel, Søgeord, Nyheder, og alt til Google Play undtagen beskrivelsen.
+
 Hver blok er klar til at sætte ind. Grænsen står i parentes.
 
 ## App Store
@@ -17,7 +20,7 @@ Næsten hjemme. Igen.
 
 **Kampagnetekst** (170)
 ```
-Hik bor i nummer 7. Huset blev bekymret og gik ud for at lede efter ham. De går hele tiden fejl af hinanden.
+Hik bor i nummer 7. Huset blev bekymret og gik ud for at lede efter ham. De går hele tiden fejl af hinanden. Og der mangler mælk.
 ```
 
 **Søgeord** (100)
@@ -30,9 +33,8 @@ hikke,sjov,endeløst,løbespil,tegning,uden net,offline,hop,humor,hus,tommelfing
 Første version. Han er ikke kommet hjem endnu.
 ```
 
-**Support-adresse**: den offentlige adresse på `store/site/index.html`
-**Privatlivspolitik**: den offentlige adresse på `store/site/privacy.html`
-Begge er klar, men ikke lagt ud endnu.
+**Support-adresse**: `https://majidkabir.github.io/hik/`
+**Privatlivspolitik**: `https://majidkabir.github.io/hik/privacy.html`
 
 ## Google Play
 
@@ -61,9 +63,13 @@ Hver gang nøglen næsten er i, hikker han. Så ryger han over taget, ind under 
 
 Undervejs er der skraldespande, seks parkerede cykler, en lygtepæl, der er bekymret for ham, og Preben, som sover. Vejen hælder, står dobbelt og gentager sig selv. Et sted gad tegneren ikke mere og skrev bare SKRALD.
 
-Når han falder, skriver han hjem og siger undskyld. Når han misser døren, skriver huset tilbage. Det hele bliver hængt op på køleskabet.
+Man kan gå ind i en skraldespand. Man kan også lande på den, og så sender den ham videre. Lander han på en trafikkegle, tager han den med, oven på den, han tror er en hat.
 
-- Én tommelfinger, telefonen på højkant, et minut ad gangen
+Når han først kender vejen, er hver tur en ny aften. Strømmen er gået, og lygtepælene beklager. Ænderne flytter. Alle har stillet et glas vand ud. En sjælden gang imellem kommer månen ned for at kigge.
+
+Når han falder, skriver han hjem og siger undskyld. Når han misser døren, skriver huset tilbage. Og nu han alligevel er ude, er der et par ting, det gerne vil have: mælk, besøg af en af keglerne, et ordentligt hik. Det hele bliver hængt op på køleskabet.
+
+- Én tommelfinger, telefonen på højkant, et minut eller to ad gangen
 - Virker uden internet
 - Ingen reklamer, ingen konto, intet at købe
 - På dansk og engelsk

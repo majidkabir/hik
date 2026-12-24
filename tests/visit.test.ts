@@ -124,6 +124,12 @@ describe('the camera at a door', () => {
   it('also when he lets go early, or hops at once behind the door', () => {
     for (const before of [0.1, 0.8, 1.4]) { const { g } = dare(before, 0.1); follow(g, t => { if (Math.abs(t - 0.2) < STEP) { g.press(); g.release(); } if (Math.abs(t - 0.8) < STEP) { g.press(); g.release(); } }); }
   });
+  it.each([7, 5, 3])('the street does not widen with a jerk when it comes out %i m from the door', early => {
+    const g = atGate(100); until(g, () => g.run.visit!.door - g.run.body.x < early); g.press(); g.step(); g.release();
+    let wide = g.view().streetW; expect(g.run.visit!.since).toBeDefined();
+    until(g, () => { const { streetW } = g.view(); expect(Math.abs(streetW - wide) / STEP).toBeLessThan(3.6); wide = streetW; return !!g.run.visit?.landed; });
+    expect(wide).toBeCloseTo(CAMERA.wide, 1);
+  });
   it('at the very first door, too, and she is seen whole', () => {
     const g = createGame({ seed: 1 }), { camX, streetW } = g.view();
     expect(camX).toBeLessThan(FIRST.start); expect(camX + streetW).toBeGreaterThan(FIRST.door + HOUSE.width);

@@ -81,6 +81,12 @@ export function hole(ctx: Ctx, p: Pen, a: number, b: number, ya: number, yb: num
   for (let i = 0; i < 3; i++) p.line({ closed: false, p: [a + w * (0.12 + i * 0.3), ya + deep * (0.52 + 0.1 * i), a + w * (0.2 + i * 0.3), ya + deep * (0.5 + 0.1 * i), a + w * (0.3 + i * 0.28), ya + deep * (0.55 + 0.08 * i)] }, 1.8 * u, '#443c5c', 0.5); // far down, something
   p.amp = amp;
 }
+/** In a power cut a black hole in a black street cannot be seen, so its edge is chalked, down one side and up the other. */
+export function chalkHole(p: Pen, c: Cam, a: number, b: number, ya: number, yb: number, ink: string): void {
+  const deep = holeDepth(c), u = c.w / 390, n = Math.max(4, Math.round((b - a) / 14)), q: number[] = [a - 16 * u, ya, a, ya, a - 4 * u, ya + deep * 0.45, a + 3 * u, ya + deep * 0.8];
+  for (let i = 1; i < n; i++) q.push(lerp(a, b, i / n), lerp(ya, yb, i / n) + deep + (i % 2 ? 4 : -4) * u); q.push(b - 3 * u, yb + deep * 0.8, b + 4 * u, yb + deep * 0.45, b, yb, b + 16 * u, yb);
+  p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.7; p.begin(11 + c.step); p.line(poly(q, false), 3 * u, ink, 1);
+}
 // what lies on a pavement: somebody's chalk, a drain, a snail, bird feet
 const BITS = ['M0,0 26,-3! 27,17! 1,20! 0,0!|26,-3 52,-6! 53,14! 27,17!|52,-6 78,-9! 79,11! 53,14!|7,5 16,3! 11,16!|33,2 42,0! 37,13!|59,-1 68,-3! 63,10!', 'M0,4 6,-6 24,-8 32,2 26,11 8,12 0,4 z|8,-5 9,10|16,-7 17,11|24,-7 25,10', 'M-9,11 6,14 34,13 39,11|-9,11 -14,3 -11,-2 -5,1 0,8|-11,-2 -15,-11|-7,-1 -7,-11|5,12 4,-2 14,-12 27,-9 32,2 26,12|13,8 12,0 18,-4 24,0 22,6 17,5', 'M0,0 5,6|5,6 -1,9|5,6 9,-1|22,8 27,14|27,14 21,17|27,14 31,7|44,2 49,8|49,8 43,11|49,8 53,1', 'M0,0 9,4 6,12 -3,9 0,0 z|4,6 14,14'].map((s) => s.slice(1).split('|').map(parse));
 function hopscotch(ctx: Ctx, p: Pen, X: number, Y: number, z: number, ink: string, seed: number): void {
@@ -194,9 +200,10 @@ function recordLine(p: Pen, c: Cam, x: number): void { // chalk, straight across
   for (let i = 0; i < 3; i++) { p.begin(60 + i); p.line({ closed: false, p: [x + i * 2.4 - 2, c.ground + 3, x - 8 + i * 2, c.ground + D * 0.26, x - 15 + i * 2, c.ground + D * 0.52, x - 22 + i * 2, c.ground + D * 0.78] }, 4.4 - i, i === 1 ? PAPER : '#fff', 0.9); }
   p.begin(66); p.line({ closed: false, p: [x + 6, c.ground + 4, x - 2, c.ground + D * 0.26, x - 9, c.ground + D * 0.52, x - 16, c.ground + D * 0.78] }, 1.4, INK, 0.6);
 }
-export function undrawnNote(ctx: Ctx, c: Cam, o: ObstacleView, text: string, look: Look): void { // in pencil, on the quiet strip above it
+const bright = (hex: string): number => { const n = parseInt(hex.slice(1), 16), f = (s: number): number => (((n >> s) & 255) / 255) ** 2.2; return 0.2126 * f(16) + 0.7152 * f(8) + 0.0722 * f(0); }; // 0.16: as far from black as from white
+export function undrawnNote(ctx: Ctx, c: Cam, o: ObstacleView, text: string, look: Look, pale: boolean): void { // pale: whatever the colours say, the paper up there is bare tonight. In pencil, on the quiet strip above it
   const w = o.w * c.ppm, size = clamp(w / 4.1, 13, 19) * (c.w / 390), L = layout(text, size, { weight: 0.1, maxWidth: w + 8, lineHeight: 0.98 });
-  drawText(ctx, text, sx(c, o.x) + w / 2, c.ground - 9 - (L.lines.length - 1) * size * 0.98, size, { color: look === 3 ? '#ffe2b8' : '#343a55', weight: 0.1, align: 'center', maxWidth: w + 8, seed: 5, lineHeight: 0.98 });
+  drawText(ctx, text, sx(c, o.x) + w / 2, c.ground - 9 - (L.lines.length - 1) * size * 0.98, size, { color: pens.ink !== INK ? pens.ink : !pale && bright(PAL[look].fence) < 0.16 ? '#ffe2b8' : '#1f2338', weight: 0.1, align: 'center', maxWidth: w + 8, seed: 5, lineHeight: 0.98 });
 }
 // The house answers: the same slip of paper that will hang on the fridge, slapped on the wall, still on the screen for as long as it takes to read.
 // The one about the sandwich is a label on a string. It hangs from the sandwich in his hand, and waits until the house has finished.

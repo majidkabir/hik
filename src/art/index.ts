@@ -2,7 +2,7 @@
 import type { Art, GameView, ObstacleView } from '../contract';
 import { canvas, clamp, type Ctx, hash, Pen, Shelf, smooth } from './pen';
 import { PAVEMENT } from './sheet';
-import { again, type Box, type Cam, clearTexts, comingUp, drawMark, drawPavement, drawTexts, holeDepth, houseNotes, lidMark, nearMisses, pens, plank, redPencil, shadow, sx, thumb, undrawnNote } from './ground';
+import { again, type Box, type Cam, chalkHole, clearTexts, comingUp, drawMark, drawPavement, drawTexts, holeDepth, houseNotes, lidMark, nearMisses, pens, plank, redPencil, shadow, sx, thumb, undrawnNote } from './ground';
 import { drawHat, drawHik, HC, stand, hang, poseOf, powerOf, stumble } from './hik';
 import { Backdrop } from './backdrop';
 import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
@@ -52,12 +52,14 @@ export function createArt(): Art {
     // 1. the sheet of paper, both ends of it
     const behind = v.house && v.house.phase === 'behind' ? v.house : undefined;
     const scene = (look: Look, x0: number, x1: number): void => { back.draw(ctx, look, v, cam, o.safeTop, x0, x1, words, () => { if (eve === 'other') other.draw(ctx, p, cam, v, o.safeTop + 46, back.farScale(cam), lw); if (eve) eveBehind(ctx, p, cam, v, look, o.safeTop + 46); if (behind && eve === 'swapped') { const k = behind.p, hop = still ? 0.2 : Math.abs(Math.sin(k * Math.PI * 5)); ctx.save(); ctx.translate((-0.45 + 1.51 * k) * o.w, cam.ground - ppm * (1.9 + hop * 0.75)); ctx.scale(ppm * 0.0062, ppm * 0.0062); setPen(look, false); p.begin(5); hikStands(p, behind, v, env(look)); ctx.restore(); } else if (behind) { if (v.rare?.id === 'lampWalk') { p.amp = still ? 0 : 1; lampAfter(ctx, p, cam, v, lw, look, env(look)); } houseBehind(ctx, p, cam, behind, v, look, o.tr, lw); } }); if (v.sights?.length && look !== 6) drawSights(ctx, p, cam, v, () => look, o.tr, lw); if (v.remembers && look !== 6) changed(ctx, p, cam, v, look); if (eve) eveFront(ctx, p, cam, v, look); drawPavement(ctx, p, cam, look, x0, x1, v); if (eve) groundOf(ctx, p, cam, v, look); };
-    if (bx < o.w + 20) { back.split(ctx, cam, bx, () => scene(v.place, 0, bx + 12), () => scene(next, bx - 12, o.w)); } else scene(v.place, 0, o.w);
+    if (v.boo >= 1) back.under(v, cam, o.safeTop, words); // not a line of it would be seen
+    else if (bx < o.w + 20) { back.split(ctx, cam, bx, () => scene(v.place, 0, bx + 12), () => scene(next, bx - 12, o.w)); } else scene(v.place, 0, o.w);
     if (v.boo > 0.01) { ctx.globalAlpha = smooth(v.boo); back.draw(ctx, 6, v, cam, o.safeTop, 0, o.w, words); if (v.boo > 0.5) { ctx.globalAlpha = 1; drawPavement(ctx, p, cam, 6, 0, o.w, v); } ctx.globalAlpha = 1; }
 
     if (eve === 'snow') { flakes(ctx, cam, v.t, v.camX); tracks.listen(v); tracks.draw(ctx, p, cam, gy, lookAt(o.w * 0.3), v.obstacles.filter((q) => q.id === 'undrawn' && !q.word).map((q): [number, number] => [sx(cam, q.x), sx(cam, q.x + q.w)])); }
     if (dark && light < 0.98) { // the power has gone. A hiccup is the only thing that gives any light; and candles
       ctx.fillStyle = SOOT; ctx.globalAlpha = 0.9 * (1 - light); ctx.fillRect(0, 0, o.w, o.h); ctx.globalAlpha = 1; if (light < 0.6) for (const [x, y, w, k] of back.candles) flameAt(ctx, p, x, y, w, k, still ? 0 : v.t);
+      if (light < 0.6) for (const q of v.obstacles) if (q.id === 'undrawn' && !q.word) chalkHole(p, cam, sx(cam, q.x), sx(cam, q.x + q.w), gy(q.x), gy(q.x + q.w), CHALK);
     }
     if (v.house?.climb === 5 && !v.home) { const k = v.house.phase === 'approach' ? smooth(v.house.p * 2.4) : v.house.phase === 'turn' ? 1 - v.house.p : 0; veil(ctx, cam, 0.4 * k, 0.86 * k); } // the whole street holds its breath
     const home = v.home; let there: There | undefined; if (home) { if (nightOf(home) === 0) panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, false, o.tr, lookAt(o.w * 0.4)); }
@@ -70,7 +72,7 @@ export function createArt(): Art {
       const q = holes.find(([a, b]) => a < x + w && b > x - 26); if (!q) { shadow(ctx, cam, look, x, w, y, k); return; }
       for (const [a, b] of [[-60, q[0]], [q[1], o.w + 60]]) { ctx.save(); ctx.beginPath(); ctx.rect(a, 0, Math.max(0, b - a), o.h); ctx.clip(); shadow(ctx, cam, look, x, w, y, k); ctx.restore(); }
     };
-    for (const ob of v.obstacles) { if (ob.id === 'undrawn' && !ob.word && !ob.plank && v.hitStop < 0.3) undrawnNote(ctx, cam, ob, o.tr('noteUndrawn'), lookAt(sx(cam, ob.x + ob.w / 2))); if (ob.ghost !== undefined || ob.id === 'undrawn' || ob.word || ob.gone) continue; const x = sx(cam, ob.x), w = ob.w * ppm; if (x > o.w + 60 || x + w < -60) continue; const air = ob.y ?? 0; shade(lookAt(x), x, w, gy(ob.x), air ? 0.7 : ob.lo > 0.4 && ob.id !== 'lamp' ? 0.9 : 1); }
+    for (const ob of v.obstacles) { if (ob.id === 'undrawn' && !ob.word && !ob.plank && v.hitStop < 0.3) undrawnNote(ctx, cam, ob, o.tr('noteUndrawn'), lookAt(sx(cam, ob.x + ob.w / 2)), eve === 'bed' || eve === 'glasses'); if (ob.ghost !== undefined || ob.id === 'undrawn' || ob.word || ob.gone) continue; const x = sx(cam, ob.x), w = ob.w * ppm; if (x > o.w + 60 || x + w < -60) continue; const air = ob.y ?? 0; shade(lookAt(x), x, w, gy(ob.x), air ? 0.7 : ob.lo > 0.4 && ob.id !== 'lamp' ? 0.9 : 1); }
     const h = v.hik, hg = gy(h.x), hl = lookAt(sx(cam, h.x));
     // what he fell over, and he falls to the left of it, so that both can be seen
     let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { let d = 1e9; for (const q of v.obstacles) if (q.id === h.fall.by && q.ghost === undefined) { const e = Math.abs(clamp(h.x, q.x, q.x + q.w) - h.x); if (e < d) { d = e; culprit = q; } } if (culprit && culprit.id !== 'jogger' && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const left = culprit.x - 0.62, right = culprit.x + culprit.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) fallDx = want * smooth(h.fall.t / 0.3); } } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
@@ -83,7 +85,7 @@ export function createArt(): Art {
     const houseAt = (hs: NonNullable<GameView['house']>, look: Look, layer: 'back' | 'front'): void => { if (v.nextDoor !== undefined) { if (layer === 'back') nextDoor(p, v.nextDoor, env(look)); } else if (home) { if (layer === 'back') { const q = herPose(v, still), at = there; if (at?.inside && at.pose) q.inside = () => { const c = p.ctx, mono = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(at.x * 100, 0); c.scale(at.scale, at.scale); drawHik(p, at.pose!, lw); c.restore(); p.mono = mono; p.ink = ink; }; houseBody(p, q, env(look)); } } else if (eve !== 'swapped') { drawHouse(p, hs, v, env(look), layer); if (layer === 'back') { hatsOnHouse(p, v, lw, still); if (p.halo <= 0) visitorIn(p, v); } } else if (layer === 'back') hikStands(p, hs, v, env(look)); };
     // 3. what is in the way. When he sleeps she stands behind all of it, and leans over
     const asleep = v.house && v.house.phase === 'waiting' && h.mode === 'asleep';
-    if (asleep) { const hs = v.house!, look = lookAt(sx(cam, hs.x + 1.6)); if (h.fall?.kind !== 'out') shadow(ctx, cam, look, sx(cam, hs.x), 3.2 * ppm, cam.ground, 1); ctx.save(); ctx.translate(sx(cam, hs.x), cam.ground); ctx.scale(ppm / 100, ppm / 100); twice(look, false, 7 + step * 3, () => houseAt(hs, look, 'back')); ctx.restore(); }
+    if (asleep) { const hs = v.house!, look = lookAt(sx(cam, hs.x + 1.6)); if (h.fall?.kind !== 'out' && !chalk) shadow(ctx, cam, look, sx(cam, hs.x), 3.2 * ppm, cam.ground, 1); ctx.save(); ctx.translate(sx(cam, hs.x), cam.ground); ctx.scale(ppm / 100, ppm / 100); twice(look, false, 7 + step * 3, () => houseAt(hs, look, 'back')); ctx.restore(); }
     const atM = (x: number, y: number, f: () => void): void => { ctx.save(); ctx.translate(sx(cam, x), gy(x) - y * ppm); ctx.scale(ppm / 100, ppm / 100); f(); ctx.restore(); };
     const sprite = (to: Ctx | undefined, ob: ObstacleView, look: Look, e: Env, key: string): boolean => { // three drawings of it, shown in turn; six bicycles stand still
       const n = still || ob.id === 'bikes' ? 0 : step % 3, f = (c2: Ctx): void => { const was = p.ctx; p.ctx = c2; twice(look, false, ob.id.length * 97 + n * 13, () => drawObstacle(p, ob, e)); p.ctx = was; };
@@ -136,7 +138,7 @@ export function createArt(): Art {
     if (v.house && v.house.phase !== 'behind' && !asleep) {
       if (home) there = himAt(v, pose); const q = home ? { y: there!.y, dx: there!.x + v.house.x - h.x, hide: !there!.pose || there!.inside, cut: undefined } : visitPose(pose, v, v.house, still); hikY = q.y; hikDx = q.dx; hide = q.hide; cut = q.cut; if (eve === 'swapped') { hikY = h.y; hikDx = fallDx; hide = false; cut = undefined; }
       const hs = v.house, look = lookAt(sx(cam, hs.x + 1));
-      shadow(ctx, cam, look, sx(cam, hs.x + (hs.gag === 'lace' || hs.gag === 'birdBox' || hs.gag === 'otherSide' ? 0 : follow(hs, v).dx)), 3.2 * ppm, cam.ground, 1);
+      if (!chalk) shadow(ctx, cam, look, sx(cam, hs.x + (hs.gag === 'lace' || hs.gag === 'birdBox' || hs.gag === 'otherSide' ? 0 : follow(hs, v).dx)), 3.2 * ppm, cam.ground, 1);
       atM(hs.x, 0, () => twice(look, false, 7 + step * 3, () => houseAt(hs, look, 'back')));
       front = () => atM(hs.x, 0, () => { setPen(look, false); p.begin(9 + step * 3); houseAt(hs, look, 'front'); });
     }

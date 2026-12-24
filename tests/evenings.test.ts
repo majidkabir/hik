@@ -17,6 +17,10 @@ import { emptyStreet, hold, pass, put, until } from './play';
 
 const kinds = (kind: string): TonightId[] => TONIGHT.filter(t => t.kind === kind).map(t => t.id);
 const knows = (walks: number) => ({ ...createProgress(), firstDone: true, walks });
+it('a deck with nothing in it but what has just been is dealt again', () => {
+  const { id, deck } = draw({ walks: 20, deck: { ...createDeck(), left: ['bins'], recent: ['bins'] } }, () => 0.5);
+  expect(id).toBeDefined(); expect(id).not.toBe('bins'); expect(deck.left.length).toBeGreaterThan(5);
+});
 /** Somebody plays this for so many seconds, and we look at every step. */
 function watch(o: Partial<GameOptions>, seconds: number, each: (g: Game, events: GameEvent[]) => void): Game {
   const g = createGame({ seed: 5, rows: true, ...o }), bot = createBot(g, PERFECT, 5); g.run.touched = true;

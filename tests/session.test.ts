@@ -68,6 +68,11 @@ it('after a fall back leaves at once, and nothing can be paused', () => {
   expect(a.session.back(0)).toBe(false); a.pause(); expect(a.page).toBeUndefined();
   a.go('fridge'); expect(a.session.back(0)).toBe(true); expect(a.page).toBeUndefined(); expect(a.session.back(0)).toBe(false);
 });
+it('nothing can be paused while he is still falling, and leaving then is only quiet', () => {
+  const a = open(); put(a.game, 'bin', a.body.x + 1); until(a.game, () => !!a.game.run.fallen); expect(a.game.over).toBe(false);
+  a.pause(); expect(a.page).toBeUndefined(); a.away(); expect(a.page).toBeUndefined(); expect(a.playing).toBe(false);
+  a.here(); expect(a.playing).toBe(true); a.wait(1000); expect(a.game.over).toBe(true);
+});
 it('the record is kept without a fall, and the chalk line stays where it was', () => {
   const save = { ...createProgress(), best: 50, firstDone: true }, a = open(emptyStreet(70, { save }));
   a.wait(1000); a.away();

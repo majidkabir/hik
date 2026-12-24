@@ -69,7 +69,8 @@ function wakeHorse(run: Run, s: Session): void {
 }
 function stepHorse(run: Run, r: RareView, left: number): boolean {
   const b = run.body, h = RARE.horse;
-  if (r.phase === 'up' && b.x >= r.x - h.seat) {
+  if (r.phase === 'up' && b.x >= r.x - h.seat && b.flying && !b.bed && (b.vy > 0 || b.y > h.back)) r.x = b.x + h.seat; // it waits under him until he is down
+  else if (r.phase === 'up' && b.x >= r.x - h.seat) {
     forget(b); b.flying = false; b.y = 0; b.vy = 0; b.bed = undefined;
     b.cured = h.metres / run.street.speed(b.x);
     enter(r, 'ride'); run.sat = true;

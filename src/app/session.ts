@@ -40,7 +40,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     if (aloud) screens.tell(aloud);
   }
   function stop(now: number): void {
-    if (screens.open || game.over || game.homeward) return; // after a fall there is nothing to pause, and on the way in nothing that can
+    if (screens.open || game.run.fallen || game.homeward) return; // after a fall there is nothing to pause, not even while he is still falling, and on the way in nothing that can
     stopped = now; screens.show('pause'); audio.suspend();
   }
   function back(now: number): void { gone = false; audio.resume(); loop.start(now); }
@@ -73,7 +73,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     away(now) {
       game.bank(); keep();
       if (game.homeward) { game.leave(); gone = true; }
-      if (game.over || gone) audio.suspend(); else stop(now);
+      if (game.run.fallen || gone) audio.suspend(); else stop(now);
     },
     here(now) {
       if (screens.open && !game.over) return;

@@ -18,7 +18,8 @@ export const sinceDoor = (v: Visit): number => (v.since ?? 0) - HOUSE.flight;
 /** 0 at the gate, 1 from the doormat on, and back to 0 after the landing. The very first door is seen whole from the start. */
 function widening(v: Visit, x: number): number {
   if (v.landed) return 1 - smooth(sinceDoor(v) / CAMERA.narrows);
-  return v.walk || v.since !== undefined ? 1 : smooth((x - v.from) / (doormatOf(v.door) - v.from));
+  const soFar = v.walk ? 1 : smooth(((v.since === undefined ? x : v.hicAt) - v.from) / (doormatOf(v.door) - v.from));
+  return v.since === undefined ? soFar : lerp(soFar, 1, smooth(v.since / HOUSE.flight)); // it may have come out long before the doormat
 }
 /** One soft swing to the right while he flies, and one back while he walks on. */
 function place(v: Visit): number {

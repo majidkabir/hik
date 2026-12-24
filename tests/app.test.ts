@@ -57,6 +57,9 @@ describe('saves', () => {
     expect(progress).toEqual({ ...createProgress(), missed: 2, excuses: ['bin.1'], notes: ['lace'] });
     expect(settings).toEqual({ sound: true, music: true, vibration: true, calm: undefined, language: undefined });
   });
+  it('names that every object has are not things to fall over', () => {
+    expect(load(store(JSON.stringify({ version: 1, street: { falls: { by: 'constructor', n: 3 } } }))).progress.memory.falls).toBeUndefined();
+  });
   it('a phone that refuses to store is no problem', () => {
     const broken = { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } } as unknown as Storage;
     expect(() => keep(load(broken), broken)).not.toThrow();

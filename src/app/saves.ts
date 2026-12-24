@@ -21,6 +21,10 @@ const fresh = (): Save => ({ progress: createProgress(), settings: { sound: true
 export function load(store: Storage | undefined = storage()): Save {
   try { return read(JSON.parse(store?.getItem(KEY) ?? 'null')); } catch { return fresh(); }
 }
+/** Is this one of ours, and whole? */
+export function isSave(text: string | null): boolean {
+  try { const raw: unknown = JSON.parse(text ?? 'null'); return isRecord(raw) && raw.version === VERSION; } catch { return false; }
+}
 /** Returns what it wrote, or would have written, so that a copy can be kept elsewhere. */
 export function keep({ progress: p, settings }: Save, store: Storage | undefined = storage()): string {
   const text = JSON.stringify({
@@ -42,7 +46,7 @@ function read(raw: unknown): Save {
   const deck = (d: Record<string, unknown>): Deck => ({ left: names(d.left).filter(isTonight), recent: names(d.recent).filter(isTonight).slice(-EVENING.apart), onceAt: count(d.onceAt), onces: count(d.onces) });
   const list = (v: unknown): List => (Array.isArray(v) ? v.filter((q, i): q is [unknown, unknown] => Array.isArray(q) && isWish(q[0]) && v.findIndex(o => Array.isArray(o) && o[0] === q[0]) === i).map(([id, n]): List[number] => [id as WishId, count(n)]) : []);
   const memory = (m: Record<string, unknown>): Memory => {
-    const falls = isRecord(m.falls) && typeof m.falls.by === 'string' && m.falls.by in SIZE && count(m.falls.n) ? { by: m.falls.by as ObstacleId, n: count(m.falls.n) } : undefined;
+    const falls = isRecord(m.falls) && typeof m.falls.by === 'string' && Object.hasOwn(SIZE, m.falls.by) && count(m.falls.n) ? { by: m.falls.by as ObstacleId, n: count(m.falls.n) } : undefined;
     return { woken: count(m.woken), startled: count(m.startled), metres: count(m.metres), threeHats: m.threeHats === true, ...(falls && { falls }) };
   };
   save.progress = {

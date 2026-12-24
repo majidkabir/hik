@@ -3,7 +3,7 @@ import { App } from '@capacitor/app';
 import { Haptics as Motor, ImpactStyle } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
 import type { Haptics } from './haptics';
-import { KEY } from './saves';
+import { isSave, KEY } from './saves';
 
 const PATIENCE = 1000; // milliseconds
 const nothing = (): void => {}; // a phone without a motor, or a full disk, is no reason to stop
@@ -14,18 +14,25 @@ export const haptics: Haptics = {
   thump: () => { void Motor.impact({ style: ImpactStyle.Heavy }).catch(nothing); },
 };
 
+let looked = false; // has the old copy been read? Before that a new one must not take its place
+
 /** The system may clear localStorage, so a copy lives where it does not. */
 export async function copySave(value: string): Promise<void> {
+  if (!looked) return;
   await Preferences.set({ key: KEY, value }).catch(nothing);
 }
-/** Puts the copy back if it is needed. The game does not wait longer than a second for it. */
-export async function restoreSave(): Promise<void> {
-  await Promise.race([restore().catch(nothing), new Promise(done => { setTimeout(done, PATIENCE); })]);
+/** Puts the copy back if it is needed. The game does not wait longer than a second for it; `late` is told when it comes after that. */
+export async function restoreSave(late: () => void): Promise<void> {
+  let waiting = true;
+  const found = restore().catch(() => false).then(yes => { looked = true; if (yes && !waiting) late(); });
+  await Promise.race([found, new Promise(done => { setTimeout(done, PATIENCE); })]);
+  waiting = false;
 }
-async function restore(): Promise<void> {
-  if (localStorage.getItem(KEY)) return;
+async function restore(): Promise<boolean> {
+  if (isSave(localStorage.getItem(KEY))) return false;
   const { value } = await Preferences.get({ key: KEY });
   if (value) localStorage.setItem(KEY, value);
+  return !!value;
 }
 
 /** Android keeps running behind other apps, and has a back button. `back` returns false when there is nothing to go back to. */

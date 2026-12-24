@@ -91,7 +91,7 @@ export const RARE = {
   from: 6, after: 60, chance: { hand: 1 / 100, horse: 1 / 20, friend: 1 / 20, late: 1 / 5, gust: 1 / 5, lampWalk: 1 / 5 } satisfies Record<RareId, number>,
   late: 4.6, space: { late: 4.7, hand: 3 }, spaceFrom: 24, gustFrom: 34,
   friend: { behind: 1.6, ahead: 1.2, sways: 0.5, slowly: 0.7, keepsUp: 0.9, stands: 0.6 },
-  horse: { wakes: 1.9, up: 1.2, seat: 0.98, metres: 40 },
+  horse: { wakes: 1.9, up: 1.2, seat: 0.98, back: 1.0, metres: 40 },
   hand: { draw: 1.8, room: 0.3, inside: 0.6, beside: 0.2, fades: 1.6, rubs: 2.4 },
 };
 

@@ -1,5 +1,7 @@
 # Answers for the store forms
 
+> **24 December 2026:** no answer has changed with the finished game; nothing to enter again in App Store Connect. Checked again: evenings, hats, the wish list, getting home. New here: the address of the privacy page, and one note under nudity.
+
 Looked up 23 December 2026 in Apple's and Google's help pages. The forms themselves may word a question a little differently.
 
 ## Category and price
@@ -32,7 +34,7 @@ What it costs: people with an age limit on their phone will not find it, and som
 | **Alcohol, tobacco or drug use or references** | **Frequent** | Tipsy main character with a mug in his hand all the time. No drinking is shown. |
 | Dating and relationships | No | |
 | Medical information, health topics | No | |
-| Mature or suggestive themes, sexual content, nudity | None | |
+| Mature or suggestive themes, sexual content, nudity | None | One of the neighbours sits in a bathtub behind a window. Only what is above the edge of the tub is seen. |
 | Cartoon or fantasy violence | None | He trips and bumps his hat. Nobody attacks anybody and nobody is hurt. |
 | Realistic violence, weapons | None | |
 | Gambling, simulated gambling, contests, loot boxes | No | |
@@ -73,6 +75,6 @@ Ads: no. App access: everything is open without signing in. News, health, financ
 | Apple, tracking | No |
 | Google, Data safety: collect or share data | **No** |
 | Encryption (Apple) | None. Already answered in the app (`ITSAppUsesNonExemptEncryption` = false). |
-| Policy | `store/site/privacy.html`, ready but not published. Both stores want a public address. In the app: Settings, Privacy (`in-app.md`). |
+| Policy | https://majidkabir.github.io/hik/privacy.html. In the app: Settings, Privacy (`in-app.md`). |
 
-The save file (records, the fridge, settings) stays on the phone. On Android the app has no internet permission at all.
+The save file (records, the fridge, the wishes, settings) stays on the phone. On Android the app has no internet permission at all.

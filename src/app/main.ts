@@ -18,7 +18,10 @@ import { testOptions } from './testing';
 /** Only inside the app, so that the web page never loads the plugins. */
 const inApp = (globalThis as { Capacitor?: { isNativePlatform?(): boolean } }).Capacitor?.isNativePlatform?.() === true;
 const phone = inApp ? await import('./phone') : undefined;
-await phone?.restoreSave();
+await phone?.restoreSave(() => { // the copy came when he was already walking: from now on it is this one
+  const old = load();
+  Object.assign(save.progress, old.progress); Object.assign(settings, old.settings); applySettings();
+});
 
 const test = testOptions(new URLSearchParams(location.search));
 const save = load();

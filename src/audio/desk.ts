@@ -14,24 +14,24 @@ export interface AudioOptions {
 /** shut: cannot be said with a hiccup in the mouth. dip: somebody else, who only lowers his voice. */
 type Says = 'shut' | 'dip';
 export interface Live { src: AudioBufferSourceNode; gain: GainNode; pan?: StereoPannerNode; from: number; band: boolean; away?: boolean; says?: Says }
-/** tail: how fast it dies after `len`. bend: it starts so many semitones off. */
-export interface PlayOptions { t?: number; db: number; rate?: number; tail?: number; bend?: number; pan?: number; len?: number; band?: boolean; away?: boolean; to?: AudioNode; says?: Says }
+/** tail: how fast it dies after `len`. bend: it starts so many semitones off. from: where in the recording, in seconds. */
+export interface PlayOptions { t?: number; db: number; rate?: number; tail?: number; bend?: number; from?: number; pan?: number; len?: number; band?: boolean; away?: boolean; to?: AudioNode; says?: Says }
 export interface HitOptions { t?: number; rate?: number; pan?: number; band?: boolean }
 
-const VARIANTS = 3, STEPS = 6;    // of every noise, and of the feet, which are heard most
+const VARIANTS = 3, STEPS = 8;    // of every noise, and of the feet, which are heard most
 /** Said once and then made again, so that nobody ever repeats himself exactly. */
 const MOUTHFUL = 2;
 const MOST = 44;                  // sounds at once
 const NOTES = 120;                 // of these, notes
 const SHELF = 13e6;               // samples kept, 52 MB of them; the one that has not been used for longest goes first, but never a hiccup that lies ready
-const HIS: ReadonlySet<string> = new Set<Name>(['mumble', 'ohq', 'proud', 'cones']), FEET: ReadonlySet<string> = new Set<Name>(['shoe', 'sock', 'land', 'pshoe', 'psock']);
+const HIS: ReadonlySet<string> = new Set<Name>(['mumble', 'ohq', 'proud', 'cones']), FEET: ReadonlySet<string> = new Set<Name>(['shoe', 'sock', 'land', 'alight', 'pshoe', 'psock']);
 const isVoice = (n: Name): boolean => n in VOICES;
 
 export type Desk = ReturnType<typeof createDesk>;
 
 export function createDesk(o: AudioOptions) {
   let ctx: BaseAudioContext | undefined, full = 0;
-  let master!: GainNode, pre!: GainNode, fx!: GainNode, voice!: GainNode, music!: GainNode, behind!: GainNode, wall!: BiquadFilterNode, echo!: GainNode;
+  let master!: GainNode, pre!: GainNode, clear!: GainNode, front!: GainNode, weather!: BiquadFilterNode, fx!: GainNode, voice!: GainNode, music!: GainNode, behind!: GainNode, wall!: BiquadFilterNode, echo!: GainNode;
   const shelf = new Map<string, AudioBuffer>(), asked = new Set<string>(), live = new Set<Live>();
   const seed = o.seed ?? (Date.now() & 0x7fffffff);
   let later: { at: number; go: () => void; his: boolean; keep?: boolean }[] = [];
@@ -42,12 +42,14 @@ export function createDesk(o: AudioOptions) {
   let baker: Worker | undefined;
   /** What was ordered: things in the street first, then notes for somebody who is not playing yet. */
   const soonest: string[] = [], whenever: string[] = [], sent = new Set<string>(), next = (): string | undefined => soonest.shift() ?? whenever.shift();
+  /** What is needed at any moment, and never thrown away: an hour is long enough to fill the shelf several times. */
+  const kept = new Set<string>(), keep = (slots: readonly string[]): void => { for (const s of slots) kept.add(s); };
   const forget = (slot: string): void => { full -= shelf.get(slot)?.length ?? 0; shelf.delete(slot); };
   const put = (slot: string, data: Float32Array, sr: number): AudioBuffer => {
     const b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: sr }); // needs no context, so it can come first
     b.getChannelData(0).set(data); forget(slot); shelf.set(slot, b); full += b.length; if (o.heard) named.set(b, slot); asked.delete(slot);
     while (full > SHELF) { // the neighbours' notes first: they come once and are gone
-      let notes = 0, old: string | undefined, note: string | undefined; for (const k of shelf.keys()) if (k !== slot) if (k.startsWith('inst:')) { notes++; note ??= k; } else if (!k.startsWith('hic:')) old ??= k;
+      let notes = 0, old: string | undefined, note: string | undefined; for (const k of shelf.keys()) if (k !== slot) if (k.startsWith('inst:')) { notes++; if (!note && !kept.has(k)) note = k; } else if (!old && !k.startsWith('hic:') && !k.startsWith('cluck:') && !kept.has(whatIs(k))) old = k;
       const out = notes > NOTES ? note : old ?? note; if (!out) break; forget(out);
     }
     return b;
@@ -63,7 +65,8 @@ export function createDesk(o: AudioOptions) {
   /** A slot is a name with '#' and the number of the version behind it. */
   const whatIs = (slot: string): string => slot.split('#')[0]!;
   function want(slot: string): void {
-    if (shelf.has(slot) || asked.has(slot)) return;
+    const there = shelf.get(slot); if (there) { shelf.delete(slot); shelf.set(slot, there); return; } // it is needed soon, so it must not be the next to go
+    if (asked.has(slot)) return;
     asked.add(slot);
     (slot.startsWith('inst:') ? whenever : soonest).push(slot); pump();
   }
@@ -113,8 +116,9 @@ export function createDesk(o: AudioOptions) {
     const lim = two(c.createDynamicsCompressor());
     lim.threshold.value = -9; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.12;
     lim.connect(master);
-    pre = vol(gain(MIX.master), filter('highpass', 95, 0.6, lim));
-    fx = vol(1, pre); voice = vol(1, pre);
+    pre = vol(gain(MIX.master), (weather = filter('lowpass', 20000, 0.5, filter('highpass', 95, 0.6, lim))));
+    clear = vol(gain(MIX.master), filter('highpass', 40, 0.6, lim)); // for the end of it all: past the weather, and past the silence
+    fx = vol(1, pre); voice = vol(1, pre); front = vol(1, pre);
     // One wall across the street: two plain taps. Off in the margin (paper has no echo) and while he is cured.
     const far = filter('lowpass', 1500, 0.5, pre);
     echo = vol(0);
@@ -127,9 +131,12 @@ export function createDesk(o: AudioOptions) {
     master.gain.setTargetAtTime(on ? 1 : 0, c.currentTime, 0.02);
   }
   /** What the walls do to the sound. 0 is while he is cured. */
+  let rooms: readonly [number, number] | undefined, flip = 1;
+  /** What kind of evening it is: other walls, something in the air, and which way he walks. */
+  function evening(walls?: readonly [number, number], air = 20000, turned = false): void { rooms = walls; flip = turned ? -1 : 1; weather?.frequency.setTargetAtTime(air, ctx!.currentTime, 0.2); }
   function room(p: PlaceId | 0): void {
     if (!ctx) return;
-    const [cut, wet] = ([[4000, 0], [2100, 0.08], [2600, 0.13], [3600, 0.1], [7000, 0], [6500, 0.06]] as const)[p];
+    const [cut, wet] = (p ? rooms : undefined) ?? ([[4000, 0], [2100, 0.08], [2600, 0.13], [3600, 0.1], [7000, 0], [6500, 0.06]] as const)[p];
     wall.frequency.setTargetAtTime(cut, ctx.currentTime, 0.15); echo.gain.setTargetAtTime(wet, ctx.currentTime, p ? 0.15 : 0.01);
   }
 
@@ -139,6 +146,8 @@ export function createDesk(o: AudioOptions) {
     voice.gain.setTargetAtTime(low, t, 0.012); voice.gain.setTargetAtTime(1, t + seconds, 0.05);
     behind.gain.setTargetAtTime(low, t, 0.012); behind.gain.setTargetAtTime(1, t + seconds, 0.05);
   }
+  /** One of the four steps: for as long as it is heard, things that are being told are told more quietly. */
+  function under(): void { const t = ctx!.currentTime; fx.gain.cancelScheduledValues(t); fx.gain.setTargetAtTime(0.34, t, 0.006); fx.gain.setTargetAtTime(1, t + 0.33, 0.06); } // the next step is there before they are back
   /** A new hiccup does not wait for anybody. */
   function lightsUp(): void {
     for (const g of [voice.gain, behind.gain]) { g.cancelScheduledValues(ctx!.currentTime); g.setTargetAtTime(1, ctx!.currentTime, 0.002); }
@@ -162,7 +171,7 @@ export function createDesk(o: AudioOptions) {
     if (side) { out.connect(side); side.connect(music); } else out.connect(music);
     return {
       in: input as AudioNode,
-      place(level: number, pan: number, cutAt: number, quick = false): void { const t = c.currentTime; out.gain.setTargetAtTime(level, t, quick ? 0.035 : 0.12); side?.pan.setTargetAtTime(pan, t, 0.12); top.frequency.setTargetAtTime(cutAt, t, 0.12); },
+      place(level: number, pan: number, cutAt: number, quick = false): void { const t = c.currentTime; out.gain.setTargetAtTime(level, t, quick ? 0.035 : 0.12); side?.pan.setTargetAtTime(pan * flip, t, 0.12); top.frequency.setTargetAtTime(cutAt, t, 0.12); },
       close(tau: number): void {
         out.gain.cancelScheduledValues(c.currentTime); out.gain.setTargetAtTime(0, c.currentTime, tau);
         tidy(tau * 7, () => { for (const n of all) n.disconnect(); });
@@ -183,9 +192,9 @@ export function createDesk(o: AudioOptions) {
     src.buffer = b; src.playbackRate.value = p.rate ?? 1; if (p.bend) { src.playbackRate.setValueAtTime((p.rate ?? 1) * 2 ** (p.bend / 12), t); src.playbackRate.setTargetAtTime(p.rate ?? 1, t, 0.045); } vol.gain.value = peak; src.connect(vol);
     const l: Live = { src, gain: vol, from: t, band: !!p.band, away: !!p.away, ...(p.says ? { says: p.says } : {}) };
     let end: AudioNode = vol;
-    if (p.pan && ctx.createStereoPanner) { const n = ctx.createStereoPanner(); n.pan.value = clamp(p.pan, -1, 1); vol.connect(n); end = l.pan = n; }
+    if (p.pan && ctx.createStereoPanner) { const n = ctx.createStereoPanner(); n.pan.value = clamp(p.pan * flip, -1, 1); vol.connect(n); end = l.pan = n; }
     end.connect(p.to ?? (p.band ? music : fx));
-    src.start(t);
+    if (p.from) src.start(t, p.from); else src.start(t);
     if (p.len !== undefined) { vol.gain.setValueAtTime(peak, t + p.len); const tail = p.tail ?? 0.03; vol.gain.setTargetAtTime(0, t + p.len, tail); src.stop(t + p.len + tail * 8); }
     src.onended = () => drop(l);
     live.add(l);
@@ -231,7 +240,7 @@ export function createDesk(o: AudioOptions) {
 
   return {
     get ctx() { return ctx; }, get now() { return ctx?.currentTime ?? 0; }, get playing() { return live.size; }, get stock() { return [shelf.size, full] as const; },
-    get master() { return master; }, get voice() { return voice; }, get music() { return music; }, get behind() { return behind; },
-    build, room, bus, freeze, spotlight, lightsUp, version, play, heard: (slot: string, at: number, seconds: number): void => o.heard?.(slot, at, 0, seconds), hit, soon, comeOn, hush, hushSong, hushTalk, hushAll, want, ready: (slot: string): boolean => shelf.has(slot), wantKit, get, take, bakeOne,
+    get master() { return master; }, get voice() { return voice; }, get music() { return music; }, get behind() { return behind; }, get clear() { return clear; }, get front() { return front; },
+    build, room, evening, bus, freeze, spotlight, under, keep, lightsUp, version, play, heard: (slot: string, at: number, seconds: number): void => o.heard?.(slot, at, 0, seconds), hit, soon, comeOn, hush, hushSong, hushTalk, hushAll, want, ready: (slot: string): boolean => shelf.has(slot), wantKit, get, take, bakeOne,
   };
 }

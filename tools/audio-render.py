@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Renders the sound board offline in headless Chromium, writes WAVs and spectrograms, and measures them.
-   python3 tools/audio-render.py [events|walks|games|voices|visits|neighbours|bands|lids|all|<name>...] [--out DIR] [--seed N] [--no-png]"""
+   python3 tools/audio-render.py [events|walks|games|voices|visits|neighbours|bands|lids|later|all|<name>...] [--out DIR] [--seed N] [--no-png]"""
 import argparse, base64, json, os, subprocess
 import numpy as np
 from scipy import signal
@@ -56,7 +56,7 @@ def main():
         b = p.chromium.launch(); page = b.new_page(); page.on('pageerror', lambda e: print('PAGE ERROR', e)); page.on('console', lambda m: m.type == 'error' and print('CONSOLE', m.text))
         page.goto(f'file://{os.path.abspath(a.out)}/board.html?render'); page.wait_for_function('window.hikScenes')
         sc = page.evaluate('window.hikScenes'); names = []
-        for n in a.names: names += sc['events'] + sc['walks'] + sc['games'] + sc['voices'] + sc['visits'] + sc['neighbours'] + sc['bands'] + sc['lids'] if n == 'all' else sc.get(n, [n])
+        for n in a.names: names += sc['events'] + sc['walks'] + sc['games'] + sc['voices'] + sc['visits'] + sc['neighbours'] + sc['bands'] + sc['lids'] + sc['later'] if n == 'all' else sc.get(n, [n])
         print(f"{'':26}{'peak':>6}{'clip':>5}{'LUFS':>7}{'phone':>7}{'centr':>6}{'>300':>6}{'quiet':>6}{'ms':>6}{'worst':>6}  clicks")
         for n in names:
             r = page.evaluate('([n, s]) => window.hikRender(n, s)', [n, a.seed]); sr = r['sr']

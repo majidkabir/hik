@@ -1,26 +1,33 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { drink, forget, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
+import { drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, forgiving, goRound, teach } from './first';
-import { clearance, fallKind, gone, hear, lidUnder, stepThing, touch, wake, type Live } from './live';
+import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, stepThing, stepThings, touch, wake, type Live } from './live';
+import { rubOut, stepRare } from './rare';
+import { answer, stepSights } from './sights';
 import { clamp, hicPower, isBig } from './physics';
 import { say, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, FIRST, GAP, HAT, HATS, HIC, HOUSE, LID, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, LID, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
   const { body, visit } = run;
   run.hicX = body.x; run.hicY = undefined;
-  if (visit && visit.since === undefined) { missDoor(run, s, hic); return; }
+  if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
   letOut(body, hic);
   tell(run, s, hic);
 }
 /** It is heard. */
-function tell(run: Run, s: Session, { how, height }: Hic): void {
+function tell(run: Run, s: Session, { how, height }: Hic, lid?: Live): void {
   s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
-  for (const q of run.live) hear(q, run.body.x + BODY.half, s.emit, height);
+  for (const q of run.live) if (catches(q, lid)) hear(q, run.body.x + BODY.half, s.emit, height);
+  wakes(run, height); answer(run, s);
+}
+/** On the evening when they have only just gone to sleep. */
+function wakes(run: Run, height: number): void {
+  if (run.tonight === 'hush' && height >= EVENING.wakes && !EVENING.sleepless.includes(run.place)) run.woken++;
 }
 
 export function step(run: Run, s: Session): void {
@@ -31,18 +38,21 @@ export function step(run: Run, s: Session): void {
   for (const n of run.lids) n.t += STEP;
   run.lids = run.lids.filter(n => n.t < LID.shows);
   if (run.fallen) {
-    stepFallen(run, s);
+    stepFallen(run, s); rubOut(run);
+    for (const q of run.sights) { q.t += STEP; if (q.hic !== undefined) q.hic += STEP; }
     for (const q of run.live) {
       q.wasX = q.x; q.wasY = q.y;
       if (q.id === 'jogger') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
     }
     return;
   }
+  if (stepRare(run, s)) return;
   walk(run, s);
+  stepSights(run, s);
   const front = run.body.x + BODY.half;
   comeAlive(run);
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
-  for (const q of run.live) stepThing(q, front, s.emit);
+  stepThings(run.live, front, s.emit);
   stepAside(run, front);
   takeSnacks(run, s);
   meetThings(run, s);
@@ -63,7 +73,9 @@ function walk(run: Run, s: Session): void {
     }
   }
   const back = wasCured && b.cured === 0; // the hiccups are
-  if (back) { s.emit({ type: 'cureEnd' }); say(run, 'note', 'curedEnd', b.x + TEXT.ahead); }
+  if (back && !run.sat) { s.emit({ type: 'cureEnd' }); say(run, 'note', 'curedEnd', b.x + TEXT.ahead); }
+  if (back) run.sat = false;
+  if (run.bed && !b.bed) { run.bed.squash = STEP; run.bed = undefined; } // it has thrown him
   if (hic) comeOut(run, s, hic);
   if (back && run.finger) press(b);
   if (!visit && b.x >= gateOf(street.at(b.x).door)) {
@@ -80,7 +92,7 @@ function walk(run: Run, s: Session): void {
 function footsteps(run: Run, s: Session, speed: number): void {
   const b = run.body, rate = PACE.stepsPerSecond + PACE.stepsPerSpeed * speed, was = Math.floor(run.stride / Math.PI);
   if (b.flying) return;
-  run.stride += Math.PI * rate * STEP;
+  run.stride += Math.PI * rate * STEP * (run.visit?.homing ? speed / HOUSE.creep : 1); // smaller and smaller steps
   if (Math.floor(run.stride / Math.PI) === was) return;
   const coming = !b.holding && !b.water && !b.cured && (!run.visit || !!run.visit.landed), left = coming ? Math.floor((untilOwn(b) - b.clock) * rate) : PACE.countSteps;
   s.emit({ type: 'step', pitch: clamp(1 - left / PACE.countSteps) });
@@ -120,8 +132,10 @@ function takeSnacks(run: Run, s: Session): void {
     q.t += STEP;
     if (q.taken) { q.taken += STEP / SNACK_TIME; continue; }
     if (Math.hypot(q.x - b.x, q.y - b.y - BODY.middle) > BODY.reach) continue;
+    if (q.fetch && run.carry) continue; // he has only one hand free
     q.taken = STEP;
     s.emit({ type: 'pickup', id: q.id });
+    if (q.fetch) { run.carry = q.fetch; continue; }
     if (q.id === 'water') { drink(b); say(run, 'note', 'water', b.x + TEXT.ahead); }
     if (q.id === 'boo') { forget(b); b.cured = BOO.lasts; say(run, 'note', 'cured', b.x + TEXT.ahead); }
     if (q.id === 'sandwich') { run.sandwich = true; say(run, 'note', 'sandwich', run.visit!.door + HOUSE.landing + TEXT.sandwich); }
@@ -151,16 +165,17 @@ function meetThings(run: Run, s: Session): void {
 
 /** The thing that kills him also throws him. */
 function bounce(run: Run, s: Session, q: Live): void {
-  const b = run.body, y = q.hi + q.y, x = q.x + q.w / 2, hic = throwOn(b, y), n = ++run.chain, p = s.progress;
-  q.harmless = true; q.squash = STEP; q.nearest = 9;
+  const b = run.body, bed = q.id === 'hammock', y = bed ? HAMMOCK.y : q.hi + q.y, x = q.x + q.w / 2, hic = bed ? goToBed(b, middleOf(q)) : throwOn(b, y), n = ++run.chain, p = s.progress;
+  q.harmless = true; q.nearest = 9;
+  if (bed) run.bed = q; else q.squash = STEP;
   run.dropping = false;
   run.lids.push({ x, y, n, t: 0 });
   if (run.touched) { p.lids++; p.chain = Math.max(p.chain, n); }
   s.emit({ type: 'bounce', id: q.id, n, power: hic ? hicPower(hic.height) : 0 });
   if (q.id === 'cone' && run.hats < HATS) { q.gone = true; s.emit({ type: 'hatOn', n: ++run.hats }); }
-  if (!hic) return; // he is still holding it in
+  if (!hic) return; // he is lying down, or still holding it in
   run.hicX = b.x; run.hicY = y;
-  tell(run, s, hic);
+  tell(run, s, hic, q);
 }
 /** So many lids without the pavement. It is said when it is worth saying. */
 function backOnThePavement(run: Run, s: Session): void {

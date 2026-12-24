@@ -17,9 +17,12 @@ import { CLUMSY, createBot } from '../core/bot';
 import { createProgress } from '../core/run';
 import { STEP } from '../core/tuning';
 import { evening, SOFA } from './evening';
+import { ANSWERS } from './sights';
+import { EVES } from './tonight';
+import type { FetchId, RareId, SightId, TonightId } from '../contract';
 
 type Timed = [number, GameEvent];
-interface Scene { d: number; sound?: string; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number; gag?: GagId; sofa?: boolean };
+interface Scene { d: number; sound?: string; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number; gag?: GagId; sofa?: boolean; walks?: number };
   /** This cue of the gag is left out, so that the rest can be measured. */ without?: number; press?: [number, number][]; each?: (v: GameView, t: number) => void; seed?: number }
 const PLACES: Record<PlaceId, string> = { 1: 'Our street', 2: 'Nearly our street', 3: "The hat's family", 4: 'The margin', 5: 'Tomorrow' };
 const TRICKS: TrickId[] = ['oneEye', 'dejaVu', 'catching', 'words', 'lean'];
@@ -84,10 +87,12 @@ export const WALKS: Record<string, Scene> = {
 const GAMES: Record<string, Scene> = {
   'game sofa': { d: 180, game: { dist: 0, sofa: true, seed: 22 } },
   'game first run': { d: 40, game: { dist: 0, first: true } }, 'game from 0': { d: 60, game: { dist: 0 } },
+  // Six pieces of five minutes make the hour of tools/audio-hour.py. Each finds the save where somebody who has played that long would have it.
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((k) => [`hour ${k}`, { d: 300, game: { dist: 0, sofa: true, seed: 60 + k, walks: 5 + 9 * k } } satisfies Scene])),
   ...Object.fromEntries([60, 170, 280, 390, 560].map((dist) => [`game from ${dist}`, { d: 30, game: { dist } } satisfies Scene])),
 };
 function real(o: NonNullable<Scene['game']>): Walk {
-  const game = createGame({ seed: o.seed ?? 5, ...(o.sofa ? { save: { ...createProgress(), firstDone: true, walks: 5, lids: 9 } } : { dist: o.dist }), firstRun: o.first ?? false }), bot = createBot(game, o.sofa ? SOFA : CLUMSY, 3);
+  const game = createGame({ seed: o.seed ?? 5, ...(o.sofa ? { save: { ...createProgress(), firstDone: true, walks: o.walks ?? 5, lids: 9 } } : { dist: o.dist }), firstRun: o.first ?? false }), bot = createBot(game, o.sofa ? SOFA : CLUMSY, 3);
   let left = 0, down = false;
   const door = (): void => { // a steady thumb: down just before the doormat, up at 11 cm, so that there is a measurement
     const v = game.run.visit, cm = v ? game.view().house?.keyCm : undefined;
@@ -122,11 +127,29 @@ const LID_SCENES: Record<string, Scene> = {
 'a really big one': { d: 6.5, walk: { place: 1, auto: false }, press: [[1.4, 2.7]] },
   ...Object.fromEntries(Array.from({ length: HUGE }, (_, i) => [`huge ${i}`, { d: 2.6, sound: `hic:huge${i}` } satisfies Scene])),
 };
+/** The end, in the times that core and art have agreed on: 64 cm away at 0, the click at 1.58, two seconds of holding on. */
+const HELD = 2;
+const homeView = (again: boolean) => (v: GameView, t: number): void => {
+  const cm = t < 0.75 ? 64 - 72 * t : Math.max(0, 10 - 12 * (t - 0.75)), at = 1.583, ends = [HELD, 4.4, 17, 4, 5.4], h = v.hik; h.mode = 'visit'; h.holding = t < at + HELD; h.hold = t + 0.6; h.homing = true; if (again) h.shoes = true;
+  v.house = { x: h.x + 0.45, gag: 'spoon', phase: 'approach', p: 1, keyCm: cm, climb: 2 }; if (t < at) return;
+  let x = t - at, k = 0; while (k < 4 && x >= ends[k]!) x -= ends[k++]!; v.home = { phase: (['lock', 'in', 'dark', 'hic', 'out'] as const)[k]!, t: x, held: k ? HELD : x };
+};
+const near = (more: (v: GameView, t: number) => void) => (v: GameView, t: number): void => { more(v, t); };
+const LATER: Record<string, Scene> = {
+  home: { d: 34, each: homeView(false) }, 'home again': { d: 34, each: homeView(true) },
+  ...Object.fromEntries([2, 3, 4, 5].map((climb) => [`door number ${climb}`, { d: 7, walk: { place: 1, gag: 'spoon', doorAt: 2 }, press: [[1.7, 2.945]], each: near((v) => { if (v.house) v.house.climb = climb; }) } satisfies Scene])),
+  ...Object.fromEntries((Object.keys(EVES) as TonightId[]).map((id) => [`evening ${id}`, { d: 32, walk: { place: 1 }, press: [[3.4, 4.25], [9, 9.6], [15, 15.9], [22, 22.5]], each: near((v) => { v.tonight = id; }) } satisfies Scene])),
+  'evening ordinary': { d: 32, walk: { place: 1 }, press: [[3.4, 4.25], [9, 9.6], [15, 15.9], [22, 22.5]] },
+  ...Object.fromEntries((Object.keys(ANSWERS) as SightId[]).map((id) => [`sight ${id}`, { d: 7.5, each: near((v, t) => { v.camX = t * 2.4; v.sights = t > 0.1 ? [{ id, x: 0, t, ...(t > 2.5 ? { hic: t - 2.5 } : {}) }] : []; }) } satisfies Scene])),
+  ...Object.fromEntries(['late', 'gust', 'friend', 'horse up', 'horse ride', 'horse down', 'hand draw', 'hand in', 'hand out', 'hand rub'].map((n) => { const [id, phase] = n.split(' ') as [RareId, NonNullable<NonNullable<GameView['rare']>['phase']>?]; return [`rare ${n}`, { d: 5, ...(n === 'horse ride' ? { walk: { place: 1, auto: false } } : {}), each: near((v, t) => { if (t > 0.3) v.rare = { id, x: v.hik.x + 2, t: t - 0.3, ...(phase ? { phase } : {}) }; }) } satisfies Scene]; })),
+  'wish crossed out': { d: 1.6, each: near((v, t) => { if (t > 0.1) v.wished = { id: 'lid', t: t - 0.1 }; }) }, 'next door': { d: 3.4, each: near((v, t) => { if (t > 0.1) { v.tonight = 'none'; v.nextDoor = t - 0.1; } }) },
+  ...Object.fromEntries((['milk', 'postcard', 'bread', 'pate', 'pencil', 'bulb'] as FetchId[]).map((id) => [`fetch ${id}`, { d: 1.2, each: near((v, t) => { if (t > 0.1) v.hik.carry = id; }) } satisfies Scene])),
+};
 const NEIGHBOURS = (Object.keys(TUNES) as Player[]).flatMap((w) => [`neighbour ${w} 1`, `neighbour ${w} 2`]), BANDS = (Object.keys(TUNES) as Player[]).flatMap((w, i) => [`neighbour ${w} ${(i % 2) + 1} with 3`, `neighbour ${w} ${((i + 1) % 2) + 1} with 5`]);
 const spoken = (c: BaseAudioContext, what: string): void => {
   const { data, sr } = bake(what), b = c.createBuffer(1, data.length, sr), s = c.createBufferSource(); b.getChannelData(0).set(data); s.buffer = b; s.connect(c.destination); s.start(c.currentTime + 0.1);
 };
-const ALL: Record<string, Scene> = { ...LID_SCENES, ...BARE, ...DOORS, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
+const ALL: Record<string, Scene> = { ...LATER, ...LID_SCENES, ...BARE, ...DOORS, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
 const idle = (): Walk => { const w = createWalk({ place: 1 }); w.view.hik.mode = 'sit'; return w; };
 
 function play(scene: Scene, walk: Walk, from: number, to: number, fire: (e: GameEvent[]) => void, wander: boolean): void {
@@ -145,7 +168,7 @@ async function render(name: string, seed = 7, without = -1): Promise<{ sr: numbe
   if (name.startsWith('neighbour ')) { const [, who, n, , more] = name.split(' '); return neighbour(who as Player, Number(n) - 1, seed, Number(more ?? 0)); }
   const s = ALL[name]!, sr = 44100, cues = GAGS[s.game?.gag ?? 'spoon'].cues, kept = cues[without];
   if (kept) cues[without] = [kept[0], kept[1], -90, kept[3] ?? 1];
-  const ctx = new OfflineAudioContext(2, Math.ceil(s.d * sr), sr), log: [number, string][] = [], audio = createAudio({ ctx, seed, spy: (n, at) => log.push([at, JSON.stringify({ voice: n })]), late: (slot) => log.push([ctx.currentTime, JSON.stringify({ late: slot })]) });
+  const ctx = new OfflineAudioContext(2, Math.ceil(s.d * sr), sr), log: [number, string][] = [], audio = createAudio({ ctx, seed, spy: (n, at) => log.push([at, JSON.stringify({ voice: n })]), late: (slot) => log.push([ctx.currentTime, JSON.stringify({ late: slot })]), heard: (slot, at, db) => log.push([at, JSON.stringify({ heard: slot, db: Math.round(db) })]) });
   seedRnd(seed); forgetHiccups();
   if (s.sound) spoken(ctx, s.sound);
   const walk = s.game ? real(s.game) : s.walk ? createWalk(s.walk) : idle(), dt = 1 / 60;
@@ -184,7 +207,7 @@ async function neighbour(who: Player, tune: number, seed: number, company = 0): 
   const b = await ctx.startRendering(); return { sr, ch: [b64(b.getChannelData(0)), b64(b.getChannelData(1))], log: [], ms: 0, worst: 0 };
 }
 const b64 = (f: Float32Array): string => { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let o = ''; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(o); };
-Object.assign(window, { hikEvening: evening, hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikKinds: { common: COMMON, rare: RARE }, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES), visits: Object.keys(DOORS), voices: Object.keys(SPEECH), neighbours: NEIGHBOURS, bands: BANDS, lids: Object.keys(LID_SCENES) } });
+Object.assign(window, { hikEvening: evening, hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikBake: bake, hikKinds: { common: COMMON, rare: RARE }, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES).filter((n) => !n.startsWith('hour')), hour: Object.keys(GAMES).filter((n) => n.startsWith('hour')), visits: Object.keys(DOORS), voices: Object.keys(SPEECH), neighbours: NEIGHBOURS, bands: BANDS, later: Object.keys(LATER), lids: Object.keys(LID_SCENES) } });
 
 // ---------- the board
 const audio = createAudio();
@@ -207,6 +230,7 @@ let speaker: AudioContext | undefined;
 for (const n of Object.keys(SPEECH)) button(n.startsWith('kind') ? 'kinds' : n.startsWith('quiet') ? 'quiets' : 'voices', n.replace(/^\w+ /, ''), () => spoken(speaker ??= new AudioContext(), SPEECH[n]!.sound!));
 for (const n of [...NEIGHBOURS, ...BANDS]) button('neighbours', n.slice(10), () => { void neighbour(n.split(' ')[1] as Player, Number(n.split(' ')[2]) - 1, Date.now() % 1000, Number(n.split(' ')[4] ?? 0)).then((r) => { const c = speaker ??= new AudioContext(), f = r.ch.map((x) => new Float32Array(Uint8Array.from(atob(x), (y) => y.charCodeAt(0)).buffer)), b = c.createBuffer(2, f[0]!.length, r.sr), s = c.createBufferSource(); f.forEach((x, i) => b.getChannelData(i).set(x)); s.buffer = b; s.connect(c.destination); s.start(); }); });
 for (const n of Object.keys(LID_SCENES)) button('lids', n, () => { const c = LID_SCENES[n]!; if (c.sound) spoken(speaker ??= new AudioContext(), c.sound); else start(c, c.walk ? createWalk(c.walk) : undefined); });
+for (const n of Object.keys(LATER)) button('later', n, () => start(LATER[n]!, LATER[n]!.walk ? createWalk(LATER[n]!.walk) : idle()));
 for (const n of Object.keys(GAMES)) button('games', n.slice(5), () => start(GAMES[n]!, real(GAMES[n]!.game!)));
 button('places', 'Stop', () => { walking = false; walk = idle(); scene = { d: 1e9 }; audio.events([{ type: 'restart' }]); });
 const hold = el('hold');

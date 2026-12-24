@@ -44,7 +44,7 @@ for (const [pair, gap] of Object.entries(PAIR_GAP)) {
 
 console.log('\n3. The gift: how high the middle of his feet and his front edge meet the kerb');
 for (const [later, d] of [...[0, ...c.PLACE_ENDS.map(e => e + c.HOUSE.landing)].map(d => [false, d]), ...c.LATER.ends.map(e => [true, e + c.HOUSE.landing])]) {
-  const s = c.createStreet(1, { later }), st = s.at(d), pace = new c.Pace(st.start, s.speed), own = c.ownHicAt(pace, 0), k = st.things[0];
+  const s = c.createStreet(1, { later }), st = s.at(d), pace = new c.Pace(st.start, s.speed), own = c.ownHicAt(pace, 0, d > 0 ? s.head : 0), k = st.things[0];
   const y = c.hopY(HIC.low, pace.timeAt(k.x - BODY.half) - own), out = c.hopY(HIC.low, pace.timeAt(k.x + k.w + BODY.half) - own);
   check(k.id === 'kerb' && y > k.hi && out > k.hi, `after ${f(st.start, 1)} m: kerb at ${f(k.x, 1)}, his own hic at ${f(pace.xAt(own), 1)}, ${f(y)} m up over the front, ${f(out)} m over the back`);
 }

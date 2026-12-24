@@ -7,6 +7,7 @@ import { drawText } from './lettering';
 import { circle, clamp, type Ctx, hash, moved, noodle, parse, Pen, poly, spline } from './pen';
 import { GRID, INK, PAPER, RED } from './places';
 import { drawObstacle, drips, type Env } from './things';
+import { drawFetched, FETCH } from './wishes';
 
 const GAGS: Record<GagId, [HouseView['phase'], number, number, number]> = { // phase, p, middle and width of the picture in cm
   overRoof: ['tag', 0.13, 165, 700], spoon: ['approach', 0.3, 40, 470], turnsRound: ['approach', 0.95, 90, 500], doormat: ['tag', 0.1, 165, 580], straightThrough: ['tag', 0.31, 235, 540], withThePost: ['tag', 0.25, 230, 660], houseHasIt: ['tag', 0.1, 165, 650], otherSide: ['tag', 0.12, 40, 560],
@@ -41,6 +42,7 @@ export function drawSticker(ctx: Ctx, id: string, size: number): void {
     else { const t = id as ObstacleId, B: Record<string, [number, number]> = { kerb: [15, 60], bin: [35, 130], lamp: [64, 330], washing: [90, 330], bikes: [150, 330], hammock: [120, 420], cone: [25, 100], barrier: [15, 185], crossout: [45, 170], ducks: [100, 230], jogger: [25, 150] }; const [cx, sp] = B[t], lw = frame(cx, sp, t === 'ducks' ? 0.32 : 0.08); floor(cx - sp * 0.42, cx + sp * 0.42, lw); p.begin(7); drawObstacle(p, thing(t, { act: t === 'kerb' || t === 'bin' ? 0 : t === 'hammock' ? 1 : 1, fallen: t === 'bikes' ? [1, 1, 0.8, 0.4, 0.1, 0] : undefined }), env(lw)); }
   } else {
     const u = size / 100; ctx.scale(u, u); const lw = size < 60 ? 6.4 : 5; p.begin(6);
+    const thing = FETCH.find((q) => q === id); if (thing) { ctx.translate(50, 50); drawFetched(p, thing, 0, 0, lw / 1.9, 0, 1.9); ctx.restore(); return; }
     switch (id) {
       case 'gear': { const q: number[][] = []; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + 0.12, r = i % 2 ? 41 : 30 + hash(i, 2) * 3, d = 0.13; q.push([50 + Math.cos(a - d) * r, 50 + Math.sin(a - d) * r, 1], [50 + Math.cos(a + d) * r, 50 + Math.sin(a + d) * r, 1]); } p.shape(spline(q, true), '#ffd23c', lw); p.shape(circle(51, 50, 12), PAPER, lw); break; } // a cog with one tooth too many
       case 'fridge': p.shape(poly([22, 8, 78, 6, 80, 90, 21, 91]), '#fff', lw); p.line(poly([22, 37, 79, 36], false), lw); p.line(poly([31, 17, 31, 29], false), lw * 1.1); p.line(poly([31, 46, 32, 64], false), lw * 1.1); p.shape(poly([46, 45, 68, 47, 66, 68, 44, 66]), '#ffd23c', lw * 0.8); p.fill(circle(57, 47, 5), RED); p.line(poly([28, 91, 28, 97], false), lw); p.line(poly([72, 90, 72, 97], false), lw); break;

@@ -1,10 +1,15 @@
 // The state of one walk home. The other modules in this folder change it, view.ts turns it into a picture.
-import type { FallKind, GagId, GameEvent, GameView, ObstacleId, PavementText, PickupId, PlaceId, TrickId } from '../contract';
+import type { FallKind, FetchId, GagId, GameEvent, GameView, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, TonightId, TrickId, WishId } from '../contract';
 import type { Body } from './body';
+import { createDeck, type Deck } from './evening';
 import type { Live } from './live';
+import type { Sight } from './sights';
 import type { Random } from './random';
 import type { Street } from './street';
 import { TEXT } from './tuning';
+import type { AtHome } from './home';
+import { createMemory, type Memory } from './memory';
+import { refill, type Errand, type List } from './wishes';
 
 /** What is kept between walks. */
 export interface Progress {
@@ -12,8 +17,13 @@ export interface Progress {
   chain: number;          // most lids without the pavement
   lids: number;           // all lids so far
   walks: number;          // goes since he first knew how it goes
+  seen: SightId[];        // the last ones behind the wall
+  deck: Deck;             // which evenings are still to come
+  wishes: WishId[]; list: List; thought: number; // what has come true for her, what she would like next, and how many goes ago she last thought of something
+  home: number;           // times
+  memory: Memory;         // what the street remembers
 }
-export const createProgress = (): Progress => ({ best: 0, missed: 0, excuses: [], notes: [], firstDone: false, chain: 0, lids: 0, walks: 0 });
+export const createProgress = (): Progress => { const p: Progress = { best: 0, missed: 0, excuses: [], notes: [], firstDone: false, chain: 0, lids: 0, walks: 0, deck: createDeck(), seen: [], wishes: [], list: [], thought: 0, home: 0, memory: createMemory() }; refill(p, true); return p; };
 
 export interface Visit {
   door: number; gag: GagId;
@@ -21,9 +31,14 @@ export interface Visit {
   walk?: number;          // the first visit ever is on tiptoe
   since?: number;         // seconds since the hic that sent him over
   hicAt: number; landed?: boolean;
+  wrong?: number;         // next door: seconds since the key went in
   cm?: number; before?: number; // the measurement, and the best one until then
+  climb: number;          // which door of this go it is, 1 to 5
+  touched?: number;       // for how long he had been holding when it was due
+  homing?: boolean; spared?: boolean; // this hold cannot slip; and nobody needs to hold it, because the app was left
+  home?: boolean;         // he has just come out of this one
 }
-export interface Snack { key: number; id: PickupId; x: number; y: number; wasX: number; wasY: number; t: number; taken: number }
+export interface Snack { fetch?: FetchId; key: number; id: PickupId; x: number; y: number; wasX: number; wasY: number; t: number; taken: number }
 /** `stay`: seconds that it waits at the left edge before it scrolls away, so that it is always read whole. */
 export interface Written extends PavementText { stay: number }
 export interface Fallen { kind: FallKind; by: ObstacleId; t: number; vy: number }
@@ -42,6 +57,11 @@ export interface Run {
   sandwich: boolean; safe: number; clear: number; // seconds that nothing can hit him, seconds that things step aside
   hatOff: number;
   first: boolean;                   // the first walk ever
+  tonight?: TonightId; dealt?: Deck; // what kind of evening it is, and the deck without it, until somebody touches
+  sights: Sight[]; sightAt: number; // behind the wall; when the next one may come
+  fate?: RareId; rare?: RareView & { door?: number };   // what is still to happen in this go, and what is happening
+  sat?: boolean; rubs?: boolean;    // he has been on a horse; the pencil has something to rub out
+  woken: number;                    // windows, tonight
   touched: boolean; rounds: number; // has anybody touched since the game was opened; how often he has gone round without
   mercy: number; thumb?: { x: number; xEnd: number };
   stumble: number;                  // seconds since he tripped over a kerb, 0 = not
@@ -49,12 +69,18 @@ export interface Run {
   chain: number; bestChain: number; // lids since his feet last touched the pavement; most in this go
   lids: { x: number; y: number; n: number; t: number }[];
   hats: number;                     // cones that came along
+  bed?: Live;                       // whose hammock he lies in
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may
   dropping: boolean;                // the finger that started this go is still down, or just was
   bestWas: number;                  // the record when this go began
   passedBest: boolean; place: PlaceId; night: number; tricks: TrickId[];
+  from: number; doors: number; lastCm: number; // where this go began, doors so far, and how close he was at the last one
+  errand: Errand; wished?: { id: WishId; t: number }; ready: number; // her list; what is being crossed out; what she has got ready
+  carry?: FetchId; took?: { id: FetchId; door: number; at: number }; claps?: { door: number; at: number }; // what he brings, and when she got it
+  justYou: boolean; home?: AtHome; shoes: boolean; bagAt?: number; // section 16
+  remembers?: Remembered;
 }
 export interface Session {
   progress: Progress; random: Random; emit: (e: GameEvent) => void;

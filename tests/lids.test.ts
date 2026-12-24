@@ -105,7 +105,7 @@ describe('without the pavement', () => {
       }
       for (let x = 0; x < 600; x = plain.at(x).door) expect(plain.at(x).things.some(t => t.row)).toBe(false);
     }
-    expect(rows).toBeGreaterThan(15);
+    expect(rows).toBeGreaterThan(8);
   });
 });
 

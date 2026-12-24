@@ -96,9 +96,9 @@ print('7. Cured: level in the middle of it'); m, log = load('cured'); print(f'  
 
 print('8. An evening on the sofa: 15 minutes of real runs, one after the other. Times per minute, and in all')
 import collections, statistics
-OFTEN = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'land', 'hic small', 'hic mid', 'the four steps', 'lid bin', 'lid plank', 'lid cone', 'lid tick', 'lidBin', 'lidPlank', 'lidCone', 'stagger'}   # his body, and what the player has to know
+OFTEN = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'land', 'alight', 'hic small', 'hic mid', 'the four steps', 'lid bin', 'lid plank', 'lid cone', 'lid tick', 'lidBin', 'lidPlank', 'lidCone', 'stagger'}   # his body, and what the player has to know
 MADE_UP = {'mumble'}                                                                                        # new every time, twice a minute
-TOGETHER = {'hop', 'clatter', 'bell', 'pane', 'scuff', 'peep', 'leaves', 'drag', 'tip', 'tomp', 'politely', 'stone', 'paper', 'tock', 'plank', 'knock', 'pop', 'quack', 'clap'}  # several at a time belong to one moment
+TOGETHER = {'hop', 'clatter', 'bell', 'pane', 'scuff', 'peep', 'leaves', 'drag', 'tip', 'tomp', 'politely', 'stone', 'paper', 'tock', 'plank', 'knock', 'pop', 'quack', 'clap', 'hic cone', 'cloth'}  # several at a time belong to one moment
 bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(); pg.goto(f'file://{os.path.abspath(O)}/board.html?render'); pg.wait_for_function('!!window.hikNotes')
@@ -136,7 +136,7 @@ rep = json.load(open(os.path.join(O, 'report.json'))) if os.path.exists(os.path.
 print('   ' + ', '.join(f"{k[6:]} {v['over300']}" for k, v in rep.items() if k.startswith('voice')))
 print('10. Sounds that were not ready and had to be made in the frame that needed them (there is no worker here, so the first seconds do not count)')
 for n in ('game sofa', 'game from 60', 'game from 170', 'game from 280', 'game from 390', 'game from 560'):
-    m, log = load(n); L = [(round(t, 1), json.loads(e)['late']) for t, e in log if '"late"' in e and t > 12]; print(f'   {n}: {len(L)} {L[:8]}')
+    m, log = load(n); L = [(round(t, 1), json.loads(e)['late']) for t, e in log if e.startswith('{"late"') and t > 12]; print(f'   {n}: {len(L)} {L[:8]}')
 print('11. Lids: the loudest tone of each, as a note, and how loud it is on a phone. It has to climb every time (an octave down is still up), and never be a G')
 NAMES = 'C C# D D# E F F# G G# A A# B'.split(); wrong = 0
 for n in ('lids 5', 'lids 5 cones', 'lids 5 mixed', 'lids 8', 'lids 14'):
@@ -150,3 +150,16 @@ print(f'12. The really big one: humming {rms(m, t - .15, t - .01):.0f} dB, in th
 print('13. More windows for every door: loudness in the middle of it, by how many have joined in')
 for n in sorted(os.listdir(O)):
     if n.startswith('neighbour') and n.endswith('.wav') and '-with-' in n: m, _ = load(n[:-4]); a, _ = load(n[:n.index('-with')]); print(f'   {n[10:-4]}: {rms(phone(m), 4, 9):.0f} dB, alone {rms(phone(a), 4, 9):.0f}; the last seconds of it {rms(phone(m), 12, 15):.0f}')
+print('14. The end. The first time, and when he has been home before')
+for n, G in (('home', 8.7), ('home again', 14.4)):
+    m, log = load(n); H = [(t, json.loads(e)) for t, e in log if '"heard"' in e]; click = next(t for t, e in H if e['heard'] == 'end:click'); g = [t for t, e in H if e['heard'] == 'end:g0']; other = [e['heard'] for t, e in H if e['heard'].startswith(('inst', 'back')) and int(e['heard'].split(':')[2]) % 12 == 7]
+    t = g[0] + .3; s = m[int((t + .3) * SR):int((t + 2.5) * SR)]; F = np.abs(np.fft.rfft(s * np.hanning(len(s)), 1 << 20)); f = np.fft.rfftfreq(1 << 20, 1 / SR); k = (f > 330) & (f < 480)
+    away = [round(20 * np.log10(np.sqrt(np.mean(m[int((t + x) * SR):int((t + x + .3) * SR)] ** 2)) + 1e-9)) for x in (0, 1, 2, 3, 5, 8)]
+    print(f'   {n}: click at {click:.2f}, then for as long as he holds {rms(m, click + .45, click + 1.95):.0f} dB; the G comes {len(g)} time, at {t:.2f}, {f[k][F[k].argmax()]:.1f} Hz (392 is in tune), {rms(m, t - .75, t - .4):.0f} dB before it, dying away {away}; the small hic at the end {rms(phone(m), 24.95, 25.05):.0f} dB over a night of {rms(phone(m), 22, 24):.0f}')
+print('15. Evenings: what was heard that an ordinary one does not have, and how different its colour is (dB over 14 bands)')
+bands = lambda m: np.log10(np.array([p[(f >= a) & (f < z)].sum() + 1e-12 for f, p in [signal.welch(m, SR, nperseg=2048)] for a, z in zip(np.geomspace(120, 9000, 15), np.geomspace(120, 9000, 15)[1:])])) * 10
+names = lambda log: collections.Counter(json.loads(e)['heard'].split('#')[0] for _, e in log if '"heard"' in e)
+base, log0 = load('evening ordinary'); b0, n0 = bands(base), names(log0)
+for n in sorted(x[:-4] for x in os.listdir(O) if x.startswith('evening-') and x.endswith('.wav') and x != 'evening-ordinary.wav'):
+    m, log = load(n); d = bands(m) - b0; d = d - np.median(d); new = [k.replace('kit:', '') for k in names(log) if k not in n0 and not k.startswith(('hic', 'inst', 'cluck', 'lid', 'back', 'leak'))]
+    print(f"   {n[8:]}: {np.sqrt(np.mean(d ** 2)):.1f} dB | {', '.join(new[:9])}{' | tunes backwards' if any(k.startswith('back') for k in names(log)) else ''}{' | upside down: ' + str(sum(v for k, v in names(log).items() if k.startswith('hic:~'))) if any(k.startswith('hic:~') for k in names(log)) else ''}")

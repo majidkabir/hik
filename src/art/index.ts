@@ -59,8 +59,8 @@ export function createArt(): Art {
     if (dark && light < 0.98) { // the power has gone. A hiccup is the only thing that gives any light; and candles
       ctx.fillStyle = SOOT; ctx.globalAlpha = 0.9 * (1 - light); ctx.fillRect(0, 0, o.w, o.h); ctx.globalAlpha = 1; if (light < 0.6) for (const [x, y, w, k] of back.candles) flameAt(ctx, p, x, y, w, k, still ? 0 : v.t);
     }
-    if (v.house?.climb === 5 && !v.home) veil(ctx, cam, 0.42 * (v.house.phase === 'approach' ? smooth(v.house.p * 2.4) : v.house.phase === 'turn' ? 1 - v.house.p : 0)); // the whole street holds its breath
-    const home = v.home; let there: There | undefined; if (home) { if (nightOf(home) === 0) panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, false, o.tr, lookAt(o.w * 0.4)); const an = answered(home); if (an !== undefined) houseNotes(ctx, p, cam, [{ key: 'miss.', x: 0, t: an, style: 'note', still: clamp(an * 0.12, 0, 0.9) }], lookAt(o.w * 0.5), undefined, () => o.tr('thereYouAre')); }
+    if (v.house?.climb === 5 && !v.home) { const k = v.house.phase === 'approach' ? smooth(v.house.p * 2.4) : v.house.phase === 'turn' ? 1 - v.house.p : 0; veil(ctx, cam, 0.4 * k, 0.86 * k); } // the whole street holds its breath
+    const home = v.home; let there: There | undefined; if (home) { if (nightOf(home) === 0) panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, false, o.tr, lookAt(o.w * 0.4)); }
     said.listen(v, ride); if (v.boo < 0.5 && !home) said.draw(ctx, v, cam, lookAt, gy);
 
     // 2. on the pavement: shadows, writing, x and o. A shadow stops at the edge of a hole
@@ -161,7 +161,7 @@ export function createArt(): Art {
     };
     if (v.house && front && v.house.phase !== 'approach' && v.house.phase !== 'waiting') { if (h.mode === 'visit') { if (!hide) drawHim(); front(); notes?.(); } else { front(); notes?.(); drawHim(); } } else { front?.(); notes?.(); if (!hide) drawHim(); } // paper goes in front of the house and its tree, and behind him
 
-    if (home && v.house) { const n = nightOf(home); exhale(p, home, hx, hg - 0.62 * ppm, ppm / 100); if (home.phase === 'lock' && home.t < 2.6) { ctx.globalAlpha = 1 - smooth((home.t - 1.9) / 0.7); dimension(ctx, p, cam, 0, sx(cam, v.house.x), sx(cam, v.house.x), cam.ground - 1.3 * ppm); ctx.globalAlpha = 1; } if (n > 0) { veil(ctx, cam, n); if (home.phase !== 'out') panes(ctx, p, cam, v, back.panes, v.place); atM(v.house.x, 0, () => lights(ctx, p, v, lw, still)); lastWords(ctx, cam, v, true, o.tr, v.place); } ctx.restore(); return; }
+    if (home && v.house) { const n = nightOf(home); const an = answered(home); if (an !== undefined) houseNotes(ctx, p, cam, [{ key: 'miss.', x: 0, t: an, style: 'note', still: clamp(an * 0.12, 0, 0.9) }], lookAt(o.w * 0.5), undefined, () => o.tr('thereYouAre')); exhale(p, home, hx, hg - 0.62 * ppm, ppm / 100); if (home.phase === 'lock' && home.t < 2.6) { ctx.globalAlpha = 1 - smooth((home.t - 1.9) / 0.7); dimension(ctx, p, cam, 0, sx(cam, v.house.x), sx(cam, v.house.x), cam.ground - 1.3 * ppm); ctx.globalAlpha = 1; } if (n > 0) { veil(ctx, cam, n); if (home.phase !== 'out') panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, true, o.tr, v.place); } const door = v.house.x; atM(door, 0, () => lights(ctx, p, v, lw, still)); ctx.restore(); return; }
     cones.draw(ctx, p, cam, gy, lw, v.t);
     if (v.nextDoor !== undefined && v.nextDoor > 1.5 && v.house && o.tr('nextDoor') !== 'nextDoor') say(ctx, o.tr('nextDoor'), sx(cam, v.house.x + 0.5), cam.ground - 1.55 * ppm, 23 * (o.w / 390), o.w);
     pickups(true); // thrown after him, in front of everything
@@ -173,7 +173,6 @@ export function createArt(): Art {
     }
     if (rare?.id === 'horse') { const lk = lookAt(sx(cam, rare.x)); atM(rare.x, 0, () => twice(lk, false, 71 + step, () => drawHorse(p, v, pose, lw, still, lk, env(lk)), 0.5)); }
     if (rare?.id === 'gust') gust(ctx, p, cam, rare.t, lw, hx, hl); if (rare?.id === 'late' && !h.fall) late(ctx, p, cam, rare.t, hx, env(hl), !!h.shoes); if (rare?.id === 'hand' && rare.phase === 'rub') artist(ctx, p, cam, v, hl);
-    if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));
     // 5. the red pencil
     if (v.hitStop >= 0 && h.fall && (h.mode === 'fall' || h.mode === 'sit' || h.mode === 'asleep')) {
       const best = culprit;
@@ -183,6 +182,7 @@ export function createArt(): Art {
         redPencil(p, cam, v.hitStop, cx, gy(best.x) - (lo + hi) / 2, w / 2 + 18 * u, (hi - lo) / 2 + 18 * u);
       }
     }
+    if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));
     ctx.restore();
   }
   const nearest = (v: GameView): number => { for (const q of v.obstacles) if (q.id === 'cone' && Math.abs(q.x - v.hik.x) < 3) return q.x > v.hik.x ? 1 : -1; return Math.sin(v.camX * 0.8) > 0 ? 0.9 : -0.9; };

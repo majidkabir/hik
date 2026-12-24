@@ -83,7 +83,7 @@ export class Backdrop {
       for (let i = Math.floor((cam - 90 * s) / W); i * W - cam < c.w + 90 * s; i++) {
         const X = i * W - cam; if (look === 5 || X > x1 + 90 * s || X + W < x0 - 90 * s) continue;
         const t = this.tile('f', look, i, late, c, words); ctx.save(); if (look < 3) ctx.globalAlpha *= 0.78; ctx.translate(X, G.top); ctx.scale(1, -1); ctx.drawImage(t.c, -t.pad * s, -t.top * s, t.c.width / this.q, t.c.height / this.q); ctx.restore();
-        if (look === 1 || look === 3 || isBig(v.hik) || v.home || (v.house?.climb ?? 0) >= 4 || (v.tonight && WINDOWS.has(v.tonight))) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, G.top - sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i, c, v, still, true);
+        if (look === 1 || look === 3 || isBig(v.hik) || v.home || (v.house?.climb ?? 0) >= 4 || (v.tonight && WINDOWS.has(v.tonight))) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, G.top - sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7 + Math.round(sl.x) * 4, c, v, still, true);
       }
       p.begin(3 + (still ? 0 : c.step)); p.line({ closed: false, p: Array.from({ length: 40 }, (_, i) => i % 2 ? G.top - 3 + hash(i, 4) * 1.6 : lerp(x0 - 5, x1 + 5, i / 38)) }, look === 5 ? 1.8 : 2.8, P.line, 1);
     }
@@ -100,7 +100,7 @@ export class Backdrop {
       }
       for (const sl of t.slots) if (sl.kind === 'quiet') quiet.push([X + (sl.x - 30) * s, X + (sl.x + sl.w + 30) * s]);
       if (look !== 6) { ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, c.ground - 0.99 * c.ppm); ctx.clip(); } // whatever happens in a window happens behind the garden wall
-      if (look !== 6) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, c.ground + sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7, c, v, still, false);
+      if (look !== 6) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, c.ground + sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7 + Math.round(sl.x) * 4, c, v, still, false);
       if (look !== 6) ctx.restore();
     }
     if (look !== 6 && this.frame !== v.t) { this.frame = v.t; this.ahead(v, c, G.top, words); }
@@ -116,7 +116,7 @@ export class Backdrop {
     const r = hash(k, 31), on = z > 0.05 + r * 0.09 && z < 0.86 + r * 0.14; if (!on || (kind !== 'curtain' && kind !== 'eye') || h < 8) return false;
     const P = PAL[look], dark = look === 5 ? '#6b4a58' : P.line, W = w * 0.45, H = h * 0.44, jump = still ? 0 : (1 - clamp((z - 0.05 - r * 0.09) / 0.12)) * h * 0.4, u = w / 50; p.amp = 0; p.halo = 0; p.begin(k); p.ctx.save(); if (far) { p.ctx.translate(0, y * 2); p.ctx.scale(1, -1); } // over there they hang from the floor
     p.ctx.fillStyle = look === 1 && !late ? '#fff36b' : look === 2 && !late ? '#fff36b' : '#ffe14d'; p.ctx.fillRect(x - W, y - H, W * 2, H * 2);
-    const who = Math.floor(hash(k * 13 + 7, Math.round(w * 9)) * 4), hy = y + h * 0.1 + jump; p.ctx.save(); p.ctx.beginPath(); p.ctx.rect(x - W, y - H, W * 2, H * 2); p.ctx.clip(); // black against the light, bolt upright
+    const who = Math.floor(hash(k * 13 + 7, 5) * 4), hy = y + h * 0.1 + jump; p.ctx.save(); p.ctx.beginPath(); p.ctx.rect(x - W, y - H, W * 2, H * 2); p.ctx.clip(); // black against the light, bolt upright
     p.fill(circle(x, hy, 9.5 * u, 10.5 * u), dark); p.fill(spline([[x - 17 * u, y + h * 0.6 + jump], [x - 12 * u, hy + 13 * u], [x, hy + 9 * u], [x + 12 * u, hy + 13 * u], [x + 17 * u, y + h * 0.6 + jump]], true), dark);
     if (who === 0) p.fill(moved(S('-10,-3! -7,-15 4,-20 14,-14 18,-4! 15,-3! 10,-9 z'), x, hy, 0, u), dark); else if (who === 1) for (const d of [-9, -3, 3, 9]) p.fill(circle(x + d * u, hy - 9 * u, 4.4 * u), dark); else if (who === 2) p.fill(moved(S('-9,-4! -8,-15! -2,-9 2,-9 8,-15! 9,-4! z'), x, hy, 0, u), dark);
     for (const d of [-4, 4]) p.fill(circle(x + d * u, hy - u, 2.5 * u), '#fff'); p.ctx.restore();
@@ -126,7 +126,7 @@ export class Backdrop {
   }
   private slot(ctx: Ctx, p: Pen, look: Look, late: boolean, x: number, y: number, w: number, h: number, kind: string, k: number, c: Cam, v: GameView, still: boolean, far: boolean): void {
     if (x < -40 || x > c.w + 40) return; const hik = (v.hik.x - c.camX) * c.ppm, d = x - hik, P = PAL[look], id = far ? '' : `${look}:${Math.round((x / c.ppm + v.camX * NEAR) * 8)}:${Math.round((c.ground - y) / c.ppm)}`, big = isBig(v.hik) && v.hik.sinceHic < 1;
-    if (v.home && v.home.phase !== 'out' && kind !== 'quiet' && kind !== 'who') { this.panes.push([x, y, w, h, k, far, kind]); return; } // they are drawn when it is dark, see home.ts
+    if (v.home && v.home.phase !== 'out' && kind !== 'quiet' && kind !== 'who') { this.panes.push([x, y, w, h, k, far, kind]); if (v.home.phase === 'dark' || v.home.phase === 'hic') return; } // they are drawn when it is dark, see home.ts
     if ((v.house?.climb ?? 0) >= 4 && v.house!.phase !== 'behind' && v.house!.phase !== 'waiting' && look !== 3 && this.lit(p, look, late, x, y, w, h, kind, k, 0.5, true, far)) return; // everybody has come to see it
     if (big && look !== 3 && this.lit(p, look, late, x, y, w, h, kind, k, v.hik.sinceHic, still, far)) return;
     if (kind === 'lamp') { const on = big || still || (Math.floor(v.t * 1.6 + hash(k, 1) * 4) % 2 === 0); p.begin(k); p.amp = 0; p.shape(circle(x, y, 4.6), on ? '#fff3b0' : '#ff6a10', 1.6, '#0f0b38'); if (on && !far) { ctx.globalAlpha = 0.28; p.fill(circle(x, y, 11), '#ffd24a'); ctx.globalAlpha = 1; } return; }
@@ -157,6 +157,7 @@ function sun(ctx: Ctx, c: Cam, G: { top: number }, v: GameView, still: boolean):
   ctx.globalAlpha = 0.35; p.fill(circle(x, y, r * 1.22), '#ffe9a8'); ctx.globalAlpha = 0.9; p.fill(circle(x, y, r), '#ffd45e'); ctx.globalAlpha = 0.5; p.line(circle(x, y, r * 0.97), 7, '#ff9d3c'); p.line(circle(x + 2, y - 1, r * 0.9), 3, '#ffb54a'); ctx.globalAlpha = 1;
   const hx = (v.hik.x - c.camX) * c.ppm, hy = c.ground - (v.hik.y + 0.7) * c.ppm, a = Math.atan2(hy - y, hx - x);
   const awake = isBig(v.hik) && v.hik.sinceHic < 1, E = awake ? 1.3 : 1; // that one even the sun heard
+  const m = v.home; if (m && (m.phase === 'hic' || (m.phase === 'dark' && m.t > 6.6))) { for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.02; p.line({ closed: false, p: [ex - r * 0.22, ey, ex, ey + r * 0.1, ex + r * 0.22, ey] }, 3.6, '#8c4a25'); } p.line({ closed: false, p: [x - r * 0.12, y + r * 0.42, x, y + r * 0.45, x + r * 0.14, y + r * 0.42] }, 3.4, '#8c4a25'); return; } // at last
   for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.08; p.fill(circle(ex, ey, r * 0.25 * E, r * 0.22 * E), '#fffdf2'); p.line(circle(ex, ey, r * 0.25 * E, r * 0.22 * E), 2, '#8c4a25'); p.fill(circle(ex + Math.cos(a) * r * 0.12, ey + Math.sin(a) * r * 0.1, r * (awake ? 0.055 : 0.09)), '#5a2c18'); p.line({ closed: false, p: [ex - r * 0.27, ey - r * 0.3 * E * E, ex, ey - r * 0.33 * E * E, ex + r * 0.27, ey - r * 0.3 * E * E] }, 3, '#8c4a25'); }
   if (v.night > 1 && !awake) for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.08; p.fill({ closed: true, p: [ex - r * 0.27, ey - r * 0.24, ex + r * 0.27, ey - r * 0.24, ex + r * 0.26, ey - r * 0.02, ex - r * 0.26, ey - r * 0.02] }, '#ffc04a'); p.line({ closed: false, p: [ex - r * 0.26, ey - r * 0.02, ex, ey, ex + r * 0.26, ey - r * 0.02] }, 2.6, '#8c4a25'); p.line({ closed: false, p: [ex - r * 0.17, ey + r * 0.29, ex, ey + r * 0.34, ex + r * 0.17, ey + r * 0.29] }, 2, '#8c4a25'); } // the sun has not slept either
   if (awake) p.fill(circle(x, y + r * 0.45, r * 0.1, r * 0.12), '#8c4a25'); else p.line({ closed: false, p: [x - r * 0.2, y + r * 0.42, x, y + r * 0.43, x + r * 0.22, y + r * 0.42] }, 3.4, '#8c4a25');

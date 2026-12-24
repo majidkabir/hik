@@ -1,5 +1,5 @@
 // Every number of docs/STORY.md. Metres and seconds. Nothing else in src/core holds a number that a designer may want to change.
-import type { GagId, ObstacleId, PavementText, PlaceId, TrickId } from '../contract';
+import type { GagId, ObstacleId, PavementText, PlaceId, RareId, TrickId } from '../contract';
 
 export const STEP = 1 / 120;
 export const PREPARE_EVERY = 4; // steps between two pieces of work on the street behind the next door
@@ -24,7 +24,28 @@ export const PACE = { slow: 3.0, gain: 1.7, over: 350, stepsPerSecond: 3, stepsP
 export const LID = { ids: ['bin', 'barrier', 'cone'] as ObstacleId[], grace: 0.25, plain: 0.8, held: 0.5, squash: 0.35, shows: 1.2, told: 3, stays: 1.2 };
 /** Bins front to front exactly one plain throw apart. Only for somebody who has landed on a lid before. */
 export const ROW = { lids: 3, from: 60, chance: 0.45, bins: [3, 5] as const, cones: 4 };
+/** The street talks in sentences: several things with gaps of their own, in seconds from the back of one to the front of the next. `late`: only from 140 m on, for who holds in the air. `hard`: the hardest one of a place comes last before a door. */
+export interface Phrase { ids: ObstacleId[]; gaps: number[]; places: PlaceId[]; hard: number; late?: true; firstNight?: true; fast?: true; beat?: number } // beat: front to front, in seconds, instead of gaps
+export const PHRASES: Record<string, Phrase> = {
+  politeTwice: { ids: ['lamp', 'lamp'], gaps: [0.12], places: [1, 2, 4], hard: 1 },
+  spend: { ids: ['lamp', 'bin'], gaps: [0.76], places: [1, 2, 4], hard: 2 },
+  upDownUp: { ids: ['bin', 'lamp', 'bin'], gaps: [0.7, 0.76], places: [1, 2, 4], hard: 5, late: true },
+  march: { ids: ['bin', 'bin', 'bin'], gaps: [1.15, 1.15], places: [1, 2, 4], hard: 4, late: true },
+  family: { ids: ['cone', 'cone', 'cone', 'cone'], gaps: [], beat: 0.61, places: [3], hard: 3 },
+  prebens: { ids: ['hammock', 'hammock'], gaps: [0.1], places: [2, 4], hard: 2 },
+  hush: { ids: ['hammock', 'lamp', 'bin'], gaps: [0.15, 0.76], places: [2, 4], hard: 6, late: true },
+  ring: { ids: ['bikes', 'washing'], gaps: [0.35], places: [2, 5], hard: 2 },
+  digging: { ids: ['barrier', 'barrier'], gaps: [1.25], places: [3], hard: 5, late: true },
+  moth: { ids: ['undrawn', 'undrawn'], gaps: [1.0], places: [3, 4], hard: 4, late: true },
+  horses: { ids: ['crossout', 'crossout'], gaps: [1.3], places: [4], hard: 7, late: true },
+  lidWash: { ids: ['bin', 'washing'], gaps: [0.7], places: [2, 4], hard: 3 },
+  rush: { ids: ['jogger', 'jogger', 'jogger'], gaps: [1.2, 1.2], places: [5], hard: 6, late: true, firstNight: true },
+  moving: { ids: ['ducks', 'jogger'], gaps: [1.25], places: [5], hard: 5, late: true, fast: true },
+};
+export const PHRASE = { chance: 0.55, favourite: 0.5, breath: 0.3, late: 140, apart: 2, tries: 4, settle: 0.6 };
 export const HATS = 3;
+/** Room for two: from above he can come down in Preben's hammock. It swings once and throws him on. Metres above the pavement, and above the bed. */
+export const HAMMOCK = { from: 1.5, least: 1.8, y: 1.27, middle: 0.44, time: 0.5, settles: 0.12, throws: 2.2 };
 /** A big enough hic close by, and the lamp stands up straight until he has gone. */
 export const STARTLE = { height: 1.7, hears: 4.2, time: 1.4, atLeast: 0.2 };
 
@@ -55,7 +76,24 @@ export const HOUSE = {
 export const NIGHT = 500;
 export const PLACE_ENDS = [60, 170, 280, 390, 500];
 /** Once he knows the way (so many goes after the first door): doors sooner, places in any order, tricks anywhere, and an easy stretch to begin with. */
-export const LATER = { goes: 3, ends: [45, 140, 245, 350, 500], notYet: ['jogger', 'ducks', 'barrier', 'crossout', 'undrawn'] as ObstacleId[], instead: ['lamp', 'bin'] as ObstacleId[] };
+export const LATER = { goes: 3, head: 0.8, // seconds: behind a door his own hic is already on its way
+  ends: [45, 140, 245, 350, 500], notYet: ['jogger', 'ducks', 'barrier', 'crossout', 'undrawn'] as ObstacleId[], instead: ['lamp', 'bin'] as ObstacleId[] };
+
+/** Every go is another evening, from this many goes on. `patience`: so long after the last one that only comes once in a hundred, the next go gets one. */
+export const EVENING = { from: 4, apart: 10, rare: 1 / 20, rareFrom: 15, once: 1 / 100, onceFrom: 40, patience: 149, untidy: 1.2, tidies: 0.3, wakes: 1.61, sleepless: [3, 4] as PlaceId[] };
+/** No hiccups tonight: he walks up to the wrong door, and the key fits. Seconds since then. */
+export const WRONG = { door: 25, stands: 0.45, hic: 3.2, name: 6 };
+
+/** Sights, in seconds and metres of street. `apart`: so many others before one returns. */
+export const SIGHTS = { first: [6, 10] as const, every: [19, 25] as const, apart: 18, seen: 1, hears: [3, 11] as const, gone: 16, beforeDoor: 27 };
+/** Rare things. */
+export const RARE = {
+  from: 6, after: 60, chance: { hand: 1 / 100, horse: 1 / 20, friend: 1 / 20, late: 1 / 5, gust: 1 / 5, lampWalk: 1 / 5 } satisfies Record<RareId, number>,
+  late: 4.6, space: { late: 5, hand: 3 }, spaceFrom: 24, gustFrom: 34,
+  friend: { behind: 1.6, ahead: 1.2, sways: 0.5, slowly: 0.7, keepsUp: 0.9, stands: 0.6 },
+  horse: { wakes: 1.9, up: 1.2, seat: 0.98, metres: 40 },
+  hand: { draw: 1.8, room: 0.3, inside: 0.6, beside: 0.2, fades: 1.6, rubs: 2.4 },
+};
 
 /** Section 6. Hit sizes. `lo` is the underside of things that hang. */
 export interface Size { w: number; lo: number; hi: number }
@@ -103,28 +141,29 @@ export const POOL: Record<PlaceId, Pick[]> = {
 };
 export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4 };
 export const GAP = {
-  notice: 0.2, spread: 0.18, slack: 0.4, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
+  notice: 0.07, spread: 0.18, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack
   floor: 0.7, // the tightest there is, just before a door. What stands there has been proved like everything else
   window: 0.16, spare: 0.1, coneSpare: 0.2, coneAgain: 0.15, // a cone after a cone: he is thinking of cones already
  
   hangExit: 0.1, hangSpare: 0.25, hangEntry: 0.3,
   bikesExit: 0.1, bikesEntry: 0.45, washingExit: 0.35, washingEntry: 0.35,
-  gift: 0.1, giftRoom: 0.6, stumble: 0.3, stumbled: 1.5, beforeDoor: 10,
+  gift: 0.1, giftRoom: 0.6, stumble: 0.3, stumbled: 1.5, beforeDoor: 10, last: 0.4, // seconds: the last thing stands as near to that as this, if there is a way past it
+ 
   room: 6, // metres left free in front of a been-here, so that it can begin on time; and how early a pick-up may come
 };
 /** The generator tests itself: a way through with every release this far from failing, else a longer gap. */
 export const PROOF = { margin: 0.05, wider: 0.3, tries: 12, settle: 0.1 };
 
 /** Section 7. */
-export const WATER = { from: 40, y: 2.1, lasts: 8, entry: 0.75, exit: 0.45, after: 2, between: [0.15, 0.75] as const, early: 0.4 }; // early: where a been-here needs the rest of the place
-export const BOO = { from: 170, first: 60, every: [200, 300] as const, y: 0.9, lasts: 4, safe: 1.0, clear: 1.6, blink: 0.12, entry: 0.4, exit: 0.3 };
+export const WATER = { from: 40, y: 2.1, lasts: 8, entry: 0.75, exit: 0.45, after: 2, between: [0.15, 0.75] as const, early: 0.4, first: [18, 30] as const }; // early: where a been-here needs the rest of the place
+export const BOO = { from: 230, first: 120, every: [380, 520] as const, y: 0.9, lasts: 4, safe: 1.0, clear: 1.1, blink: 0.12, entry: 0.4, exit: 0.3 };
 export const SANDWICH = { pop: 1.0, safe: 1.0 };
 
 export const SNACK_TIME = 0.4;
 
 /** Section 8. */
-export const FALL = { lock: 0.5, again: 1.2, freeze: 0.12, sit: 0.9, sleep: 4, houseIn: 2.6, houseStands: 2.2, excuseAgain: 1 / 3, deep: 4, wakes: 0.5 };
+export const FALL = { lock: 0.5, again: 1.2, freeze: 0.12, sit: 0.9, sleep: 4, houseIn: 2.6, houseStands: 2.2, excuseAgain: 1 / 3, nearly: 0.8, deep: 4, wakes: 0.5 };
 export const DROP = { high: 3, time: 0.5 };
 /** One more go: his own hic is already on its way and the first gap is short, so that something happens soon. The gap after that is kind. */
 export const AGAIN = { head: 1.3, slack: 1.5, then: 1.4 };
@@ -154,7 +193,31 @@ export const CAMERA = {
 /** Text on the pavement: metres past the landing, or past Hik for `ahead`. */
 export const TEXT = {
   margin: 0.25, stay: { title: Infinity, measure: 1.6, place: 1 } as Partial<Record<PavementText['style'], number>>, houseNote: 2.6,
-  title: -1, firstPlace: 5.5, sandwich: 6, place: 13, night: 4, ahead: 1.2, sorry: 2.6, stays: 14,
+  title: -1, firstPlace: 5.5, tonight: 1.6, sandwich: 6, place: 13, night: 4, ahead: 1.2, sorry: 2.6, stays: 14,
 };
 
 export const GAG_ORDER: GagId[] = ['overRoof', 'spoon', 'turnsRound', 'doormat', 'straightThrough', 'withThePost', 'houseHasIt', 'otherSide', 'birdBox', 'highDoor', 'goodEvening', 'lace'];
+
+/** Section 15. Her list: so many at a time, so many goes with the same one before she lets it go, and so many that are enough. The numbers at which she has got something ready for him. */
+export const WISH = {
+  shown: 3, patience: 8, enough: 20,
+  every: 5, atLeast: 4, eager: 6, // at once for the first few; then she thinks of a new one at most every fifth go, or every fourth if nothing is left. That is what makes the list last
+  silence: 6.3, // seconds of empty street behind a glass of water, once in a go, while she would like to hear nothing
+  ready: [3, 6, 9, 12, 15, 18, 19, 20] as const, shows: 1.6, after: 1.7, // after: seconds behind a door, so that the measurement is read first
+  closer: 60, sandwich: 30, eleven: 11, near: 10, three: 3, five: 5, hats: 3, sleeps: 2, wave: 4, quiet: 8, away: 4, alone: { metres: 20, things: 2 },
+  handed: 0.6, // metres from the lock: she can reach what he brings
+};
+/** What she wants fetched. `low` hangs where water does; for `high` he needs a lid, or nearly all he has. */
+export const FETCH = { low: { y: 2.1, entry: 0.75, exit: 0.45 }, high: { y: 3.3, entry: 1.4, exit: 0.55 }, between: [0.2, 0.6] as const, last: 5.2 };
+/** Every door of a go asks more: the sandwich at so many centimetres. */
+export const CLIMB = { sandwich: [30, 30, 25, 20, 15] as const };
+/** Section 16. Home. Metres from the lock, metres a second, and seconds. */
+export const HOME = {
+  early: 0.5,                       // on the evening when she wants only him: touched at most so long before it is due
+  within: 0.07,                     // after that: so close when it would slip
+  slowFrom: 0.1, slowAt: 0.045, last: 0.12, // the last centimetres
+  in: 4.4, dark: 17, touch: 10, out: 5.4, bag: 2.5,
+  plain: ['overRoof', 'doormat', 'houseHasIt', 'goodEvening'] as GagId[], // ways to miss that begin like any other visit
+};
+/** What the street has noticed. */
+export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls: 3 };

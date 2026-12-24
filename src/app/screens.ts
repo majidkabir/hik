@@ -3,6 +3,7 @@ import type { Lang } from '../contract';
 import { TEXT_KEYS, translate, type TextKey, type Vars } from '../content/strings';
 import { GAG_ORDER } from '../core/tuning';
 import type { Progress } from '../core/run';
+import { wanted } from '../core/wishes';
 import type { Save, Settings } from './saves';
 
 export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge';
@@ -16,8 +17,8 @@ export interface Actions {
 export interface Screens {
   show(screen: Screen | undefined): void;
   back(): void;                                       // one page back, or on with the walk
-  /** Which small buttons are at the top: pause while he walks, fridge and settings after a fall. */
-  top(over: boolean): void;
+  /** Which small buttons are at the top: pause while he walks, fridge and settings after a fall, none at all when he gets home. */
+  top(over: boolean | undefined): void;
   tell(text: string): void;                           // for screen readers
   readonly open: boolean;
   readonly pausing: boolean;                          // the street can be seen behind it
@@ -107,7 +108,13 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     }
     slips.sort((a, b) => Number(a.classList.contains('empty')) - Number(b.classList.contains('empty')));
     const found = p.notes.length + p.excuses.length;
-    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => el('p', '', t))), el('ul', 'door', ...slips)];
+    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => el('p', '', t))), ...wants(p), el('ul', 'door', ...slips)];
+  }
+  /** What she would like. Not before he knows where she lives. */
+  function wants(p: Progress): HTMLElement[] {
+    const list = p.firstDone ? wanted(p) : [];
+    if (!list.length) return [];
+    return [el('ul', list[0] === 'justYou' ? 'wants just' : 'wants', act.sticker('magnet', 22), act.sticker('magnet', 22), ...list.map(id => el('li', p.wishes.includes(id) ? 'done' : '', tr(`wish.${id}`))))];
   }
   function facts(p: Progress, found: number): string[] {
     return [
@@ -115,6 +122,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       ...(p.best ? [tr('best', { n: p.best })] : []),
       ...(p.closest ? [tr('closest', { n: p.closest })] : []),
       ...(p.chain > 1 ? [tr('bestChain', { n: p.chain })] : []),
+      ...(p.home ? [tr('home', { n: p.home })] : []),
       ...(p.missed ? [p.missed === 1 ? tr('missedCountOne') : tr('missedCount', { n: p.missed })] : []),
     ];
   }
@@ -125,7 +133,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       const wanted = `${over}${act.lang()}`;
       if (wanted === barFor) return;
       barFor = wanted;
-      bar.replaceChildren(...(over
+      bar.replaceChildren(...(over === undefined ? [] : over
         ? [button(tr('fridge'), () => go('fridge'), 'icon', 'fridge'), button(tr('settings'), () => go('settings'), 'icon', 'gear')]
         : [button(tr('pause'), act.pause, 'icon', 'pause')]));
     },

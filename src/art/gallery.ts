@@ -51,7 +51,6 @@ function make(t: number): GameView {
     const cm = ph === 'homing' ? Math.max(0, Number(a) * 100 - 30 * t) : 0; v.camX = hx - 0.14 * 8; v.streetW = 8; v.house = { x: hx + 0.45 + cm / 100, gag: 'overRoof', phase: 'approach', p: 0.98, keyCm: cm, ready: num('ready', 7), sock: q.has('sock') || undefined }; v.camX += 0; hik.mode = 'visit'; hik.speed = 0; hik.shoes = q.has('sock') || undefined;
     if (ph === 'homing') { hik.speed = 0.7; hik.stride = 1 + t * 3; hik.holding = true; hik.hold = 0.6 + t; hik.homing = true; } else { hik.holding = phase === 'lock'; hik.hold = 2; v.home = { phase, t: s, held: num('held', 5) }; }
   }
-  for (const k of ['ready', 'climb', 'clap'] as const) if (q.has(k) && v.house) v.house[k] = num(k, 0) + (k === 'clap' ? t : 0); if (q.has('sock') && v.house) v.house.sock = v.hik.shoes = true; if (q.has('carry')) v.hik.carry = str('carry') as 'milk'; if (q.has('took') && v.house) v.house.took = { id: str('took') as 'milk', t: num('tk', 1) + t };
   if (q.has('mem')) v.remembers = Object.fromEntries(str('mem').split(',').map((k) => k.split('@') as [string, string]).map(([k, x]) => [k, x ?? true])); if (q.has('wish')) v.wished = { id: str('wish') as 'lid', t: num('wt', 0.9) + t }; if (q.has('list')) v.wishes = str('list').split(',').map((k) => ({ id: k.replace(/[!*]/g, '') as 'lid', done: k.includes('!') || undefined, fresh: k.includes('*') || undefined }));
   if (q.has('hats')) v.hik.hats = Math.max(v.hik.hats ?? 0, num('hats', 0)); if (q.has('lost') && num('at', 0) + t > num('lost', 0.2)) v.hik.hats = num('hats', 1) - 1;
   const gag = str('gag') as GagId;
@@ -62,6 +61,7 @@ function make(t: number): GameView {
     v.hik = { ...hik, mode: over ? (f < 1 ? 'visit' : 'walk') : 'visit', x: hx, y: f > 0 && f < 1 ? 4 * path * f * (1 - f) : 0, vy: over ? (0.5 - f) * 30 : 0, airT: f, sinceHic: over ? s : 9 };
     if (ph !== 'behind') v.camX = Math.max(hx - streetW * 0.62, Math.min(hx - streetW * 0.12, v.house.x - 2));
   }
+  for (const k of ['ready', 'climb', 'clap'] as const) if (q.has(k) && v.house) v.house[k] = num(k, 0) + (k === 'clap' ? t : 0); if (q.has('sock') && v.house) v.house.sock = v.hik.shoes = true; if (q.has('carry')) v.hik.carry = str('carry') as 'milk'; if (q.has('took') && v.house) v.house.took = { id: str('took') as 'milk', t: num('tk', 1) + t };
   return v;
 }
 // Wave 1 without the rules: play=ride (n lids in a row, thing=bin / barrier / cone / asleep), fly (up=3.4), hold (still from 1.15 s), shout (a lamp starts). `at` is seconds; ride: 0 is the first lid

@@ -10,10 +10,10 @@ export interface Parts {
   feel(events: GameEvent[], view: GameView): void;
   keep(): void;                     // the save
   between(): void;                  // a new walk begins
-  words(view: GameView): string;    // what a screen reader says after a fall
+  words(events: GameEvent[], view: GameView): string | undefined; // what a screen reader says now, if anything
 }
 export interface Session {
-  down(at: number): void; up(at: number): void;
+  down(at: number): void; up(at: number): void; lost(at: number): void;
   tick(now: number): void;
   stop(now: number): void;
   /** `finger`: a touch did it, and is already a hold. */
@@ -28,7 +28,7 @@ export interface Session {
 const DOZING = 3; // seconds after a fall, when only his z's still move
 
 export function createSession({ game, audio, loop, screens, feel, keep, between, words }: Parts): Session {
-  let stopped = 0;
+  let stopped = 0, gone = false; // gone: the app was left while he was on his way in. No page comes up; the street waits until somebody is back
 
   /** Sound, vibration and saving happen at the touch itself, not at the next picture. */
   function react(): void {
@@ -36,15 +36,18 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     audio.events(events); audio.frame(view); feel(events, view);
     if (events.some(worthKeeping)) keep();
     if (events.some(e => e.type === 'restart')) between();
-    if (events.some(e => e.type === 'fall')) screens.tell(words(view));
+    const aloud = words(events, view);
+    if (aloud) screens.tell(aloud);
   }
   function stop(now: number): void {
-    if (screens.open || game.over) return; // after a fall there is nothing to pause
+    if (screens.open || game.over || game.homeward) return; // after a fall there is nothing to pause, and on the way in nothing that can
     stopped = now; screens.show('pause'); audio.suspend();
   }
+  function back(now: number): void { gone = false; audio.resume(); loop.start(now); }
   return {
     down(at) {
       audio.unlock();
+      if (gone) back(at);
       if (screens.open) return;
       loop.advance(at); game.press(); react();
     },
@@ -53,10 +56,14 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
       if (screens.open) return; // he keeps it in until the walk goes on
       loop.advance(at); game.release(); react();
     },
+    lost(at) { // a call, or the edge of the screen: that is not letting go
+      if (!game.homeward || screens.open) { this.up(at); return; }
+      loop.advance(at); game.leave(); react();
+    },
     tick(now) {
-      if (screens.open) loop.start(now); else loop.advance(now);
+      if (screens.open || gone) loop.start(now); else loop.advance(now);
       react();
-      screens.top(game.over);
+      screens.top(game.homeward ? undefined : game.over);
     },
     stop,
     carryOn(now, finger = false) {
@@ -65,14 +72,15 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     },
     away(now) {
       game.bank(); keep();
-      if (game.over) audio.suspend(); else stop(now);
+      if (game.homeward) { game.leave(); gone = true; }
+      if (game.over || gone) audio.suspend(); else stop(now);
     },
     here(now) {
       if (screens.open && !game.over) return;
-      audio.resume(); loop.start(now);
+      back(now);
     },
     back(now) {
-      if (screens.open ? !screens.deep && !game.over : game.over) return false;
+      if (screens.open ? !screens.deep && !game.over : game.over || game.homeward) return false;
       if (screens.open) screens.back(); else stop(now);
       return true;
     },
@@ -80,7 +88,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
       if (screens.pausing) return { ...game.view(loop.part), paused: (now - stopped) / 1000 };
       return screens.open ? undefined : game.view(loop.part);
     },
-    get resting() { const { fallen } = game.run; return screens.open || (!!fallen && fallen.t > DOZING); },
+    get resting() { const { fallen, home } = game.run; return screens.open || (!!fallen && fallen.t > DOZING) || (home?.phase === 'hic' && home.t > DOZING * 2); },
   };
 }
-const worthKeeping = (e: GameEvent): boolean => e.type === 'fall' || (e.type === 'gag' && e.phase === 'turn');
+const worthKeeping = (e: GameEvent): boolean => e.type === 'fall' || e.type === 'wish' || e.type === 'homeIn' || (e.type === 'gag' && e.phase === 'turn');

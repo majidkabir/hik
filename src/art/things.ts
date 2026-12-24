@@ -190,7 +190,8 @@ function duck(p: Pen, x: number, k: number, w: number, look: number, bob: number
 }
 function ducks(p: Pen, o: ObstacleView, e: Env): void {
   const st = o.act > 0.1 || e.calm ? 0 : 1, b = (i: number): number => st * Math.max(0, Math.sin(e.t * 9 + i * 1.3)) * 2;
-  for (let i = 4; i >= 1; i--) duck(p, 62 + (i - 1) * 40, 0.72, e.lw * 0.9, o.act, b(i), true, i === 4, '#ffd400');
+  const n = o.w < 1.7 ? 2 : 4; // while he walks slowly only two of the children are out
+  for (let i = n; i >= 1; i--) duck(p, 62 + (i - 1) * 40, 0.72, e.lw * 0.9, o.act, b(i), true, i === n, '#ffd400');
   duck(p, 28, 1.02, e.lw, o.act, b(0), false, false, '#fff');
 }
 function jogger(p: Pen, o: ObstacleView, e: Env): void {

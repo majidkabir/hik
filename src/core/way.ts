@@ -50,10 +50,16 @@ const heard = (pace: Pace, thing: Thing, t: number, within: number): boolean => 
   return front > thing.x - within && front < thing.x;
 };
 /** When a cone's own hop starts, for each hic that it caught. */
-function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[]): number[] {
+function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[], near: readonly Meeting[]): number[] {
   if (thing.row) return []; // it stands to attention
   const out: number[] = heardAt === undefined ? [] : [heardAt + CONE.puff];
-  for (const t of hics) if (heard(pace, thing, t, CONE.hears) && !(t < (out[out.length - 1] ?? -99) + airTime(CONE.high))) out.push(t + CONE.puff);
+  const his = hics.filter(t => heard(pace, thing, t, CONE.hears)).map(t => ({ t, his: true })); // and each cone once from the one before it
+  const theirs = near.filter(m => m.thing.id === 'cone' && m.thing.x < thing.x && thing.x - m.thing.x < CONE.hears).flatMap(m => coneHops(pace, m, hics, near)).filter(t => t > 0).map(t => ({ t, his: false }));
+  let { rung } = thing;
+  for (const { t, his: mine } of [...his, ...theirs].sort((a, b) => a.t - b.t)) {
+    if (t < (out[out.length - 1] ?? -99) + airTime(CONE.high) || (!mine && rung)) continue;
+    out.push(t + CONE.puff); rung ||= !mine;
+  }
   return out;
 }
 
@@ -61,14 +67,14 @@ function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[]): numb
 export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SITS.high, clamp(t / BIN_SITS.time));
 
 /** Does this path through the air, or along the ground without a hop, get past one thing? */
-function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) => boolean, hics: number[]): boolean {
+function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) => boolean, hics: number[], near: readonly Meeting[]): boolean {
   const { thing, from, to } = m;
   const y = (t: number): number => (hop ? hopY(hop.height, t - hop.t) : 0);
   if (thing.id === 'bikes') {
     return (m.heardAt ?? Infinity) + BIKES.fall <= from || hics.some(t => heard(pace, thing, t, BIKES.hears) && t + BIKES.fall <= from);
   }
   if (thing.id === 'cone') {
-    const jumps = coneHops(pace, m, hics);
+    const jumps = coneHops(pace, m, hics, near);
     for (let i = 0; i <= CONE_LOOKS; i++) {
       const t = from + (to - from) * i / CONE_LOOKS;
       let base = 0; for (const j of jumps) base = Math.max(base, hopY(CONE.high, t - j));
@@ -90,7 +96,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
 /** A row is not in here: it is not passed, he comes down on it. */
 function hopPasses(pace: Pace, near: Meeting[], since: number, press: number, hop: Hop, hics: number[]): boolean {
   const land = hop.t + airTime(hop.height), held = (t: number): boolean => t >= press + BODY.duckTime && t <= hop.t;
-  return near.every(m => m.thing.row || m.to < since || m.from > land || passes(pace, m, hop, held, hics));
+  return near.every(m => m.thing.row || m.to < since || m.from > land || passes(pace, m, hop, held, hics, near));
 }
 
 /** When his feet come down on the lid of m, if this hop brings them there. */
@@ -101,9 +107,9 @@ function comesDown({ thing, from, to }: Meeting, hop: Hop): number | undefined {
   return down > to ? undefined : down >= from ? down : front > thing.hi - LID.grace / 2 ? from : undefined;
 }
 /** From a lid at `at` he flies on, untouched. */
-function thrown(f: Foothold, at: number, top: number): Foothold {
-  const height = top + LID.plain, hop = { t: at - (airTime(height) - airTime(LID.plain)) / 2, hold: 0, height };
-  return { land: hop.t + airTime(height), hop, press: hop.t, own: true, lid: at, hics: [...f.hics.slice(-2), at], before: f };
+function thrown(f: Foothold, at: number, { id, hi }: Thing): Foothold {
+  const height = hi + LID.plain, hop = { t: at - (airTime(height) - airTime(LID.plain)) / 2, hold: 0, height };
+  return { land: hop.t + airTime(height), hop, press: hop.t, own: true, lid: at, hics: id === 'cone' ? f.hics : [...f.hics.slice(-2), at], before: f };
 }
 
 /**
@@ -120,16 +126,16 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
     if (!early(from).every(e => hopPasses(pace, near, since, from.press, shifted(hop, e), lid === undefined ? [...hics, hop.t + e] : hics))) return out;
     if (now.thing.row) {
       const at = comesDown(now, hop);
-      return at !== undefined && early(from).every(e => comesDown(now, shifted(hop, e)) !== undefined) ? [thrown(from, at, now.thing.hi)] : out;
+      return at !== undefined && early(from).every(e => comesDown(now, shifted(hop, e)) !== undefined) ? [thrown(from, at, now.thing)] : out;
     }
     return [now.thing.startles && now.to < from.land && from.pressed === undefined ? { ...from, ownAt: from.land + HIC.afterEvery } : from];
   }
   const own = from.pressed !== undefined ? Infinity : from.ownAt ?? ownHicAt(pace, from.land);
   const walksPast = (f: Foothold, next: number): boolean => next > now.to + margin
-    && early(f).every(e => passes(pace, now, undefined, still, f.hics.map((t, i) => (i === f.hics.length - 1 ? t + e : t))));
+    && early(f).every(e => passes(pace, now, undefined, still, f.hics.map((t, i) => (i === f.hics.length - 1 ? t + e : t)), near));
   if (from.pressed === undefined && walksPast(from, own)) out.push(from);
   if (from.land > now.from - Math.max(CLOSE, margin)) return out; // too close for anything but walking on
-  if (from.pressed !== undefined && from.pressed + HIC.limit > now.to + margin && passes(pace, now, undefined, t => t > from.pressed! + BODY.duckTime, from.hics)) out.push(from);
+  if (from.pressed !== undefined && from.pressed + HIC.limit > now.to + margin && passes(pace, now, undefined, t => t > from.pressed! + BODY.duckTime, from.hics, near)) out.push(from);
 
   const soonest = Math.max(0, (airHold ? from.lid ?? from.hop.t : from.land) + PROOF.settle);
   const tryHop = (hold: number, t: number): void => {
@@ -143,7 +149,7 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
     }
     if (row) {
       const at = comesDown(now, hop)!;
-      out.push(thrown({ land: at, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from }, at, now.thing.hi));
+      out.push(thrown({ land: at, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from }, at, now.thing));
       return;
     }
     const land = t + airTime(hop.height), started = near.some(m => m.thing.startles && m.to > t && m.to < land);
@@ -161,7 +167,7 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
 
   if (own < now.to) { // or leave him alone and let his own hic come
     const hop = { t: own, hold: 0, height: HIC.low }, alone: Foothold = { land: own + airTime(HIC.low), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
-    if (near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, still, alone.hics))) out.push(...past(pace, near, alone, margin, airHold));
+    if (near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, still, alone.hics, near))) out.push(...past(pace, near, alone, margin, airHold));
   }
   return out;
 }

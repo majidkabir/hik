@@ -85,5 +85,12 @@
 .slip.hik { filter: none; } .slip.hik::after, .slip.house::after { content: ''; position: absolute; z-index: -1; inset: 5px -4px -5px 5px; background: #a9bcc4; clip-path: polygon(0 2%, 100% 0, 98% 98%, 2% 100%); }
 .slip:nth-child(3n) { transform: rotate(1.7deg); } .slip:nth-child(3n + 1) { transform: rotate(-1.6deg); } .slip:nth-child(5n + 2) { transform: rotate(2.6deg) translateY(5px); }
 .slip.empty { min-height: 58px; padding: 0; } .slip.empty > canvas:first-child { top: 14px; transform: scale(1.75) rotate(-8deg); } .slip.empty:nth-child(even) > canvas { transform: scale(1.75) rotate(11deg); }
+/* what she would like him to bring: her one slip above all the others, under two magnets */
+.wants { position: relative; list-style: none; margin: 10px 26px 16px 36px; padding: 30px 18px 18px 20px; font-size: 24px; line-height: 1.1; transform: rotate(-.8deg); }
+.wants::before { content: ''; position: absolute; inset: 0; background: var(--strokes), #ffe27a; clip-path: polygon(0 1%, 52% 0, 100% 2%, 99% 51%, 100% 98%, 47% 100%, 1% 98%); }
+.wants > * { position: relative; } .wants > canvas { position: absolute; top: -9px; left: 14%; } .wants > canvas + canvas { left: auto; right: 14%; }
+.wants > li + li { margin-top: 10px; }
+.wants > .done { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 4px; }
+.wants.just { font-size: 34px; }
 @media (max-width: 370px) { .page h1 { font-size: 40px; } .carry-on h1 { font-size: 60px; } .page .row { font-size: 25px; min-height: 92px; } .page .row[data-key]::before { width: 76px; height: 76px; } .door { padding-left: 24px; gap: 24px 10px; } .slip { font-size: 18.5px; } }
 @media (max-width: 345px) { .page .row { font-size: 22px; gap: 8px; } .page .row[data-key]::before { width: 66px; height: 66px; } .row > b { min-width: 56px; padding: 0 8px; font-size: 24px; } } /* the longest Danish word has to fit beside its switch */

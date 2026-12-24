@@ -6,7 +6,7 @@ import { keep, load } from '../src/app/saves';
 import { TEXT_KEYS, translate } from '../src/content/strings';
 import { createProgress } from '../src/core/run';
 import storyFile from '../docs/STORY.md?raw';
-import { GAG_ORDER, LATER, SIZE, STEP } from '../src/core/tuning';
+import { EVENING, GAG_ORDER, SIZE, STEP } from '../src/core/tuning';
 
 describe('text', () => {
   const story = storyFile.split('## 11. All text')[1]!.split('## 12. Scope')[0]!;
@@ -50,7 +50,7 @@ describe('saves', () => {
   });
   it('from before lids were counted open as before; whoever knew the way still knows it', () => {
     const old = (firstDone: boolean) => load(store(JSON.stringify({ version: 1, best: 212, missed: 4, excuses: [], notes: ['overRoof'], firstDone }))).progress;
-    expect(old(true)).toEqual({ ...createProgress(), best: 212, missed: 4, notes: ['overRoof'], firstDone: true, walks: LATER.goes }); expect(old(false).walks).toBe(0);
+    expect(old(true)).toEqual({ ...createProgress(), best: 212, missed: 4, notes: ['overRoof'], firstDone: true, walks: EVENING.from }); expect(old(false).walks).toBe(0);
   });
   it('drop what does not belong', () => {
     const { progress, settings } = load(store(JSON.stringify({ version: 1, best: -3, closest: 'x', missed: 2.7, excuses: ['bin.1', 'bin.1', 'nope', 4], notes: ['lace', 'x'], settings: { language: 'fr', calm: 1 } })));

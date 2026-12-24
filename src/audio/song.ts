@@ -42,5 +42,9 @@ export const BELLS = [74, 78, 81, 84, 88, 95];
 
 /** The end of the song, which the house knows. Beat 7 is the note before the last, and it is held until something happens. [beat, midi, beats] */
 export const ENDING: Bar = [[-3, 64, 1], [-2, 66, 1], [0, 74, 1], [1, 72, 2], [3, 69, 2], [5, 71, 1], [6, 64, 1]];
+/** The same way home, three times: the one she knows, one that comes from above, and the hiccup itself. One after another, or it would be a doorbell. */
+export const ENDINGS: readonly Bar[] = [ENDING,
+  [[-3, 69, 1], [-2, 71, 1], [0, 72, 1], [1, 66, 2], [3, 71, 2], [5, 69, 1], [6, 64, 1]],
+  [[-3, 72, 1], [-2, 69, 1], [0, 66, 1], [1, 72, 2], [3, 71, 1], [4, 74, 2], [6, 69, 1]]];
 export const ENDING_CHORDS: [number, ChordId][] = [[-3, 'Am'], [0, 'D7'], [3, 'Bm'], [6, 'A7'], [7, 'D7']];
 export const HELD = 7;

@@ -1,11 +1,11 @@
 // x and o. Nothing is estimated: a copy of Hik walks ahead with the same code, and we look where he hics and lands.
 import type { Mark } from '../contract';
-import { letOut, release, shake, stepBody, throwOn, type Body, type Hic } from './body';
+import { goToBed, letOut, release, shake, stepBody, throwOn, type Body, type Hic } from './body';
 import { clamp } from './physics';
-import { hear, lidUnder, stepThing, touch, type Live } from './live';
+import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
 import { hangs } from './things';
-import { BODY, CONE, HIC, HOUSE, LID, STEP } from './tuning';
+import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, STEP } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
 type Speed = (x: number) => number;
@@ -15,10 +15,10 @@ export interface Ahead { x: number; y?: number; after: number } // y: on a lid
 class Copy {
   private readonly near: Live[];
   constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed) {
-    this.b = { ...b }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || hangs(q))).map(q => ({ ...q }));
+    this.b = { ...b, bed: b.bed && { ...b.bed } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || hangs(q))).map(q => ({ ...q }));
   }
   private comeOut(hic: Hic): void { letOut(this.b, hic); this.heard(hic); }
-  private heard(hic: Hic): void { for (const q of this.near) hear(q, this.b.x + BODY.half, quiet, hic.height); }
+  private heard(hic: Hic, lid?: Live): void { for (const q of this.near) if (catches(q, lid)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
   /** He lets go. True if it comes out now, false if it waits for his feet. */
   letGo(): boolean {
     const hic = release(this.b);
@@ -26,18 +26,19 @@ class Copy {
     return !!hic;
   }
   /** One step. `down`: his feet are on something again. `top`: how high that is, if it is a lid. */
-  step(): { hic?: Hic; down: boolean; top?: number; bump: boolean } {
+  step(): { hic?: Hic; down: boolean; x: number; top?: number; bump: boolean } {
     const { b, near } = this, flew = b.flying, hic = stepBody(b, this.speed(b.x)), down = flew && !b.flying;
     if (hic) this.comeOut(hic);
-    for (const q of near) stepThing(q, b.x + BODY.half, quiet);
+    stepThings(near, b.x + BODY.half, quiet);
     const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');
     if (kerb) { kerb.harmless = true; if (!kerb.gift) shake(b); }
     const lid = lidUnder(near, b), bump = b.flying && near.some(q => hangs(q) && touch(q, b) === 'body');
-    if (!lid) return { hic, down, bump };
+    if (!lid) return { hic, down, x: b.x, bump };
+    if (lid.id === 'hammock') { const x = middleOf(lid); goToBed(b, x); lid.harmless = true; return { down: true, x, top: HAMMOCK.y, bump }; }
     const top = lid.hi + lid.y, thrown = throwOn(b, top);
     lid.harmless = true;
-    if (thrown) this.heard(thrown);
-    return { hic: thrown, down: true, top, bump };
+    if (thrown) this.heard(thrown, lid);
+    return { hic: thrown, down: true, x: b.x, top, bump };
   }
 }
 const quiet = (): void => {};
@@ -62,7 +63,7 @@ export function landing(body: Body, speed: Speed, live: readonly Live[] = []): {
   for (;;) {
     const s = c.step();
     bump ||= s.bump;
-    if (out && s.down) return { x: c.b.x, y: s.top, bump };
+    if (out && s.down) return { x: s.x, y: s.top, bump };
     out ||= !!s.hic;
   }
 }
@@ -71,6 +72,7 @@ export function marksOf(run: Run): Mark[] {
   const { body: b, street, visit } = run, out: Mark[] = [];
   for (const q of run.live) if (q.id === 'cone' && q.caught !== undefined && q.caught < CONE.puff) out.push({ kind: 'coneX', x: q.x + q.w / 2, strength: q.act });
   if (run.fallen) return run.hicX === undefined ? out : [...out, { kind: 'x', x: run.hicX, y: run.hicY, strength: 1 }]; // where it went wrong
+  if (visit && visit.since === undefined && visit.wrong !== undefined) return out; // no hiccups, no x
   if (visit && visit.since === undefined) return [...out, { kind: 'x', x: doormatOf(visit.door), strength: 1 }];
   const over = visit && passing(visit) ? visit.door + HOUSE.landing : -Infinity; // on his way over the house he goes at her pace, as far as the landing
   const speed: Speed = x => (visit && x < over ? visitSpeed(visit, x, 0) : street.speed(x)), door = street.at(Math.max(b.x, over)).door, sleepy = b.water > 0;

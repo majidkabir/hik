@@ -131,7 +131,8 @@ The house visit is a small game of nerve, not a cut scene. The player holds; the
 
 - Letting go early, before T0, is a hic there and then. The flight stretches to the same landing, and it is measured in metres ("3 m from the door").
 - **30 cm or closer:** the house has packed him a sandwich and throws it after him from the window. It is in his hand before he lands, whichever way he went (section 7). To get there, touch no more than 0.38 s before T0 and let go in the last moment.
-- Best possible is 3 cm. Touch exactly on time, let go exactly before it slips. Never 0. Nobody gets in.
+- Best possible is 3 cm. Touch exactly on time, let go exactly before it slips. Never 0, but for one evening, and after that for the very best (section 16).
+- **The door climbs.** The sandwich is thrown at 30 cm at the first two doors of a go, then at 25, 20, and 15 from the fifth on. She bends her knees, then there is a mattress, then the neighbours are at their windows, then nobody breathes. Two doors running within 30 cm: she claps with her shutters.
 - If he misses his own best by 10 cm or less, it is written under the number (`closest`).
 - **The house answers.** As he lands the measurement is written on the pavement at the left edge of the screen. It waits there for 1.6 s, so that it is always read whole, and then scrolls away. The house's note comes after him like the sandwich: a slip of paper out of the window. As he lands it settles high up against the wall, clear of the thumb, and hangs still **on the screen**, not on the street, for 2.6 s. Then the wind takes it. It comes every time, not only the first. At most three lines, never over Hik, the x or an obstacle. If he falls while it hangs there, it goes at once. Calm motion: it appears and disappears.
 
@@ -219,8 +220,8 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 
 **Gaps.** Gaps are measured in time, then turned into metres at the walking speed at that spot. From the back edge of A to the front edge of B:
 
-    gap = speed × (exit(A) + 0.20 + entry(B)) × slack × random(1.00 to 1.18)
-    slack = (1 + 0.4 × e^(−distance / 220) + 0.75 × e^(−distance / 30)) × part, never under 0.7
+    gap = speed × (exit(A) + 0.07 + entry(B)) × slack × random(1.00 to 1.18)
+    slack = (1 + 0.38 × e^(−distance / 220) + 0.75 × e^(−distance / 30)) × part, never under 0.7
     part  = 1.05 in the first quarter of the way between two doors, 0.85 up to 60 %, 0.7 to the door
 
 | | exit(A): time until he can be back on his feet | entry(B): time needed before it |
@@ -232,9 +233,10 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 
 - The first gap after a door has no slack: nothing has happened there for a while.
 - **One more go:** in a restart his clock begins at 1.3 s and the first gap has a slack of 1.5, so the first thing that counts comes 4.4 s after the touch (middle of 200 streets). The gap after it is 1.4 times as long. Not for somebody new (section 9).
-- The 0.20 is time to notice. The slack may go under 1 because exit(A) is a full hic released as late as possible, and nearly nobody needs all of that; what is too tight fails the proof and moves on. Holding in the air is a bonus the formula does not count on.
+- The 0.07 is time to notice, on top of all that. The slack may go under 1 because exit(A) is a full hic released as late as possible, and nearly nobody needs all of that; what is too tight fails the proof and moves on. Holding in the air is a bonus the formula does not count on.
 - **Loaded pairs** break the rule on purpose: the hic you held under the first clears the second. `lamp` then `barrier` 0.76 s later (from 170 m, release window 0.36 s). `hammock` then `ducks` 0.40 s later (from 390 m, release window 0.18 s, set by the length of the ducks and not by the gap).
 - **The row:** three to five bins (in The hat's family four cones), front to front exactly one throw apart, 0.516 s. Come down on the first and they carry him along. Once in a stretch at most, 0.45 likely at each choice, only after three lids in all, never before 60 m, in a trick, on the second night or in Tomorrow. It cannot be passed without riding, so the proof rides it too. Cones in a row stand to attention: they catch nothing. The release may be 0.10 s early and 0.06 s late if the touch was right, 0.18 and 0.12 s if touch and release are off together.
+- **Behind a door,** once he knows the way, his clock begins at 0.8 s, so that the first thing that counts comes about 4 s after the landing. That is the breath. The last thing before a door, or the hardest sentence of the place (section 14), stands as close to the clear 10 m as it can.
 - **Gift:** after every house, and at every start, the first obstacle is a `kerb`. Its front edge is 0.25 m + 0.10 s × speed past the x of his own first hic. Leave him alone and he clears it. It can never end a run: if he walks into it he stumbles for 0.3 s, says nothing, and goes on at the same speed.
 - **The generator tests itself.** Nothing is put down until a way past it has been found with every release 0.05 s early or late. If there is none, it moves 0.3 s further on and is tested again, up to 12 times. A pair moves as one; its inner gap is fixed.
 - Never the same obstacle twice running, except `cone`.
@@ -247,7 +249,7 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 | id | What | Where | Effect |
 |---|---|---|---|
 | `water` | A glass of water on a window sill, 2.1 m up | One in each place from 60 m on. Reached by a hold of 0.3 s or more, always on a clear stretch. | 8 s: his own hiccups stop and he can hold for 2.0 s instead of 1.35. The x is drawn lying down. |
-| `boo` | A bedsheet on a washing line that says boo | Every 200 to 300 m from 170 m, at walking height, on a clear stretch. Never less than 6.6 s of walking before the last 10 m of a place, and never inside a trick other than `catching`. | **Cured** for 4 s. No hiccups, no control, no danger: he walks upright, things step out of his way, the drawing is suddenly correct. Then one hic, and everything is back. Things keep stepping aside until 1.0 s after he lands. |
+| `boo` | A bedsheet on a washing line that says boo | The first at 230 to 350 m, then every 380 to 520 m, at walking height, on a clear stretch. Never less than 6.6 s of walking before the last 10 m of a place, and never inside a trick other than `catching`. | **Cured** for 4 s. No hiccups, no control, no danger: he walks upright, things step out of his way, the drawing is suddenly correct. Then one hic, and everything is back. Things keep stepping aside until 1.0 s after he lands. |
 | `sandwich` | Rye bread and liver pâté, from the house | Only by getting within 30 cm of the door. It is thrown after him. | Rides in his free hand. The next fall is forgiven: the sandwich takes it, he pops up 1.0 m and is safe for 1.0 s. Over `undrawn`, the artist quickly draws a plank. He carries one at most. |
 
 **Score.** One number: metres past his first landing. It is written on the pavement as "212 m too far". A second record is kept: closest to the door, in centimetres. One is for nerve, one is for stamina.
@@ -280,9 +282,10 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 | 0.00 | Freeze. The artist's red pencil circles the thing that hit him and draws an arrow. The takeoff x stays visible. So: what, and where it went wrong. |
 | 0.50 | Touch is live. An earlier one is remembered. The excuse is written on the pavement: "Sorry I'm late." and one line. Under it: "212 m too far", and "Home was 68 m away". |
 | 1.20 | Only after the first fall ever: "Again". |
+| 1.00 | Her list hangs beside the score for as long as he sits there, once he knows where she lives (section 15). "Best" is only written within a fifth of it. |
 | tap | He drops in from above, as if over the roof, and is walking 0.5 s later. If the finger stays down, he already holds. |
 
-The restart is anywhere on the screen. Fridge and settings are two small drawings at the top, outside the thumb area. Not touched for 4 s: he falls asleep, and the house hops in from behind and stands over him with its porch light on.
+The restart is anywhere on the screen. Fridge and settings are two small drawings at the top, outside the thumb area. The other end is being home (section 16): "0 m too far", a dark street and no button. Not touched for 4 s after a fall: he falls asleep, and the house hops in from behind and stands over him with its porch light on.
 
 Pause: a small button at the top, or leaving the app. A hiccup he was holding stays in while the game waits, also when the finger is lifted. Touching anywhere but the two buttons carries on and goes on holding. After a fall there is nothing to pause, and the street eases back to full speed in 0.6 s.
 
@@ -417,6 +420,35 @@ Hik writes the excuses. The house writes the notes. The artist writes everything
 | `joggerSays` | Morning! | Godmorgen! |
 | `doormat` | WELCOME | VELKOMMEN |
 
+**Tonight** (key `tonight.<id>`)
+
+| Key | English | Danish |
+|---|---|---|
+| `tonight.bins` | Somebody put the bins out early. | Nogen har sat skraldet ud for tidligt. |
+| `tonight.dark` | Power cut. The lamp posts are sorry. | Strømmen er gået. Lygtepælene beklager. |
+| `tonight.family` | Preben has family staying. | Preben har familien på besøg. |
+| `tonight.ducks` | The ducks are moving house. | Ænderne flytter. |
+| `tonight.birthday` | The hat has a birthday. | Hatten har fødselsdag. |
+| `tonight.hush` | They've only just gone to sleep. | De er lige faldet i søvn. |
+| `tonight.bed` | The artist has gone to bed. | Tegneren er gået i seng. |
+| `tonight.glasses` | He has found some glasses. Not his. | Han har fundet et par briller. Ikke sine. |
+| `tonight.tidy` | Somebody has tidied up. | Nogen har ryddet op. |
+| `tonight.hurry` | The house is in a hurry. | Huset har travlt. |
+| `tonight.morning` | It's morning already. Sorry. | Det er allerede morgen. Beklager. |
+| `tonight.laundry` | Washing day. Everything. | Storvask. Det hele. |
+| `tonight.glasswater` | Everybody has put a glass of water out. | Alle har stillet et glas vand ud. |
+| `tonight.digging` | They are digging. They don't know why. | De graver. De ved ikke hvorfor. |
+| `tonight.other` | There is one more out tonight. | Der er en mere ude i aften. |
+| `tonight.snow` | It has snowed. He has noticed. | Det har sneet. Det har han opdaget. |
+| `tonight.turned` | He turned round. Don't ask. | Han vendte om. Spørg ikke. |
+| `tonight.moon` | The moon came down to have a look. | Månen er kommet ned for at kigge. |
+| `tonight.swapped` | Tonight the house is walking home. | I aften går huset hjem. |
+| `tonight.none` | No hiccups tonight. | Ingen hikke i aften. |
+| `nextDoor` | Next door. | Inde ved siden af. |
+| `woke` | You woke {n}. | Du vækkede {n}. |
+| `wokeNone` | Nobody woke up. | Ingen vågnede. |
+| `horse` | It was a horse. | Det var en hest. |
+
 **Pick-ups**
 
 | Key | English | Danish |
@@ -438,6 +470,40 @@ Hik writes the excuses. The house writes the notes. The artist writes everything
 | `fromBird` | {n} cm from the bird | {n} cm fra fuglen |
 | `fromTree` | {n} cm from the wrong tree | {n} cm fra det forkerte træ |
 | `slipped` | It slipped out. That doesn't count. | Det smuttede. Det tæller ikke. |
+
+**Her list** (key `wish.<id>`), and home
+
+| Key | English | Danish |
+|---|---|---|
+| `wish.lid` | Say hello to a bin. From above. | Hils på en skraldespand. Ovenfra. |
+| `wish.closer` | Come a bit closer. 60 cm is fine. | Kom lidt tættere på. 60 cm er fint. |
+| `wish.milk` | Milk. | Mælk. |
+| `wish.hat` | Bring one of the cones. They never visit. | Tag en kegle med. De kommer aldrig på besøg. |
+| `wish.loud` | One big one. So I know where you are. | Et ordentligt et. Så ved jeg, hvor du er. |
+| `wish.preben` | Let Preben sleep. Twice. | Lad Preben sove. To gange. |
+| `wish.three` | Three lids without the pavement. | Tre låg uden fortov. |
+| `wish.sandwich` | 30 cm. I've made you a sandwich. | 30 cm. Jeg har smurt en mad. |
+| `wish.lamp` | Frighten a lamp post. Only a little. | Gør en lygtepæl bange. Kun lidt. |
+| `wish.pate` | Liver pâté. It's on the high shelf. | Leverpostej. Den står højt. |
+| `wish.near` | Come home with your trousers in one piece. 10 cm is enough. | Pas på bukserne. 10 cm er nok. |
+| `wish.postcard` | A picture of the hat's family. | Et billede af hattens familie. |
+| `wish.wave` | Get the whole family going. | Få gang i hele familien. |
+| `wish.two` | Two sandwiches in a row. Don't waste them. | To madder i træk. Spild dem ikke. |
+| `wish.quiet` | Eight seconds without. Just to hear it. | Otte sekunder uden. Bare for at høre det. |
+| `wish.pencil` | A new red pencil. The artist keeps borrowing mine. | En ny rød blyant. Tegneren låner altid min. |
+| `wish.hats3` | We are four for breakfast. All with hats. | Vi bliver fire til morgenmad. Alle med hat. |
+| `wish.hammock` | See if there is room next to Preben. | Se, om der er plads ved siden af Preben. |
+| `wish.far` | Bread. From the good baker. She is quite far away. | Brød. Fra den gode bager. Det er lidt langt. |
+| `wish.bikes` | Ring all the bells. From far away. | Ring med alle klokkerne. På afstand. |
+| `wish.alone` | Leave him alone for once. He can do it himself. | Lad ham være i fred. Han kan godt selv. |
+| `wish.five` | Five. Without the pavement. Show-off. | Fem. Uden fortov. Pralhals. |
+| `wish.eleven` | 11 cm. I will hold the door. | 11 cm. Jeg holder døren. |
+| `wish.light` | A bulb. For the light outside. | En pære. Til lampen udenfor. |
+| `wish.justYou` | Nothing else. Just you. | Ikke mere. Bare dig. |
+| `wish.neverMind` | Never mind. | Glem det bare. |
+| `thereYouAre` | There you are. | Der er du jo. |
+| `binOut` | Someone has to put the bin out. | Skraldet skal jo ud. |
+| `home` | Home: {n} | Hjemme: {n} |
 
 **Notes from the house** (key `miss.<gag id>`)
 
@@ -512,7 +578,7 @@ Which excuse: if a trick was running, or the hic had slipped out by itself, use 
 
 **Cut from version 1:** a third night of its own (mirrored street, notes with your real number of missed doors, The day after that, bigger ducklings), outfits, daily street, sharing a picture, leaderboards, a second character, allotment gardens as a sixth place, keys as pick-ups (he already has the key; that was never the problem), and the lost shoe as a pick-up (the house is wearing it).
 
-**Save file:** record metres, closest cm, times missed, most lids without the pavement, lids in all, goes since he knew the way, seen excuses, seen notes, first run done, settings. Nothing else.
+**Save file:** record metres, closest cm, times missed, most lids without the pavement, lids in all, goes since he knew the way, the evenings still to come and the last ten, the last 18 sights, seen excuses, seen notes, first run done, settings. Nothing else.
 
 **For the store.** Never sell it as "drunk man walks home"; there are several of those. Sell the hiccup you can only postpone and the house that is out looking for him. Never use the words sober, cured or drunk in store text. The age rating form must declare alcohol references: the mug is always in the picture.
 
@@ -528,3 +594,58 @@ From `docs/reviews/game-1.md`. All of it is in the code.
 - **After a fall:** 0.5 s, touches are remembered, the finger may stay (section 8).
 - **The record** is kept when the game is closed in the middle of a walk.
 - **Staying fun, wave 1** (`docs/FUN.md`): lids, rows, the big one, hats, startled lamp posts, kerbs that never end a go, doors sooner, and places in another order every go. How it does is what `node tools/fun-check.mjs` prints.
+
+## 14. No two evenings alike
+
+Texts are in section 11, numbers in `src/core/tuning.ts`, the list of evenings in `src/content/tonight.ts`.
+
+**Tonight.** From the fifth go after the first door on, every go is another evening. Its line is written where the name of the place would be after a restart, and that is all the explanation. Fourteen common ones come from a deck: all of them before one returns, and none within ten goes. One go in 20 is a rare one, from the 15th on. One in 100 is one of the two that come only once, from the 40th on, and at the latest 149 goes after the last one: first `swapped`, then `none`, and never where the app has just been opened. What an evening changes in the street are weights, a trick in every slot, the doors, the order of the places, water, bedsheets, and an extra hat.
+- `tidy`: the world is drawn properly. Every hic spoils it for 1.2 s.
+- `hush`: every hic of 1.6 m or more wakes one window, except in The hat's family and The margin. After the fall he is told how many.
+- `none`: 25 m without a hiccup, an x or anything in the way. The key fits. Preben opens. 3.2 s later they are back.
+
+**Sentences.** Once he knows the way, more than half of what comes on a free stretch is a phrase: several things with gaps of their own, a breath of 0.3 s after them, never one of the last two again. Those marked `late` come from 140 m on, because he has to begin holding in the air. The proof counts on that inside a phrase and nowhere else. The hardest one that the place has comes last before a door.
+
+**The wave.** When a cone hops it hiccups too, and the next one less than 4 m further on catches it, once each. The family stands 0.61 s of walking apart, so the wave runs at his pace: one hic about a second before the first cone, and he strolls under all four.
+
+**Room for two.** If he comes down over the front edge of Preben's hammock, feet 1.5 m up or more, from a hop of 1.8 m or more, he lies beside him for half a second and is thrown out again, 2.2 m above the hammock. It counts as a lid. It is not a hic. Preben sleeps on.
+
+**Behind the wall** somebody is minding his own business: 24 sights, the first after 6 to 10 s, then one about every half minute, never one of the last 18, never near a door. Each answers his hiccup once.
+
+**Hardly ever,** at most one in a go, from the sixth on, never before 60 m and never on `swapped` or `none`: `late`, `gust`, `lampWalk` (only after `lace`) one go in five each, `horse` and `friend` one in twenty, `hand` one in a hundred. `late` and `hand` get an empty stretch of street. On the horse he is carried 40 m, and everything steps aside. Through the drawn door he comes out behind the next real one, and the pencil rubs the number out afterwards.
+
+## 15. Her list
+
+Three things at a time that she would like, on one slip: on the fridge, and beside the score after a fall. Never during play, except that the red pencil crosses one out on the pavement when it comes true (1.6 s; at a door only after the measurement has been read). What each asks for and in which order: `docs/FUN.md` 3.1. Text and places: `src/content/wishes.ts`. Rules: `src/core/wishes.ts`.
+
+- Only what is on the list when a go begins can come true in it, and only once he knows where she lives (`firstDone`).
+- A bin means a bin: a barrier does not say hello. Hats, bin and carton count when he goes through the door with them; what he carries is hers if the key gets within 60 cm, also when it slips out. He has one hand free, so one thing at a time. If he falls it is gone, and stands there again next time.
+- What she wants fetched is once on every street, in the clear, never inside a trick: `low` 2.1 m up, `high` 3.3 m. The postcard only in The hat's family, the pencil only in The margin, the bread after 350 m, the bulb behind the last thing before a door.
+- "Eight seconds without": once in a go there are 6.3 s of empty street behind a glass of water.
+- After eight goes with the same one: "Never mind." where it hung, and it goes to the back of the line.
+- **How long it lasts.** The first six are replaced at once. After that she thinks of a new one at most every fifth go, or every fourth if nothing is left. Without that, somebody good was through in 25 goes. `node tools/wish-check.mjs` plays it with somebody who reads the list and tries.
+- 3, 6, 9, 12, 15, 18, 19 and 20 of them: each time one thing at the house is ready for him, for good.
+- After 20: "Nothing else. Just you." The other four come back when he has been home.
+
+## 16. Home
+
+Once, for those who want it. Times in `HOME` (`tuning.ts`), rules in `src/core/home.ts`, pictures in `src/art/home.ts`.
+
+| When | |
+|---|---|
+| "Just you" is on the list when the go begins | An ordinary evening: no `tonight`, nothing rare. The door looks like any other, and she just stands there. Every door is a chance |
+| The key is at 100 cm and he is holding, for 0.5 s or less | This hold cannot slip. Nothing says so. The pause button is gone |
+| 10 cm | 0.72 m/s becomes 0.12, and his steps get smaller |
+| 0 | Click (`lock`). He stands there for as long as the finger is down |
+| The finger goes up | He goes in, 4.4 s. From this moment it is in the save |
+| Dark, 17 s | A touch counts from 10 s on. Then, from inside: *hic*. As long as you like |
+| Touch | Bin bag, 5.4 s, then his own hic, without a measurement. Both shoes, and she hops on a sock, for ever |
+
+- Letting go before 0 is an ordinary miss. So is a touch more than half a second early.
+- **From then on** a hold that is within 7 cm when it would slip (touched 0.05 s or less before it is due) lets him in, at any door; whatever she was pretending to be, she is herself at once. That go is over; a touch begins another. `swapped` is the only evening without it.
+- **Leaving the app:** no page comes up. On the way in, the street waits, he does the rest by himself when somebody is back, and stands at the lock until a finger goes down and up again. A finger that the system takes away has not let go.
+- Screen reader: "Sorry I'm late. There you are.", "0 m too far", and the line about the bin.
+
+## 17. The street remembers
+
+One drawing each and not a word. Counted in the save (`memory.ts`), looked up when a go begins: Preben woken 5 times, 25 lids, 10 lamp posts startled, gag `lace` seen, three hats at once, 25 km in all, having been home. And three falls running over the same kind of thing: for the next go it wears a cushion.

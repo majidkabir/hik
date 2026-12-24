@@ -17,7 +17,9 @@ export const recording = (inst: Inst, midi: number): [string, number] => { const
 
 /** Who comes in, in this order. Nobody but the house may be near F sharp 370, or the beating is lost. */
 const PARTS: [Inst, number, number][] = [
-  ['still', LEAD, 4], ['bom', 50, -5], ['reed', 57, -9], ['reed', 60, -9], ['still', LEAD - 12, -5], ['hum', 69, -9], ['hum', 74, -10], ['horn', 81, -14]];
+  ['still', LEAD, 4], ['bom', 50, -5], ['reed', 57, -9], ['reed', 60, -9], ['still', LEAD - 12, -5], ['hum', 69, -9], ['hum', 74, -10], ['horn', 81, -14], ['cello', 57, -8], ['choir', 62, -11]];
+/** How many of them, door by door. At the fifth the whole street holds its breath, and he is alone with it. */
+const JOIN = [1, 3, 6, 10, 0];
 const LAMP = [0, 1, 0.7, 0.35, 0.12, 0.16, 0.05, 0.06];
 
 export function createDoor(desk: Desk, finale: Finale) {
@@ -25,7 +27,7 @@ export function createDoor(desk: Desk, finale: Finale) {
   let porch: { osc: OscillatorNode; gain: GainNode } | undefined, wave: PeriodicWave | undefined;
 
   /** With the song, or, when it was heard a moment ago, with only the one note that he can measure himself against. */
-  function together(v: GameView, dt: number, song: boolean): void {
+  function together(v: GameView, dt: number, song: boolean, nth = 1): void {
     const cm = atDoor(v), t = desk.now;
     if (cm === undefined) { finale.due = undefined; keyWas = 0; return; }
     if (keyWas > cm && dt > 0) { const speed = (keyWas - cm) / dt; creep = creep ? creep + (speed - creep) * 0.2 : speed; } else if (!keyWas) creep = v.hik.speed * 100;
@@ -34,7 +36,7 @@ export function createDoor(desk: Desk, finale: Finale) {
     if (song) finale.due ??= t;
     if (!v.hik.holding) return;
     if (!tutti) { tutti = desk.ctx!.createGain(); tutti.gain.value = 0; tutti.connect(desk.voice); joined = 0; }
-    if (joined < (song ? PARTS.length : 1)) { // one after another, a frame apart
+    if (joined < (nth >= 5 ? 0 : song ? JOIN[nth - 1]! : 1)) { // one after another, a frame apart
       const [who, m, d] = PARTS[joined++]!, [slot, rate] = recording(who, m);
       desk.play(desk.get(slot), { db: MIX.together + d, rate, pan: who === 'still' ? 0 : (rnd() - 0.5) * 0.8, band: true, to: tutti });
     }

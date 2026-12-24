@@ -27,14 +27,16 @@ const BOAST = { room: 1.4, hold: 1.25 }; // seconds
 interface Plan { press: number; release: number } // on the clock of the run
 
 export interface Bot { play(): void }
+/** Somebody with a purpose: what he would rather do than only survive (src/core/wisher.ts). */
+export interface Tries { wants(run: Run): { lid(q: Live): boolean; loud: boolean }; street(run: Run): Plan | undefined; door(run: Run): Plan | undefined }
 
-export function createBot(game: Game, who: Player, seed: number): Bot {
+export function createBot(game: Game, who: Player, seed: number, tries?: Tries): Bot {
   const r = createRandom(seed), sight = new Map<number, number>();
   const wants = new Map<number, boolean>(); // the lids he has made up his mind about
-  let plan: Plan | undefined, knew = '', down = false, run = game.run, aim: Live | undefined, asked = -9;
+  let plan: Plan | undefined, knew = '', down = false, run = game.run, aim: Live | undefined, asked = -9, committed = -9; // committed: until then he does what he wants
 
   function play(): void {
-    if (game.run !== run) { run = game.run; plan = undefined; knew = ''; down = false; aim = undefined; asked = -9; sight.clear(); wants.clear(); }
+    if (game.run !== run) { run = game.run; committed = -9; plan = undefined; knew = ''; down = false; aim = undefined; asked = -9; sight.clear(); wants.clear(); }
     if (run.fallen || run.body.cured > 0) return;
     if (run.visit && !run.visit.landed) atTheDoor(); else onTheStreet();
     if (!plan) return;
@@ -43,13 +45,16 @@ export function createBot(game: Game, who: Player, seed: number): Bot {
   }
 
   function onTheStreet(): void {
+    if (run.body.bed) return; // nothing to do for half a second
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     const sign = (q: Live): number => (COMING.ids.includes(q.id) ? COMING.notice * (run.street.speed(b.x) + (q.id === 'jogger' ? JOGGER.speed : 0)) : 0); // it is announced at the edge
     for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q)) sight.set(q.key, t);
     const known = live.filter(q => !q.away && !q.harmless && !q.startled && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;
     aim = undefined;
-    if (who.showy && !b.flying && !b.holding && !plan) { const next = known.find(q => q.x + q.w > b.x); if (show(next) || boast(next)) return; }
+    if (tries && !b.holding && !down && (!plan || t < plan.press)) { const p = tries.street(run); if (p) { plan = p; knew = ''; asked = -9; committed = p.release + 2 * STEP; } }
+    if (t < committed) return;
+    if ((who.showy || tries) && !b.flying && !b.holding && !plan) { const next = known.find(q => q.x + q.w > b.x); if (show(next) || boast(next)) return; }
     const now = known.map(q => q.key).join() + (b.flying ? 'up' : '') + (b.holding ? 'hold' : '');
     if (now === knew || (plan && !down && t >= plan.press)) return;
     knew = now;
@@ -64,7 +69,7 @@ export function createBot(game: Game, who: Player, seed: number): Bot {
   /** Down on the middle of the lid, if there is still time for it and his own hic does not come first. */
   function show(q: Live | undefined): boolean {
     if (!q || !LID.ids.includes(q.id) || q.word || q.row || q.caught !== undefined) return false;
-    if (!wants.has(q.key)) wants.set(q.key, r() < who.showy!);
+    if (!wants.has(q.key)) wants.set(q.key, tries ? tries.wants(run).lid(q) && r() < 0.8 : r() < who.showy!);
     if (!wants.get(q.key)) return false;
     const { body: b, street, t } = run, height = q.hi + 0.3, hold = Math.max(HIC.tap, HIC.tap + (HIC.full - HIC.tap) * (height - HIC.low) / (HIC.high - HIC.low));
     const up = airTime(height) / 2 + airTime(height - q.hi) / 2, letGo = new Pace(b.x, street.speed).timeAt(q.x + q.w / 2) - up, own = (b.afters ? HIC.afterEvery : ownEvery(b.x)) - b.clock;
@@ -79,13 +84,15 @@ export function createBot(game: Game, who: Player, seed: number): Bot {
     const { body: b, t } = run, landed = t - b.sinceLand;
     if (b.sinceLand < 0.2 || Math.abs(landed - asked) < STEP * 2 || b.water > 0) return false;
     asked = landed;
-    if (next && next.x - b.x < BOAST.room * run.street.speed(b.x) || r() > who.showy!) return false;
+    if (next && next.x - b.x < BOAST.room * run.street.speed(b.x) || (tries ? !tries.wants(run).loud : r() > who.showy!)) return false;
     plan = { press: t + STEP, release: t + BOAST.hold + who.shaky * gauss(r) };
     return true;
   }
 
   function atTheDoor(): void {
     if (!who.brave || down || plan || run.visit!.since !== undefined) return;
+    const own = tries?.door(run);
+    if (own) { plan = own; return; }
     const due = (keyMetres(run.visit!, run.body.x) - HOUSE.due) / run.street.speed(run.body.x), press = run.t + due - 0.25 + 0.1 * gauss(r);
     if (due < 0.6) plan = { press, release: press + 0.6 + 0.7 * r() };
   }
@@ -103,10 +110,11 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
   if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
-  const list: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)).filter(m => m.to > 0);
+  const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
+  const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one
   for (let n = list.length; n > 0; n--) for (const margin of MARGINS) {
     let ways = [start];
-    for (let i = 0; i < n && ways.length; i++) ways = spread(ways.flatMap(f => past(pace, list.slice(Math.max(0, i - 3), i + 1), f, margin, true)));
+    for (let i = 0; i < n && ways.length; i++) ways = spread(ways.flatMap(f => past(pace, [...behind, ...list.slice(Math.max(0, i - 3), i + 1)], f, margin, true)));
     const way = start.pressed === undefined ? ways[0] : ways.find(f => f !== start);
     if (way) return firstHop(way);
   }

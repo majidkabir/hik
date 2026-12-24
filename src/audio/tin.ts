@@ -4,7 +4,7 @@ import { tone } from './tone';
 
 const SR = 44100;
 type Buf = Float32Array;
-export type Lid = 'bin' | 'plank' | 'cone' | 'tick';
+export type Lid = 'bin' | 'plank' | 'cone' | 'bed' | 'tick';
 const HOLLOW: Modes = [[196, 0.7, 0.09], [285, 0.9, 0.08], [431, 1, 0.07], [668, 0.7, 0.045], [1030, 0.4, 0.03]];
 /** The part of it that has a pitch. What rattles comes on top, and is different every time. */
 export const LIDS: Record<Lid, (f: number) => Buf> = {
@@ -15,6 +15,8 @@ export const LIDS: Record<Lid, (f: number) => Buf> = {
   plank: (f) => { const x = u(strike(SR, 0.6, [[f, 1, 0.42], [f * 2, 0.22, 0.2], [f * 3.93, 0.4, 0.09], [f * 9.2, 0.15, 0.03]], 0.0008)); for (let i = 0; i < x.length; i++) { const s = i / SR; x[i]! *= 1 - 0.55 * Math.min(1, s * 14) * (0.5 - 0.5 * Math.cos(6.283 * (19 + 26 * s) * s)); } return mix(SR, [[x, 0, 1], [u(strike(SR, 0.1, [[345, 1, 0.07], [520, 0.8, 0.05], [810, 0.5, 0.03]])), 0, 0.42]]); },
   // Rubber lips: bup
   cone: (f) => mix(SR, [[u(sing(SR, { d: 0.26, f0: [0, f * 0.6, 0.2, f * 1.05, 0.34, f, 1, f * 0.985], a: [0, 0, 0.06, 1, 0.35, 0.7, 1, 0], f: [[0, 420, 0.2, 1000, 1, 640], [0, 900, 0.25, 1700, 1, 1100], 2900], bw: [80, 130, 220], oq: 0.4, tilt: 3800, jit: 0.002, drive: 2 })), 0, 1], [u(tone(SR, { d: 0.4, f, soft: (k) => [0, 1, 0.2][k] ?? 0, env: [0, 0, 0.03, 0.8, 0.12, 0.45, 0.4, 0], bend: [0, -5, 0.045, 0.3, 0.08, 0], loose: 0 })), 0, 0.6], [u(strike(SR, 0.07, [[505, 1, 0.04], [1010, 0.7, 0.03], [1540, 0.5, 0.02]])), 0, 0.45]]),
+  // Preben's hammock: two ropes, and a branch that gives
+  bed: (f) => mix(SR, [[u(tone(SR, { d: 0.85, f, soft: (k) => [0, 1, 0.4, 0.12][k] ?? 0, env: [0, 0, 0.02, 1, 0.3, 0.5, 0.85, 0], bend: [0, -7, 0.1, 1.2, 0.22, -0.8, 0.36, 0.4, 0.5, 0], loose: 0 })), 0, 1], [u(noise(SR, 0.2, [0, 0, 0.3, 1, 1, 0], [0, 600, 1, 1500], 0.8)), 0, 0.45]]),
   // The red pencil, counting. Dry, but it remembers which stairs they were
   tick: (f) => mix(SR, [[u(strike(SR, 0.05, [[f, 1, 0.03], [f * 2.7, 0.7, 0.012], [f * 5.1, 0.3, 0.006]], 0.0005)), 0, 1], [u(noise(SR, 0.03, [0, 1, 0.3, 0.5, 1, 0], [0, 3400, 1, 2500], 1.5, 700)), 0, 0.5]]),
 };

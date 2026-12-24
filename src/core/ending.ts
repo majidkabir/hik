@@ -30,8 +30,9 @@ export function fall(run: Run, s: Session, q: Live): void {
   if (!progress.excuses.includes(excuse)) progress.excuses.push(excuse);
   say(run, 'excuse', 'sorry', x); say(run, 'excuse', `fall.${excuse}`, x);
   say(run, 'score', 'score', x, { n });
+  if (run.tonight === 'hush') say(run, 'score', run.woken ? 'woke' : 'wokeNone', x, { n: run.woken });
   say(run, 'score', 'homeWas', x, { n: Math.max(1, Math.ceil(street.at(body.x).door - body.x)) });
-  if (run.bestWas > 0) { if (n > run.bestWas) say(run, 'score', 'newBest', x); else say(run, 'score', 'best', x, { n: run.bestWas }); }
+  if (run.bestWas > 0) { if (n > run.bestWas) say(run, 'score', 'newBest', x); else if (n >= run.bestWas * FALL.nearly) say(run, 'score', 'best', x, { n: run.bestWas }); } // her list hangs there otherwise
   if (progress.firstDone && run.touched) progress.walks++;
   bank(run, progress);
 }

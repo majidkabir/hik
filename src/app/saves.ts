@@ -1,8 +1,14 @@
 // What is kept between visits. If the phone will not keep it, the game still runs.
-import type { GagId, Lang } from '../contract';
+import type { GagId, Lang, ObstacleId, SightId, WishId } from '../contract';
 import { createProgress, type Progress } from '../core/run';
-import { GAG_ORDER, LATER } from '../core/tuning';
+import { EVENING, GAG_ORDER, SIGHTS, SIZE } from '../core/tuning';
+import { isTonight } from '../content/tonight';
+import type { Deck } from '../core/evening';
+import { SIGHT_IDS } from '../core/sights';
 import { isTextKey } from '../content/strings';
+import { isWish } from '../content/wishes';
+import type { Memory } from '../core/memory';
+import { refill, type List } from '../core/wishes';
 
 export const KEY = 'hik';
 const VERSION = 1;
@@ -18,7 +24,7 @@ export function load(store: Storage | undefined = storage()): Save {
 /** Returns what it wrote, or would have written, so that a copy can be kept elsewhere. */
 export function keep({ progress: p, settings }: Save, store: Storage | undefined = storage()): string {
   const text = JSON.stringify({
-    version: VERSION, best: p.best, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, settings,
+    version: VERSION, best: p.best, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings,
   });
   try { store?.setItem(KEY, text); } catch { /* full, or private browsing */ }
   return text;
@@ -33,12 +39,22 @@ function read(raw: unknown): Save {
   if (!isRecord(raw) || raw.version !== VERSION) return save;
   const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
   const names = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
+  const deck = (d: Record<string, unknown>): Deck => ({ left: names(d.left).filter(isTonight), recent: names(d.recent).filter(isTonight).slice(-EVENING.apart), onceAt: count(d.onceAt), onces: count(d.onces) });
+  const list = (v: unknown): List => (Array.isArray(v) ? v.filter((q, i): q is [unknown, unknown] => Array.isArray(q) && isWish(q[0]) && v.findIndex(o => Array.isArray(o) && o[0] === q[0]) === i).map(([id, n]): List[number] => [id as WishId, count(n)]) : []);
+  const memory = (m: Record<string, unknown>): Memory => {
+    const falls = isRecord(m.falls) && typeof m.falls.by === 'string' && m.falls.by in SIZE && count(m.falls.n) ? { by: m.falls.by as ObstacleId, n: count(m.falls.n) } : undefined;
+    return { woken: count(m.woken), startled: count(m.startled), metres: count(m.metres), threeHats: m.threeHats === true, ...(falls && { falls }) };
+  };
   save.progress = {
     best: count(raw.best), closest: count(raw.closest) || undefined, missed: count(raw.missed), firstDone: raw.firstDone === true, chain: count(raw.chain), lids: count(raw.lids),
-    walks: raw.walks === undefined && raw.firstDone === true ? LATER.goes : count(raw.walks), // from before this was counted: he knows the way
+    walks: raw.walks === undefined && raw.firstDone === true ? EVENING.from : count(raw.walks), // from before this was counted: he knows the way
+    seen: names(raw.sights).filter((id): id is SightId => (SIGHT_IDS as readonly string[]).includes(id)).slice(-SIGHTS.apart),
+    deck: deck(isRecord(raw.evenings) ? raw.evenings : {}),
+    wishes: names(raw.wishes).filter(isWish), list: list(raw.list), thought: count(raw.thought), home: count(raw.home), memory: memory(isRecord(raw.street) ? raw.street : {}),
     excuses: names(raw.excuses).filter(id => isTextKey(`fall.${id}`)),
     notes: names(raw.notes).filter((id): id is GagId => (GAG_ORDER as string[]).includes(id)),
   };
+  refill(save.progress, !Array.isArray(raw.list)); // from before there was a list: the first three
   const s = isRecord(raw.settings) ? raw.settings : {};
   save.settings = {
     sound: s.sound !== false, music: s.music !== false, vibration: s.vibration !== false,

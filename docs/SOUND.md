@@ -3,10 +3,10 @@
 ## What went wrong, and what it is now
 The owner played for ten minutes on his phone: the hiccup "sounds funny, but after playing for 10 minutes it's not staying funny", and he got tired of the music. He was right to. There were about 20 loud hiccups a minute, all cousins, over a band that never stopped and began with the same phrase after every fall.
 
-**A quiet street at night.** His feet, his breath, a mumble, a halyard against a flagpole. Then somebody's window with somebody practising in it. He walks past, and it is quiet again. What can be recognised comes seldom, and nobody on the street ever gets to the last note.
+**A quiet street at night.** His feet, his breath, a mumble, a halyard against a flagpole. Then somebody's window with somebody practising in it. He walks past, and it is quiet again. What can be recognised comes seldom, and nobody on the street ever gets to the last note. It is played in one place only: at home (see The end).
 
 ## The neighbours (`world.ts`, `scores.ts`, `tunes.ts`, `instruments.ts`)
-The music belongs to them, not to the game. Each has an instrument, two tunes and one fault. He walks towards the window, past it and away: 7 to 13 s, then quiet. Everybody has had a turn before anybody has another. Another key every time, and a beat that falls in with his steps if it is nearly the same anyway. Nobody plays into the front door.
+The music belongs to them, not to the game. Each has an instrument, two tunes and one fault. He walks towards the window, past it and away: 7 to 13 s, then 34 to 54 s of quiet. Everybody has had a turn before anybody has another. Each tune is heard from the beginning one time and from the middle another (`fromTheMiddle`), so there are 32 openings, not 16. Another key every time, and a beat that falls in with his steps if it is nearly the same anyway. Nobody plays into the front door.
 
 | Who | Plays | What goes wrong, alone |
 |---|---|---|
@@ -19,13 +19,65 @@ The music belongs to them, not to the game. Each has an instrument, two tunes an
 | Piano | a nocturne; a rag with one foot | one key is only wood. He tries it, with the ones on either side |
 | Man in the shower | two ballads | runs out of air, and of words, and comes back as if nothing had happened |
 
-**They are tunes now.** The first version was sixteen rows of intervals chosen because nobody else had used them. Now each is 8 to 16 bars with a small idea, the idea again somewhere else, a high place and a way home that stops one chord short, over real harmony. The accompaniment is led by voice from chord to chord.
+**They are tunes now.** Each is 8 to 16 bars with a small idea, the idea again somewhere else, a high place and a way home that stops one chord short, over real harmony. The accompaniment is led by voice from chord to chord.
 
-**They play like people** (`FEEL`): time gives at the end of every second and fourth bar, the middle leans forward, loud and soft follow the line, off-beats swing, breaths are heard, some notes are slid into.
+**They play like people** (`FEEL`): time gives at the end of every second and fourth bar, the middle leans forward, loud and soft follow the line, off-beats swing, breaths are heard, some notes are slid into. Every note of a tune has two takes, played in turn and never quite at the same pitch: the same recording twice in a row is how one hears a machine.
 
 **They sound like things.** `tone.ts`: a waveform that gets brighter as it gets louder, a pitch that wanders, vibrato that waits, and a body. On top lips, bow hair, felt, buttons, bellows. Then a room with walls, and a hole in the wall.
 
 **The payoff.** For every door he has reached in this walk one more neighbour opens a window and joins in: bass, chords, a cello line, a choir, a second voice, up to five. One after another as he comes, and they shut them again one after another; whoever began is the last. From two on, the fault does not happen: she gets the note when somebody helps her. It comes a few seconds after the door, if it has been quiet for a while. After a fall only the one who was playing anyway is left. Alone they measure -29 to -37 dB on a phone in the middle, five more bring 4 to 10 dB.
+
+## The end (`home.ts`, `lastnote.ts`)
+Read off the pictures in `src/art/home.ts`, by the clock of `view.home`, so sound and picture cannot come apart. No events needed.
+1. From 12 cm his hum and her F sharp close in on each other until they are one, and fade. At 3, 2 and 1 cm the teeth of the key pass a pin. At 0 a brass click with a whole door behind it.
+2. Then digital zero, for as long as the finger is down. Not quiet: nothing, echo and street included.
+3. He breathes out. The door opens, and out of it hangs, very softly, a chord of D7: F sharp, the note this whole street is stuck on. Four steps on a wooden floor. The door closes on the chord. Nearly a second of nothing again.
+4. **The G.** One key, pressed slowly on an old upright with the pedal down: three strings a little apart (a slow wave of 6 to 10 s), soft felt, the strings that nobody touched ringing along, a small room, a different one for each ear. 391.4 Hz, 3 cents tired. Ten seconds, and it dies by itself. It is heard with the music switched off, too.
+5. Stairs, a hat on a hook, a switch for every window that goes dark, the bed, the porch light. Night air.
+6. A very small hic behind a wall (20 dB over the night, 20 under a big one), and a switch.
+7. With the bin bag he has two shoes. The door falls shut. He tries the handle twice.
+
+**Been home before** (`hik.shoes`): the piano plays the end of the song from inside, slowly, with its left hand, and this time it goes on to the G and its chord. From then on both his feet sound the same, and she hops on one sock.
+
+## The door climbs (`house.climb`)
+| Door | What is heard while he holds |
+|---|---|
+| 1 | one note, hers, to measure himself against |
+| 2 | she hums the end of the song, with a tuba |
+| 3 | and an accordion, a neighbour humming along, Hik himself. A mattress when he lands |
+| 4 | and a choir, a trumpet, a recorder, a cello. "Ohhh" when he misses |
+| 5 and on | nothing. Only his own breath, not even the porch light |
+
+The second door sings at most every 300 s, the third every 200, the fourth every 120; otherwise there is only the note. So who gets far hears more of it. There are three ways to the last note but one (`ENDINGS`), in turn. Two doors running under 30 cm: she claps with her shutters. What he brings has a sound when he takes it and again when she gets it.
+
+## Evenings (`tonight.ts`)
+One line each: a stroke when it is written on the pavement (at most every 100 s), other small noises, sometimes an answer to his hiccup. Small noises alone do not make an evening, so nearly all of them change the music itself (`Mood`, `Twist`), and then the first neighbour is there within 5 to 8 s, before he falls. Five instruments are heard on one evening only.
+
+| | |
+|---|---|
+| `dark` | the current dies away. No radio, no porch light; voices much closer; what it sounds like when nothing does |
+| `snow` | everything below 1500 Hz, no echo, feet that creak, landings that do not |
+| `turned` | the neighbours play from the end to the beginning, every note too. Left is right |
+| `other` | 0.4 s after him, across the street: the same kind of hiccup upside down, and somebody else's feet. Until the first door |
+| `hush` | whispering, "shh", only piano, choir and recorder, softly. He walks on tiptoe |
+| `tidy` | no echo, equal feet, the neighbours exactly as printed. For 2.5 s after a hic it is an ordinary street |
+| `swapped` | he hiccups like a house and walks in hops |
+| `none` | nothing at all but two equal feet, until next door |
+| `glasses` | everything twice |
+| `ducks` | a duck has been given the melody. One quack to a note, in tune |
+| `bins` | whatever is played, bin lids are the drums |
+| `birthday` | everybody has come: three more at every window from the start, and clapping. A paper whistle |
+| `bed` | the artist's musical box, and it is running down. His pencil rolls |
+| `family` | lullabies, slowly, and the bass is snoring already |
+| `hurry` | a clock ticks twice to every beat, and the neighbours try to keep up |
+| `morning` | somebody walks to work and whistles the tune. Birds |
+| `laundry` | the music goes round, once in 1.8 s: nearer and brighter, further and darker |
+| `glasswater` | the tune on the edge of a wet glass |
+| `digging` | from down in the hole: lower, darker, more echo, a spade at every second bar |
+| `moon` | a singing saw, slowly, and a very wide street. It hops when he does |
+
+## Passing by (`sights.ts`)
+24 sights, each with one answer cut to its picture; nine make a small noise as they come. Rare things have their own clocks. The red pencil crosses out a wish on the pavement at 0.28 s, on her slip from 1.6 s. A row of cones that hears one another goes up a chord and away. The hammock is a lid too: ropes, and a branch that gives.
 
 ## Lids (`lids.ts`, `tin.ts`)
 "The thing that kills me also throws me" has to be the best thing on the street to touch.
@@ -49,10 +101,10 @@ At `big` everything is gone within 30 ms, echo and all, until he lets go (with w
 A shut mouth on three or four stairs, never quite the same ones, with one of three ways of keeping it shut. Not there at a tap; there from about 0.35 s. It shakes from 0.90 s.
 
 ## The four steps
-Four sounds going up a tone at a time before his own hiccup. Tongue, knuckles or a drop of water, and another starting note, every run. A neighbour who is playing steps back while they are heard: they are 27 dB over what was there, the worst tenth 8.
+Four sounds going up a tone at a time before his own hiccup. Tongue, knuckles or a drop of water, and another starting note, every run. Everything that is being told, and a neighbour who is playing, steps back while they are heard: over half an hour of play they are 25 dB over what was there, the worst tenth 7.
 
 ## The song, "Trinnet der mangler" (The missing stair)
-Kept for the door, at most every 140 s, and for rare moments: he hums two bars of it (every 7 minutes), the house hums the end behind the roofs (every 5) or to him when he sleeps, and one neighbour in thirteen has heard it somewhere. 3/4, G major without its G. `·` is the missing stair, `-` holds.
+Kept for the door, from the second in a walk on, and for rare moments: he hums two bars of it (every 7 minutes), the house hums the end behind the roofs (every 5) or to him when he sleeps, and one neighbour in thirteen has heard it somewhere. 3/4, G major without its G. `·` is the missing stair, `-` holds.
 
 | | Bar 1 | Bar 2 | Bar 3 | Bar 4 | Chords | Degrees |
 |---|---|---|---|---|---|---|
@@ -62,7 +114,7 @@ Kept for the door, at most every 140 s, and for rare moments: he hums two bars o
 | D | D5 C5 - | A4 - B4 | E4 F#4 · | D4 - - | D7 Bm A7 D7 | 5 4 / 2 3 / 6 7 / 5 |
 | E | B4 F#4 - | C5 A4 - | E4 F#4 · | C5 - - | Bm Am D7 D7 | 3 7 / 4 2 / 6 7 / 4 |
 
-**The last note, G, is never played,** nor by the lids. It waits for `docs/FUN.md` 3.3. When those events exist: at `lock` a click and nothing else, not even the evening; when the door has closed, the piano from `instruments.ts`, `inst:piano:67`, once, through the wall, and let it ring; at `homeHic` `hic:small` with `shut` in front of it. At the door everybody plays D, timed so that its F sharp falls when the key is 100 cm away. Then *hic*.
+**The last note, G, is never played** on the street: not at a door, not by the lids. Only when he gets home: see The end. At the door everybody plays D, timed so that its F sharp falls when the key is 100 cm away. Then *hic*.
 
 **At the door 1 cm is 1 cent.** The house holds F sharp, he starts a semitone under her and closes in, and the beating slows down: 13 a second at 64 cm, 6.4 at 30, 2.3 at 11, 0.6 at 3. This works at every door, with or without the song, and with the music switched off. After 30 cm or closer the two notes are played once more when he lands.
 
@@ -72,18 +124,19 @@ Kept for the door, at most every 140 s, and for rare moments: he hums two bars o
 One small thing every 10 to 20 s, none of them twice in 75 s: a dog, cutlery, a television through a wall, a freewheel, a moth and a lamp. Roadworks have relay, tape and chain. The margin has pencil, rubber and sharpener. Tomorrow has blackbird, pigeon, coffee and newspaper.
 
 ## The repetition budget (`budget.ts`)
-It lasts the whole evening, not one run. `tools/audio-check.py` plays three evenings of 15 minutes, in runs with a median of 43 to 76 s, and counts:
+It lasts the whole evening, not one run. `tools/audio-check.py` plays three evenings of 15 minutes and `tools/audio-hour.py` a whole hour, and they count:
 
 | | At first | Now |
 |---|---|---|
-| Music | nearly all the time | about a third |
+| Music, the song included | nearly all the time | 31 % |
 | Loud hiccups a minute | about 21, one kind | about 10, 28 kinds, and 2 really big ones, 7 kinds |
 | One kind of big hiccup | | at most 10 times in 15 minutes |
-| One neighbour's tune | phrase A at every restart | at most twice in 15 minutes |
+| The same bars of the same tune | phrase A at every restart | not within 6 minutes, usually 15 |
+| The song at the door | every door | about 30 times an hour, in three versions |
 | Anything else that can be recognised | | about once a minute at most (six bicycles in a street: a little more) |
 | Only his own body | | about 30 % of the time |
 
-Not counted: feet, landings, small hiccups, the four steps, lids, stumbling, and mumbling, which is new every time.
+Not counted: feet, landings, small hiccups, the four steps, lids, stumbling, and mumbling, which is new every time. **What is heard most is what tires most:** 7,000 steps and 1,700 landings an hour. They have soft edges (3 to 5 ms), eight versions and little above 2 kHz, and a landing that is nothing special (`alight`) is as quiet as a step.
 
 ## Voices
 Wordless, so nothing to translate. One at a time. Hik and the cones stop at once when a finger goes down or the four steps begin; the others drop 14 dB. Everything anybody says is made new each time.
@@ -117,17 +170,17 @@ The real game measures -17 to -19.5 LUFS.
 `setOn(false)` is silence, and costs no battery. `setMusic(false)` takes away the neighbours and the song. The four steps, the hum, the hiccups and the note at the door go on.
 
 ## How it is built
-`bake.ts` turns a name into samples; a worker does that ahead of time, and without one the game makes a sound every third frame. `desk.ts` is the mixer and the shelf (at most 52 MB of finished sounds; what is in the street is made before notes for a neighbour who has not begun), `index.ts` listens to the game. `evening.ts` and `board.ts` are only for measuring and for the sound board.
+`bake.ts` turns a name into samples; a worker does that ahead of time, and without one the game makes a sound every third frame. `desk.ts` is the mixer and the shelf (at most 52 MB of finished sounds; what is in the street is made before notes for a neighbour who has not begun, and what may be wanted at any moment is never thrown away, `keep`), `index.ts` listens to the game. `evening.ts` and `board.ts` are only for measuring and for the sound board.
 
 ## Checking it
-`audio.html` is the sound board. `python3 tools/audio-render.py [events|walks|games|voices|visits|neighbours|bands|lids|all]` renders to `/tmp/hik-audio`, then `python3 tools/audio-check.py` measures (`--fast` leaves out the gags, five minutes). `tests/audio.test.ts` covers what must never break.
+`audio.html` is the sound board. `python3 tools/audio-render.py [events|walks|games|voices|visits|neighbours|bands|lids|later|all]` renders to `/tmp/hik-audio`, then `python3 tools/audio-check.py` measures (`--fast` leaves out the gags, five minutes). `python3 tools/audio-render.py hour --no-png`, then `python3 tools/audio-hour.py`: an hour on the sofa, what comes back how often, and what would wear somebody down. `tests/audio.test.ts` covers what must never break.
 
 ## Only ears can settle
-So far one person has listened, to the version before this one. On a phone, once more for ten minutes:
-1. A row of bins: do you want to do it again? Is the third better than the second, and the eighth better than the fifth?
-2. Is the silence before a really big one clear, or does it seem that the sound has broken?
-3. Which hiccups are not funny? Is the small one out of the way now?
-4. Do you notice that more neighbours join in the further you get? Which one do you want to throw something at?
-5. Can you hum any of it afterwards? Does any of it remind you of something?
-6. Can you tell with closed eyes when his own hiccup is coming, also past a window?
-7. After ten minutes, do you want to turn the sound off? What made you?
+So far one person has listened, to a version before this one. On a phone:
+1. Ten minutes, and then ten more the next day: when do you want to turn it off, and what made you?
+2. A row of bins: is the third better than the second, and the eighth better than the fifth?
+3. Three evenings, with closed eyes: the ducks, the musical box, the moon. Could you name them? Is the duck funny the second time?
+4. Can you tell that his own hiccup is coming, also past a window and right after a door? Is the small one out of the way?
+5. The end, with headphones, alone: does the silence make you hold your breath, and is the G late and soft enough?
+
+Ask in passing: does any tune remind you of something? Can you hum one afterwards?

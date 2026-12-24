@@ -1,9 +1,9 @@
 // The end (docs/FUN.md 3.3). Quiet and exact. Nothing here is a joke until the very last word.
 import type { GameView } from '../contract';
 import { type Cam, sx } from './ground';
-import { drawHat, drawHik, HC, type Pose, stand } from './hik';
+import { type Pose, stand } from './hik';
 import { type HousePose, restPose } from './house';
-import { circle, clamp, type Ctx, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline } from './pen';
+import { circle, clamp, type Ctx, hash, lerp, moved, type Pen, poly, S, seg, smooth, spline } from './pen';
 import { INK, isBiro, type Look } from './places';
 import { drawText, measureText } from './lettering';
 
@@ -27,7 +27,7 @@ export function nightOf(m: Home | undefined): number { if (!m || m.phase === 'lo
 export function panes(ctx: Ctx, p: Pen, c: Cam, v: GameView, list: [number, number, number, number, number, boolean, string][], look: Look): void {
   const m = v.home!, mid = sx(c, v.house!.x + 1.6), a = sx(c, v.house!.x - 0.25), b = sx(c, v.house!.x + 3.45), up = m.phase === 'lock' ? m.t : m.phase === 'in' ? m.held + m.t : 99; p.halo = 0; p.amp = 0; p.mono = '';
   for (const [x, y, w, h, k, far, kind] of list) {
-    if (!far && x > a && x < b && y > c.ground - 3.6 * c.ppm) continue; const d = clamp(Math.abs(x - mid) / (c.w * 0.62)), r = hash(k * 7, Math.round(w * 9)), onAt = 0.9 + d * 2.4 + r * 0.7, offAt = T.street + (1 - d) * (T.streetFor - 0.6) + r * 0.6, t = m.phase === 'dark' ? m.t : m.phase === 'lock' || m.phase === 'in' ? 0 : 99, on = up > onAt && t < offAt, bow = ease(t, offAt - 0.7, offAt - 0.2), come = ease(up, onAt, onAt + 0.35);
+    if (!far && x > a && x < b && y > c.ground - 3.6 * c.ppm) continue; const d = clamp(Math.abs(x - mid) / (c.w * 0.62)), r = hash(k * 7, 5), onAt = 0.9 + d * 2.4 + r * 0.7, offAt = T.street + (1 - d) * (T.streetFor - 0.6) + r * 0.6, t = m.phase === 'dark' ? m.t : m.phase === 'lock' || m.phase === 'in' ? 0 : 99, on = up > onAt && t < offAt, bow = ease(t, offAt - 0.7, offAt - 0.2), come = ease(up, onAt, onAt + 0.35);
     p.begin(k);
     if (kind === 'lamp') { if (on) p.fill(circle(x, y, 5), '#fff3b0'); continue; } if (kind === 'face') { if (!on) continue; const s = w; for (const e of [-9, 9]) { p.shape(circle(x + e * s, y, 7 * s, 7 * s * (1 - bow * 0.9)), '#fff', 2, '#1a1440', 0, 0); p.fill(circle(x + e * s + clamp((mid - x) / 60, -1, 1) * 2.6 * s, y + s, 3 * s * (1 - bow)), '#1a1440'); } continue; }
     const W = w * 0.45, H = h * 0.44, u = w / 50; ctx.fillStyle = on ? LIGHT : '#2b2750'; if (!on && up < onAt) continue; ctx.fillRect(x - W, y - H, W * 2, H * 2); if (!on) { ctx.strokeStyle = '#4b4678'; ctx.lineWidth = 1; ctx.strokeRect(x - W, y - H, W * 2, H * 2); if (t < 99 && !c.calm) { const s = seg(t, offAt, offAt + 0.5); if (s > 0) star(p, x + (r - 0.5) * 60, lerp(y, c.ground - (2.6 + 3.4 * hash(k, 5)) * c.ppm, 1), 3.2 * s, k); } else star(p, x + (r - 0.5) * 60, c.ground - (2.6 + 3.4 * hash(k, 5)) * c.ppm, 3.2, k); continue; }
@@ -64,31 +64,31 @@ export function herPose(v: GameView, calm: boolean): HousePose {
   if (m.phase === 'lock') { o.lid = 0.12 * ease(t, 1.2, 3); o.bend = -0.035 * ease(t, 0.6, 4); } // she holds hers as well
   else if (m.phase === 'in') { o.bend = -0.035 * (1 - ease(t, 0.4, 1.4)); o.lid = 0.12; o.door = ease(t, 1.45, 1.95) * (1 - ease(t, 3.6, 4.05)); o.lookX = lerp(-1, -0.5, ease(t, 2, 3)); o.handle = 0.8 * Math.sin(seg(t, 1.3, 1.5) * Math.PI); o.squash = 0.012 * Math.sin(seg(t, 4.0, 4.3) * Math.PI); }
   else if (m.phase === 'out') { o.lookX = -0.9; o.lookY = 0.8; o.lid = t < 2.9 ? 0.5 : 0; o.door = ease(t, 0.35, 0.75) * (1 - seg(t, 2.8, 2.88)); o.squash = t > 2.86 ? 0.07 * Math.sin((t - 2.86) * 26) * Math.exp(-(t - 2.86) * 7) : 0; }
-  else { o.squash = breath; o.lookY = 0.4; o.lookX = -0.4; o.lid = lerp(0.12, 1.36, ease(t, 2.6, 3.8)); if (m.phase === 'hic') o.lid = 1.36; } return o;
+  else { if (m.phase === 'hic' || t > T.down) o.lights = [0, 1, 1, 0]; o.squash = breath; o.lookY = 0.4; o.lookX = -0.4; o.lid = lerp(0.12, 1.36, ease(t, 2.6, 3.8)); if (m.phase === 'hic') o.lid = 1.36; } return o;
 }
 /** Everything that still gives light, on top of the night. Origin: her left wall, cm. */
 export function lights(ctx: Ctx, p: Pen, v: GameView, lw: number, calm: boolean): void {
-  const m = v.home!; if (m.phase === 'lock' || m.phase === 'in') return; const dark = m.phase === 'dark' ? m.t : 99, hic = m.phase === 'hic' ? m.t : -1, out = m.phase === 'out' ? m.t : -1; p.halo = 0; p.mono = ''; p.amp = 0; const n = nightOf(m); if (n < 0.02) return;
+  const m = v.home!; if (m.phase === 'lock' || m.phase === 'in') return; const dark = m.phase === 'dark' ? m.t : 99, hic = m.phase === 'hic' ? m.t : -1, out = m.phase === 'out' ? m.t : -1; p.halo = 0; p.mono = ''; p.amp = 0; const n = nightOf(m);
   const win = (x: number, y: number, w: number, h: number, col: string, f?: () => void): void => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = col; ctx.fillRect(x, y, w, h); f?.(); ctx.restore(); p.begin(3); p.line(poly([x, y, x + w, y, x + w, y + h, x, y + h]), lw, INK); };
   const him = (x: number, y: number, k: number, hat: number, lie = 0): void => { const c = '#4a2a3c'; ctx.save(); ctx.translate(x, y); ctx.rotate(-lie * 1.45); ctx.scale(k, k); p.fill(S('-24,2 -27,-30 -20,-64 0,-72 20,-64 26,-30 24,2 z'), c); if (hat >= 0) p.fill(moved(S('-24,-66! -14,-70 -4,-104 4,-104 14,-70 26,-64! z'), hat * 34, -hat * 26 + (hat > 0.6 ? (hat - 0.6) * 190 : 0), hat * 1.3), c); if (hat !== 0) { p.line(S('-2,-70 -6,-82 2,-86 1,-78'), 4, c); p.line(S('4,-70 9,-80 13,-78'), 4, c); } if (hat > 0 && hat < 1) p.line({ closed: false, p: [18, -46, 28 + hat * 10, -60, 14 + hat * 26, -78 - hat * 14] }, 8, c, 1); ctx.restore(); };
   const t = dark < 99 ? dark : 0, blind = '#ffb54a';
-  if (dark < T.down) win(150, -142, 86, 60, LIGHT, () => { if (t > 0.5 && t < 2.3) him(lerp(136, 262, seg(t, 0.5, 2.3)), -80 - (calm ? 0 : Math.abs(Math.sin(t * 7)) * 2), 0.6, 0); });
+  if (dark < T.down) win(150, -142, 86, 60, LIGHT, () => { if (t > 0.5 && t < 2.3) him(lerp(136, 262, seg(t, 0.5, 2.3)), -80 - (calm ? 0 : Math.abs(Math.sin(t * 7)) * 2), 0.6, 0);
+    if ((v.house!.ready ?? 0) > 0) for (const s of [1, -1]) { const X = s > 0 ? 150 : 236; p.shape(spline([[X, -142, 1], [X + s * 25, -142, 1], [X + s * 17, -116], [X + s * 6, -108], [X + s * 9, -84, 1], [X, -84, 1]], true), '#ff8ab3', lw * 0.7); } p.line(poly([193, -142, 193, -82], false), lw * 0.8); for (let i = 0; i < 5; i++) p.fill(circle(154 + i * 20, -86, 7), i % 2 ? '#ff4b8b' : '#0a8f57'); });
   const eyes = ease(t, 2.6, 3.8); if (eyes > 0.95) {
     if (dark < T.left) win(80, -240, 64, 64, blind, () => { const k = seg(t, 4.0, 4.6), h = seg(t, 4.7, 5.35); if (t > 3.9) him(lerp(66, 110, k), -172, 0.62, h); }); // up the stairs, and the hat goes on its hook
     if (dark < T.right) win(190, -240, 64, 64, blind, () => { const k = seg(t, 5.6, 6.2), l = ease(t, 6.5, 7.1); if (t > 5.5) him(lerp(174, 218, k) + 26 * l, -172 - 4 * l, 0.62, -1, l); }); }
   if (hic >= 0) { const j = calm ? 0 : Math.sin(clamp(hic / 0.28) * Math.PI) * 12; if (hic > 0.05) win(190, -240, 64, 64, blind, () => { him(224, -168 - j, 0.62, -1, 0.02); }); if (hic < 4) { ctx.globalAlpha = Math.min(1, 4 - hic); drawText(ctx, 'hik', 262, -262 - 12 * smooth(hic), 42, { weight: 0.15, color: '#fff3d6', seed: 4, reveal: calm ? 1 : clamp(hic / 0.14) }); ctx.globalAlpha = 1; } }
-  if ((dark < T.porch) || out > 0.15) { // it has been on in every picture until now
+  if (n > 0.01 && (dark < T.porch || out > 0.15)) { // it has been on in every picture until now
     const x = -4, y = -172, g = 0.6 + 0.4 * n; for (const [r, a] of [[150, 0.07], [96, 0.1], [52, 0.16]]) { ctx.globalAlpha = a * g * Math.min(1, n * 2); p.fill(circle(x, y + 10, r, r * 0.94), '#ffd66b'); } ctx.globalAlpha = 0.22 * n; p.fill(poly([-15, y + 18, 7, y + 18, 64, 2, -88, 2]), '#ffe36b'); ctx.globalAlpha = 1; p.shape(poly([x - 9, y + 8, x - 6, y - 12, x + 6, y - 12, x + 9, y + 8]), '#fff3a0', lw * 0.8); }
 }
-export const veil = (ctx: Ctx, c: Cam, n: number): void => { if (n < 0.01) return; ctx.globalAlpha = 0.82 * n; ctx.fillStyle = NIGHT; ctx.fillRect(-2, -2, c.w + 4, c.h + 4); ctx.globalAlpha = 1; };
+export const veil = (ctx: Ctx, c: Cam, n: number, blue = 0.72 * n): void => { if (n < 0.01) return; const all = (): void => ctx.fillRect(-2, -2, c.w + 4, c.h + 4); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = blue; ctx.fillStyle = '#4038b8'; all(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.74 * n; ctx.fillStyle = NIGHT; all(); ctx.globalAlpha = 1; }; // blue first, or a yellow sky turns to mud
 /** Words. The first two are written before it gets dark and go to sleep with everything else; the last one is only light. */
 export function words(ctx: Ctx, c: Cam, v: GameView, night: boolean, tr: (k: string, q?: Record<string, string | number>) => string, look: Look): void {
   const m = v.home!, D = c.h - c.ground, u = Math.min(c.w / 390, D / 255), x = c.w * 0.13, fit = (s: string, size: number, w: number): number => size * Math.min(1, (c.w - x - 16 * u) / measureText(s, size, { weight: w }).width), put = (s: string, y: number, size: number, w: number, t: number, col: string): void => { const z = fit(s, size, w); if (t > 0) drawText(ctx, s, x, c.ground + D * y + z * 0.8, z, { weight: w, color: col, seed: s.length * 3 + 1, reveal: c.calm ? 1 : clamp(t / Math.max(0.3, s.length * 0.055)) }); }, dark = m.phase === 'dark' ? m.t : m.phase === 'hic' ? 99 : -1;
-  if (!night) { if (dark > T.sorry) put(tr('sorry'), 0.17, 34 * u, 0.13, dark - T.sorry, isBiro(look) ? '#101a50' : INK); if (m.phase === 'out' && m.t > 1.7) put(tr('binOut'), 0.17, 27 * u, 0.13, m.t - 1.7, isBiro(look) ? '#101a50' : INK); return; }
-  if (dark > T.score) put(tr('score', { n: 0 }), 0.36, 54 * u, 0.142, dark - T.score, '#fff3d6');
+  if (!night) { if (dark > T.sorry) put(tr('sorry'), 0.17, 34 * u, 0.13, dark - T.sorry, v.tonight === 'dark' ? '#fff3d6' : isBiro(look) ? '#101a50' : INK); if (m.phase === 'out' && m.t > 1.7) put(tr('binOut'), 0.17, 27 * u, 0.13, m.t - 1.7, isBiro(look) ? '#101a50' : INK); return; }
+  if (dark > T.score) put(tr('score', { n: 0 }), 0.41, 54 * u, 0.142, dark - T.score, '#fff3d6');
 }
 /** Her answer: seconds since it was pinned up, or undefined. */
 export const answered = (m: Home | undefined): number | undefined => (!m || (m.phase !== 'dark' && m.phase !== 'hic') || (m.phase === 'dark' && m.t < T.slip) ? undefined : m.phase === 'hic' ? 9 : m.t - T.slip);
 export function bag(p: Pen, x: number, y: number, w: number): void { p.shape(spline([[x - 4, y - 40, 1], [x - 21, y - 22], [x - 24, y - 4], [x - 14, y + 4], [x + 12, y + 4], [x + 22, y - 5], [x + 19, y - 24], [x + 4, y - 40, 1]], true), '#3a4a58', w); p.line(spline([[x - 11, y - 49], [x, y - 40], [x + 11, y - 50]], false), w * 1.5); p.line({ closed: false, p: [x - 13, y - 18, x - 11, y - 25, x - 7, y - 30] }, w, '#cfdde4'); p.line({ closed: false, p: [x + 16, y - 2, x + 25, y - 8, x + 29, y - 6] }, w, '#fffaf0'); }
 export function exhale(p: Pen, m: Home, x: number, y: number, k: number): void { if (m.phase !== 'in' || m.t > 1.3) return; const t = m.t / 1.3; p.halo = 0; p.mono = ''; p.ctx.globalAlpha = 1 - t; for (const i of [0, 1, 2]) p.shape(circle(x + k * (26 + 40 * t + i * 11), y - k * (4 + 16 * t - (i % 2) * 7), k * (5 + 7 * t + i), k * (4 + 5 * t + i)), '#fff', 1.6); p.ctx.globalAlpha = 1; } // so that is what that feels like
-void noodle; void HC; void drawHat; void drawHik;

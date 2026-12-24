@@ -1,7 +1,14 @@
 // The hiccup. Small ones are a jerk of the body, short and dry, because there are three hundred of them in an evening.
 // The joke is in the long holds: what comes out then is one of many different animals, and nobody knows which. kinds.ts chooses.
-import { between, creak, mix, noise, pick, rnd, sing, strike, through, unit, type Curve, type Modes } from './dsp';
+import { between, creak, mix, noise, pick, rnd, sing as sung, strike, through, unit, type Curve, type Modes } from './dsp';
 import { speak } from './voices';
+
+/** Over on the other side of the street everything is the wrong way up: what goes up goes down. */
+let over = false;
+function sing(sr: number, v: Parameters<typeof sung>[1]): Float32Array {
+  if (!over || typeof v.f0 === 'number') return sung(sr, v);
+  const hz = v.f0.filter((_, i) => i % 2), turn = Math.min(...hz) * Math.max(...hz); return sung(sr, { ...v, f0: v.f0.map((x, i) => (i % 2 ? turn / x : x)) });
+}
 
 export type How = 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone';
 
@@ -188,8 +195,9 @@ export type Kind = keyof typeof KINDS;
 export const RARE: readonly Kind[] = ['opera', 'street', 'late', 'beeps', 'applause'];
 export const COMMON: readonly Kind[] = (Object.keys(KINDS) as Kind[]).filter((k) => !RARE.includes(k));
 
-/** 'small', 'mid', 'huge0' to 'huge6', 'slip', 'cone', 'itself' (the house's own), 'answer1' to 'answer4' (what she says to his) or one of the kinds. */
+/** With '~' in front: from the other side of the street, upside down. 'small', 'mid', 'huge0' to 'huge6', 'slip', 'cone', 'itself' (the house's own), 'answer1' to 'answer6' (what she says to his) or one of the kinds. */
 export function hiccup(sr: number, what: string): Float32Array {
+  if (what[0] === '~') { over = true; try { return unit(through(sr, hiccup(sr, what.slice(1)), [[480, 1, 0.02], [900, 0.8, 0.02], [1500, 0.5, 0.015]], 0.08)); } finally { over = false; } }
   if (what === 'small') return small(sr);
   if (what.startsWith('huge')) return huge(sr, Number(what[4]));
   if (what === 'mid') return mix(sr, plain(sr, 0.35).parts);
@@ -201,11 +209,13 @@ export function hiccup(sr: number, what: string): Float32Array {
   if (what === 'cone') return coneHic(sr);
   if (what === 'itself') return houseHic(sr);
   // She is close, and answers: a board, a door, a pane. All of her windows only now and then.
-  const wood = (k: number, d = 1): Buf => unit(strike(sr, 0.4, HOUSE.map(([f, g, t]) => [f * k, g, t * d])));
+  const wood = (k: number, d = 1): Buf => unit(strike(sr, 0.4, HOUSE.map(([f, g, t]) => [f * k, g, t * d]), 0.003));
   if (what === 'answer1') return mix(sr, [[wood(1.1), 0, 1], [wood(1.35, 0.6), between(0.1, 0.18), 0.6]]);
   if (what === 'answer2') return unit(creak(sr, 0.4, [0, 80, 1, 28], [0, 0, 0.1, 1, 1, 0], HOUSE.map(([f, g]) => [f * 2.4, g, 0.04])));
   if (what === 'answer3') return mix(sr, [[wood(0.9), 0, 1], ...[0.2, 0.31, 0.38, 0.43].map((t, i): Part => [unit(strike(sr, 0.09, [[1500 + i * 210, 1, 0.05], [710, 0.5, 0.02]])), t, 0.4 - i * 0.06])]);
   if (what === 'answer4') return mix(sr, [[wood(1), 0, 1], ...Array.from({ length: 9 }, (_, i): Part => [unit(strike(sr, 0.09, [[pick([1870, 2240, 2610, 3150]), 1, 0.05], [710, 0.55, 0.02]])), 0.05 + i * 0.045 + i * i * 0.002, 0.45 * 0.85 ** i])]);
+  if (what === 'answer5') return mix(sr, [[wood(0.95, 0.7), 0, 0.8], ...[0.16, 0.29, 0.39, 0.46, 0.5].map((t, i): Part => [unit(strike(sr, 0.16, [[940 + (i % 2) * 130, 1, 0.12], [2310, 0.3, 0.04]], 0.002)), t, 0.5 - i * 0.07])]); // the cups in the cupboard
+  if (what === 'answer6') return mix(sr, [[unit(creak(sr, 0.3, [0, 30, 0.5, 62, 1, 40], [0, 0, 0.3, 1, 1, 0], HOUSE.map(([f, g]) => [f * 1.7, g, 0.04]), 0.3)), 0, 0.7], [wood(0.8), 0.3, 1], [unit(noise(sr, 0.2, [0, 0, 0.2, 1, 1, 0], [0, 900, 1, 500], 1)), 0.33, 0.25]]); // she sits down
   return KINDS[what as Kind](sr);
 }
 

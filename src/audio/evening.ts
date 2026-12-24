@@ -11,7 +11,7 @@ import type { GameEvent } from '../contract';
 export const SOFA: Player = { reaction: 0.2, shaky: 0.05, lapse: 0.07, lapseBy: 0.28, brave: true, showy: 0.4 };
 
 type Heard = [slot: string, at: number, db: number, seconds: number];
-export interface Evening { heard: Heard[]; events: [number, string][]; runs: number[] }
+export interface Evening { heard: Heard[]; events: [number, string][]; runs: number[]; late: [string, number][] }
 
 /** A sound card without sound. Buffers end when they should; everything else says yes to everything. */
 function silentCard(): { ctx: BaseAudioContext; tick(t: number): void } {
@@ -34,8 +34,8 @@ function silentCard(): { ctx: BaseAudioContext; tick(t: number): void } {
 }
 
 export function evening(minutes: number, seed: number, music = true): Evening {
-  const card = silentCard(), heard: Heard[] = [], events: [number, string][] = [], runs: number[] = [];
-  const audio = createAudio({ ctx: card.ctx, seed, heard: (...h) => heard.push(h) });
+  let time = 0; const card = silentCard(), heard: Heard[] = [], events: [number, string][] = [], runs: number[] = [], late: [string, number][] = [];
+  const audio = createAudio({ ctx: card.ctx, seed, heard: (...h) => heard.push(h), late: (slot) => { if (time > 60) late.push([slot, time]); } });
   audio.setMusic?.(music);
   const save = { ...createProgress(), firstDone: true, walks: 5, lids: 9 }, game = createGame({ seed, save }), bot = createBot(game, SOFA, seed + 1);
   for (let i = 0; i < 1500; i++) audio.frame(game.view());
@@ -43,7 +43,7 @@ export function evening(minutes: number, seed: number, music = true): Evening {
   let left = 0, began = 0, wait = 0;
   const dt = 1 / 60;
   for (let t = 0; t < minutes * 60; t += dt) {
-    card.tick(t);
+    card.tick(time = t);
     for (left += dt; left >= STEP; left -= STEP) {
       bot.play(); game.step();
       if (game.over) {
@@ -55,5 +55,5 @@ export function evening(minutes: number, seed: number, music = true): Evening {
     for (const e of list) events.push([t, e.type === 'hic' ? `hic ${e.how} ${e.power.toFixed(2)}${e.big ? ' big' : ''}` : e.type === 'bounce' ? `bounce ${e.n}` : e.type]);
     audio.events(list); audio.frame(game.view());
   }
-  return { heard, events, runs };
+  return { heard, events, runs, late };
 }

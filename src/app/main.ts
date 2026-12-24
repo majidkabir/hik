@@ -4,6 +4,7 @@ import type { Lang } from '../contract';
 import { createAudio } from '../audio/index';
 import { translate } from '../content/strings';
 import { createGame } from '../core/game';
+import { createAloud } from './aloud';
 import { createFeel } from './feel';
 import { browserHaptics } from './haptics';
 import { createFingers, listen } from './input';
@@ -20,7 +21,9 @@ const phone = inApp ? await import('./phone') : undefined;
 await phone?.restoreSave();
 
 const test = testOptions(new URLSearchParams(location.search));
-const save = load(), { settings } = save, still = matchMedia('(prefers-reduced-motion: reduce)');
+const save = load();
+test.prepare?.(save.progress);
+const { settings } = save, still = matchMedia('(prefers-reduced-motion: reduce)');
 const lang = (): Lang => settings.language ?? (navigator.languages.some(l => l.startsWith('da')) ? 'da' : 'en');
 const calm = (): boolean => settings.calm ?? still.matches;
 const tr = (key: string, vars?: Record<string, string | number>): string => translate(lang(), key, vars);
@@ -28,7 +31,7 @@ const now = (): number => performance.now();
 
 const frame = document.getElementById('frame')!, stage = createStage(frame, test), audio = createAudio();
 const seed = test.seed ?? Math.floor(Math.random() * 2 ** 31);
-const game = createGame({ seed, firstRun: !save.progress.firstDone && !test.skipFirst, save: save.progress, dist: test.dist, trick: test.trick });
+const game = createGame({ seed, firstRun: !save.progress.firstDone && !test.skipFirst, save: save.progress, dist: test.dist, trick: test.trick, tonight: test.tonight, rare: test.rare });
 const motor = phone?.haptics ?? browserHaptics;
 
 let play = (): void => {};
@@ -38,8 +41,8 @@ if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play
 const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, sticker: stage.sticker, calm, lang });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between,
-  feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
-  words: view => view.texts.filter(t => t.style === 'excuse' || t.style === 'score').map(t => tr(t.key, t.vars)).join(' '),
+  feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
+  words: createAloud(tr),
 });
 
 /** A test walk leaves no trace in the real save. */

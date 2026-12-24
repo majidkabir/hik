@@ -1,8 +1,9 @@
-export interface Haptics { tick(): void; thump(): void }
+export interface Haptics { tick(): void; firm(): void; thump(): void }
 
 /** How a browser shakes. The app has its own, in phone.ts. */
 export const browserHaptics: Haptics = {
   tick: () => buzz(8),
+  firm: () => buzz(15),
   thump: () => buzz(26),
 };
 function buzz(ms: number): void {

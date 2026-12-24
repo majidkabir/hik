@@ -1,8 +1,8 @@
 // What she would like: her slip, the red pencil that crosses it out, and the six things she wants fetched.
 import type { FetchId, GameView, PickupView } from '../contract';
-import { type Cam, sx } from './ground';
-import { drawText, layout, turned, unturn } from './lettering';
-import { circle, clamp, type Ctx, hash, lerp, moved, type Pen, poly, S, seg, smooth, spline } from './pen';
+import type { Cam } from './ground';
+import { drawText, layout } from './lettering';
+import { circle, clamp, type Ctx, lerp, moved, type Pen, poly, S, seg, smooth, spline } from './pen';
 import { BIRO, INK, isBiro, type Look, PAL, RED } from './places';
 import { HC } from './hik';
 
@@ -37,7 +37,7 @@ export function fetchPlace(p: Pen, o: PickupView, id: FetchId, lw: number, look:
 const inkOf = (look: Look): string => (look === 4 ? '#101a50' : INK);
 /** One of hers has come true: in small on the pavement, and the red pencil goes through it. */
 export function wished(ctx: Ctx, p: Pen, c: Cam, w: NonNullable<GameView['wished']>, tr: (k: string) => string, look: Look): void {
-  const u = c.w / 390, size = 21 * u, text = tr('wish.' + w.id), o = { weight: 0.12, maxWidth: c.w * 0.62, lineHeight: 1.05, seed: 4, color: inkOf(look) }, W = layout(text, size, o), x = 18 * u, y = c.ground + (c.h - c.ground) * 0.17; ctx.save(); ctx.globalAlpha = 1 - seg(w.t, 1.35, 1.6); drawText(ctx, text, x, y + size * 0.8, size, o); cross(p, W.lines.map((l) => layout(l, size, { weight: 0.12 }).width), x, y, size, c.calm ? 1 : seg(w.t, 0.28, 0.75), u); ctx.restore();
+  const u = c.w / 390, size = 21 * u, text = tr('wish.' + w.id), o = { weight: 0.12, maxWidth: c.w * 0.62, lineHeight: 1.05, seed: 4, color: inkOf(look) }, W = layout(text, size, o), x = 18 * u, y = c.ground + (c.h - c.ground) * 0.17; ctx.save(); ctx.globalAlpha = 1 - seg(w.t, 1.35, 1.6); drawText(ctx, text, x, y + size * 0.8, size, o); cross(p, W.lines.map((l) => layout(l, size, { weight: 0.12 }).width), x, y, size, c.calm ? 1 : seg(w.t, 0.5, 0.95), u); ctx.restore();
 }
 function cross(p: Pen, wide: number[], x: number, y: number, size: number, k: number, u: number): void { // one stroke for each line, a little too long
   p.halo = 0; p.mono = ''; p.amp = 0; wide.forEach((W, i) => { const f = clamp(k * wide.length - i); if (f <= 0) return; const Y = y + size * (0.52 + i * 1.05); p.begin(i + 3); p.line(spline([[x - 6 * u, Y + 2 * u], [x + W * 0.3, Y - 2 * u], [x + W * 0.7, Y + 2 * u], [x + W + 8 * u, Y - 3 * u]], false), 3.8 * u, RED, 0.5, 0, f); });
@@ -46,9 +46,9 @@ function cross(p: Pen, wide: number[], x: number, y: number, size: number, k: nu
 export function wishSlip(ctx: Ctx, p: Pen, c: Cam, list: NonNullable<GameView['wishes']>, t: number, tr: (k: string) => string, look: Look): void {
   const come = c.calm ? 1 : seg(t, 1.0, 1.3); if (come <= 0 || !list.length) return; const u = Math.min(c.w / 390, c.h / 700), just = list[0]!.id === 'justYou', size = (just ? 29 : 18) * u, W = (just ? 176 : 196) * u, o = { weight: just ? 0.125 : 0.115, maxWidth: W - 34 * u, lineHeight: 1.05, seed: 4, color: inkOf(look) }, old = list.filter((q) => !q.fresh), fresh = list.filter((q) => q.fresh), rows: { text: string; h: number; id: string; done?: boolean; from: number }[] = [];
   const lay = (id: string): { text: string; h: number; id: string } => { const text = tr('wish.' + id); return { text, h: layout(text, size, o).lines.length * size * 1.05 + (just ? 0 : 9 * u), id }; }; let n = 0; for (const q of old) { rows.push({ ...lay(q.id), done: q.done, from: 0 }); if (q.done && fresh[n]) n++; } fresh.forEach((q, i) => rows.push({ ...lay(q.id), from: 2.3 + i * 0.5 }));
-  const H = rows.reduce((a, r) => a + r.h, 0) + 40 * u, x = c.w - W - 12 * u, y = Math.max(c.h * 0.12, c.ground - 1.12 * c.ppm - H), swing = c.calm ? 0 : 0.09 * Math.sin(t * 5) * Math.exp(-(t - 1) * 1.3);
+  const H = rows.reduce((a, r) => a + r.h, 0) + 40 * u, x = c.w - W - 12 * u, y = Math.max(c.h * 0.12, c.ground - 2.62 * c.ppm - H), swing = c.calm ? 0 : 0.09 * Math.sin(t * 5) * Math.exp(-(t - 1) * 1.3);
   ctx.save(); ctx.translate(x + W / 2, y); ctx.rotate(-0.025 + swing); ctx.scale(lerp(0.4, 1, smooth(come)), lerp(0.4, 1, smooth(come))); ctx.translate(-W / 2, 0); p.halo = 0; p.mono = ''; p.amp = 0; p.begin(2); const s = poly([1, 2, W * 0.5, 0, W, 3, W - 2, H * 0.5, W + 1, H - 1, W * 0.55, H, 0, H - 3, 2, H * 0.5]); p.fill(moved(s, 3, 4), look === 3 ? '#0f0b38' : 'rgba(60,40,70,.28)'); p.fill(s, look === 4 ? '#fff' : '#ffe98f'); p.line(s, 1.8 * u, look === 4 ? BIRO : INK); p.shape(circle(W / 2, 1, 7.5 * u), RED, 1.8 * u);
-  let at = 20 * u; for (const r of rows) { const f = r.from ? clamp((t - r.from) / 0.7) : 1; if (f > 0) drawText(ctx, r.text, 17 * u, at + size * 0.8, size, { ...o, reveal: c.calm ? 1 : f }); if (r.done) cross(p, layout(r.text, size, o).lines.map((l) => layout(l, size, { weight: o.weight }).width), 17 * u, at, size, c.calm ? 1 : seg(t, 1.6, 2.2), u); at += r.h; } ctx.restore(); void turned; void unturn;
+  let at = 20 * u; for (const r of rows) { const f = r.from ? clamp((t - r.from) / 0.7) : 1; if (f > 0) drawText(ctx, r.text, 17 * u, at + size * 0.8, size, { ...o, reveal: c.calm ? 1 : f }); if (r.done) cross(p, layout(r.text, size, o).lines.map((l) => layout(l, size, { weight: o.weight }).width), 17 * u, at, size, c.calm ? 1 : seg(t, 1.6, 2.2), u); at += r.h; } ctx.restore();
 }
 /** From his hand to her window. t: seconds. Origin: her left wall. */
 export function handedOver(p: Pen, id: FetchId, t: number, from: [number, number], lw: number): void { if (t > 6) return; const k = smooth(t / 0.45), x = lerp(from[0], 214, k), y = lerp(from[1], -98, k) - Math.sin(k * Math.PI) * 60; drawFetched(p, id, x, y, lw, (1 - k) * 4, lerp(1, 0.86, k)); }
@@ -67,5 +67,5 @@ export function changed(ctx: Ctx, p: Pen, c: Cam, v: GameView, look: Look): void
   if (r.sign && look !== 3) each(23, 6, () => { p.shape(poly([-4, 0, -4, -236, 4, -236, 4, 0]), '#b9c0cc', 4); p.shape(poly([-66, -232, 66, -236, 67, -192, -65, -190]), '#2742e8', 4.4); drawText(ctx, 'Hickvej', 0, -201, 35, { weight: 0.14, align: 'center', color: p.mono || '#fff', seed: 5 }); });
   if (r.gap) each(29, 17, () => { if (!isBiro(look)) { ctx.globalAlpha = 0.45; p.scrib(poly([-26, -250, 26, -250, 62, -90, -62, -90]), '#ffe14d', 6, 13, 0.1, 6); ctx.globalAlpha = 1; } p.shape(poly([-15, -92, -13, -112, 13, -113, 15, -92]), '#2f8f8a', 4); L(p, '-7,-113 -3,-124! 1,-114 5,-128! 9,-113', 4); }); // the light is still there. The lamp post is not
   if (r.photo && look === 3) { const x = c.w * 0.76 - Math.min((v.camX * c.ref * 0.05) % (c.w * 0.6), c.w * 0.6 - ((v.camX * c.ref * 0.05) % (c.w * 0.6))), y = c.ground - 2.35 * c.ppm + 34 * (c.w / 390); ctx.save(); ctx.translate(x + 20, y); ctx.rotate(0.1); ctx.scale(k * 1.5, k * 1.5); p.ink = INK; p.begin(2); p.shape(poly([-25, -30, 25, -30, 25, 32, -25, 32]), '#fff', 3); p.fill(poly([-20, -25, 20, -25, 20, 16, -20, 16]), '#8fdcf2'); p.shape(circle(0, 9, 10, 11), HC.pink, 2.4); for (const [i, s] of [0.5, 0.42, 0.34, 0.27].entries()) F(p, '-18,3! -5,-33 5,-33 18,3! z', HC.hat, 2, 0, -1 - i * 7, 0, s); for (const e of [-3.4, 3.8]) p.fill(circle(e, 7, 1.7), INK); ctx.restore(); }
-  p.mono = ''; p.ink = INK; void hash; void sx;
+  p.mono = ''; p.ink = INK;
 }

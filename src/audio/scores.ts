@@ -6,7 +6,10 @@ import type { Name } from './sounds';
 import type { Chord, Note, Player, Tune } from './tunes';
 
 /** at and len in seconds; m is midi, 0 for a noise. who: 0 is the neighbour himself, 1 to 5 are the ones who join in. bend: semitones he slides up from. */
-export interface Played { at: number; what: Inst | Name; m: number; len: number; db: number; who: number; bend?: number }
+/** Two takes of every note of a tune, in turn: the same recording twice in a row is how one hears a machine. */
+export interface Played { at: number; what: Inst | Name; m: number; len: number; db: number; who: number; bend?: number; take?: 1 }
+/** What this evening does to a tune. lead: who plays it instead. taps: something that keeps time, on every [1st, 2nd...] beat from a first one. slows: it is running down. exact: as it was printed. */
+export interface Twist { exact?: boolean; lead?: Inst; taps?: readonly [what: Name, every: number, from: number, db: number]; slows?: number }
 /** beat: seconds. swing: where the second half of a beat begins. sway: how much the time gives. loose: how far off the beat, in seconds. */
 interface Feel { beat: number; swing: number; sway: number; loose: number }
 export const FEEL: Record<Player, Feel> = {
@@ -37,13 +40,17 @@ const OWN: Partial<Record<Player, Role[]>> = {
 };
 
 type Lead = (n: Note, when: number, len: number, i: number, db: number) => void;
-function sheet(who: Player, tune: Tune, key: number, beat: number, company: number) {
-  const f = FEEL[who], out: Played[] = [], waltz = tune.beats === 3;
+function sheet(who: Player, tune: Tune, key: number, beat: number, company: number, { exact = false, lead: star, taps }: Twist = {}) {
+  const f = exact ? { ...FEEL[who], sway: 0, loose: 0, swing: 0.5 } : FEEL[who], out: Played[] = [], waltz = tune.beats === 3;
   const mean = tune.notes.reduce((s, n) => s + n.m, 0) / tune.notes.length;
   const roles = [...(OWN[who] ?? []).map((r) => ({ r, by: 0 })), ...COMPANY[who].slice(0, company).map((r, i) => ({ r, by: i + 1 }))].map((x) => ({ ...x, hand: [] as number[], lag: 0 }));
+  let leading = false; const takes = new Map<string, number>();
   const s = {
     t: 0, out,
-    note(what: Inst | Name, m: number, at: number, len: number, db: number, by = 0, bend = 0): void { out.push({ at: Math.max(0, at), what, m: what in INST ? key + m : 0, len, db, who: by, ...(bend ? { bend } : {}) }); },
+    note(what: Inst | Name, m: number, at: number, len: number, db: number, by = 0, bend = 0): void {
+      let take = 0; if (leading && what in INST) { what = star ?? what; const k = `${what}${Math.round((key + m) / 3)}`; take = takes.get(k) ?? 0; takes.set(k, 1 - take); }
+      out.push({ at: Math.max(0, at), what, m: what in INST ? key + m : 0, len, db, who: by, ...(bend ? { bend } : {}), ...(take ? { take: 1 as const } : {}) });
+    },
     /** Bars a to b, from now on. Stops before note `until`. */
     play(a: number, b: number, lead: Lead, until = 1e9, roomy = true): void {
       const from = tune.bars[a]!, to = tune.bars[b] ?? tune.length, start = s.t, times: number[] = [0], G = 8; let wander = 0;
@@ -60,8 +67,9 @@ function sheet(who: Player, tune: Tune, key: number, beat: number, company: numb
         if (n.at < from || n.at >= to) return; if (i >= until) { end = Math.min(end, n.at); return; }
         const arch = Math.sin((((n.at - from) / tune.beats / 4) % 1) * Math.PI), strong = n.at % tune.beats < 0.01 ? 1 : n.at % 1 ? -1 : 0;
         late += (between(-1, 1) - late) * 0.6; const on = time(n.at) + late * f.loose, off = time(n.at + n.len);
-        lead(n, on, Math.max(0.09, off - on), i, -2 + 2.5 * arch + strong + clamp((n.m - mean) * 0.25, -1.5, 2) + between(-0.6, 0.6));
+        leading = true; lead(n, on, Math.max(0.09, off - on), i, -2 + 2.5 * arch + strong + clamp((n.m - mean) * 0.25, -1.5, 2) + between(-0.6, 0.6)); leading = false;
       });
+      if (taps && roomy) for (let b = from + taps[2]; b < end; b += taps[1]) s.note(taps[0], 0, time(b), 0.2, taps[3] + between(-1.5, 0.5));
       if (roomy) for (const x of roles) back(x, from, end, time);
       s.t = time(end) + 0.001;
     },
@@ -110,8 +118,8 @@ function sheet(who: Player, tune: Tune, key: number, beat: number, company: numb
 }
 
 /** Everybody plays until he is out of earshot. company: how many others have joined in. With two or more of them, things begin to go right. */
-export function perform(who: Player, tune: Tune, key: number, beat: number, company: number): { notes: Played[]; length: number } {
-  const s = sheet(who, tune, key, beat, company), helped = company >= 2, last = tune.bars.length, top = tune.notes.reduce((b, n, i) => (n.m > tune.notes[b]!.m ? i : b), 0);
+export function perform(who: Player, tune: Tune, key: number, beat: number, company: number, twist: Twist = {}): { notes: Played[]; length: number } {
+  const s = sheet(who, tune, key, beat, company, twist), helped = company >= 2 || !!twist.exact || !!twist.lead, last = tune.bars.length, top = tune.notes.reduce((b, n, i) => (n.m > tune.notes[b]!.m ? i : b), 0);
   const barOf = (i: number): number => { let k = 0; while (k + 1 < last && tune.bars[k + 1]! <= tune.notes[i]!.at + 1e-6) k++; return k; };
   switch (who) {
     case 'trumpet': { // the high one breaks. He goes back a bar, gets it, and is so surprised that the next one is wrong
@@ -168,5 +176,6 @@ export function perform(who: Player, tune: Tune, key: number, beat: number, comp
       for (let t = 0; t < 19; t += 1.5) s.note('spray', 0, t, 2, -15); break;
     }
   }
+  if (twist.slows) for (const n of s.out) { const k = twist.slows; n.len *= 1 + 2 * k * n.at; n.at += k * n.at * n.at; } // the spring is nearly out
   return { notes: s.out.sort((a, b) => a.at - b.at), length: s.t };
 }

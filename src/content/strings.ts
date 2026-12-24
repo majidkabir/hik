@@ -1,5 +1,6 @@
 // Every word in the game, English and Danish. The same tables as docs/STORY.md section 11; tests/app.test.ts compares them.
 import type { Lang } from '../contract';
+import { WISH_TEXT } from './wishes';
 
 const TEXT = {
   // Screens
@@ -53,6 +54,32 @@ const TEXT = {
   shoved: ['Sorry. I\'ll stand over there.', 'Undskyld. Jeg stiller mig derover.'],
   joggerSays: ['Morning!', 'Godmorgen!'],
   doormat: ['WELCOME', 'VELKOMMEN'],
+
+  // Tonight
+  'tonight.bins': ['Somebody put the bins out early.', 'Nogen har sat skraldet ud for tidligt.'],
+  'tonight.dark': ['Power cut. The lamp posts are sorry.', 'Strømmen er gået. Lygtepælene beklager.'],
+  'tonight.family': ['Preben has family staying.', 'Preben har familien på besøg.'],
+  'tonight.ducks': ['The ducks are moving house.', 'Ænderne flytter.'],
+  'tonight.birthday': ['The hat has a birthday.', 'Hatten har fødselsdag.'],
+  'tonight.hush': ['They\'ve only just gone to sleep.', 'De er lige faldet i søvn.'],
+  'tonight.bed': ['The artist has gone to bed.', 'Tegneren er gået i seng.'],
+  'tonight.glasses': ['He has found some glasses. Not his.', 'Han har fundet et par briller. Ikke sine.'],
+  'tonight.tidy': ['Somebody has tidied up.', 'Nogen har ryddet op.'],
+  'tonight.hurry': ['The house is in a hurry.', 'Huset har travlt.'],
+  'tonight.morning': ['It\'s morning already. Sorry.', 'Det er allerede morgen. Beklager.'],
+  'tonight.laundry': ['Washing day. Everything.', 'Storvask. Det hele.'],
+  'tonight.glasswater': ['Everybody has put a glass of water out.', 'Alle har stillet et glas vand ud.'],
+  'tonight.digging': ['They are digging. They don\'t know why.', 'De graver. De ved ikke hvorfor.'],
+  'tonight.other': ['There is one more out tonight.', 'Der er en mere ude i aften.'],
+  'tonight.snow': ['It has snowed. He has noticed.', 'Det har sneet. Det har han opdaget.'],
+  'tonight.turned': ['He turned round. Don\'t ask.', 'Han vendte om. Spørg ikke.'],
+  'tonight.moon': ['The moon came down to have a look.', 'Månen er kommet ned for at kigge.'],
+  'tonight.swapped': ['Tonight the house is walking home.', 'I aften går huset hjem.'],
+  'tonight.none': ['No hiccups tonight.', 'Ingen hikke i aften.'],
+  nextDoor: ['Next door.', 'Inde ved siden af.'],
+  woke: ['You woke {n}.', 'Du vækkede {n}.'],
+  wokeNone: ['Nobody woke up.', 'Ingen vågnede.'],
+  horse: ['It was a horse.', 'Det var en hest.'],
 
   // Pick-ups
   water: ['A glass of water. Thank you, whoever you are.', 'Et glas vand. Tak, hvem du end er.'],
@@ -115,6 +142,8 @@ const TEXT = {
   'fall.words': ['I can read. I just didn\'t believe it.', 'Jeg kan godt læse. Jeg troede bare ikke på det.'],
   'fall.lean': ['It was the street that leaned on me.', 'Det var vejen, der lænede sig op ad mig.'],
   'fall.slipped': ['I tried to be polite. The hiccup didn\'t.', 'Jeg prøvede at være høflig. Det gjorde hikket ikke.'],
+
+  ...WISH_TEXT,
 } satisfies Record<string, readonly [en: string, da: string]>;
 
 export type TextKey = keyof typeof TEXT;

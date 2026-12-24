@@ -308,6 +308,30 @@ Independent of tonight, at most one in a run, never before 60 m. Event `{ type: 
 
 ---
 
+## 2.7 Built, and what turned out different
+
+`node tools/fun-check.mjs 180`, one save per player, clumsy / practised / shows off:
+
+| Measure | Now | Target |
+|---|---|---|
+| Touches in 10 s | 4.1 / 4.4 / 4.7 | 4.2 / 4.5 `!` ≥ 3.9 |
+| Waits of over 4 s | 25 / 20 / 14 %, nearly none of it at a door | ≤ 25 % `!` |
+| New in a go, without excuses | 2.1 / 1.2 / 2.2 | ≥ 2 |
+| Goes with nothing new | 0 | ≤ 2 % `!` |
+| First 25 s the same | 15 % | ≤ 30 `!` |
+| Middle go, clumsy | 77 s | 50 to 80 s |
+| Over within 10 s | 5 / 2 / 6 % | ≤ 6 % |
+
+- **Waits "only after doors" was the wrong way round.** Behind a door his clock now begins at 0.8 s, so nearly none of the waiting is there. What is left is his own hic doing the work, bedsheets, and Preben. Bedsheets come later and half as often, and the last thing before a door stands as close as it may.
+- **`family` is 0.61 s front to front,** not 0.60 s apart. Otherwise the wave runs away from him and nobody can stroll under all four.
+- **On a cone he sets off no other cones,** and neither does a cone that he stepped on. Otherwise a hat costs a life.
+- **`tidy`** is spoiled for 1.2 s, not 2.5: he hiccups every 2.4 s, so it would never have been tidy.
+- **Once-only evenings** never come when the app is opened: he starts at his own gate, over the house and all.
+- **Weights:** `birthday` was too kind (hats save him) and has barriers and holes as well; `bed` has more bins, washing and Preben; `hurry` has joggers and bins.
+- **Sights** wait 19 to 25 s, which with the doors in between makes about half a minute. **Rare things** begin with the sixth go. `late` and `hand` get an empty stretch of street.
+- **Checked:** perfect player, all 20 evenings on ten streets each and all sentences ten times each: 0 falls. Clumsy, 60 goes for each evening that changes the street: middle go 35 to 110 s.
+- **Falls for each sentence:** `horses`, `rush`, `moving` and `moth` cause about two to three times their share of a clumsy player's falls. They are 1 % of the street each, so this rests on a handful of falls.
+
 # Wave 3: something to walk home for
 
 ## 3.1 The list on the fridge
@@ -410,6 +434,17 @@ Counters in the save, one drawing each, no text and no announcement. Noticing is
 | 3 falls over the same kind of thing in a row | next run that thing has a cushion tied to it (looks only) |
 | 25 km in all | a street sign with his name, spelt wrong: "Hickvej", in both languages |
 | once home | the curtains no longer close when he waves. They wave back |
+
+**Built, and what turned out different (3.1 to 3.4)**
+
+- **A new wish is not always written at once.** The bots who try were through all 24 in 25 to 50 goes. Now the first six are replaced at once, then at most one every fifth go (`WISH.every`). Numbers: `tools/wish-check.mjs`.
+- **"Say hello to a bin" wants a bin.** A barrier would have made the sentence untrue.
+- **"High" can be reached with nearly all he has,** not only from a lid or with a big one. The height stayed.
+- **"Never mind."** hangs on her slip, where the wish was.
+- **While "Just you" is on the list** the evening is an ordinary one and she waits in her plain way; only the way he misses changes. A tree cannot let him in.
+- **Going home again ends the go.** Only the first time does he come out with the bin.
+- **After a door** the first thing stands 2.8 to 3.9 s after the landing (middle 3.4), not 3.5 to 4: waiting is already at the limit of section 2, so it was left as it is.
+- **Leaving the app on the way in** does not bring up the pause page. He walks the last centimetres alone and waits at the lock.
 
 ## 3.5 What a player has seen
 

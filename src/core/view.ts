@@ -3,11 +3,13 @@ import type { GameView, HikMode, HikView, HouseView, ObstacleView } from '../con
 import { hitHeight } from './body';
 import { camera } from './camera';
 import { asleep } from './ending';
+import { tidiness } from './evening';
+import { riding } from './rare';
 import { bikeFlat, shy, type Live } from './live';
 import { marksOf } from './marks';
 import { clamp, lerp, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, COMING, FALL, FIRST, GAP, GHOST, HIC, HOUSE, JOGGER, LAMP, LID, TEXT } from './tuning';
+import { BIKES, BOO, COMING, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, TEXT, WRONG } from './tuning';
 import { keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -15,8 +17,10 @@ const TORN = 0.1; // of the screen: how wide the torn edge between two places ca
 export function viewOf(run: Run, progress: Progress, part: number): GameView {
   const { body: b, street } = run, x = lerp(run.wasX, b.x, part), { left, width } = camera(run), streetW = lerp(run.wasWidth, width, part), camX = lerp(run.wasLeft, left, part), right = camX + streetW;
   const spot = street.spot(camX - TORN * streetW); // the place at the left edge: where one place is torn off and the next begins goes by like everything else, and is gone before the old one is
-  const lifted = b.cured > 0 ? Math.min((BOO.lasts - b.cured) / BOO.blink, 1) : 0, stretch = street.at(x), next = street.spot(spot.door);
+  const lifted = Math.max(tidiness(run), riding(run) ? 0 : b.cured === Infinity ? 1 : b.cured > 0 ? Math.min((BOO.lasts - b.cured) / BOO.blink, 1) : 0), stretch = street.at(x), next = street.spot(spot.door);
   return {
+    tonight: run.tonight, nextDoor: run.tonight === 'none' && camX < WRONG.door + HOUSE.width ? run.visit?.wrong ?? -1 : undefined,
+    sights: run.sights.map(({ id, x: from, t, hic }) => ({ id, x: from, t, hic })), rare: run.rare && { ...run.rare },
     t: run.t, dist: Math.max(0, x), night: spot.night, place: spot.place,
     placeBlend: clamp((right - spot.door) / streetW, 0, 1 + TORN),
     tricks: run.tricks, camX, streetW,
@@ -63,7 +67,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     slope: -run.street.lean(x), hatOff: run.hatOff,
     sandwich: run.sandwich, safe: run.safe,
     fall: fallen && { kind: fallen.kind, t: fallen.t, by: fallen.by },
-    hats: run.hats, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
+    hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
   };
 }
@@ -76,7 +80,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     y: y || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
     fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
     asleep: q.asleep, wet: q.wet, word: q.word, aside: q.aside || undefined, plank: q.plank || undefined,
-    squash: q.squash ? 1 - q.squash / LID.squash : undefined, startled: shy(q) || undefined, gone: q.gone || undefined,
+    squash: q.squash ? 1 - q.squash / LID.squash : undefined, startled: shy(q) || undefined, guest: q === run.bed && body.bed ? body.bed.t / HAMMOCK.time : undefined, gone: q.gone || undefined,
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
   };
   if (q.ghost === undefined) return [real];
@@ -91,6 +95,7 @@ function houseView(run: Run, x: number, camX: number, streetW: number): HouseVie
     const k = smooth(sleeping / FALL.houseIn);
     return { x: lerp(camX - HOUSE.width - 1, body.x - FALL.houseStands, k), gag: 'overRoof', phase: 'waiting', p: k };
   }
+  if (run.tonight === 'none' && camX < WRONG.door + HOUSE.width) return { x: WRONG.door, gag: 'overRoof', phase: 'waiting', p: 0 };
   if (v) {
     const resultCm = v.cm;
     if (v.since === undefined) return { x: v.door, gag: v.gag, phase: 'approach', p: clamp((x - v.from) / (v.door - HOUSE.keyAhead - v.from)), keyCm: keyMetres(v, x) * 100 };

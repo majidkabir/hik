@@ -7,7 +7,7 @@ import { body, tone } from './tone';
 export const LO = 24000;
 type Buf = Float32Array;
 const mm = [280, 1080, 2250];
-export type Inst = 'hik' | 'hum' | 'bom' | 'reed' | 'house' | 'still' | 'trumpet' | 'crack' | 'horn' | 'clarinet' | 'recorder' | 'squeal' | 'piano' | 'choir' | 'man' | 'cello' | 'pizz';
+export type Inst = 'hik' | 'hum' | 'bom' | 'reed' | 'house' | 'still' | 'trumpet' | 'crack' | 'horn' | 'clarinet' | 'recorder' | 'squeal' | 'piano' | 'choir' | 'man' | 'cello' | 'pizz' | 'duck' | 'box' | 'glass' | 'saw' | 'whistler';
 /** How quickly a note dies when it is let go: felt on a string, a room, a tongue. */
 export const LETS_GO: Partial<Record<Inst, number>> = { piano: 0.07, pizz: 0.12, choir: 0.09, cello: 0.08, man: 0.06, hum: 0.06, recorder: 0.02, reed: 0.025 };
 
@@ -23,8 +23,9 @@ function brass(f: number, d: number, bold: number, bend: number[]): Buf {
 /** Felt, two strings that were in tune with each other last spring, and a wooden box. */
 function felt(f: number): Buf {
   const m: Modes = [], b = 0.00035 + f * 4e-7, apart = between(0.3, 0.7);
-  for (let k = 1; k < 11 && k * f < 7000; k++) { const p = f * k * Math.sqrt(1 + b * k * k), a = Math.abs(Math.sin(k * 0.42)) / k ** 1.25; m.push([p, a, 2.6 / k ** 0.55], [p + apart, a * 0.6, 1.2 / k ** 0.5]); }
-  return M([body(LO, strike(LO, 1.9, m, 0.003), [[240, 2, 1], [560, 3, 1.4], [1900, -3, 1]]), 0, 1], [strike(LO, 0.09, [[118, 0.8, 0.06], [236, 1, 0.05], [410, 0.5, 0.03]], 0.002), 0, 0.09], [hiss(0.03, [0, 0.4, 0.3, 1, 1, 0], 900, 0.8), 0, 0.03]);
+  for (let k = 1; k < 11 && k * f < 7000; k++) { const p = f * k * Math.sqrt(1 + b * k * k), a = Math.abs(Math.sin(k * 0.42)) / k ** 1.25; m.push([p, a, 5.2 / k ** 0.62], [p + apart, a * 0.6, 1.5 / k ** 0.5]); }
+  const x = strike(LO, 2.2, m, 0.003), n = x.length, z = LO * 0.6; for (let i = 0; i < z; i++) x[n - 1 - i]! *= i / z;
+  return M([body(LO, x, [[240, 2, 1], [560, 3, 1.4], [1900, -3, 1]]), 0, 1], [strike(LO, 0.09, [[118, 0.8, 0.06], [236, 1, 0.05], [410, 0.5, 0.03]], 0.002), 0, 0.09], [hiss(0.03, [0, 0.4, 0.3, 1, 1, 0], 900, 0.8), 0, 0.03]);
 }
 const reeds = (f: number): Buf => body(LO, tone(LO, { d: 1.9, f, reeds: [-5.5, 6], soft: (k) => 1 / k ** 1.15, hard: (k) => 1 / k ** 0.62,
   env: [0, 0, 0.022, 0.8, 0.09, 1, 0.5, 0.82, 1.7, 0.9, 1.9, 0], shine: [0, 0.2, 0.08, 0.6, 0.6, 0.35, 1.9, 0.5], loose: 0.03 }), [[340, 2, 1], [760, 5, 1.6], [1500, 3, 1.4], [3200, -7, 0.8]]);
@@ -63,4 +64,16 @@ export const INST: Record<Inst, (f: number) => Buf> = {
     [hiss(1.9, [0, 0, 0.03, 1, 0.1, 0.4, 0.8, 0.4, 1, 0], [0, 2400, 1, 1900], 0.9, 260), 0, 0.045], [creak(LO, 0.07, f, [0, 0, 0.4, 1, 1, 0], [[640, 1, 0.01], [2300, 0.6, 0.006]], 0.3), 0, 0.15]),
   // The same, with a finger.
   pizz: (f) => M([body(LO, strike(LO, 0.9, Array.from({ length: 12 }, (_, i): [number, number, number] => [f * (i + 1), Math.abs(Math.sin((i + 1) * 0.7)) / (i + 1) ** 0.8, 0.95 / (i + 1) ** 0.6]), 0.002), [[215, 2, 1.5], [440, 5, 1.6], [700, 5, 1.6], [2600, -6, 1]]), 0, 1], [hiss(0.02, [0, 1, 1, 0], 900, 0.8), 0, 0.12]),
+
+  // ---- who plays for one evening only (tonight.ts)
+  // A duck who can sing. One quack to a note, and quite in tune, which is the worst thing about it.
+  duck: (f) => u(sing(LO, { d: 0.34, f0: [0, f * 0.88, 0.12, f * 1.03, 0.3, f, 0.8, f * 0.99, 1, f * 0.84], a: [0, 0.2, 0.1, 1, 0.5, 0.75, 0.85, 0.7, 1, 0], f: [[0, 560, 0.2, 860, 1, 700], [0, 1250, 0.3, 1500, 1, 1300], 2500], bw: [90, 120, 260], oq: 0.24, drive: 3, tilt: 2600, tr: [31, 0.22], jit: 0.012 })),
+  // A comb and a drum with pins in it. Somebody wound it up before he went to bed.
+  box: (f) => M([strike(LO, 1.7, [[f, 1, 1.6], [f * 1.003, 0.35, 1.2], [f * 2.01, 0.16, 0.7], [f * 6.27, 0.1, 0.16]], 0.0025), 0, 1], [strike(LO, 0.05, [[930, 1, 0.02], [410, 0.6, 0.03]], 0.001), 0, 0.05]),
+  // A wet finger on the edge of a glass: it takes a while to make up its mind.
+  glass: (f) => M([tone(LO, { d: 2, f, soft: (k) => [0, 1, 0.07, 0.05][k] ?? 0, env: [0, 0, 0.05, 0.25, 0.17, 0.9, 0.6, 1, 1.5, 0.75, 2, 0], vib: [6.1, 0.05, 0.1], bend: [0, 0.12, 0.3, 0], loose: 0.03 }), 0, 1], [hiss(1.6, [0, 0, 0.1, 1, 0.7, 0.5, 1, 0], f * 2, 4, 90), 0, 0.03]),
+  // A saw with a violin bow. The man who plays it looks at the moon.
+  saw: (f) => tone(LO, { d: 2.1, f, soft: (k) => [0, 1, 0.09, 0.05, 0.015][k] ?? 0, env: [0, 0, 0.09, 0.8, 0.3, 1, 1.5, 0.8, 2.1, 0], bend: [0, -1.8, 0.17, 0.12, 0.26, 0], vib: [5.7, 0.38, 0.12], loose: 0.08 }),
+  // On his way to work, hands in his pockets, and nobody up yet to mind.
+  whistler: (f) => M([tone(LO, { d: 1.6, f, soft: (k) => [0, 1, 0.025][k] ?? 0, env: [0, 0, 0.03, 0.8, 0.1, 1, 0.6, 0.85, 1.4, 0.6, 1.6, 0], bend: [0, -1.3, 0.05, 0.1, 0.1, 0], vib: [5.4, 0.22, 0.25], loose: 0.16 }), 0, 1], [hiss(1.4, [0, 0.5, 0.05, 1, 0.8, 0.7, 1, 0], f * 1.05, 5), 0, 0.09]),
 };

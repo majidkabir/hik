@@ -17,7 +17,7 @@ const STAIR = [2, 4, 5, 7, 9, 11];
 /** What fits under each step: the bass, and three for the pah. No home note here either. */
 const UNDER: Record<number, [number, number[]]> = { 2: [7, [5, 11, 14]], 4: [4, [7, 11, 14]], 5: [2, [5, 9, 14]], 7: [11, [2, 7, 11]], 9: [2, [5, 9, 14]], 11: [7, [5, 11, 14]] };
 const step = (home: number, i: number): number => home + STAIR[((i % 6) + 6) % 6]! + 12 * Math.floor(i / 6);
-const MADE_OF: Partial<Record<ObstacleId, [Lid, Name]>> = { bin: ['bin', 'lidBin'], barrier: ['plank', 'lidPlank'], cone: ['cone', 'lidCone'] };
+const MADE_OF: Partial<Record<ObstacleId, [Lid, Name]>> = { bin: ['bin', 'lidBin'], barrier: ['plank', 'lidPlank'], cone: ['cone', 'lidCone'], hammock: ['bed', 'cloth'] };
 export const slotFor = (lid: Lid, midi: number): [string, number] => { const base = Math.round(midi / 3) * 3; return [`lid:${lid}:${base}`, 2 ** ((midi - base) / 12)]; };
 
 /** The notes of the nth lid: the stair itself, and from the fifth on the octaves that carry it on. [midi, dB] */

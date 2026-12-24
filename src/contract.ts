@@ -111,7 +111,7 @@ export interface PavementText { key: string; vars?: Record<string, string | numb
 export interface GameView {
   home?: HomeView; remembers?: Remembered;
   wished?: { id: WishId; t: number };              // one has come true: on the pavement, crossed out, 1.6 s
-  wishes?: { id: WishId; done?: boolean; fresh?: boolean }[]; // after a fall: her slip. Done: came true in this run, gets crossed out now. Fresh: takes its place. Order: as on the fridge
+  wishes?: { id: WishId | 'neverMind'; done?: boolean; fresh?: boolean }[]; // neverMind: she has let one go; those words hang where it hung. After a fall: her slip. Done: came true in this run, gets crossed out now. Fresh: takes its place. Order: as on the fridge
   tonight?: TonightId;     // what kind of evening it is. The same for the whole run
   after?: { place: PlaceId; tonight?: TonightId; night?: number }; // while he lies there: how the next go will begin, so that it can be drawn in advance
   sights?: SightView[]; rare?: RareView;
@@ -147,12 +147,16 @@ export type GameEvent =
   | { type: 'land'; power: number }
   | { type: 'bounce'; id: ObstacleId; n: number; power: number } | { type: 'big' } | { type: 'startle' }
   | { type: 'hatOn'; n: number } | { type: 'hatLost'; left: number } | { type: 'pavement'; n: number }
+  | { type: 'sight'; id: SightId } | { type: 'sightHic'; id: SightId } | { type: 'rare'; id: RareId } // it comes into the picture; it answers his hiccup; it begins
   | { type: 'near'; cm?: number; x?: number } | { type: 'hat' } | { type: 'stumble' }
   | { type: 'bikeFall'; i: number } | { type: 'coneCaught' } | { type: 'lampBend' } | { type: 'joggerHi' } | { type: 'ducks' }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }
   | { type: 'gate' } | { type: 'gag'; id: GagId; phase: 'turn' | 'tag' } | { type: 'measure'; cm: number }
   | { type: 'fall'; kind: FallKind; by: ObstacleId } | { type: 'restart' }
-  | { type: 'place'; place: PlaceId } | { type: 'trick'; id: TrickId; on: boolean } | { type: 'record' };
+  | { type: 'place'; place: PlaceId } | { type: 'trick'; id: TrickId; on: boolean } | { type: 'record' }
+  // Waves 2 and 3 (names from docs/FUN.md). All optional to send: the sound of these follows the view (sights, rare, wished, wishes, hik.homing, home), so that it cannot come loose from the picture.
+  | { type: 'sight'; id: SightId } | { type: 'sightHic'; id: SightId } | { type: 'rare'; id: RareId } | { type: 'wish'; id: WishId } | { type: 'wishes'; ids: WishId[] }
+  | { type: 'homing' } | { type: 'lock' } | { type: 'homeIn' } | { type: 'homeHic' };
 
 // src/art/index.ts exports createArt(): Art
 export interface Art {

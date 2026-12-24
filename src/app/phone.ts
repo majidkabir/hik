@@ -10,6 +10,7 @@ const nothing = (): void => {}; // a phone without a motor, or a full disk, is n
 
 export const haptics: Haptics = {
   tick: () => { void Motor.impact({ style: ImpactStyle.Light }).catch(nothing); },
+  firm: () => { void Motor.impact({ style: ImpactStyle.Medium }).catch(nothing); },
   thump: () => { void Motor.impact({ style: ImpactStyle.Heavy }).catch(nothing); },
 };
 

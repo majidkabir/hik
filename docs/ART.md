@@ -39,6 +39,16 @@
 - Look at them with `?tonight=snow`, `?sight=cat@4.7@0.5` (metres since it was born, seconds since it answered), `?rare=horse@1.1@ride@0.5`, `?play=bed`, `?play=door&gag=spoon`, `?tonight=none&nd=2`; in the film tool `&tonight=`, `&sight=1`.
 - The next page is drawn while he lies there (`view.after`). Without it a restart costs one frame of 50 to 90 ms.
 
+## Home, wishes, and what the street remembers
+- **The end** (`home.ts`) is quiet and exact. While there is a `view.home` the drawing directs everything: camera (`staged`), who is at the windows (`panes`), night (`veil`: blue first, then dark, or a yellow sky turns to mud), what still gives light, on top of the night (`lights`), and the words. The clock is `T`, in seconds. The porch light goes last. No joke before the *hik*.
+- Lines stop boiling from the moment he cannot slip any more until he lets go.
+- Afterwards: `shoes` on him, `sock` on her. In every picture, and nobody mentions it.
+- **Her slip** (`wishes.ts`) hangs above the red arrow, so that nothing is drawn through her writing except the pencil that crosses it out. On the fridge: `<ul class="wants">` with two `magnet` stickers and then `li`, `li.done`; `.wants.just` for "Just you". The six things are stickers too: `milk postcard bread pate pencil bulb`.
+- What she wants fetched low stands in a window, high on somebody's chimney; three small strokes above it mean: this is on the list.
+- `ready` 1 to 8, `climb` 1 to 5 and `clap` are in `house.ts`. `remembers` is one small drawing each, never a text that explains it.
+- Look at it with `?end=homing@0.6`, `lock@2`, `in@1`, `dark@5`, `hic@1`, `out@2` (with `&strip=`), `?ready=5`, `?climb=3`, `?mem=mats,sign`, `?mem=cushion@bin`, `?list=lid!,milk,near*`, `?wish=closer`, `?carry=milk`, `?pick=pate@2@3.3`.
+- `hik.ts`, `house.ts`, `home.ts`, `juice.ts` and `wishes.ts` import each other: use nothing from another file outside a function, or the game does not start.
+
 ## Places
 | | Hand | Sky | Pavement | Loud | Lines |
 |---|---|---|---|---|---|

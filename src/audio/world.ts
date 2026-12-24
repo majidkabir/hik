@@ -8,10 +8,11 @@ import { recording } from './door';
 import { between, clamp, pick, rnd } from './dsp';
 import { LETS_GO, type Inst } from './instruments';
 import { gain, MIX } from './mix';
+import type { Mood } from './tonight';
 import { FEEL, perform, type Played } from './scores';
 import type { Name } from './sounds';
 import { CHORDS, OURS } from './song';
-import { read, TUNES, type Player, type Tune } from './tunes';
+import { fromTheMiddle, read, TUNES, type Player, type Tune } from './tunes';
 
 /** Where it comes from: how much of the top gets out, what is cut below, how far down the street it is, and how bare the room is. */
 interface Window { cut: number; low: number; db: number; bare: number }
@@ -31,25 +32,33 @@ const ours = (): Tune => {
   return t;
 };
 
-export const QUIET = [30, 46] as const, PASS = [7.5, 13] as const, SHORT = 7.5; // seconds
+export const QUIET = [34, 54] as const, PASS = [7.5, 13] as const, SHORT = 7.5; // seconds
 const HOUSE_NEAR = 17; // metres before a door where the house comes hopping
 const minor = (who: Player, n: number): boolean => TUNES[who][n]!.includes('i ');
 
+/** Tunes from the end to the beginning. It does make a kind of sense. */
+export const turnedRound = (t: Tune): Tune => ({ ...t, notes: t.notes.map((n) => ({ ...n, at: t.length - n.at - n.len })).reverse(), chords: t.chords.map((c) => ({ ...c, at: t.length - c.at - c.len })).reverse(), bars: [0, ...t.bars.slice(1).map((b) => t.length - b).reverse()] });
+
 export function createWorld(desk: Desk) {
+  let mood: Mood = {};
   interface Plan { who: Player; notes: Played[]; name: string; key: number; company: number; ours: boolean; n: number; tune: Tune; beat: number }
-  let bag: Player[] = [], tries = 0, turn = 0, passed = 0, nextAt = -1, ended = -99, wasX = 0, doors = 0, planned: Plan | undefined, hushed = 0, under = 0, was = 0;
+  const part = new Map<Player, number>(); // where in his four half tunes each of them is
+  let asked: number | undefined, bag: Player[] = [], tries = 0, passed = 0, nextAt = -1, ended = -99, wasX = 0, doors = 0, planned: Plan | undefined, hushed = 0, under = 0, was = 0;
   let now: Plan & { from: number; x: number; reach: number; until: number; bus: ReturnType<Desk['bus']>; others?: ReturnType<Desk['bus']>; wait: number; left: Played[] } | undefined;
 
+  const slotOf = (i: Inst, m: number, take?: 1): [string, number] => { const [s, r] = recording(i, m); return [(mood.back ? s.replace('inst', 'back') : s) + (take ? '#1' : ''), r]; };
   function order(p: Plan): void { // no more than what will be heard before he is out of earshot
-    const company = Math.min(MOST_COMPANY, doors); if (company !== p.company) { p.company = company; p.notes = perform(p.who, p.tune, p.key, p.beat, company).notes; }
-    for (const n of p.notes) if (n.at < PASS[1] + 4) { if (n.m) desk.want(recording(n.what as Inst, n.m)[0]); else desk.wantKit([n.what as Name], 2); }
+    const company = Math.min(MOST_COMPANY, doors + (mood.guests ?? 0)); if (company !== p.company) { p.company = company; p.notes = perform(p.who, p.tune, p.key, p.beat, company, mood).notes; }
+    for (const n of p.notes) if (n.at < PASS[1] + 4) { if (n.m) desk.want(slotOf(n.what as Inst, n.m, n.take)[0]); else desk.wantKit([n.what as Name], 2); }
   }
   function plan(stepTime: number): void {
-    if (!bag.length) { const last = planned?.who; do { bag = [...PLAYERS]; for (let i = bag.length; i--;) { const j = Math.floor(rnd() * (i + 1)), a = bag[i]!; bag[i] = bag[j]!; bag[j] = a; } } while (bag[bag.length - 1] === last); turn++; }
-    const special = passed > 0 && passed % 13 === 0, who = special ? pick(['trumpet', 'accordion', 'piano', 'recorder'] as const) : bag.pop()!, n = turn % 2;
-    let beat = FEEL[who].beat * between(0.95, 1.06);
+    if (!bag.length) { const last = planned?.who; do { bag = [...PLAYERS]; for (let i = bag.length; i--;) { const j = Math.floor(rnd() * (i + 1)), a = bag[i]!; bag[i] = bag[j]!; bag[j] = a; } } while (bag[bag.length - 1] === last); }
+    const special = passed > 0 && passed % 13 === 0, fits = bag.map((w, i) => (!mood.who || mood.who.includes(w) ? i : -1)).filter((i) => i >= 0), who = special ? pick(['trumpet', 'accordion', 'piano', 'recorder'] as const) : fits.length ? bag.splice(fits.at(-1)!, 1)[0]! : pick(mood.who!);
+    // His first tune, his second, and then each of them from the middle on: it is half an hour before anybody hears the same bars again.
+    const at = ((part.get(who) ?? Math.floor(rnd() * 4)) + 1) % 4, n = asked ?? at % 2, middle = asked === undefined && !special && at > 1; if (!special) part.set(who, at); asked = undefined;
+    let beat = FEEL[who].beat * between(0.95, 1.06) * (mood.beat ?? 1);
     for (const k of [1, 1.5, 2, 3]) if (Math.abs(stepTime * k / beat - 1) < 0.1) { beat = stepTime * k; break; } // his steps are nearly the same anyway
-    planned = { who, notes: [], beat, n, ours: special, name: `${who} ${special ? 'ours' : n + 1}`, key: special ? (who === 'recorder' ? 79 : 67) : pick(KEYS[who]) + (rnd() < 0.5 ? 0 : 1), company: -1, tune: special ? ours() : read(TUNES[who][n]!) };
+    planned = { who, notes: [], beat, n, ours: special, name: `${who} ${special ? 'ours' : n + 1}${middle ? 'b' : ''}`, key: special ? (who === 'recorder' ? 79 : 67) : pick(KEYS[who]) + (rnd() < 0.5 ? 0 : 1) + (mood.key ?? 0), company: -1, tune: ((t) => (mood.back ? turnedRound(t) : t))(special ? ours() : middle ? fromTheMiddle(read(TUNES[who][n]!)) : read(TUNES[who][n]!)) };
     order(planned);
   }
 
@@ -64,7 +73,7 @@ export function createWorld(desk: Desk) {
     /** The home note of whoever is playing, as a major key, so that nobody on the street has to be out of tune with him. */
     get key() { return !now || now.ours ? 67 : 60 + ((now.key + (minor(now.who, now.n) ? 3 : 0)) % 12); },
     /** For the sound board: this one, now, with so many others. */
-    ask(who: Player, tune: number, company = 0) { bag = [who]; turn = tune; doors = company; plan(0.25); nextAt = 0.001; },
+    ask(who: Player, tune: number, company = 0) { bag = [who]; asked = tune; doors = company; plan(0.25); nextAt = 0.001; },
     stop(tau = 0.25) { end(tau); },
     /** Something else was heard. Give it some room. */
     rest(seconds: number) { nextAt = Math.max(nextAt, desk.now + seconds); },
@@ -76,6 +85,8 @@ export function createWorld(desk: Desk) {
     startle(sure = false) { if (now && (sure || rnd() < 0.22)) hushed = Math.max(hushed, desk.now + between(1, 1.7) * (sure ? 1.6 : 1)); },
     /** He counts himself down, and has to hear it. They play on, a little further into the room. */
     under() { under = desk.now + 0.34; },
+    /** Another evening: whoever was getting ready begins again. */
+    tonight(m: Mood = {}) { mood = m; planned = undefined; end(0.2); if (m.soon && desk.now - ended > 15) nextAt = desk.now + between(5, 8); }, // whatever is special about them is heard before he falls
     /** Somebody else has the word. */
     hush(seconds: number) { hushed = Math.max(hushed, desk.now + seconds); },
     frame(v: GameView, stepTime: number, allowed: boolean, lean: number): void {
@@ -90,24 +101,24 @@ export function createWorld(desk: Desk) {
         if (t < nextAt || !planned) return;
         // Nobody plays into the front door. Either there is time to walk past, or it can wait.
         const speed = Math.max(2.5, v.hik.speed), door = v.doorAt ?? v.dist - (v.dist % NIGHT) + PLACE_ENDS.find((e) => e > v.dist % NIGHT)!, left = (door - v.dist - HOUSE_NEAR) / speed;
-        if (tries < 10 && planned.notes.some((q) => q.m && q.at < PASS[1] + 2 && !desk.ready(recording(q.what as Inst, q.m)[0]))) { tries++; nextAt = t + 0.5; order(planned); return; } // still looking for his slippers
+        if (tries < 10 && planned.notes.some((q) => q.m && q.at < PASS[1] + 2 && !desk.ready(slotOf(q.what as Inst, q.m, q.take)[0]))) { tries++; nextAt = t + 0.5; order(planned); return; } // still looking for his slippers
         tries = 0; if (left < SHORT) { nextAt = t + Math.max(1, left) + 8; return; }
         const p = planned, w = WHERE[p.who], length = Math.min(left, between(...PASS) + p.company * 0.6), reach = speed * length / 2; planned = undefined; passed++; hushed = 0;
         now = { ...p, left: [...p.notes], from: t, x: x + reach, reach, until: t + 21, bus: desk.bus(w.cut, w.low, w.bare), wait: 0, ...(p.company ? { others: desk.bus(3000, 90, 0.3) } : {}) };
       }
-      const n = now, d = (n.x - x) / n.reach, close = Math.cos(clamp(d, -1, 1) * Math.PI / 2) ** 1.3, quiet = t < hushed ? 0.12 : t < under ? 0.3 : 1;
+      const n = now, spin = mood.spins ? Math.sin(6.283 * mood.spins * t) : 0, d = (n.x - x) / n.reach, close = Math.cos(clamp(d, -1, 1) * Math.PI / 2) ** 1.3, quiet = t < hushed ? 0.12 : t < under ? 0.3 : 1;
       if (d < -1 || d > 1.6 || t > n.until || (!allowed && t - n.from > 0.2)) { end(allowed ? 0.4 : 0.3); return; }
       if (t < hushed) n.wait += Math.min(dt, 0.1);
-      const level = gain(MIX.world + WHERE[n.who].db + 20 + 0.5 * n.company) * Math.max(0.02, close) * quiet;
-      n.bus.place(level, clamp(d * 0.85, -0.85, 0.85), WHERE[n.who].cut * (0.55 + 0.45 * close), quiet < 1); n.others?.place(level * gain(-2 - WHERE[n.who].db), clamp(d * 0.5 + 0.3, -0.7, 0.8), 1500 + 1900 * close, quiet < 1);
+      const level = gain(MIX.world + WHERE[n.who].db + 20 + 0.5 * n.company + (mood.db ?? 0) + 3 * spin) * Math.max(0.02, close) * quiet;
+      n.bus.place(level, clamp(d * 0.85 + 0.4 * spin, -0.85, 0.85), WHERE[n.who].cut * (mood.cut ?? 1) * 1.9 ** spin * (0.55 + 0.45 * close), quiet < 1); n.others?.place(level * gain(-2 - WHERE[n.who].db), clamp(d * 0.5 + 0.3, -0.7, 0.8), 1500 + 1900 * close, quiet < 1);
       while (n.left.length && n.left[0]!.at + n.from + n.wait < t + 0.12) {
         const q = n.left.shift()!, when = Math.max(t, q.at + n.from + n.wait), to = q.who ? n.others?.in : n.bus.in;
         // One after another they open their windows as he comes, and one after another they shut them. He who began is the last.
         if (!to || (q.who && (q.who > n.company || d > 0.85 - 0.11 * q.who || d < -0.92 + 0.11 * q.who))) continue;
-        const twice = v.tricks.includes('oneEye') && !v.hik.holding, more = { band: true, away: true, to };
+        const twice = (mood.twice || v.tricks.includes('oneEye')) && !v.hik.holding, more = { band: true, away: true, to };
         if (q.m) {
-          const [slot, rate] = recording(q.what as Inst, q.m + lean * 0.7), b = desk.get(slot), tail = LETS_GO[q.what as Inst] ?? 0.03;
-          desk.play(b, { t: when, db: q.db - 20, rate, len: Math.max(0.05, q.len), tail, ...(q.bend ? { bend: q.bend } : {}), ...more });
+          const [slot, rate] = slotOf(q.what as Inst, q.m + lean * 0.7 + 0.22 * spin + (rnd() - 0.5) * 0.07, q.take), b = desk.get(slot), tail = LETS_GO[q.what as Inst] ?? 0.03;
+          desk.play(b, { t: when, db: q.db - 20, rate, len: Math.max(0.05, q.len), tail, ...(q.bend ? { bend: q.bend } : {}), ...(mood.back ? { from: Math.max(0, b.duration - q.len * rate - 0.01) } : {}), ...more });
           if (twice && !q.who) desk.play(b, { t: when + 0.13, db: q.db - 24, rate: rate * 1.007, len: Math.max(0.08, q.len), tail, ...more });
         } else desk.play(desk.get(desk.version(q.what as Name)), { t: when, db: q.db - 20, ...more });
       }

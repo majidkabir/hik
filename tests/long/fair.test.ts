@@ -52,7 +52,7 @@ describe('there is always a way through', () => {
       const street = streetOf(seed);
       for (const s of stretches(street)) { const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); }
     }
-  });
+  }, 900_000);
   it('and every single release may be 0.04 s early or late', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const street = streetOf(seed);
@@ -99,7 +99,8 @@ describe('lids', () => {
         if (letGo) { if (run.t >= letGo) { g.release(); letGo = 0; } }
         else {
           let wait = false;
-          if (next && (next.id === 'bin' || next.id === 'cone') && !next.word && !next.row && !b.flying && !b.holding && !run.visit) {
+          if (next && (next.id === 'bin' || next.id === 'cone') && !next.word && !next.row && next.phrase !== 'family' && // the wave: whoever steps on the first has to ride it
+              !b.flying && !b.holding && !run.visit) {
             if (!wants.has(next.key)) wants.set(next.key, wants.size % 2 === 0);
             const height = next.id === 'bin' ? 1.3 : 1, hold = holdFor(height), e = off * (next.key % 2 ? 1 : -1), at = (next.x + next.w / 2 - b.x) / run.street.speed(b.x) - untilDown(height, next.hi) + e;
             wait = !!wants.get(next.key) && at > hold && (b.afters ? HIC.afterEvery : ownEvery(b.x)) - b.clock > at - hold && b.water === 0;

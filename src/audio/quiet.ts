@@ -18,12 +18,13 @@ const SOFTER: Partial<Record<Name, number>> = { moth: -3, drip: -2, engine: -3, 
 
 export function createQuiet(desk: Desk, budget: Budget) {
   let nextAt = 0;
-  return (v: GameView, busy: boolean): void => {
+  return (v: GameView, busy: boolean, other?: readonly Name[], twice = false): void => {
     const t = desk.now;
     if (!nextAt) nextAt = t + between(2, 5);
     if (t < nextAt || v.hik.holding) return;
     nextAt = t + between(10, 20);
-    const n = busy ? undefined : budget.any(EVENING[v.place], 75);
+    const n = busy ? undefined : budget.any(other ?? EVENING[v.place], other ? 40 : 75);
+    if (n && twice) desk.hit(n, MIX.evening - 3, { t: 0.14, pan: between(-0.8, 0.8), rate: 1.02 });
     if (n) desk.hit(n, MIX.evening + (SOFTER[n] ?? 0), { pan: between(-0.8, 0.8), rate: between(0.93, 1.07) });
   };
 }

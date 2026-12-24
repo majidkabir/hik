@@ -1,17 +1,34 @@
 // Switches in the address, for testing: ?seed=7 ?dist=390 ?place=4 ?trick=lean ?debug=1 (hit boxes) ?bot=1 (plays by itself)
-// ?fps=1 (how long frames take)
-import type { TrickId } from '../contract';
-import { HOUSE, PLACE_ENDS, TRICK } from '../core/tuning';
+// ?fps=1 (how long frames take) ?night=snow (what kind of evening it is) ?rare=horse
+// ?home=1 ("Just you" is on the list, and her door is near) ?home=2 (he has been home) ?wish=milk (that one is first on the list)
+import type { RareId, TonightId, TrickId } from '../contract';
+import { isTonight } from '../content/tonight';
+import { isWish, WISHES } from '../content/wishes';
+import type { Progress } from '../core/run';
+import { refill } from '../core/wishes';
+import { HOUSE, PLACE_ENDS, RARE, TRICK, WISH } from '../core/tuning';
 
-export interface TestOptions { seed?: number; dist?: number; trick?: TrickId; boxes: boolean; fps: boolean; bot: boolean; skipFirst: boolean; leavesNoTrace: boolean }
+export interface TestOptions { seed?: number; dist?: number; trick?: TrickId; tonight?: TonightId; rare?: RareId; boxes: boolean; fps: boolean; bot: boolean; skipFirst: boolean; leavesNoTrace: boolean; prepare?(p: Progress): void }
 
 export function testOptions(q: URLSearchParams): TestOptions {
   const number = (key: string): number | undefined => { const v = q.get(key); return v !== null && Number.isFinite(+v) ? +v : undefined; };
   const place = number('place'), trick = q.get('trick'), known = trick !== null && trick in TRICK.first;
-  const dist = number('dist') ?? (place && place > 1 && PLACE_ENDS[place - 2] ? PLACE_ENDS[place - 2]! + HOUSE.landing : undefined);
+  const home = number('home'), wish = q.get('wish'), prepared = !!home || isWish(wish);
+  const dist = number('dist') ?? (home ? PLACE_ENDS[0]! - 18 : undefined) ?? (place && place > 1 && PLACE_ENDS[place - 2] ? PLACE_ENDS[place - 2]! + HOUSE.landing : undefined);
+  const night = q.get('night'), tonight = isTonight(night) ? night : undefined;
+  const seldom = q.get('rare'), rare = seldom !== null && seldom in RARE.chance ? seldom as RareId : undefined;
   const boxes = q.get('debug') === '1', bot = q.get('bot') === '1';
   return {
-    seed: number('seed'), dist, trick: known ? trick as TrickId : undefined,
-    boxes, bot, fps: q.get('fps') === '1', leavesNoTrace: boxes || bot || known || dist !== undefined, skipFirst: dist !== undefined || known || q.get('first') === '0',
+    seed: number('seed'), dist, trick: known ? trick as TrickId : undefined, tonight, rare,
+    prepare: prepared ? p => prepare(p, home, wish) : undefined,
+    boxes, bot, fps: q.get('fps') === '1', leavesNoTrace: boxes || bot || known || !!tonight || !!rare || prepared || dist !== undefined, skipFirst: dist !== undefined || prepared || known || !!tonight || !!rare || q.get('first') === '0',
   };
+}
+
+/** Makes him somebody who has done nearly everything for her, or puts one wish first. */
+function prepare(p: Progress, home: number | undefined, wish: unknown): void {
+  p.firstDone = true;
+  if (home) { p.wishes = WISHES.slice(0, WISH.enough).map(w => w.id); p.home = home - 1; p.list = []; }
+  if (isWish(wish)) { p.wishes = p.wishes.filter(id => id !== wish); p.list = [[wish, 0]]; }
+  refill(p, true);
 }

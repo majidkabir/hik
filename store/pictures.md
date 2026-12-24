@@ -1,6 +1,6 @@
 # Pictures and film
 
-> **24 December 2026: new plan, all six pictures and the film are new. The final files are not made yet.** Nothing to paste.
+> **24 December 2026:** all made. Pictures `npm run shots`, film `python3 tools/store-film.py`. GitHub → Actions → **Store page** sends them, with the texts, to App Store Connect. Only the header and search picture go in by hand.
 
 `npm run shots` plays the real game with the test bot, stops at the right moment and looks at a part of it through a magnifying glass. The moment itself is not touched; only writing, x and o, and numbers are left out where they would be cut or get in the way. Captions and sizes are in `shots.json`, the moments in `tools/store-shots.ts`. No phone frames, no claims, no slogans.
 
@@ -37,30 +37,21 @@ Nothing here gives away that he can get home. Keep it so.
 
 iPad: not in version 1. The game is one thumb and an upright phone. Google wants a caption to fill at most a fifth of the picture; ours is exactly the strip at the top.
 
-**Header and search picture.** Apple has taken these since 2026. I found the page but was not to open it, so the size in `shots.json` (1920 × 1080) is a guess and the tool refuses to make final files with it. Read the size on [Apple's page](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/), put `w` and `h` into `shots.json`, and take "SIZE NOT CONFIRMED" out of the note. The frame adapts to any shape. Check also whether Apple wants the edges or the bottom free.
-
-## Before the final run
-
-1. The bugs in `src` are fixed. A changed rule can give another moment.
-2. All drafts again. Look at every one at full size and at 115 px. Is a face, a hat or a word cut by an edge? `--only 3-hats --skip 1` takes the next moment that fits.
-3. Header and search: the real sizes.
-4. `npm run shots`, and commit `store/app-store` and `store/google-play`.
+**Header and search picture.** 5244 × 2950, `store/app-store/en/header.png` and `search.png`.
 
 ## App preview, 24 seconds
 
 886 × 1920, 30 frames a second, H.264, stereo sound. Only what the game itself shows: no voice, no hand, no zoom. The game's own sound; most people see it muted, so every joke must work silent. The words are the game's own or stand in the strip at the top, as in the pictures.
 
-| Seconds | Picture | Sound | Text (English / dansk) |
-|---|---|---|---|
-| 0 to 3 | He tiptoes to his door, key out. *Hic.* Over the roof; the house looks up | Steps climbing, hic | none |
-| 3 to 6 | Hold: cheeks, red face, o slides forward. Let go, over a bin | Hum, hic | Hold it in. / Hold den inde. |
-| 6 to 10 | A row of bins. He misses the pavement completely: 1, 2, 3, 4 | The stair that never arrives | none |
-| 10 to 13 | A cone. It comes along. Another one. He walks on, much taller | Two cones greeting | none |
-| 13 to 16 | New evening, the line on the pavement: "Power cut. The lamp posts are sorry." Black. *Hic*: the whole street for a moment. Black | Dark, hic | the game's own |
-| 16 to 19 | Under Preben, shaking. Out on the other side. *Hic* | Hum starts to wobble, then hic | Not now. / Ikke nu. |
-| 19 to 22 | The door, milk in his hand. The number falls: 40, 25, 11. *Hic.* Milk and man over the roof | Almost silent, then hic | none |
-| 22 to 24 | "11 cm from the door." Hold on it | One step | none |
+| Seconds | Picture | Text (English / dansk) |
+|---|---|---|
+| 0 to 4 | Tiptoe to the door, key out. *Hic.* Over the roof; the house looks up | the house's own note |
+| 4 to 8 | Hold, let go, and along a row of bins: 1, 2, 3, 4 | Hold it in. Let go. / Hold den inde. Slip. |
+| 8 to 12 | The hat's family. One cone after the other comes along on his head | the game's own |
+| 12 to 16.5 | Power cut. *Hic*: the whole street for a moment. Black | Hik |
+| 16.5 to 20 | Under Preben, holding it. *Hic* on the other side | Not now. / Ikke nu. |
+| 20 to 25 | In at the front, out at the back. "11 cm from the bed" | "You were home. For 0.8 seconds." |
 
-Poster frame: second 20, key close to the lock. The power cut and not the moon, because everybody gets that evening.
+Poster frame: 14.4 s, the moment the hiccup lights up the street, with the word Hik.
 Not in the film: rare evenings, going home.
 Google Play takes a YouTube link instead. Same film, or leave it out.

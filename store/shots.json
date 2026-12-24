@@ -76,18 +76,18 @@
       "note": "Google Play banner"
     },
     "header": {
-      "w": 1920,
-      "h": 1080,
+      "w": 5244,
+      "h": 2950,
       "to": "app-store",
       "scene": "header",
-      "note": "App Store header. SIZE NOT CONFIRMED: put in the one that Apple's page gives (creative assets specifications)"
+      "note": "App Store header. Apple's page takes 5244 x 2950 and 3840 x 1646 (seen in App Store Connect, 24 December 2026)"
     },
     "search": {
-      "w": 1920,
-      "h": 1080,
+      "w": 5244,
+      "h": 2950,
       "to": "app-store",
       "scene": "search",
-      "note": "App Store search results. SIZE NOT CONFIRMED: as above"
+      "note": "App Store search results. The same sizes"
     }
   }
 }

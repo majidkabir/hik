@@ -102,12 +102,11 @@ def main():
         for size, display in SIZES.items():
             files('appScreenshots', 'appScreenshotSet', 'screenshotDisplayType', locs[locale]['id'], display, sorted((STORE / 'app-store' / lang).glob(size + '-*.png')))
         films = sorted((STORE / 'app-store' / lang).glob('preview*.mp4'))
-        files('appPreviews', 'appPreviewSet', 'previewType', locs[locale]['id'], 'IPHONE_67', films, {'mimeType': 'video/mp4', 'previewFrameTimeCode': os.environ.get('POSTER', '00:00:05:00')})
+        files('appPreviews', 'appPreviewSet', 'previewType', locs[locale]['id'], 'IPHONE_67', films, {'mimeType': 'video/mp4', 'previewFrameTimeCode': os.environ.get('POSTER', '00:00:14:12')})
     notes = (STORE / 'review-notes.md').read_text().split('```')[1].strip()
     detail = call('GET', f"/v1/appStoreVersions/{version['id']}/appStoreReviewDetail").get('data')
-    if detail:
-        patch('appStoreReviewDetails', detail, {'notes': notes})
-        print('  review contact:', 'filled in' if all(detail['attributes'].get(k) for k in ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail')) else 'still missing')  # never print what it is: the log is public
+    if detail and all(detail['attributes'].get(k) for k in ('contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail')): patch('appStoreReviewDetails', detail, {'notes': notes})
+    else: print('::warning::Notes for the reviewer not sent: Apple takes them only when name, phone and e-mail are filled in, in App Store Connect. Then run this again.')
     print('Builds:', ', '.join(f"{b['attributes']['version']} {b['attributes']['processingState']}" for b in call('GET', f'/v1/builds?filter[app]={APP}&limit=5&sort=-uploadedDate')['data']) or 'none')
 
 

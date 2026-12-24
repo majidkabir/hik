@@ -48,7 +48,8 @@ const SCENES: Record<string, Scene> = {
   milk: { from: 0, to: 400, clumsy: true, list: ['milk'], is: v => v.hik.fall?.by === 'bin' && v.hik.carry === 'milk' && v.hik.mode === 'asleep' && v.house?.phase === 'waiting' && v.house.p > 0.9 && (v.place === 1 || v.place === 2), only: [], paper: 3.3, box: v => [v.hik.x - 1.2, -0.5, v.hik.x + 2.1, 4] },
   feature: { ...overRoof, box: v => [v.house!.x - 1.6, 0.9, v.house!.x + 6, v.hik.y + 1.6] },
   // no words in these two: the store writes its own on or under them, and may cut the edges
-  header: { ...overRoof, box: v => [v.house!.x - 2.2, 0.6, v.house!.x + 3.8, v.hik.y + 1.7] },
+  // Of the header a phone shows the middle half, and only between the camera at the top and two thirds down (Apple's own preview): he and her eyes must fit in there
+  header: { ...overRoof, box: v => [v.house!.x - 5.2, v.hik.y - 5.25, v.house!.x + 8.4, v.hik.y + 2.4] },
   search: { from: 0, to: 800, bare: true, tonight: 'birthday', opens: 3, showy: true, is: v => clean(v) && v.hik.hats === 3 && v.hik.mode === 'air' && v.place === 2 && onBin(v) && !v.hik.holding && v.hik.y > 1.1, box: v => [v.hik.x - 2.2, 0.2, v.hik.x + 2.2, v.hik.y + 2.6] },
 };
 

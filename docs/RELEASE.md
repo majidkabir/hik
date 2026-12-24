@@ -48,7 +48,13 @@ A run takes 10 to 15 Mac minutes, after about 5 cheap minutes of tests. While th
 2. App Store Connect → **Hik** → **1.0 Prepare for Submission** → **App Review Information**: your name, phone and e-mail.
 3. Say yes to sending it to review.
 
-# Later: Google Play
+# Android
+
+Not on Google Play (Majid's decision, 24 December 2026). It is an APK, made by GitHub: Actions → Android → Run workflow. It starts the game on an emulator first, and only if that works it becomes a release.
+
+On the phone, signed in to GitHub: https://github.com/majidkabir/hik/releases → the newest "for Android" → `hik.apk` → allow the browser to install apps when it asks. A new version installs over the old one and the fridge stays.
+
+# If it should go to Google Play after all
 
 1. A developer account: https://play.google.com/console. A personal one costs a fee once, and Google must first see 12 testers for 14 days before the game can be public. Say when you have it, and as which type.
 2. The signing key, once. In Terminal, in your home folder. It asks for a password and your name; the rest may stay empty.

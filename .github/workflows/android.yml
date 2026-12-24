@@ -1,6 +1,7 @@
 name: Android
 
-# A debug APK to install by hand, on a manual run or a version tag (v1.0.0). If the four signing secrets
+# An APK to install by hand, on a manual run or a version tag (v1.0.0). If everything passes it becomes a
+# GitHub release. The game is not on Google Play (Majid's decision, 24 December 2026). If the four signing secrets
 # exist, also the signed bundle (.aab) for Google Play. Everything runs on Ubuntu.
 
 on:
@@ -14,7 +15,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write # for the release with the APK
 
 jobs:
   build:
@@ -88,6 +89,12 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
+      - name: Make room for the emulator (its phone wants 7.4 GB for data, whatever disk-size says)
+        if: inputs.try_it
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Allow the emulator to use the processor's virtualisation
         if: inputs.try_it
         run: |
@@ -103,7 +110,6 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          disk-size: 4096M # this phone wants 7 GB for its data, and the runner has less left. Then it never starts
           script: bash .github/scripts/try-android.sh
 
       - uses: actions/upload-artifact@v4
@@ -111,3 +117,13 @@ jobs:
         with:
           name: hik-emulator-${{ github.run_number }}
           path: emulator/
+
+      - name: Release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="android-$version-$BUILD_NUMBER"
+          cp android/app/build/outputs/apk/debug/app-debug.apk hik.apk
+          gh release create "$tag" hik.apk --target "$GITHUB_SHA" --title "Hik $version for Android ($BUILD_NUMBER)" \
+            --notes "Open this page on the phone, tap hik.apk, and allow your browser to install apps when it asks. A new version installs over the old one, and the fridge stays."

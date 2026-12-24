@@ -2,7 +2,7 @@
 
 <img src="store/app-store/en/iphone-6.3-3-hats.png" width="230" alt="Hik on a bin, with four traffic cones on his head"> <img src="store/app-store/en/iphone-6.3-4-moon.png" width="230" alt="The moon came down to have a look at him"> <img src="store/app-store/en/iphone-6.3-5-preben.png" width="230" alt="Hik lands in Preben's hammock">
 
-**[Play it in the browser](https://claude.ai/artifact/5axK2yhwkoyweiahQ86vsx)** · **[Android: hik.apk](https://github.com/majidkabir/hik/releases/latest/download/hik.apk)** · iPhone: [TestFlight](https://testflight.apple.com/join/78F8E6Tv) (opens when Apple has checked the build), later the App Store
+**[Play it in the browser](https://majidkabir.github.io/hik/play/)** · **[Android: hik.apk](https://github.com/majidkabir/hik/releases/latest/download/hik.apk)** · iPhone: [TestFlight](https://testflight.apple.com/join/78F8E6Tv) (opens when Apple has checked the build), later the App Store
 
 English, Danish and Persian. No ads, no account, nothing collected.
 

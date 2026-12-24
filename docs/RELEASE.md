@@ -74,3 +74,7 @@ On the phone: https://github.com/majidkabir/hik/releases/latest/download/hik.apk
    | `ANDROID_KEY_PASSWORD` | the same password |
 
 Keep `hik-upload.jks` and the password in your password manager, never in the repository. It is only the upload key; Google holds the real one. If you lose it: Play Console → **App integrity** → **Request upload key reset**.
+
+# The public page
+
+https://majidkabir.github.io/hik/ is `store/site/` and, in `play/`, the browser version of the newest release (a normal build with plain file names). Both are copied to the repository `majidkabir.github.io`, folder `hik/`.

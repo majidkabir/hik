@@ -1,4 +1,4 @@
-# Hik: privacy policy / privatlivspolitik
+# Hik: privacy policy / privatlivspolitik / حریم خصوصی
 
 _23 December 2026 / 23. december 2026_
 
@@ -25,3 +25,15 @@ Questions: majidkabir@gmail.com
 - Apple og Google driver butikkerne. Har du i telefonens indstillinger sagt ja til at dele nedbrud og brug med udviklere, kan de vise os antal og fejlrapporter, hvor det ikke fremgår, hvem du er.
 
 Spørgsmål: majidkabir@gmail.com
+
+## فارسی
+
+**هیک هیچ اطلاعاتی از شما جمع نمی‌کند.**
+
+- نه حساب کاربری دارد، نه تبلیغ، نه آمارگیری و نه ردیابی.
+- بازی از اینترنت استفاده نمی‌کند. در اندروید حتی اجازه‌اش را هم ندارد.
+- رکوردها، یادداشت‌های روی یخچال و تنظیمات روی گوشی خودتان می‌ماند. برنامه را که پاک کنید، آن‌ها هم پاک می‌شوند.
+- اگر پشتیبان‌گیری گوشی روشن باشد، ممکن است اپل یا گوگل یک نسخه از این فایل کوچک را کنار بقیه‌ی پشتیبان شما نگه دارد. ما آن را نمی‌بینیم.
+- فروشگاه‌ها را اپل و گوگل می‌گردانند. اگر در تنظیمات گوشی قبول کرده باشید که گزارش خرابی و میزان استفاده به سازنده‌ها برسد، ممکن است آمار و گزارش خرابی را به ما نشان بدهند. از روی آن‌ها معلوم نمی‌شود شما که هستید.
+
+سؤالی دارید؟ majidkabir@gmail.com

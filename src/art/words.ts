@@ -3,7 +3,7 @@
 import type { GameView } from '../contract';
 import { powerOf } from './hik';
 import { isBig, type Ride } from './juice';
-import { drawText, unturn } from './lettering';
+import { drawText, measureText, script, unturn } from './lettering';
 import { back, canvas, clamp, type Ctx, lerp, Shelf } from './pen';
 import { BIRO, type Look, PAL } from './places';
 import type { Cam } from './ground';
@@ -27,13 +27,16 @@ export class Words {
       const edge = look === 4 ? BIRO : look === 3 ? '#0f0b38' : PAL[look].line, put = (g: Ctx, x: number, y: number, n: number, k: number): void => {
         const pen = look === 4 ? 0.2 : 0.185, rim = (2.5 * (c.w / 390) * 200) / em / 100, same = { seed: 5 + n * 3, drunk: 1.5 };
         g.save(); g.translate(x, y); g.scale(k, k); drawText(g, text[n], -rim * 0.31 * em, 0, em, { ...same, weight: pen + rim, color: edge }); drawText(g, text[n], 0, 0, em, { ...same, weight: pen, color: PALE[look] }); g.restore(); };
+      const fa = script.lang === 'fa', size = em * (text === 'hik' ? 1.12 : 1), whole = { weight: look === 4 ? 0.17 : 0.155, seed: 5, drunk: 1.5 }; // in Persian the letters hold hands: one word, and the louder it is the longer it gets
+      const word = (g: Ctx, x: number, y: number, k: number): void => { g.save(); g.translate(x + fw / 2, y - em * 0.3); g.scale(k, k); drawText(g, text, 0, em * 0.3, size, { ...whole, align: 'center', color: PALE[look], halo: edge, rim: (5 * (c.w / 390) * 100) / size }); g.restore(); }, fw = fa ? measureText(text, size, whole).width : 0;
       const wide = (n: number): number => (text[n].toLowerCase() === 'i' ? 0.34 : 0.6) * em, at = [0, wide(0), wide(0) + wide(1)];
-      unturn(ctx, x0, x0 + (at[2] + em * 0.6) * zoom, () => {
+      unturn(ctx, x0, x0 + (fa ? fw : at[2] + em * 0.6) * zoom, () => {
       ctx.save(); ctx.translate(x0, y0); ctx.rotate(tilt); ctx.scale(zoom, zoom); // drawn once, for the closest view
-      if (age < 0.3 && !c.calm) for (let n = 0; n < 3; n++) { const k = back(clamp((age - n * 0.035) / 0.13)); if (k > 0.05) put(ctx, at[n] * clamp(age / 0.12), -em * 0.12 * (1 - clamp(age / 0.12)), n, k); }
+      if (age < 0.3 && !c.calm && fa) { const k = back(clamp(age / 0.16)); if (k > 0.05) word(ctx, 0, -em * 0.12 * (1 - clamp(age / 0.12)), k); }
+      else if (age < 0.3 && !c.calm) for (let n = 0; n < 3; n++) { const k = back(clamp((age - n * 0.035) / 0.13)); if (k > 0.05) put(ctx, at[n] * clamp(age / 0.12), -em * 0.12 * (1 - clamp(age / 0.12)), n, k); }
       else {
         const key = text + edge + em.toFixed(0) + c.dpr; let img = this.img.get(key)?.c;
-        if (!img) { img = canvas((at[2] + em * 0.8) * c.dpr, em * 1.4 * c.dpr); const g = img.getContext('2d')!; g.scale(c.dpr, c.dpr); for (let n = 0; n < 3; n++) put(g, at[n] + em * 0.1, em * 1.1, n, 1); this.img.put(key, { c: img }); }
+        if (!img) { img = canvas(((fa ? fw : at[2]) + em * 0.8) * c.dpr, em * (fa ? 1.8 : 1.4) * c.dpr); const g = img.getContext('2d')!; g.scale(c.dpr, c.dpr); if (fa) word(g, em * 0.1, em * 1.1, 1); else for (let n = 0; n < 3; n++) put(g, at[n] + em * 0.1, em * 1.1, n, 1); this.img.put(key, { c: img }); }
         ctx.drawImage(img, -em * 0.1, -em * 1.1, img.width / c.dpr, img.height / c.dpr);
       }
       ctx.restore(); });

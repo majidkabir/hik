@@ -5,7 +5,7 @@ import { type Cam } from './ground';
 import { circle, clamp, type Ctx, hash, lerp, type Pen, poly, S, seg, type Shape, smooth, spline, moved, back } from './pen';
 import type { Env } from './things';
 import { BIRO, INK, isBiro, type Look, PAL } from './places';
-import { drawText, measureText } from './lettering';
+import { drawText, measureText, script } from './lettering';
 import { bag } from './home';
 import { handedOver } from './wishes';
 
@@ -239,7 +239,7 @@ export function visitPose(o: Pose, v: GameView, h: HouseView, calm: boolean): { 
 function calmWalk(o: Pose, s: number): void { const d = stand(); o.legs = d.legs; o.body = d.body; o.wide = 1; o.rot = 0; o.hat = [0, 0, 0.2]; o.eyes = 'droop'; o.footL = [Math.sin(s) * 20, Math.max(0, Math.cos(s)) * 12, 0]; o.footR = [-Math.sin(s) * 20, Math.max(0, -Math.cos(s)) * 12, 0]; o.handL = [-20, 14]; }
 // the only accurate drawing in the game: how far he was from home
 export function dimension(ctx: Ctx, p: Pen, c: Cam, cm: number, x0: number, x1: number, y: number): void {
-  const u = c.w / 390, size = 27 * u, text = Math.round(cm) + ' cm', m = measureText(text, size, { weight: 0.15 }), w = x1 - x0, fits = w > m.width + 34 * u, lw = 2.6 * u; p.halo = 0; p.mono = ''; p.amp = 0; p.begin(3);
+  const u = c.w / 390, size = (script.lang === 'fa' ? 24 : 27) * u, text = Math.round(cm) + ' cm', m = measureText(text, size, { weight: 0.15 }), w = x1 - x0, fits = w > m.width + 34 * u, lw = 2.6 * u; p.halo = 0; p.mono = ''; p.amp = 0; p.begin(3);
   const L = (q: number[], paper: boolean): void => p.line({ closed: false, p: q }, paper ? lw + 3.4 * u : lw, paper ? '#fffdf4' : '#cf1126', 1), mid = (x0 + x1) / 2, a = 7 * u, left = Math.max(4 * u, Math.min(mid - m.width / 2 - 32 * u, x1 - m.width - 26 * u)); // clear of the porch lamp
   for (const paper of [true, false]) {
     for (const x of [x0, x1]) L([x, y - 11 * u, x, y - 2 * u, x, y + 8 * u], paper); // short: his hat is right under it

@@ -364,6 +364,8 @@ The false twin and the wet swap change what you know and not what you hit, so no
 
 Hik writes the excuses. The house writes the notes. The artist writes everything else. Nobody uses exclamation marks except the jogger.
 
+These tables are English and Danish. Persian stands beside them in `src/content/strings.ts` and `wishes.ts`; it has jokes of its own and is explained in `docs/PERSIAN.md`.
+
 **Screens**
 
 | Key | English | Danish |

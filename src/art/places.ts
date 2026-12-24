@@ -3,7 +3,7 @@
 // The same street in five hands (Hand.area / Hand.edge), plus a sixth, correct one for BOO.
 import type { PlaceId } from '../contract';
 import { canvas, circle, type Ctx, hash, lerp, Pen, poly, S, type Shape, spline, trace } from './pen';
-import { drawText } from './lettering';
+import { drawText, fromRight } from './lettering';
 import { type Eve, onPage } from './eve-colours';
 import { eveSky } from './eves';
 
@@ -222,7 +222,7 @@ export function* buildNear(look: Look, idx: number, late: boolean, scale: number
     if (late) { h.p.line({ p: [120, -522, 300, -512, 440, -526], closed: false }, 5); drawText(x, idx % 2 ? '7 × 7 = 77' : '4 + 3 = 8', 170, -580, 62, { color: h.pal.line, weight: 0.06, seed: sd + 1 }); }
     const list = words('noteList'); if (idx % 2 === 0 && list !== 'noteList') { // milk, liver pate, and the pencil he will need
       const y0 = -330, X = 530; slots.push({ x: X - 50, y: y0, w: 450, h: 190, kind: 'quiet', k: 0 }); h.p.begin(sd + 3); h.p.fill(poly([X - 50, y0 - 62, X + 400, y0 - 66, X + 396, y0 + 128, X - 46, y0 + 124]), '#fff'); h.p.line(poly([X - 50, y0 - 62, X + 400, y0 - 66, X + 396, y0 + 128, X - 46, y0 + 124]), 2.6);
-      list.split(', ').forEach((t, i) => { drawText(x, t, X, y0 + i * 54, 50, { color: '#2f49b8', weight: 0.08, seed: sd + i }); if (i < 2) h.p.line({ closed: false, p: [X - 38, y0 - 16 + i * 54, X - 28, y0 - 6 + i * 54, X - 10, y0 - 40 + i * 54] }, 4.4); });
+      const T = fromRight() ? X + 398 : X; list.split(/[,،] /).forEach((t, i) => { drawText(x, t, X, y0 + i * 54, 50, { color: '#2f49b8', weight: 0.08, seed: sd + i, box: 350 }); if (i < 2) h.p.line({ closed: false, p: [T - 38, y0 - 16 + i * 54, T - 28, y0 - 6 + i * 54, T - 10, y0 - 40 + i * 54] }, 4.4); });
       if (late) { h.p.line({ closed: false, p: [X, y0 + 92, X + 170, y0 + 86, X + 330, y0 + 94] }, 5); h.p.line({ closed: false, p: [X, y0 + 84, X + 170, y0 + 94, X + 330, y0 + 84] }, 5); }
     }
     if (idx % 4 === 1) slots.push({ x: 440, y: -260, w: 330, h: 60, kind: 'quiet', k: 0 }, { x: 440, y: -235, w: 330, h: 46, kind: 'who', k: sd });

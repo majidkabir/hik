@@ -4,7 +4,7 @@ import type { Eve } from './eve-colours';
 import type { Cam } from './ground';
 import { powerOf } from './hik';
 import { isBig } from './juice';
-import { drawText } from './lettering';
+import { drawText, script } from './lettering';
 import { circle, clamp, type Ctx, hash, lerp, type Pen, poly, S, type Shape, smooth, spline } from './pen';
 import { gridPattern, INK, isBiro, type Look, missed, moonShape, PAL, type Palette } from './places';
 
@@ -66,7 +66,7 @@ export function eveBehind(ctx: Ctx, p: Pen, c: Cam, v: GameView, look: Look, top
   } else if (eve === 'ducks') { // the ones who can fly have gone ahead with the luggage
     const span = c.w * 1.7, X0 = c.w * 1.2 - ((v.camX * 0.36 * c.ref + t * 26) % span), Y0 = lerp(top, c.ground, 0.3); for (let i = 0; i < 5; i++) { const s = 0.62 * u, X = X0 + Math.abs(i - 2) * 30 * u + (i === 2 ? 0 : 6), Y = Y0 + (i - 2) * 24 * u, f = c.calm ? 0.4 : Math.sin(t * 9 + i * 2); ctx.save(); ctx.translate(X, Y); ctx.scale(s, s); p.begin(i); flyingDuck(p, f, i); ctx.restore(); }
   } else if (eve === 'hush') { // out of every chimney, very quietly
-    for (let i = Math.floor((v.camX * PAR - 1) / 2.6); i * 2.6 - v.camX * PAR < c.w / c.ppm + 1; i++) { const X = (i * 2.6 + hash(i, 1) - v.camX * PAR) * c.ppm, f = (t * 0.28 + hash(i, 2)) % 1; for (const k of [0, 0.33, 0.66]) { const g = (f + k) % 1; ctx.globalAlpha = 0.75 * Math.min(1, 4 * g, 3 * (1 - g)); drawText(ctx, 'z', X + g * 24 * u, c.ground - (2.9 + 0.6 * hash(i, 3) + g * 1.3) * c.ppm, (13 + 15 * g) * u, { weight: 0.16, color: '#e6d6ff', seed: i }); } } ctx.globalAlpha = 1;
+    for (let i = Math.floor((v.camX * PAR - 1) / 2.6); i * 2.6 - v.camX * PAR < c.w / c.ppm + 1; i++) { const X = (i * 2.6 + hash(i, 1) - v.camX * PAR) * c.ppm, f = (t * 0.28 + hash(i, 2)) % 1; for (const k of script.lang === 'fa' ? [0, 0.5] : [0, 0.33, 0.66]) { const g = (f + k) % 1; ctx.globalAlpha = 0.75 * Math.min(1, 4 * g, 3 * (1 - g)); drawText(ctx, 'z', X + g * 24 * u, c.ground - (2.9 + 0.6 * hash(i, 3) + g * 1.3) * c.ppm, (13 + 15 * g) * u, { weight: 0.16, color: '#e6d6ff', seed: script.lang === 'fa' ? (k ? 1 : 0) : i }); } } ctx.globalAlpha = 1;
   }
 }
 export function flameAt(ctx: Ctx, p: Pen, x: number, y: number, w: number, k: number, t: number): void { // somebody found a candle. w < 0: on the far side it burns downwards

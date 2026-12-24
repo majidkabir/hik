@@ -2,12 +2,14 @@ import '../art/ui.css';
 import './style.css';
 import type { Lang } from '../contract';
 import { createAudio } from '../audio/index';
+import { learn } from '../art/lettering';
 import { translate } from '../content/strings';
 import { createGame } from '../core/game';
 import { createAloud } from './aloud';
 import { createFeel } from './feel';
 import { browserHaptics } from './haptics';
 import { createFingers, listen } from './input';
+import { directionOf, wantedBy } from './language';
 import { createLoop } from './loop';
 import { keep, load } from './saves';
 import { createScreens } from './screens';
@@ -27,7 +29,8 @@ const test = testOptions(new URLSearchParams(location.search));
 const save = load();
 test.prepare?.(save.progress);
 const { settings } = save, still = matchMedia('(prefers-reduced-motion: reduce)');
-const lang = (): Lang => settings.language ?? (navigator.languages.some(l => l.startsWith('da')) ? 'da' : 'en');
+const lang = (): Lang => settings.language ?? wantedBy(navigator.languages);
+await learn(lang()); // Persian letters are a file of their own
 const calm = (): boolean => settings.calm ?? still.matches;
 const tr = (key: string, vars?: Record<string, string | number>): string => translate(lang(), key, vars);
 const now = (): number => performance.now();
@@ -41,7 +44,7 @@ let play = (): void => {};
 const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
 
-const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, sticker: stage.sticker, calm, lang });
+const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
@@ -55,7 +58,8 @@ function remember(): void {
   void phone?.copySave(text);
 }
 function applySettings(): void {
-  audio.setOn(settings.sound); audio.setMusic?.(settings.music); document.documentElement.lang = lang();
+  audio.setOn(settings.sound); audio.setMusic?.(settings.music); void learn(lang());
+  document.documentElement.lang = lang(); document.documentElement.dir = directionOf(lang());
   stage.surface.setAttribute('aria-label', tr('a11yPlay'));
   remember();
 }

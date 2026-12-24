@@ -1,7 +1,7 @@
 // The pavement, everything written on it, the x and the o, and the red pencil. All in CSS pixels.
 import type { GameView, Mark, ObstacleView, PavementText } from '../contract';
-import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, poly, S, seg, type Shape, Shelf, smooth, spline } from './pen';
-import { drawText, layout, measureText, type TextOpts, turned, unturn } from './lettering';
+import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, poly, S, seg, type Shape, Shelf, smooth, spline, stroke } from './pen';
+import { drawText, fromRight, layout, measureText, script, strokesOf, type TextOpts, turned, unturn } from './lettering';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
 
 const WORD = '#a80a1c'; // red for words: x, o and the ring are brighter
@@ -148,6 +148,7 @@ const STYLE: Record<PavementText['style'], { size: number; weight: number; color
   excuse: { size: 29, weight: 0.13, color: INK, top: 0.2, stick: true, max: 0.92 }, score: { size: 54, weight: 0.142, color: INK, top: 0.3, stick: true, max: 0.94 },
   record: { size: 20, weight: 0.13, color: INK, top: 0.42, stick: false, max: 0.5 }, measure: { size: 31, weight: 0.14, color: WORD, top: 0.17, stick: false, double: true, max: 0.92 },
 };
+const KEEPS = 0.25; // metres from the left edge at which the rules hold a text (TEXT.margin)
 const cache = new Shelf<{ c: HTMLCanvasElement }>(5e6);
 interface Row { t: PavementText; text: string; x: number; y: number; w: number; h: number; size: number; st: (typeof STYLE)['title']; opts: TextOpts }
 export interface Box { key: string; x: number; y: number; w: number; h: number; base: number }
@@ -161,14 +162,17 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
     for (const t of texts) {
       if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || without.includes(t.key) || (lesson && t.style !== 'record')) continue; // on paper: houseNotes()
       if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
-      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: STYLE.place.top } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style], size = st.size * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
+      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: STYLE.place.top } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style], size = st.size * (t.style === 'title' && script.lang === 'fa' ? 0.8 : 1) * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
       if (t.style === 'note') { text = sentences(text, size, opts); opts.maxWidth = even(text, size, opts); }
+      if (t.style === 'excuse' && script.lang === 'fa') text = sentences(text, size, opts); // short sentences, and tall lines: one under the other
       const L = layout(text, size, opts); let x = sx(c, t.x);
-      if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, Math.max(m, c.w - L.width - m)); // what matters stays on the page
+      const right = Math.max(m, c.w - L.width - m), edge = KEEPS * c.ppm;
+      if (fromRight()) x = t.style === 'record' ? x - L.width - 28 : x > right ? (t.t > 0.02 && !st.stick && x > c.w * 0.75 ? x : right) : x >= edge - 1 || (st.stick && x + L.width > -60) ? right : right + x - edge; // the first word is the one at the right: whole on the page from the first moment, it stands at that side for as long as others stand at the left, and leaves with the street
+      else if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, right); // what matters stays on the page
       if (x > c.w + 10 || x + L.width < -20) continue;
       rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * st.top + (st.stick ? low : 0)) + (hole && t.style === 'place' ? 0.4 * c.ppm : 0), w: L.width, h: L.height, size, st, opts });
     }
-    const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); for (const r of stuck) r.x = x; } // one margin
+    const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); if (!fromRight()) for (const r of stuck) r.x = x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
       for (let again = 0; again < 6; again++) for (let j = 0; j < i; j++) { const q = rows[j]; if (r.x < q.x + q.w + 8 && q.x < r.x + r.w + 8 && r.y < q.y + q.h && q.y < r.y + r.h) r.y = q.y + q.h + (r.t.key === 'score' ? 0.36 * r.size * 0.77 : q.t.key === 'score' ? 6 * u : 2 * u); }
     });
@@ -192,6 +196,11 @@ export function sentences(text: string, size: number, o: TextOpts): string { con
 function even(text: string, size: number, o: TextOpts): number { const max = o.maxWidth!; if (text.includes('\n')) return max; const all = measureText(text, size, { ...o, maxWidth: undefined }).width; return all <= max || all > max * 1.9 ? max : Math.min(max, all * 0.58); }
 export const clearTexts = (): void => cache.clear();
 function titleMark(ctx: Ctx, text: string, x: number, y: number, size: number, rev: number): void { // the dot over the i is the x
+  if (script.lang === 'fa') { // and in Persian it is the last of the two dots under the ی: the one he puts there when he has written everything else
+    const wt = 0.165, k = size / 100, all = strokesOf(text, wt), body = all.filter((s) => !s.dot), dots = all.filter((s) => s.dot), left = dots.reduce((a, s) => (s.p[0]! < a.p[0]! ? s : a), dots[0]!); ctx.save(); ctx.translate(x, y - size * 0.03); ctx.scale(k, k); ctx.fillStyle = pens.ink;
+    body.forEach((s, i) => stroke(ctx, s.p, wt * 100, 8 + i * 3, 1, 0.72, 0, clamp(rev * 1.25 - i * 0.15))); if (rev > 0.85) for (const s of dots) if (s !== left) stroke(ctx, s.p.map((v, i) => v + (i % 2 ? 1 : 7)), wt * 108, 5, 1, 0.7);
+    if (rev > 0.95 && left) { const X = left.p[0]! - 6, Y = left.p[1]! + 7; ctx.fillStyle = RED; for (const q of [[-17, -15, -1, 0, 18, 15], [17, -17, 1, -1, -17, 17]]) stroke(ctx, poly(q.map((v, i) => v + (i % 2 ? Y : X)), false).p, 13, 5 + q[0]!, 1, 0.8); } ctx.restore(); return;
+  }
   const w = { weight: 0.165, drunk: 0.8 }, i = text.indexOf('i'); let at = x;
   [...text].forEach((ch, k) => { const f = clamp(rev * text.length - k); if (f > 0) drawText(ctx, ch === 'i' ? 'ı' : ch, at, y, size, { ...w, seed: 8 + k * 3, reveal: f, color: pens.ink }); const m = measureText(ch === 'i' ? 'ı' : ch, size, w).width + size * (k === i || k === i - 1 ? 0.085 : 0.03); if (k === i && rev > 0.95) drawText(ctx, '×', at + m * 0.42, y - size * 0.47, size * 0.95, { weight: 0.13, drunk: 0.3, color: RED, align: 'center', seed: 5 }); at += m; });
 }
@@ -203,20 +212,20 @@ function recordLine(p: Pen, c: Cam, x: number): void { // chalk, straight across
 const bright = (hex: string): number => { const n = parseInt(hex.slice(1), 16), f = (s: number): number => (((n >> s) & 255) / 255) ** 2.2; return 0.2126 * f(16) + 0.7152 * f(8) + 0.0722 * f(0); }; // 0.16: as far from black as from white
 export function undrawnNote(ctx: Ctx, c: Cam, o: ObstacleView, text: string, look: Look, pale: boolean): void { // pale: whatever the colours say, the paper up there is bare tonight. In pencil, on the quiet strip above it
   const w = o.w * c.ppm, size = clamp(w / 4.1, 13, 19) * (c.w / 390), L = layout(text, size, { weight: 0.1, maxWidth: w + 8, lineHeight: 0.98 });
-  drawText(ctx, text, sx(c, o.x) + w / 2, c.ground - 9 - (L.lines.length - 1) * size * 0.98, size, { color: pens.ink !== INK ? pens.ink : !pale && bright(PAL[look].fence) < 0.16 ? '#ffe2b8' : '#1f2338', weight: 0.1, align: 'center', maxWidth: w + 8, seed: 5, lineHeight: 0.98 });
+  drawText(ctx, text, sx(c, o.x) + w / 2, c.ground - 9 - (L.lines.length - 1) * L.lh, size, { color: pens.ink !== INK ? pens.ink : !pale && bright(PAL[look].fence) < 0.16 ? '#ffe2b8' : '#1f2338', weight: 0.1, align: 'center', maxWidth: w + 8, seed: 5, lineHeight: 0.98 });
 }
 // The house answers: the same slip of paper that will hang on the fridge, slapped on the wall, still on the screen for as long as it takes to read.
 // The one about the sandwich is a label on a string. It hangs from the sandwich in his hand, and waits until the house has finished.
 export function houseNotes(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, hand: [number, number] | undefined, tr: (k: string) => string): void {
   const u = c.w / 390, sand = texts.find((t) => t.key === 'sandwich'), note = texts.find((t) => t.key.startsWith('miss.') && t.still !== undefined);
   const paper = (text: string, size: number, max: number, small: boolean): [HTMLCanvasElement, number, number] => {
-    const o: TextOpts = { weight: 0.125, maxWidth: max * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }, L = layout(text, size, o), W = Math.max((small ? 60 : 110) * u, L.width + (small ? 26 : 34) * u), H = L.height + (small ? 26 : 38) * u, key = (turned.on ? 'T' : '') + 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key)?.c;
+    const o: TextOpts = { weight: 0.125, maxWidth: max * u, lineHeight: 1.0, seed: 4, color: look === 4 ? '#101a50' : INK }; if (script.lang === 'fa') text = sentences(text, size, o); const L = layout(text, size, o), W = Math.max((small ? 60 : 110) * u, L.width + (small ? 26 : 34) * u), H = L.height + (small ? 26 : 38) * u, key = (turned.on ? 'T' : '') + 'slip' + look + text + c.dpr + u.toFixed(2); let img = cache.get(key)?.c;
     if (!img) {
       img = canvas((W + 20) * c.dpr, (H + 24) * c.dpr); const g = img.getContext('2d')!, was = p.ctx; g.scale(c.dpr, c.dpr); g.translate(8, 14); p.ctx = g; p.halo = 0; p.mono = ''; p.amp = 0; p.begin(2);
       const slip = poly([1, 2, W * 0.5, 0, W, 3, W - 2, H * 0.5, W + 1, H - 1, W * 0.55, H, 0, H - 3, 2, H * 0.5]);
       p.fill(moved(slip, 3, 4), look === 3 ? '#0f0b38' : 'rgba(60,40,70,.28)'); p.fill(slip, look === 4 || small ? '#fff' : '#ffe98f'); if (look !== 4 && !small) { g.globalAlpha = 0.5; p.scrib(slip, '#ffdc5e', 5, 17, 1.12, 8); g.globalAlpha = 1; } p.line(slip, 1.8 * u, look === 4 ? BIRO : INK);
       if (!small) { p.shape(circle(W / 2, 1, 7.5 * u), RED, 1.8 * u); p.line(S(`${W / 2 - 3},-1 ${W / 2 - 1},-3 ${W / 2 + 2},-3`), 1.8, '#fff'); }
-      drawText(g, text, (small ? 13 : 17) * u, (small ? 9 : 15) * u + size * 0.86, size, o); p.ctx = was; cache.put(key, { c: img });
+      drawText(g, text, (small ? 13 : 17) * u, (small ? 9 : 15) * u + size * 0.86, size, { ...o, box: W - (small ? 26 : 34) * u }); p.ctx = was; cache.put(key, { c: img });
     }
     return [img, W, H];
   };
@@ -271,9 +280,9 @@ export function nearMisses(ctx: Ctx, p: Pen, c: Cam, list: { x: number; y: numbe
 }
 // after the first fall ever: a thumb that taps, and the word
 export function again(ctx: Ctx, p: Pen, c: Cam, t: number, text: string, boxes: Box[]): void { // on the last row, beside how far home was. The word only where there is room for it
-  const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, x = c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
-  const base = Math.min(Math.max(last ? last.base : 0, under), c.h - 26 * u), tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2, left = x - 24 * u - w;
-  if (boxes.every((b) => b.x + b.w + 16 * u < left || b.y > base + 6 * u || b.y + b.h < base - size * 0.8)) drawText(ctx, text, left, base, size, { weight: 0.15, color: INK, seed: 3 });
+  const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, rtl = fromRight(), x = rtl ? 48 * u : c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
+  const base = Math.min(Math.max(last ? last.base : 0, under), c.h - 26 * u), tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2, left = rtl ? x + 26 * u : x - 24 * u - w;
+  if (boxes.every((b) => (rtl ? b.x - 16 * u > left + w : b.x + b.w + 16 * u < left) || b.y > base + 6 * u || b.y + b.h < base - size * 0.8)) drawText(ctx, text, left, base, size, { weight: 0.15, color: INK, seed: 3 });
   p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.6; p.begin(3); ctx.save(); ctx.translate(x, base + (2 + tap * 7) * u); ctx.scale(u, u); drawThumb(p, tap > 0.55); ctx.restore();
 }
 function drawThumb(p: Pen, pressed: boolean): void {

@@ -7,6 +7,7 @@ import type { Deck } from '../core/evening';
 import { SIGHT_IDS } from '../core/sights';
 import { isTextKey } from '../content/strings';
 import { isWish } from '../content/wishes';
+import { isLang } from './language';
 import type { Memory } from '../core/memory';
 import { refill, type List } from '../core/wishes';
 
@@ -63,7 +64,7 @@ function read(raw: unknown): Save {
   save.settings = {
     sound: s.sound !== false, music: s.music !== false, vibration: s.vibration !== false,
     calm: typeof s.calm === 'boolean' ? s.calm : undefined,
-    language: s.language === 'en' || s.language === 'da' ? s.language : undefined,
+    language: isLang(s.language) ? s.language : undefined,
   };
   return save;
 }

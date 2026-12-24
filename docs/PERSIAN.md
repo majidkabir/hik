@@ -1,0 +1,52 @@
+# Hik in Persian
+
+Written for itself, not translated. Texts: third column in `src/content/strings.ts` and `src/content/wishes.ts`. To change one, change it there; `tests/app.test.ts` checks that nothing is missing, and the letters, digits and half spaces.
+
+## Choices
+
+| What | Persian | Why |
+|---|---|---|
+| Name, and the sound | **هیک** | Read backwards it is **کیه**: "who is it?", what one says when somebody rings. So a hiccup that slips out (KIH) says کیه, and the house says it too |
+| Preben | **هوشنگ‌خان** (on the box: هوشنگ) | The kind neighbour of that age, and one good word to stretch. He sends his regards and puts the tea on |
+| "m too far" | **{n} متر زیادی** | Short, and works at the end: ۰ متر زیادی |
+| "cm from the door" | **{n} سانت تا در** | As people say it |
+| Traffic cone | **کله‌قندی** | What people call it, and also the word for a pointed hat |
+| Sandwich, liver pâté | **لقمه**, **کتلت** | "برات لقمه گرفتم" is the whole house in three words. The drawing (something brown with a green sprig, in a tin) passes for cutlets |
+| Kerb | **جدول** | Also a crossword |
+| Lid | **در** | Also a door, and he has been looking for one all evening |
+| Stretched words | سطل، چراغ، جدول، رخت، هوشنگ | One short word each |
+| BOO | پخ | |
+
+**Voices.** Hik: short, spoken, sorry (ببخشید دیر شد). The house: spoken but tidy, a patient spouse (بی‌زحمت پادری رو پس بیار). The artist: notes to himself (پیاده‌رو یادم نره). The jogger has the only exclamation mark. The privacy page alone is in written Persian, because it is a promise.
+
+**Spelling.** رو، تو، یه، هم as spoken; می‌ and ها with a half space; کوچه‌ی and not کوچهٔ, so that the drawn letters need no marks. Digits in a text are Persian; `translate()` turns the numbers it fills in.
+
+**Left out on purpose.** یاالله for the bicycles (right joke, but he walks on what is written there); می‌کنن for digging and a line ending in "به من داد" (both can be read as something else).
+
+## The five I am proudest of
+
+1. بالاخره در رو پیدا کردم. مال سطل بود. (fell over a bin)
+2. رفتم تو جدول. خونه‌مون توش نبود. (tripped over a kerb: a crossword has خونه too)
+3. دو بار زنگ زدی. تا گفتم کیه، رفته بودی. (the house, after the high door)
+4. امشب از راست به چپ می‌ره. مثل آدم. (the evening he walks the other way)
+5. هیچی نمی‌خواد. خودت بیا. (the last thing on her list)
+
+Also only in Persian: پلاک ۸ هم هنوز نرسیده خونه. That is the evening of the other Hik, upside down on the far side: his ۷ hangs upside down and reads ۸.
+
+## The five I am unsure about
+
+| Now | Doubt | Instead |
+|---|---|---|
+| {n} متر زیادی | Too short to be understood the first time? | {n} متر رد کردی / {n} متر اون‌ورتر |
+| رسیدن به‌خیر. ("There you are.") | Warm, but the most important line in the game. Perhaps simpler | اومدی. / بالاخره اومدی. |
+| هوشنگ‌خان | A matter of taste | جناب سرهنگ / آقا منوچهر |
+| یه لحظه، بریم (Pause, Carry on) | Playful where one looks for a button | مکث، ادامه |
+| لای ملافه‌ی مردم گیر کردم. فکر بد نکن. | A little cheeky, as in English | لای ملافه‌ی مردم گیر کردم. هنوز خیسه. |
+
+## Words inside the drawings
+
+They live in `SAYS` in `src/art/persian.ts`: هیک, کیه, the snoring. Three wishes for them:
+
+- The street sign ("Hickvej"): کوچه هیچ. Then it is spelt wrong, as in the other languages, and it is Nothing Street. کوچهٔ هیک is spelt right, so the joke is gone. If there is an ezafe anywhere, ه‌ی as in the texts.
+- The baby laughs هه rather than ها.
+- The ۷ on the house on the far side must stay upside down, or ۸ is not there.

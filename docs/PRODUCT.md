@@ -22,7 +22,7 @@ The writer and art director may beat these ideas, not water them down.
 - No ads, no tracking, no accounts, no network, no purchases in version 1. Works offline.
 - One-thumb portrait play. 60 fps on a mid-range phone. Whole web build under 3 MB.
 - Accessible: reduced-motion setting (also follows the system), sound and vibration switches, nothing told by colour alone, readable text.
-- English and Danish.
+- English, Danish and Persian.
 - Written for people, not for marketing: short, dry, warm, no slogans.
 
 ## Character (approved direction)

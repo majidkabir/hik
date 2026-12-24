@@ -7,11 +7,12 @@ import { sizeOf } from '../src/core/sizes';
 import { STEP } from '../src/core/tuning';
 import { createProgress } from '../src/core/run';
 import { createArt } from '../src/art/index';
+import { learn } from '../src/art/lettering';
 import { translate } from '../src/content/strings';
 import type { GagId, TrickId } from '../src/contract';
 const q = new URLSearchParams(location.search), num = (k: string, d: number): number => (q.has(k) ? Number(q.get(k)) : d);
 const w = num('w', 390), h = num('h', 844), k = num('scale', 1), near = q.get('near')?.split(',').map(Number), [cx, cy, cw, ch] = near ? [0, 0, near[0]!, near[1]!] : (q.get('crop') ?? `0,0,${w},${h}`).split(',').map(Number) as [number, number, number, number]; // near=170,230: a window that size that follows him
-const n = num('n', 12), cols = num('cols', 6), lang = q.get('lang') === 'da' ? 'da' as const : 'en' as const;
+const n = num('n', 12), cols = num('cols', 6), lang = (q.get('lang') ?? 'en') as 'en' | 'da' | 'fa'; await learn(lang);
 const pictures: HTMLCanvasElement[] = [], born = document.createElement.bind(document); let most = 0; // every canvas the art makes, to add up what they weigh
 if (q.has('bench')) (document as unknown as { createElement: (t: string) => HTMLElement }).createElement = (t: string) => { const e = born(t); if (t === 'canvas') pictures.push(e as HTMLCanvasElement); return e; };
 const weigh = (): number => { const b = pictures.reduce((a, x) => a + (x.width > 0 ? x.width * x.height * 4 : 0), 0) / 1e6; most = Math.max(most, b); return b; };

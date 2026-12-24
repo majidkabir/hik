@@ -1,11 +1,12 @@
 // art.html?place=1&hik=hold&obs=bin@3,lamp@6:1&... Everything on the page comes from the address, so every scene can be shot.
 import type { FetchId, GagId, GameView, HikView, ObstacleId, ObstacleView, PickupId, PlaceId, TrickId } from '../contract';
 import { createArt } from './index';
-import { drawText } from './lettering';
+import { drawText, learn } from './lettering';
+import { TEXT_KEYS, translate } from '../content/strings';
 import { uiSample } from './ui-sample';
 
 const q = new URLSearchParams(location.search), num = (k: string, d: number): number => (q.has(k) ? Number(q.get(k)) : d), str = (k: string, d = ''): string => q.get(k) ?? d;
-const da = str('lang') === 'da';
+const da = str('lang') === 'da', fa = str('lang') === 'fa'; await learn(fa ? 'fa' : 'en'); // in Persian it takes the words of the game itself
 const WORDS: Record<string, [string, string]> = {
   title: ['Hik', 'Hik'], score: ['{n} m too far', '{n} m for langt'], homeWas: ['Home was {n} m away', 'Der var {n} m hjem'], recordLine: ['You got to here', 'Hertil nåede du'], place1: ['Our street', 'Vores vej'], place2: ['Nearly our street', 'Næsten vores vej'], place3: ["The hat's family", 'Hattens familie'], place4: ['The margin', 'Margenen'], place5: ['Tomorrow', 'I morgen'],
   wordBin: ['BIN', 'SKRALD'], wordLamp: ['LAMP', 'LYGTE'], wordKerb: ['KERB', 'KANT'], wordWashing: ['WASHING', 'VASKETØJ'], wordHammock: ['PREBEN', 'PREBEN'], noteUndrawn: ['remember pavement', 'husk fortov'], noteWho: ['who is this?', 'hvem er det her?'], joggerSays: ['Morning!', 'Godmorgen!'], doormat: ['WELCOME', 'VELKOMMEN'], booSheet: ['BOO', 'BØH'], cured: ["They've gone.", 'Det gik over.'],
@@ -14,7 +15,7 @@ const WORDS: Record<string, [string, string]> = {
   fromDoor: ['{n} cm from the door', '{n} cm fra døren'], sorry: ["Sorry I'm late.", 'Undskyld, det blev lidt sent.'], 'fall.lamp.2': ['The lamp post bowed. I should have bowed too.', 'Lygtepælen bukkede. Det skulle jeg også have gjort.'], 'fall.bin.1': ['I got talking to a bin.', 'Jeg faldt i snak med en skraldespand.'], 'fall.undrawn.2': ["I have fallen out of the drawing. It's quiet here.", 'Jeg er faldet ud af tegningen. Her er meget stille.'],
   'miss.overRoof': ['You went over me. I was the one with the light on.', 'Du røg lige hen over mig. Det var mig med lys i.'], 'miss.spoon': ['That was a spoon.', 'Det var en ske.'], again: ['Again', 'Igen'], noteList: ['milk, liver pâté, a new red pencil', 'mælk, leverpostej, en ny rød blyant'], shoved: ["Sorry. I'll stand over there.", 'Undskyld. Jeg stiller mig derover.'],
 };
-const tr = (k: string, v?: Record<string, string | number>): string => (WORDS[k]?.[da ? 1 : 0] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(v?.[n] ?? '?'));
+const tr = (k: string, v?: Record<string, string | number>): string => fa ? translate('fa', k, v) : (WORDS[k]?.[da ? 1 : 0] ?? k).replace(/\{(\w+)\}/g, (_, n: string) => String(v?.[n] ?? '?'));
 
 const HIK: Record<string, Partial<HikView>> = {
   walk: {}, hold: { holding: true, hold: 0.45, hitH: 0.6 }, holdfull: { holding: true, hold: 0.9, hitH: 0.6 }, strain: { holding: true, hold: 1.25, strain: 0.85, hitH: 0.6 }, up: { mode: 'air', airT: 0.12, y: 0.6, vy: 6, sinceHic: 0.08 }, top: { mode: 'air', airT: 0.5, y: 1.7, vy: 0 }, down: { mode: 'air', airT: 0.8, y: 0.8, vy: -6 },
@@ -86,12 +87,15 @@ const stage = document.getElementById('stage')!, w = innerWidth, h = innerHeight
 cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px'; stage.append(cv);
 const ctx = cv.getContext('2d')!, art = createArt();
 if (q.has('ui')) { cv.remove(); uiSample(str('ui'), art, stage); void document.fonts.ready.then(() => { win.ready = true; }); }
-else if (q.has('stickers')) {
+else if (q.has('write')) { // write=fall.*|miss.spoon|any words&size=18&weight=0.12&wide=300: texts under each other, as large as they are read
+  const keys = str('write').split('|').flatMap((k) => (k.endsWith('*') ? TEXT_KEYS.filter((t) => t.startsWith(k.slice(0, -1))) : [k])), size = num('size', 18), o = { weight: num('weight', 0.12), maxWidth: num('wide', w - 24), lineHeight: 1.05, reveal: num('reveal', 1) }; ctx.scale(dpr, dpr); ctx.fillStyle = '#fffdf4'; ctx.fillRect(0, 0, w, h); let y = 6;
+  for (const k of keys) { y += drawText(ctx, translate(fa ? 'fa' : da ? 'da' : 'en', k, { n: 212 }), 12, y + size * 0.86, size, { ...o, box: o.maxWidth, seed: k.length }).height + size * 0.35; } win.ready = true;
+} else if (q.has('stickers')) {
   const ids = str('stickers').split(','), s = num('size', 96), per = Math.floor(w / (s + 10)); ctx.scale(dpr, dpr); ctx.fillStyle = '#dfe9f2'; ctx.fillRect(0, 0, w, h);
   ids.forEach((id, i) => { ctx.save(); ctx.translate(6 + (i % per) * (s + 10), 6 + Math.floor(i / per) * (s + 26)); art.sticker(ctx, id, s); ctx.restore(); drawText(ctx, id, 8 + (i % per) * (s + 10), 20 + s + Math.floor(i / per) * (s + 26), 13); });
   win.ready = true;
 } else {
-  const safeTop = num('safe', h > 800 ? 47 : 20), o = { w, h, safeTop, safeBottom: h > 800 ? 34 : 0, calm: q.has('calm'), lang: da ? 'da' as const : 'en' as const, tr };
+  const safeTop = num('safe', h > 800 ? 47 : 20), o = { w, h, safeTop, safeBottom: h > 800 ? 34 : 0, calm: q.has('calm'), lang: fa ? 'fa' as const : da ? 'da' as const : 'en' as const, tr };
   art.resize(w, h, dpr);
   const draw = (t: number): void => { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); art.render(ctx, make(t), o); };
   if (q.has('run')) { const loop = (ms: number): void => { draw(ms / 1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); win.ready = true; }

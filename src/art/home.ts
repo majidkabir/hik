@@ -5,7 +5,7 @@ import { type Pose, stand } from './hik';
 import { type HousePose, restPose } from './house';
 import { circle, clamp, type Ctx, hash, lerp, moved, type Pen, poly, S, seg, smooth, spline } from './pen';
 import { INK, isBiro, type Look } from './places';
-import { drawText, measureText } from './lettering';
+import { drawText, fromRight, measureText } from './lettering';
 
 type Home = NonNullable<GameView['home']>;
 const NIGHT = '#14112f', LIGHT = '#ffe36b';
@@ -95,7 +95,7 @@ export function night(ctx: Ctx, c: Cam, n: number, at: number, calm: boolean, t:
 export const veil = (ctx: Ctx, c: Cam, n: number, blue = 0.72 * n): void => { if (n < 0.01) return; const all = (): void => ctx.fillRect(-2, -2, c.w + 4, c.h + 4); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = blue; ctx.fillStyle = '#4038b8'; all(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.74 * n; ctx.fillStyle = NIGHT; all(); ctx.globalAlpha = 1; }; // blue first, or a yellow sky turns to mud
 /** Words. The first two are written before it gets dark and go to sleep with everything else; the last one is only light. */
 export function words(ctx: Ctx, c: Cam, v: GameView, night: boolean, tr: (k: string, q?: Record<string, string | number>) => string, look: Look): void {
-  const m = v.home!, D = c.h - c.ground, u = Math.min(c.w / 390, D / 255), x = c.w * 0.13, fit = (s: string, size: number, w: number): number => size * Math.min(1, (c.w - x - 16 * u) / measureText(s, size, { weight: w }).width), put = (s: string, y: number, size: number, w: number, t: number, col: string): void => { const z = fit(s, size, w); if (t > 0) drawText(ctx, s, x, c.ground + D * y + z * 0.8, z, { weight: w, color: col, seed: s.length * 3 + 1, reveal: c.calm ? 1 : clamp(t / Math.max(0.3, s.length * 0.055)) }); }, dark = m.phase === 'dark' ? m.t : m.phase === 'hic' ? 99 : -1;
+  const m = v.home!, D = c.h - c.ground, u = Math.min(c.w / 390, D / 255), x = c.w * 0.13, fit = (s: string, size: number, w: number): number => size * Math.min(1, (c.w - x - 16 * u) / measureText(s, size, { weight: w }).width), put = (s: string, y: number, size: number, w: number, t: number, col: string): void => { const z = fit(s, size, w); if (t > 0) drawText(ctx, s, fromRight() ? c.w - x - measureText(s, z, { weight: w }).width : x, c.ground + D * y + z * 0.8, z, { weight: w, color: col, seed: s.length * 3 + 1, reveal: c.calm ? 1 : clamp(t / Math.max(0.3, s.length * 0.055)) }); }, dark = m.phase === 'dark' ? m.t : m.phase === 'hic' ? 99 : -1;
   if (!night) { const pen = v.tonight === 'dark' ? '#fff3d6' : isBiro(look) ? '#101a50' : INK; if (dark > T.sorry) put(tr('sorry'), 0.17, 34 * u, 0.13, dark - T.sorry, pen); if (m.phase === 'out' && m.t > 1.7) put(tr('binOut'), 0.17, 27 * u, 0.13, m.t - 1.7, pen); return; }
   if (dark > T.score) put(tr('score', { n: 0 }), 0.41, 54 * u, 0.142, dark - T.score, '#fff3d6');
 }

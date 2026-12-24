@@ -7,7 +7,7 @@ import { drawHat, drawHik, HC, stand, hang, poseOf, powerOf, stumble } from './h
 import { Backdrop } from './backdrop';
 import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
 import { drawObstacle, drawPickup, drips, type Env, wordHeight } from './things';
-import { drawText, measureText, turned } from './lettering';
+import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
 import { flakes, groundOf, lookers, onThing, Other, Tracks } from './eve-ground';
@@ -25,13 +25,13 @@ const CHALK = '#ffe9c4', SOOT = '#14102a'; // the power cut: white pencil on bla
 type Opts = Parameters<Art['render']>[2];
 
 export function createArt(): Art {
-  let dpr = 1, W = 0, H = 0; const back = new Backdrop(), sprites = new Sprites(), said = new Words(), cones = new Hats(), tracks = new Tracks(), other = new Other(); let lidKey = 0, lidT = 0, was = '';
+  let dpr = 1, W = 0, H = 0; const back = new Backdrop(), sprites = new Sprites(), said = new Words(), cones = new Hats(), tracks = new Tracks(), other = new Other(); let lidKey = 0, lidT = 0, was = '', spoke = script.lang;
   function render(ctx: Ctx, given: GameView, o: Opts): void { const v = staged(given); // the evening he turned round, the page is turned round
     if (v.tonight !== 'turned') { page(ctx, v, o); return; } turned.on = true; ctx.save(); ctx.translate(o.w, 0); ctx.scale(-1, 1); try { page(ctx, v, o); } finally { ctx.restore(); turned.on = false; }
   }
   function page(ctx: Ctx, v: GameView, o: Opts): void {
     const eve = v.tonight ?? ''; if (eve !== was) { sprites.clear(); was = eve; } const dark = eve === 'dark', light = dark ? lightOf(v) : 1, chalk = dark && light < 0.45; pens.ink = chalk ? '#fff3d6' : INK; pens.red = chalk ? '#ff9a9a' : '#a80a1c';
-    if (o.w !== W || o.h !== H) resize(o.w, o.h, dpr);
+    if (o.w !== W || o.h !== H || script.lang !== spoke) { spoke = script.lang; resize(o.w, o.h, dpr); }
     const ppm = o.w / v.streetW, still = o.calm || v.boo > 0.5, hush = v.hik.big || v.hik.homing || v.home?.phase === 'lock' || (v.house?.climb === 5 && v.house.phase === 'approach'), step = still || hush ? 0 : Math.floor(v.t * 9), ride = rideOf(v), join = cones.listen(v); // when he goes still, every line on the page holds its breath with him
     const cam: Cam = { ref: o.w / 6.2, w: o.w, h: o.h, ppm, ground: Math.round(o.h * PAVEMENT), camX: v.camX, dpr, bottom: o.safeBottom, calm: still, step };
     const next: Look = v.nextPlace ?? ((v.place % 5) + 1) as Look, bx = v.placeBlend > 0.001 ? o.w * (1 - v.placeBlend) : o.w + 40;

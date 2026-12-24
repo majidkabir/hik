@@ -27,37 +27,43 @@
       "id": "1-home",
       "scene": "home",
       "en": "He lives here.",
-      "da": "Han bor her."
+      "da": "Han bor her.",
+      "fa": "خونه‌ش اینجاست."
     },
     {
       "id": "2-hold",
       "scene": "hold",
       "en": "He has the hiccups.\nYou hold them in.",
-      "da": "Han har hikke.\nDu holder den inde."
+      "da": "Han har hikke.\nDu holder den inde.",
+      "fa": "سکسکه داره.\nتو نگهش می‌داری."
     },
     {
       "id": "3-hats",
       "scene": "hats",
       "en": "He went out\nwith one hat.",
-      "da": "Han gik i byen\nmed én hat."
+      "da": "Han gik i byen\nmed én hat.",
+      "fa": "با یه کلاه\nرفته بود بیرون."
     },
     {
       "id": "4-moon",
       "scene": "moon",
       "en": "The moon came down\nto have a look.",
-      "da": "Månen er kommet ned\nfor at kigge."
+      "da": "Månen er kommet ned\nfor at kigge.",
+      "fa": "ماه اومده پایین\nببینه چه خبره."
     },
     {
       "id": "5-preben",
       "scene": "bed",
       "en": "Do not\nwake Preben.",
-      "da": "Væk ikke\nPreben."
+      "da": "Væk ikke\nPreben.",
+      "fa": "هوشنگ‌خان رو\nبیدار نکن."
     },
     {
       "id": "6-milk",
       "scene": "milk",
       "en": "The house only\nasked for milk.",
-      "da": "Huset bad\nbare om mælk."
+      "da": "Huset bad\nbare om mælk.",
+      "fa": "خونه فقط\nشیر خواسته بود."
     }
   ],
   "wide": {

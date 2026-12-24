@@ -63,6 +63,16 @@ From 500 m every place has a second set (`LATER`): coral sky and violet roofs, p
 ## Lettering
 `drawText(ctx, text, x, y, size, opts)` and `measureText(text, size, opts)` in `src/art/lettering.ts`. For pages use the font **Hik Hand** (400 and 700, three versions of each letter that take turns), made from the same strokes by `node tools/art-font.mjs` into `src/art/fonts/`. Smallest size 18 px.
 
+### Persian (`src/art/persian.ts`)
+Drawn by hand as strokes, like the Latin letters; no font was used or traced (Playpen Sans Arabic was looked at beside it, for proportions). Every letter has up to four forms. The pen starts at the right, y 0 is the line, and a joined word is **one stroke**; second strokes, dots and marks come after the word, as people write, so writing-on runs from the right by itself. Pieces stand as close as their outlines allow (`beside()`): the tail of a ر goes under what follows.
+- `await learn(lang)` fetches the letters (11 kB) and sets `script.lang`. Without it nothing Persian is drawn. English and Danish never load them.
+- `drawText` finds out by itself: numbers run from the left inside a line, brackets and « » are mirrored, half spaces lift the pen. `box`: the writing stands at the right of a box of this width. `fromRight()`: does this page begin at the right? On the evening `turned` it does not, the mirror does it.
+- `local()` turns what the drawings themselves say: digits, `cm`, and the words in `SAYS` (hik, KIH, snoring, the street sign).
+- On the pavement (`drawTexts`) a Persian text is whole on the page from the first moment, stands at the right edge for as long as others stand at the left, and leaves with the street. He still walks to the right.
+- Title: the last dot of the ی is the red x. In the street the word is one piece and gets longer with ـ when it is loud. A word that is an obstacle is pulled at a joint, then as a whole; in a tall narrow box it stands on its side and begins at the top.
+- Font for pages: **Hik Hand Persian**, `node tools/art-font-fa.mjs` (also after a change to a letter; then `node tools/art-ui.mjs` for the doormat). Pages: the end of `ui.css`, under `[dir='rtl']`. Never `letter-spacing`: it tears the words.
+- Look at it: `?lang=fa` with everything else, and `?lang=fa&write=fall.*&size=18` (or `miss.*`, `wish.*`, any words). In the film tool `&lang=fa`.
+
 ## Pages (`src/art/ui.css`)
 `import '../art/ui.css'`. Every target is at least 44 px.
 
@@ -71,7 +81,7 @@ From 500 m every place has a second set (`LATER`): coral sky and violet roofs, p
 | `.top` | small buttons, top right, on the far pavement. Buttons inside are `.icon` |
 | `.page[data-screen=settings / fridge / pause]` | a page over the street. `header` with an `.icon` and `h1` first |
 | `.rows` > `.row[data-key=sound / music / vibration / calm][aria-checked]` | a thing on the wall inside the front door; its picture follows `aria-checked`. State also in words, `b.on` or `b.off` |
-| `.rows` > `div.row` > `button[lang=en / da]` | the two doormats; the picked one `.chosen` |
+| `.rows` > `div.row` > `button[lang=en / da / fa]` | the doormats; the picked one `.chosen` |
 | `.carry-on`, `.big`, `footer` | pause: a strip torn across the street, which stays visible behind it |
 | `.facts`, `.door` > `.slip.house`, `.slip.hik`, `.slip.empty` | the fridge: paper from the house, paper from Hik, a lone magnet |
 | `.unseen` | for screen readers only |
@@ -93,7 +103,7 @@ Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water s
 
 **Judge movement in the real game:** `tools/art-film.py` steps the real rules and puts frames side by side, for example `python3 tools/art-film.py hic "dist=9&play=w0.8,p,w0.9,r&from=1.6&gap=0.04&n=12&near=150,220"`. `&bench=20` measures 20 s of play: milliseconds and shapes a frame.
 
-Made by code: `node tools/art-font.mjs` (fonts), `node tools/art-ui.mjs` (settings pictures), `python3 tools/art-icon.py <port>` then `npm run icons`.
+Made by code: `node tools/art-font.mjs` and `node tools/art-font-fa.mjs` (fonts), `node tools/art-ui.mjs` (settings pictures), `python3 tools/art-icon.py <port>` then `npm run icons`.
 
 ## Shared numbers
 `src/art/sheet.ts`: `PAVEMENT`, the pavement line as a share of the height. `boxes.ts` and `ui.css` use the same.

@@ -1,7 +1,7 @@
 // Draws src/art/ui-pictures.ts into src/art/ui/*.svg, for ui.css.   node tools/art-ui.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { load } from './art-bundle.mjs';
-const [{ PICTURES, drawPicture }] = await load('src/art/ui-pictures.ts');
+const [{ PICTURES, drawPicture, learn }] = await load('src/art/ui-pictures.ts'); await learn('fa'); await learn('en');
 function recorder() { // as much of a canvas as the pen needs
   let m = [1, 0, 0, 1, 0, 0]; const stack = [], out = []; let d = '';
   const at = (x, y) => `${+(m[0] * x + m[2] * y + m[4]).toFixed(1)} ${+(m[1] * x + m[3] * y + m[5]).toFixed(1)}`, mul = (a, b, c, e, f, g) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * e, m[1] * c + m[3] * e, m[0] * f + m[2] * g + m[4], m[1] * f + m[3] * g + m[5]]; };

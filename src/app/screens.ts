@@ -4,6 +4,7 @@ import { TEXT_KEYS, translate, type TextKey, type Vars } from '../content/string
 import { GAG_ORDER } from '../core/tuning';
 import type { Progress } from '../core/run';
 import { wanted } from '../core/wishes';
+import { LANGUAGES } from './language';
 import type { Save, Settings } from './saves';
 
 export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge';
@@ -11,6 +12,7 @@ export interface Actions {
   pause(): void;
   carryOn(): void;
   changed(): void;                                    // a setting
+  learn(lang: Lang): Promise<void>;                   // the letters of a language, before anything is written in it
   sticker(id: string, size: number): HTMLElement;
   calm(): boolean; lang(): Lang;
 }
@@ -78,9 +80,9 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       return b;
     };
     const languages = el('div', 'row', el('span', '', tr('language')));
-    for (const [lang, name] of [['en', 'English'], ['da', 'Dansk']] as const) {
-      const b = button(name, () => change({ language: lang }), lang === act.lang() ? 'chosen' : '');
-      b.lang = lang; b.setAttribute('aria-pressed', String(lang === act.lang()));
+    for (const [lang, name] of LANGUAGES) {
+      const b = button(name, () => { void act.learn(lang).then(() => { if (current === 'settings') change({ language: lang }); }); }, lang === act.lang() ? 'chosen' : '');
+      b.lang = lang; b.dir = 'auto'; b.setAttribute('aria-pressed', String(lang === act.lang()));
       languages.append(b);
     }
     return [head(tr('settings')), el('div', 'rows',

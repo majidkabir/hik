@@ -10,14 +10,29 @@ import { EVENING, GAG_ORDER, SIZE, STEP } from '../src/core/tuning';
 
 describe('text', () => {
   const story = storyFile.split('## 11. All text')[1]!.split('## 12. Scope')[0]!;
-  it('is complete in both languages, with the same gaps to fill in', () => {
+  it('is complete in all three languages, with the same gaps to fill in', () => {
     for (const key of TEXT_KEYS) {
-      const [en, da] = [translate('en', key), translate('da', key)];
-      expect(en.length * da.length, key).toBeGreaterThan(0);
-      expect(en.match(/\{\w+\}/g), key).toEqual(da.match(/\{\w+\}/g));
+      const [en, da, fa] = (['en', 'da', 'fa'] as const).map(lang => translate(lang, key));
+      for (const text of [en, da, fa]) expect(text?.trim().length, key).toBeGreaterThan(0);
+      for (const text of [da, fa]) expect(text!.match(/\{\w+\}/g), key).toEqual(en!.match(/\{\w+\}/g));
     }
   });
-  it('is the text in the story, word for word', () => {
+  it('is Persian in Persian: its own letters, digits and stops, and half spaces only where they join something', () => {
+    for (const key of TEXT_KEYS) {
+      const fa = translate('fa', key).replace(/\{\w+\}/g, '۷');
+      expect(fa, key).toMatch(/^[آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهیئء۰-۹ \u200c.:،؟!]+$/); // no Arabic ي or ك, no Latin letters or digits, no vowel marks
+      expect(fa, key).not.toMatch(/^[\u200c ]|[\u200c ]$| {2}|[^\u0621-\u06cc]\u200c|\u200c[^\u0621-\u06cc]|[ادذرزژوآ]\u200c| [.:،؟!]|[.:،؟!][^ ]/);
+      expect(fa, key).not.toMatch(/(^| )(ن?می|بی|ها|های|هام|تر|ترین|خان) /); // held on to their word by a half space
+    }
+  });
+  it('has at most two sentences in Persian, because no more than two are stood under each other', () => {
+    const stops = (text: string): number => text.match(/\.(?= )/g)?.length ?? 0;
+    for (const key of TEXT_KEYS) expect(stops(translate('fa', key)), key).toBeLessThanOrEqual(1); // sentences() in src/art/ground.ts stands two under each other
+  });
+  it('is not much longer in Persian than the longer of the other two', () => {
+    for (const key of TEXT_KEYS) if (key !== 'a11yPlay') expect(translate('fa', key).replace(/\u200c/g, '').length, key).toBeLessThanOrEqual(Math.max(translate('en', key).length, translate('da', key).length) + 18);
+  });
+  it('is the text in the story, word for word, in English and Danish', () => {
     const rows = story.split('\n').filter(l => l.startsWith('| `')).map(l => l.split('|').slice(1, 4).map(c => c.trim()));
     expect(rows.length).toBeGreaterThan(85);
     let group = '';
@@ -34,9 +49,9 @@ describe('text', () => {
     expect(notes).toEqual(GAG_ORDER.map(id => `miss.${id}`)); expect(excuses.length + notes.length).toBe(41);
   });
   it('only the jogger uses an exclamation mark', () => {
-    for (const lang of ['en', 'da'] as const) expect(TEXT_KEYS.filter(k => translate(lang, k).includes('!'))).toEqual(['joggerSays']);
+    for (const lang of ['en', 'da', 'fa'] as const) expect(TEXT_KEYS.filter(k => translate(lang, k).includes('!'))).toEqual(['joggerSays']);
   });
-  it('fills in numbers', () => { expect(translate('da', 'score', { n: 212 })).toBe('212 m for langt'); });
+  it('fills in numbers', () => { expect(translate('da', 'score', { n: 212 })).toBe('212 m for langt'); expect(translate('fa', 'score', { n: 212 })).toBe('۲۱۲ متر زیادی'); expect(translate('fa', 'fromDoorM', { n: 1.5 })).toBe('۱٫۵ متر تا در'); });
 });
 
 describe('saves', () => {

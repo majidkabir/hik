@@ -2,11 +2,12 @@
 import type { GameView, HouseView } from '../contract';
 import { drawHat, HC, SHOE, SOCK } from './hik';
 import { drawHouse } from './house';
-import { drawText } from './lettering';
+import { drawText, script } from './lettering';
 import { circle, type Ctx, moved, parse, Pen, poly, spline } from './pen';
 import { INK } from './places';
 
-export const PICTURES: Record<string, [number, number]> = { 'sound-on': [100, 100], 'sound-off': [100, 100], 'music-on': [100, 100], 'music-off': [100, 100], 'vibration-on': [100, 100], 'vibration-off': [100, 100], 'calm-on': [100, 100], 'calm-off': [100, 100], 'mat-en': [170, 62], 'mat-da': [170, 62], hall: [350, 170] };
+export { learn } from './lettering'; // the mat in Persian needs its letters
+export const PICTURES: Record<string, [number, number]> = { 'sound-on': [100, 100], 'sound-off': [100, 100], 'music-on': [100, 100], 'music-off': [100, 100], 'vibration-on': [100, 100], 'vibration-off': [100, 100], 'calm-on': [100, 100], 'calm-off': [100, 100], 'mat-en': [170, 62], 'mat-da': [170, 62], 'mat-fa': [170, 62], hall: [350, 170] };
 export function drawPicture(ctx: Ctx, id: string): void {
   const p = new Pen(ctx), w = 4.4; p.amp = 0; p.fine = 2; p.begin(3); ctx.save();
   const L = (s: string, k = 1, c?: string): void => p.line(parse(s), w * k, c), F = (s: string, c: string, k = 1): void => p.shape(parse(s), c, w * k);
@@ -46,8 +47,9 @@ export function drawPicture(ctx: Ctx, id: string): void {
       const h: HouseView = { x: 0, gag: 'overRoof', phase: 'waiting', p: calm ? 1 : 0 }; p.fine = 1; drawHouse(p, h, { t: 0, hik: { x: -4, y: 0 }, house: h, pickups: [] } as unknown as GameView, { lw: 13, t: 0, step: 0, calm: true, night: 1, hikDx: 0, tr: (k) => k, ink: INK, biro: false }, 'back'); ctx.restore();
       if (!calm) { L('20,92 34,95', 1.1); L('48,96 66,96', 1.1); L('78,95 90,91', 1.1); } else L('6,96 50,97 96,96', 1.1); break;
     }
-    case 'mat-en': case 'mat-da': {
+    case 'mat-en': case 'mat-da': case 'mat-fa': {
       p.shape(poly([6, 8, 162, 4, 166, 54, 4, 57]), '#c98242', w * 1.1); for (let i = 0; i < 9; i++) { L(`6,${12 + i * 5} 1,${12.5 + i * 5}`, 0.6, '#7a4526'); L(`166,${9 + i * 5} 170,${9 + i * 5}`, 0.6, '#7a4526'); }
+      if (id === 'mat-fa') { const was = script.lang; script.lang = 'fa'; drawText(ctx, 'خوش آمدید', 85, 37, 29, { weight: 0.15, align: 'center', color: INK, seed: 3 }); script.lang = was; break; }
       const t = id === 'mat-en' ? 'WELCOME' : 'VELKOMMEN'; drawText(ctx, t, 85, id === 'mat-en' ? 42 : 40, id === 'mat-en' ? 31 : 25, { weight: 0.17, align: 'center', color: INK, seed: 3 }); break;
     }
     case 'hall': {

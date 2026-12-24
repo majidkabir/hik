@@ -3,7 +3,7 @@ import type { GagId, GameView, HikView, HouseView, ObstacleId, ObstacleView } fr
 import { drawHat, drawHik, drawMug, drawSandwich, HC, poseOf, SHOE, SOCK, stand } from './hik';
 import { hole } from './ground';
 import { drawHouse, visitPose } from './house';
-import { drawText } from './lettering';
+import { drawText, local, script } from './lettering';
 import { circle, clamp, type Ctx, hash, moved, noodle, parse, Pen, poly, spline } from './pen';
 import { GRID, INK, PAPER, RED } from './places';
 import { drawObstacle, drips, type Env } from './things';
@@ -14,7 +14,7 @@ const GAGS: Record<GagId, [HouseView['phase'], number, number, number]> = { // p
   birdBox: ['approach', 0.95, -30, 210], highDoor: ['turn', 0.55, 90, 540], goodEvening: ['approach', 0.95, 90, 500], lace: ['tag', 0.34, 270, 600] };
 const THINGS: Record<ObstacleId, [number, number, number]> = { kerb: [0.3, 0, 0.2], bin: [0.7, 0, 1], lamp: [0.6, 0.7, 3.4], washing: [1.8, 2, 3.4], bikes: [3, 0, 1], hammock: [2.4, 1.05, 3.4], undrawn: [1.2, 0, 0], cone: [0.5, 0, 0.7], barrier: [0.3, 0, 1.6], crossout: [0.9, 0, 1.5], ducks: [2, 0, 0.35], jogger: [0.5, 0, 1.25] };
 const hikAt = (o: Partial<HikView>): HikView => ({ x: 0, y: 0, vy: 0, speed: 3, mode: 'walk', holding: false, hold: 0, holdLimit: 1.35, strain: 0, hitH: 0.85, stride: 1, airT: 0, spin: 0, sinceHic: 9, sinceLand: 9, slope: 0, hatOff: 0, sandwich: false, safe: 0, ...o });
-const env = (lw: number): Env => ({ lw, t: 0.4, step: 0, calm: true, night: 1, hikDx: 1, tr: (k) => (k === 'wordBin' ? 'BIN' : k === 'booSheet' ? 'BOO' : k), ink: INK, biro: false });
+const env = (lw: number): Env => ({ lw, t: 0.4, step: 0, calm: true, night: 1, hikDx: 1, tr: (k) => (k === 'wordBin' ? local('BIN') : k === 'booSheet' ? local('BOO') : k), ink: INK, biro: false });
 
 export const STICKERS = [...Object.keys(GAGS), ...Object.keys(THINGS), 'oneEye', 'dejaVu', 'words', 'lean', 'slipped', 'water', 'sandwich', 'gear', 'fridge', 'pause', 'play', 'back', 'hik', 'house', 'x', 'o', 'magnet', 'icon', 'icon-source'];
 
@@ -75,7 +75,7 @@ function magnet(p: Pen, k: number, w: number): void {
     case 0: p.shape(circle(50, 50, 34), RED, w); L('34,40 42,32 52,30', '#fff', 1.2); break;
     case 1: F('12,40 30,64 60,68 88,44 90,58 68,88 34,86 10,58 z', '#ffd400'); L('86,42 92,34'); L('28,70 50,78 70,72', '#c98200', 0.8); break; // a banana
     case 2: F('22,34 10,24 14,42 24,48 26,74 40,90 60,90 74,74 76,48 86,42 90,24 78,34 64,22 36,22 z', '#fff'); p.fill(circle(38, 48, 7), INK); F('32,68 50,62 68,68 66,86 34,86 z', '#ff9dbd'); p.fill(circle(64, 46, 4), INK); p.fill(circle(43, 76, 3), INK); p.fill(circle(57, 76, 3), INK); break; // a cow
-    case 3: drawText(p.ctx, 'H', 50, 86, 100, { weight: 0.34, align: 'center', color: INK, drunk: 0, seed: 3 }); drawText(p.ctx, 'H', 50, 86, 100, { weight: 0.22, align: 'center', color: '#2742e8', drunk: 0, seed: 3 }); break;
+    case 3: if (script.lang === 'fa') { drawText(p.ctx, 'H', 52, 78, 104, { weight: 0.21, align: 'center', color: '#2742e8', halo: INK, rim: 11, drunk: 0, seed: 3 }); break; } drawText(p.ctx, 'H', 50, 86, 100, { weight: 0.34, align: 'center', color: INK, drunk: 0, seed: 3 }); drawText(p.ctx, 'H', 50, 86, 100, { weight: 0.22, align: 'center', color: '#2742e8', drunk: 0, seed: 3 }); break;
     case 4: p.shape(circle(50, 56, 33, 26), '#00a86b', w); F('28,36 34,18 46,32 z', '#00a86b'); F('72,36 66,18 54,32 z', '#00a86b'); p.fill(circle(38, 50, 4), INK); p.fill(circle(62, 50, 4), INK); L('34,66 50,72 66,66'); break; // a frog, or a cat
     case 5: p.shape(circle(50, 50, 35), '#ffd23c', w); p.shape(circle(50, 50, 12), PAPER, w); for (const q of ['26,34 32,40', '70,28 66,36', '76,60 68,62', '34,74 38,66']) L(q, '#f5222d', 1.1); break; // a ring cake
     case 6: F('50,84 16,48 24,22 44,24 50,36 58,22 78,24 84,48 z', '#ff5b8f'); L('28,40 34,32', '#fff', 1.2); break;

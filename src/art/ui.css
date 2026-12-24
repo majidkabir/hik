@@ -2,6 +2,10 @@
 @font-face { font-family: 'Hik Hand'; src: url('./fonts/hik-hand.woff2') format('woff2'); font-weight: 400; font-display: block; }
 @font-face { font-family: 'Hik Hand'; src: url('./fonts/hik-hand-bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
 
+/* the same hand in Persian (tools/art-font-fa.mjs). Fetched only when there is something to write with it */
+@font-face { font-family: 'Hik Hand Persian'; src: url('./fonts/hik-hand-fa.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Hik Hand Persian'; src: url('./fonts/hik-hand-fa-bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
+
 :root {
   --ink: #17131f; --paper: #fdfdf8; --grid: #a9c8e8; --red: #cf1126; --butter: #ffd23c; --lilac: #d8c0f2; --mint: #9fe8c8; --pink: #ffb3cf;
   --squares: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 13px 13px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 13px 13px, var(--paper);
@@ -34,7 +38,7 @@
 .page[data-screen='settings'] > header .icon { background: #fff; clip-path: polygon(6% 10%, 92% 3%, 98% 90%, 4% 97%); }
 .rows { position: relative; z-index: 0; overflow: clip; box-sizing: border-box; min-height: calc(100% - 108px) /* the header */; padding: 6px 18px 40px 16px; }
 .page[data-screen='settings'] { padding-bottom: 0; }
-.page .row { position: relative; display: flex; align-items: center; width: 100%; min-height: 104px; gap: 14px; text-align: left; font-size: 28px; padding: 6px 0; }
+.page .row { position: relative; display: flex; align-items: center; width: 100%; min-height: 104px; gap: 14px; text-align: start; font-size: 28px; padding: 6px 0; }
 .page .row[data-key]::before { content: ''; flex: none; width: 88px; height: 88px; background: center / contain no-repeat; }
 .page .row[data-key='sound']::before { background-image: url('./ui/sound-off.svg'); } .page .row[data-key='sound'][aria-checked='true']::before { background-image: url('./ui/sound-on.svg'); }
 .page .row[data-key='music']::before { background-image: url('./ui/music-off.svg'); } .page .row[data-key='music'][aria-checked='true']::before { background-image: url('./ui/music-on.svg'); }
@@ -51,8 +55,8 @@
 .page div.row::before { content: ''; position: absolute; z-index: -1; inset: 0 -18px -100vh -16px; background: linear-gradient(#fff 0 17px, var(--ink) 17px 21px, transparent 21px), linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(1deg, transparent 0 37px, rgb(122 69 38 / .45) 37px 40px), var(--strokes), #edbd84; }
 /* what stands inside that door: room for the other shoe, post nobody has opened, and somewhere to hang a hat */
 @media (min-height: 838px) { .rows::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); height: clamp(78px, 100vh - 764px, 190px); background: url('./ui/hall.svg') center bottom / contain no-repeat; pointer-events: none; } }
-.page .row > button { flex: 1 1 0; min-height: 88px; padding: 58px 4px 4px; font-size: 24px; background: center 4px / auto 56px no-repeat; }
-.page .row > button[lang='en'] { background-image: url('./ui/mat-en.svg'); } .page .row > button[lang='da'] { background-image: url('./ui/mat-da.svg'); }
+.page .row > button { flex: 1 1 0; min-height: 84px; padding: 50px 0 4px; font-size: 24px; background: center 4px / min(100%, 153px) auto no-repeat; } /* three of them, side by side */
+.page .row > button[lang='en'] { background-image: url('./ui/mat-en.svg'); } .page .row > button[lang='da'] { background-image: url('./ui/mat-da.svg'); } .page .row > button[lang='fa'] { background-image: url('./ui/mat-fa.svg'); }
 .page .row > button.chosen { font-weight: 700; text-decoration: underline; text-decoration-thickness: 5px; text-decoration-color: var(--red); text-underline-offset: 6px; } .page .row > button:not(.chosen) { font-weight: 400; }
 
 /* pause: the street stays where it is. A strip of paper is torn across the sky, high enough for him to be seen whole, and in the air too; the buttons lie on the pavement (which begins at 71.5 % of the height, see sheet.ts) */
@@ -94,3 +98,15 @@
 .wants.just { font-size: 34px; }
 @media (max-width: 370px) { .page h1 { font-size: 40px; } .carry-on h1 { font-size: 60px; } .page .row { font-size: 25px; min-height: 92px; } .page .row[data-key]::before { width: 76px; height: 76px; } .door { padding-left: 24px; gap: 24px 10px; } .slip { font-size: 18.5px; } }
 @media (max-width: 345px) { .page .row { font-size: 22px; gap: 8px; } .page .row[data-key]::before { width: 66px; height: 66px; } .row > b { min-width: 56px; padding: 0 8px; font-size: 24px; } } /* the longest Danish word has to fit beside its switch */
+
+/* Persian: the page begins at the right. He still walks to the right, so nothing that belongs to the street changes sides; joined letters must not be pulled apart, and they hang lower */
+:lang(fa) { letter-spacing: 0; }
+[dir='rtl'] .page, [dir='rtl'] .page button, [dir='rtl'] .top button { font-family: 'Hik Hand Persian', 'Hik Hand', sans-serif; letter-spacing: 0; line-height: 1.3; } .page .row > button[lang='fa'] { font-family: 'Hik Hand Persian', sans-serif; letter-spacing: 0; line-height: 1.1; }
+[dir='rtl'] .page { font-size: 23px; } [dir='rtl'] .page h1 { font-size: 44px; line-height: 1.12; }
+[dir='rtl'] .top { right: auto; left: 6px; }
+[dir='rtl'] .page > header { padding: 4px 10px 26px 16px; } [dir='rtl'] .page > header .icon canvas { transform: scaleX(-1); } /* back is where the page began */
+[dir='rtl'] .page .row { font-size: 28px; } [dir='rtl'] .row > b { font-size: 25px; line-height: 1.1; padding-bottom: 5px; }
+[dir='rtl'] .page button.big { font-size: 33px; line-height: 1.2; } [dir='rtl'] .page .row > button:not(.chosen), [dir='rtl'] .page .row > button { line-height: 1.1; }
+[dir='rtl'] .facts { padding: 0 26px 10px 28px; } [dir='rtl'] .slip { font-size: 20px; line-height: 1.24; hyphens: none; } [dir='rtl'] .wants { font-size: 23px; line-height: 1.26; }
+[dir='rtl'] .carry-on h1 { font-size: 60px; }
+@media (max-width: 370px) { [dir='rtl'] .page .row { font-size: 26px; } [dir='rtl'] .slip { font-size: 18.5px; } }

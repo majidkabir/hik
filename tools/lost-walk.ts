@@ -8,9 +8,9 @@ import { createRandom, pickOne } from '../src/core/random';
 import { createProgress } from '../src/core/run';
 import { GAG_ORDER, STEP } from '../src/core/tuning';
 import { wisher } from '../src/core/wisher';
-import { createAlbum, type Shot } from '../src/app/moments';
+import { createAlbum, type MomentId, type Shot } from '../src/app/moments';
 
-export interface Asked { tonight?: TonightId; rare?: RareId; by?: ObstacleId; list?: WishId[]; good?: boolean; dist?: number }
+export interface Asked { tonight?: TonightId; rare?: RareId; by?: ObstacleId; list?: WishId[]; good?: boolean; dist?: number; pic?: MomentId }
 export interface Walk { told: Told; shots: Shot[] }
 /** Somebody who has played for a while: a save, an evening and a player drawn from the seed. */
 export function walk(seed: number, ask: Asked = {}): Walk | undefined {
@@ -25,7 +25,7 @@ export function walk(seed: number, ask: Asked = {}): Walk | undefined {
     bot.play(); game.step(); game.drainEvents();
     if (i % 5 === 0) album.look(game.view());
     const f = game.run.fallen;
-    if (f && f.t > 1.6) { const v = game.view(); album.look(v); return ask.by && v.told!.by !== ask.by ? undefined : { told: structuredClone(v.told!), shots: album.shots() }; }
+    if (f && f.t > 1.6) { const v = game.view(); album.look(v); const shots = album.shots().filter(s => !ask.pic || s.id === ask.pic); return !shots.length || (ask.by && v.told!.by !== ask.by) ? undefined : { told: structuredClone(v.told!), shots }; }
   }
   return undefined;
 }

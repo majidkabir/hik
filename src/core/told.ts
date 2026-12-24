@@ -22,7 +22,7 @@ export function note(run: Run, e: GameEvent): void {
     case 'measure': if (run.touched) told.cm = Math.min(told.cm ?? Infinity, e.cm); break;
     case 'fall': {
       const x = Math.max(0, body.x), { place, night } = run.street.spot(x);
-      Object.assign(told, { t: run.t, far: Math.floor(x), left: Math.max(1, Math.ceil(run.street.at(x).door - x)), place, night, tonight: run.tonight, by: e.by, kind: e.kind, slipped: body.slipped || undefined, word: run.live.some(q => q.id === e.by && q.word && Math.abs(q.x + q.w / 2 - x) < q.w) || undefined, sent: run.errand.list.map(id => wishOf(id)?.fetch?.id).find(id => id), has: run.carry, woken: run.woken, shoes: run.shoes, record: (run.bestWas > 0 && run.passedBest) || undefined });
+      Object.assign(told, { t: run.t, far: Math.floor(x), left: Math.max(1, Math.ceil(run.street.at(x).door - x)), place, night, tonight: run.tonight, by: e.by, kind: e.kind, word: run.live.some(q => q.id === e.by && q.word && Math.abs(q.x + q.w / 2 - x) < q.w) || undefined, sent: run.errand.list.map(id => wishOf(id)?.fetch?.id).find(id => id), has: run.carry, woken: run.woken, shoes: run.shoes, record: (run.bestWas > 0 && run.passedBest) || undefined });
     }
   }
   if (run.took) told.gave = run.took.id;

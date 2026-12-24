@@ -3,7 +3,7 @@ import type { Lang } from '../contract';
 import { choose, fill, LOST, numbersOf } from '../content/lost';
 import type { TextKey } from '../content/strings';
 import { learnPersian, needsPersian } from '../art/lettering';
-import { drawSheet, frameOf, hang, nameBox, pictureOf, type Sheet, SIZE, tiltOf, upsideDown, wallOf, writeName } from '../art/poster';
+import { drawSheet, frameOf, hang, nameBox, pictureOf, readable, redSize, type Sheet, SIZE, tiltOf, upsideDown, wallOf, writeName } from '../art/poster';
 import { NAME, type Kept, type Lost } from './kept';
 import { pickShot, type Shot } from './moments';
 import type { Translate } from './stage';
@@ -18,9 +18,11 @@ function wordsOf(kept: Kept, lang: Lang, others: readonly Kept[]): { shot: Shot;
   const numbers = numbersOf(kept.told, now === undefined ? undefined : Math.round(now));
   return { shot, text: said.text.map(t => fill(lang, t, numbers)) };
 }
+/** With as much before it as there is room for. */
+export function redLine(lang: Lang, text: string): string { const all = LOST[lang].if.split('|').map(before => before + text); return all.find(t => redSize(t) >= readable(t)) ?? all[all.length - 1]!; }
 function sheetOf(kept: Kept, lang: Lang, tr: Translate, others: readonly Kept[]): { sheet: Sheet; shot: Shot } {
   const { shot, text } = wordsOf(kept, lang, others), { seed, place, night, tonight, by } = kept.told, L = LOST[lang];
-  return { shot, sheet: { title: L.title, lines: text.slice(0, 3), found: L.if + text[3]!, strip: L.strip, note: text[4], seed, place, night, tonight, undrawn: tonight === 'bed' ? tr(WORDS[by] ?? 'wordBin') : undefined } };
+  return { shot, sheet: { title: L.title, lines: text.slice(0, 3), found: redLine(lang, text[3]!), strip: L.strip, note: text[4], seed, place, night, tonight, undrawn: tonight === 'bed' ? tr(WORDS[by] ?? 'wordBin') : undefined } };
 }
 /** Everything but the name. `k`: pixels to a unit. A picture that cannot be drawn is left out. */
 function paint(c: HTMLCanvasElement, sheet: Sheet, shot: Shot | undefined, k: number, lang: Lang, tr: Translate): void {

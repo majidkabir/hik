@@ -34,7 +34,7 @@ function readWalk(raw: unknown): Kept | undefined {
   const did = Object.fromEntries(Object.entries(isRecord(t.did) ? t.did : {}).filter(([, n]) => isNumber(n)));
   const told: Told = {
     seed: number(t.seed), t: number(t.t), far: number(t.far), left: number(t.left), place: t.place as Told['place'], night: number(t.night) || 1, tonight: isTonight(t.tonight) ? t.tonight : undefined, by: t.by as Told['by'],
-    kind: (['trip', 'bonk', 'woken', 'out'] as const).find(k => k === t.kind) ?? 'trip', word: t.word === true || undefined, slipped: t.slipped === true || undefined, sent: fetched(t.sent), has: fetched(t.has), gave: fetched(t.gave),
+    kind: (['trip', 'bonk', 'woken', 'out'] as const).find(k => k === t.kind) ?? 'trip', word: t.word === true || undefined, sent: fetched(t.sent), has: fetched(t.has), gave: fetched(t.gave),
     doors: number(t.doors), gags: (Array.isArray(t.gags) ? t.gags : []).filter((g): g is GagId => (GAG_ORDER as unknown[]).includes(g)), cm: number(t.cm) || undefined, hats: number(t.hats), chain: number(t.chain), woken: number(t.woken), shoes: t.shoes === true, record: t.record === true || undefined, did,
   };
   const { said } = raw, lang = isRecord(said) && (['en', 'da', 'fa'] as const).find(l => l === said.lang), text = isRecord(said) && Array.isArray(said.text) ? said.text.filter((x): x is string => typeof x === 'string' && x.length < 90) : [];

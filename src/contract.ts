@@ -39,7 +39,7 @@ export type Deed = 'hic' | 'slip' | 'big' | 'lid' | 'bed' | 'startle' | 'hatLost
 export interface Told {
   seed: number; t: number; far: number; left: number; // seconds, metres, and metres that were left to the next door
   place: PlaceId; night: number; tonight?: TonightId;
-  by: ObstacleId; kind: FallKind; word?: boolean; slipped?: boolean; // what stopped him; it was only written there; the hiccup had come out by itself
+  by: ObstacleId; kind: FallKind; word?: boolean; // what stopped him; it was only written there
   sent?: FetchId; has?: FetchId; gave?: FetchId;      // what she would like him to fetch, what he had in his hand when he fell, what she got
   doors: number; gags: GagId[]; cm?: number;          // times past his own door, in which ways, and the closest measurement
   hats: number; chain: number; woken: number; shoes: boolean; // most hats on top of his own, most lids in a row, windows on the evening `hush`, both shoes on

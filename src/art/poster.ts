@@ -26,7 +26,7 @@ export const paperOf = (s: Pick<Sheet, 'tonight' | 'place'>): Paper => ({ ...PLA
 
 /** Where things stand. On the evening he turned round the sheet was filled in from the other end. */
 interface Plan { title: [y: number, size: number]; pic: [y: number, h: number]; name: [y: number, size: number]; lines: number; found: number; cut: number; strips: 1 | -1 }
-const PLAN: Plan = { title: [80, 66], pic: [92, 131], name: [257, 36], lines: 283, found: 347, cut: 361, strips: 1 };
+const PLAN: Plan = { title: [79, 65], pic: [89, 140], name: [263, 35], lines: 290, found: 351, cut: 364, strips: 1 };
 export const planOf = (tonight?: TonightId): Plan => tonight === 'turned' ? { title: [424, 66], pic: [230, 131], name: [212, 36], lines: 136, found: 111, cut: 88, strips: -1 }
   : tonight === 'moon' ? { ...PLAN, title: [72, 60], pic: [82, 148], name: [263, 34], lines: 287, found: 348 } : tonight === 'hush' ? { ...PLAN, title: [66, 42], pic: [84, 139] } : PLAN;
 /** Where the name goes; y is the line it stands on. */
@@ -36,6 +36,10 @@ export const tiltOf = (seed: number, tonight?: TonightId): number => tonight ===
 
 /** Never wider than its place: a long line is written a little smaller. */
 function fit(text: string, size: number, wide: number, o: TextOpts): number { const w = layout(text, size, o).width; return w > wide ? size * wide / w : size; }
+/** The red line, which is what people laugh at: it may use nearly all of the paper. redSize: how big will this be written? Persian letters are narrow and tall, and can be read when they are smaller. */
+const RED_LINE = { size: 18.4, wide: WIDE - 16 };
+export const redSize = (text: string): number => fit(text, RED_LINE.size, RED_LINE.wide, { weight: 0.13 });
+export const readable = (text: string): number => (needsPersian(text) ? 13.4 : 14.6);
 export function write(ctx: Ctx, text: string, y: number, size: number, o: TextOpts, wide = WIDE - 32, x = MID): number { const s = fit(text, size, wide, o); drawText(ctx, text, x, y, s, { align: 'center', drunk: 0.7, ...o }); return s; }
 
 // ---------- the name ----------
@@ -45,12 +49,12 @@ const PLAINER = "'Chalkboard SE', 'Comic Sans MS', 'Comic Neue', 'Coming Soon', 
 /** Somebody has scribbled beside it, if the name leaves room for that. */
 function scribble(ctx: Ctx, s: Sheet, name: number): void {
   const P = paperOf(s), y = planOf(s.tonight).name[0]; if (!s.note || name > WIDE - 190) return;
-  const o: TextOpts = { weight: 0.11, color: P.ink === INK ? BIRO : P.ink, seed: 9, align: 'center', maxWidth: 78, lineHeight: 0.98 }, { lines } = layout(s.note, 13.5, o);
-  ctx.save(); ctx.translate(LEFT + WIDE - 46, y - 14); ctx.rotate(-0.13); drawText(ctx, s.note, 0, 4 - (lines.length - 1) * 7, 13.5, o); ctx.restore();
+  const o: TextOpts = { weight: 0.11, color: P.ink === INK ? BIRO : P.ink, seed: 9, align: 'center', maxWidth: 74, lineHeight: 0.98 }, { lines } = layout(s.note, 13.5, o);
+  ctx.save(); ctx.translate(LEFT + WIDE - 49, y - 13); ctx.rotate(-0.13); drawText(ctx, s.note, 0, 4 - (lines.length - 1) * 7, 13.5, o); ctx.restore();
 }
-/** Writes the name, and says how wide it is and where each letter ends, for whoever is still typing. `reveal`: the last letter is on its way. */
+/** Writes the name, and says how wide it is and where each letter ends, for whoever is still typing. An Å is a storey higher than an A, so it is written smaller. */
 export function writeName(ctx: Ctx, name: string, s: Sheet): { size: number; upTo(n: number): number } {
-  const joined = needsPersian(name), at = planOf(s.tonight).name, y = at[0] - (joined ? 5 : 0), big = at[1] * (joined ? 0.9 : 1), color = paperOf(s).ink, wide = WIDE - 40;
+  const joined = needsPersian(name), at = planOf(s.tonight).name, y = at[0] - (joined ? 5 : 0), big = at[1] * (joined ? 0.9 : /\p{Lu}\p{M}/u.test(name.normalize('NFD')) ? 0.82 : 1), color = paperOf(s).ink, wide = WIDE - 40;
   if (canWrite(name)) {
     const o: TextOpts = { weight: 0.155, color, seed: s.seed % 97 + 1, drunk: s.tonight === 'tidy' ? 0 : 0.8 }, size = fit(name, big, wide, o); if (name.trim()) drawText(ctx, name, MID, y, size, { ...o, align: 'center' }); scribble(ctx, s, layout(name, size, o).width);
     return { size, upTo: (n) => layout(name.slice(0, n), size, o).width };
@@ -104,10 +108,11 @@ export function drawSheet(ctx: Ctx, s: Sheet): void {
   sheet(ctx, p, s);
   const o: TextOpts = { color: P.ink, weight: 0.125, drunk: neat ? 0 : 0.7, seed: s.seed % 89 };
   const joined = needsPersian(s.title); // tall hats and low tails
-  write(ctx, s.title, L.title[0] - (joined ? 11 * L.title[1] / 66 : 0), L.title[1] * (joined ? 0.78 : 1), { color: eve === 'hush' ? P.ink : P.red, weight: eve === 'hush' ? 0.12 : 0.19, seed: s.seed % 13 + 1, drunk: neat ? 0 : 1 }, WIDE - 40);
+  write(ctx, s.title, L.title[0] - (joined ? 13 * L.title[1] / 65 : 0), L.title[1] * (joined ? 0.65 : s.title.length > 4 ? 0.94 : 1), { color: eve === 'hush' ? P.ink : P.red, weight: eve === 'hush' ? 0.12 : s.title.length > 4 && !joined ? 0.165 : 0.19, seed: s.seed % 13 + 1, drunk: neat ? 0 : 1 }, WIDE - 40);
+  if (eve === 'snow') for (let i = 0; i < 40; i++) { p.begin(i); p.fill(circle(hash(i, 1) * SIZE.w, 40 + hash(i, 2) * (SIZE.h - 50), 1.6 + 2 * hash(i, 3)), i % 2 ? '#fff' : '#dfeaf2'); } // behind the writing
   frame(ctx, p, s, L, P);
-  s.lines.forEach((t, i) => write(ctx, t, L.lines + i * 19.6, eve === 'hush' ? 15.5 : 17.8, { ...o, seed: o.seed! + i * 7 }));
-  write(ctx, s.found, L.found, 18.4, { ...o, color: P.red, weight: 0.13 });
+  s.lines.forEach((t, i) => write(ctx, t, L.lines + i * 19.2, eve === 'hush' ? 15.5 : 17.8, { ...o, seed: o.seed! + i * 7 }));
+  write(ctx, s.found, L.found, RED_LINE.size, { ...o, color: P.red, weight: 0.13 }, RED_LINE.wide);
   extras(ctx, p, s, L, P); ctx.restore(); lastly(ctx, p, s);
 }
 /** The whole paper hangs a little crooked, and once in a while it hangs on its head. */
@@ -133,16 +138,16 @@ function undrawn(ctx: Ctx, p: Pen, s: Sheet, w: number, h: number): void {
 function extras(ctx: Ctx, p: Pen, s: Sheet, L: Plan, P: Paper): void {
   const eve = s.tonight; p.halo = 0;
   if (eve === 'glasswater') for (const [x, y, r] of [[296, 60, 27], [303, 71, 26]] as const) { ctx.globalAlpha = 0.3; p.begin(r); p.line(circle(x, y, r), 5, '#3aa0d8'); ctx.globalAlpha = 1; } // somebody put a glass on it
-  if (eve === 'ducks') for (let i = 0; i < 11; i++) { const x = LEFT + 6 + (i % 2) * 5, y = 352 - i * 25; p.begin(i); for (const a of [-0.5, 0, 0.5]) p.line({ closed: false, p: [x, y, x + 3 * Math.sin(a * 1.6), y - 4, x + 7 * Math.sin(a * 1.6), y - 7] }, 1.5, '#e07b00'); }
+  if (eve === 'ducks') for (let i = 0; i < 7; i++) { const x = LEFT + 6 + (i % 2) * 5, y = 234 - i * 25; p.begin(i); for (const a of [-0.5, 0, 0.5]) p.line({ closed: false, p: [x, y, x + 3 * Math.sin(a * 1.6), y - 4, x + 7 * Math.sin(a * 1.6), y - 7] }, 1.5, '#e07b00'); }
   if (eve === 'birthday') { const c = ['#ffd400', '#ff5fa2', '#12a5a0', '#7a4be0', '#ff7a00', '#2742e8']; p.line(spline([[LEFT - 20, 2], [MID - 80, 9], [MID, 3], [MID + 80, 9], [LEFT + WIDE + 20, 1]], false), 1.8, INK); for (let i = 0; i < 11; i++) { const x = LEFT + 8 + i * 29.5, y = 6 + 2.5 * Math.sin(i * 1.25 - 0.4); p.begin(i); p.shape(poly([x - 8, y, x + 9, y + 1, x + 1, y + 16]), c[i % 6]!, 1.5); } }
-  else if (eve === 'laundry') { p.line({ closed: false, p: [-30, 13, 180, 21, 400, 10] }, 2.6, INK); for (const x of [58, 180, 300]) { p.begin(x); p.shape(poly([x - 4.5, 3, x + 4.5, 3, x + 4, 33, x - 4, 33]), '#d9954e', 1.8); p.line({ closed: false, p: [x - 4, 19, x + 4, 18.5] }, 1.8, INK); } }
+  else if (eve === 'laundry') { p.line({ closed: false, p: [-30, 13, 180, 21, 400, 10] }, 2.6, INK); for (const x of [50, 310]) { p.begin(x); p.shape(poly([x - 4.5, 3, x + 4.5, 3, x + 4, 33, x - 4, 33]), '#d9954e', 1.8); p.line({ closed: false, p: [x - 4, 19, x + 4, 18.5] }, 1.8, INK); } }
   else if (eve === 'digging') for (const [x, y, r] of [[40, 26, -0.6], [322, 24, 0.55]] as const) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); p.begin(x); p.fill(poly([-34, -9, 34, -8, 33, 9, -34, 8]), '#fff'); for (let i = 0; i < 4; i++) p.fill(poly([-32 + i * 18, -9, -22 + i * 18, -9, -28 + i * 18, 9, -38 + i * 18, 9]), RED); p.line(poly([-34, -9, 34, -8, 33, 9, -34, 8]), 1.5, INK); ctx.restore(); }
-  else if (eve === 'tidy') for (const x of [40, 320]) for (const y of [34, 354]) { ctx.fillStyle = '#8b8f98'; ctx.fillRect(x - 6, y - 1, 12, 2.2); } // stapled, with a ruler
+  else if (eve === 'tidy') for (const x of [40, 320]) { ctx.fillStyle = '#8b8f98'; ctx.fillRect(x - 6, 27, 12, 2.2); } // stapled, with a ruler
   else if (eve === 'hurry') tape(p, 318, 26, 0.5); else if (L.strips < 0) { tape(p, 40, 428, 0.55); tape(p, 322, 428, -0.5); } else { tape(p, 38, 26, -0.52); tape(p, 324, 25, 0.5); }
 }
 function lastly(ctx: Ctx, p: Pen, s: Sheet): void { // on top of paper and wall
-  const eve = s.tonight, { w, h } = SIZE;
-  if (eve === 'snow') { p.begin(4); const q: number[][] = [[-10, -10, 1]]; q.push([-10, 27], [30, 19], [62, 26], [96, 15], [150, 20], [200, 14], [262, 22], [300, 16], [334, 25], [372, 20], [372, -10, 1]); p.shape(spline(q, true), '#fff', 2.4); for (let i = 0; i < 34; i++) { p.begin(i); p.fill(circle(hash(i, 1) * w, 40 + hash(i, 2) * (h - 50), 1.6 + 2 * hash(i, 3)), '#fff'); } p.begin(8); p.shape(spline([[-10, h + 10, 1], [-10, h - 14], [60, h - 22], [130, h - 9], [230, h - 13], [310, h - 24], [372, h - 12], [372, h + 10, 1]], true), '#fff', 2.4); }
+  const eve = s.tonight, { h } = SIZE;
+  if (eve === 'snow') { p.begin(4); const q: number[][] = [[-10, -10, 1]]; q.push([-10, 27], [30, 19], [62, 26], [96, 15], [150, 20], [200, 14], [262, 22], [300, 16], [334, 25], [372, 20], [372, -10, 1]); p.shape(spline(q, true), '#fff', 2.4); p.begin(8); p.shape(spline([[-10, h + 10, 1], [-10, h - 14], [60, h - 22], [130, h - 9], [230, h - 13], [310, h - 24], [372, h - 12], [372, h + 10, 1]], true), '#fff', 2.4); }
   if (eve === 'dark') { ctx.globalAlpha = 0.16; for (const r of [150, 96, 52]) { ctx.fillStyle = '#ffcf5a'; ctx.beginPath(); ctx.arc(322, 66, r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; p.begin(3); p.shape(poly([314, 62, 330, 62, 331, 104, 313, 104]), '#fff3d6', 2, '#0b0817'); p.shape(spline([[322, 60, 1], [314, 48], [323, 28, 1], [331, 48]], true), '#ffb400', 2, '#0b0817'); }
 }
 

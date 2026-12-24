@@ -50,7 +50,7 @@ describe('the lines', () => {
     }
   });
   it('only ask for things that the record knows, and for numbers that there are', () => {
-    const all = told({ did: { bed: 1, big: 1, startle: 1, bikes: 1, cones: 1, ducks: 1, hello: 1, saved: 1, water: 1, boo: 1, slip: 1, horse: 1, friend: 1, hand: 1, hic: 30 }, doors: 5, cm: 9, hats: 3, chain: 4, woken: 3, record: true, night: 2, word: true, slipped: true, shoes: true, t: 90, far: 400, left: 5, tonight: 'moon' });
+    const all = told({ did: { bed: 1, big: 1, startle: 1, bikes: 1, cones: 1, ducks: 1, hello: 1, saved: 1, water: 1, boo: 1, slip: 1, horse: 1, friend: 1, hand: 1, hic: 30 }, doors: 5, cm: 9, hats: 3, chain: 4, woken: 3, record: true, night: 2, word: true, shoes: true, t: 90, far: 400, left: 5, tonight: 'moon' });
     const known = new Set([...factsOf(all, 'fall'), ...factsOf(told({ t: 9, far: 20 }), 'fall')]);
     for (const by of Object.keys(SIZE)) known.add(`by:${by}`); for (const g of GAG_ORDER) known.add(`gag:${g}`); for (const { id } of TONIGHT) known.add(`tonight:${id}`);
     for (const f of ['milk', 'postcard', 'bread', 'pate', 'pencil', 'bulb']) for (const k of ['sent', 'has', 'gave']) known.add(`${k}:${f}`); for (const f of ['has', 'gave', 'empty']) known.add(f); for (const n of [1, 2, 3, 4, 5]) known.add(`place:${n}`);

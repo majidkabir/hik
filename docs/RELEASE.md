@@ -8,7 +8,7 @@ Everything not on this page (building, pictures, starting the workflows, pasting
 
 ## 1. Three secrets
 
-The same as for Aula+ and Safar-e Shahnameh. GitHub does not show old secrets, so take them from the source.
+GitHub does not show old secrets, so take them from the source.
 
 Open https://github.com/majidkabir/hik/settings/secrets/actions → **New repository secret**. Three times:
 
@@ -52,7 +52,7 @@ A run takes 10 to 15 Mac minutes, after about 5 cheap minutes of tests. While th
 
 Not on Google Play (Majid's decision, 24 December 2026). It is an APK, made by GitHub: Actions → Android → Run workflow. It starts the game on an emulator first, and only if that works it becomes a release.
 
-On the phone, signed in to GitHub: https://github.com/majidkabir/hik/releases → the newest "for Android" → `hik.apk` → allow the browser to install apps when it asks. A new version installs over the old one and the fridge stays.
+On the phone: https://github.com/majidkabir/hik/releases/latest/download/hik.apk → allow the browser to install apps when it asks. A new version installs over the old one and the fridge stays.
 
 # If it should go to Google Play after all
 

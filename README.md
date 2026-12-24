@@ -1,5 +1,11 @@
 # Hik
 
+<img src="store/app-store/en/iphone-6.3-3-hats.png" width="230" alt="Hik on a bin, with four traffic cones on his head"> <img src="store/app-store/en/iphone-6.3-4-moon.png" width="230" alt="The moon came down to have a look at him"> <img src="store/app-store/en/iphone-6.3-5-preben.png" width="230" alt="Hik lands in Preben's hammock">
+
+**[Play it in the browser](https://claude.ai/artifact/5axK2yhwkoyweiahQ86vsx)** · **[Android: hik.apk](https://github.com/majidkabir/hik/releases/latest/download/hik.apk)** · iPhone: on its way
+
+English, Danish and Persian. No ads, no account, nothing collected.
+
 A drunk doodle tries to walk home and keeps missing his own front door. One thumb, no end, no internet. TypeScript and canvas, one web build, wrapped by Capacitor for iPhone and Android.
 
 What it is and why: [docs/PRODUCT.md](docs/PRODUCT.md). Rules and texts: [docs/STORY.md](docs/STORY.md).

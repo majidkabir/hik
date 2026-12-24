@@ -1,6 +1,6 @@
 name: CI
 
-# Tests and builds the web game on every push. Cheap (Ubuntu). The phone builds are android.yml and testflight.yml.
+# Tests and builds the web game on every push. Cheap (Ubuntu). The long proofs are fairness.yml, the phone builds are android.yml and testflight.yml.
 
 on: push
 
@@ -23,7 +23,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run test:long # two hundred streets, walked
       - run: npm run build
       - name: Size budget (3 MB)
         run: |

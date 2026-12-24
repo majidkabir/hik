@@ -1,0 +1,29 @@
+name: Fairness
+
+# Two hundred streets, walked by a perfect player. Slow, so only when the rules or the street have changed.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/core/**", "src/content/**", "tests/long/**"]
+
+concurrency:
+  group: fairness
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  streets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:long

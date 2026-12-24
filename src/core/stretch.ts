@@ -155,7 +155,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (o.clear) list.push({ id: 'space', x: start + RARE.spaceFrom });
     if (o.evening?.water) for (let x = o.nextWater!; x < end - WATER.after; x += between(r, ...o.evening.water)) list.push({ id: 'water', x: Math.max(start + 5, x) });
     else if (start > WATER.from && !scripted) list.push({ id: 'water', x: start + (end - start) * between(r, WATER.between[0], late ? WATER.early : WATER.between[1]) });
-    if (o.nextBoo < end) list.push({ id: 'boo', x: Math.max(start + 5, o.nextBoo) });
+    if (o.nextBoo < end && (!o.fetch || o.fetch.last)) list.push({ id: 'boo', x: Math.max(start + 5, o.nextBoo) }); // not where she wants something: without a hiccup he cannot reach it
     if (o.fetch && !o.fetch.last) list.push({ id: 'fetch', x: start + (end - start) * between(r, ...FETCH.between) });
     return list.sort((a, b) => a.x - b.x);
   }

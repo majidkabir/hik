@@ -314,13 +314,13 @@ Independent of tonight, at most one in a run, never before 60 m. Event `{ type: 
 
 | Measure | Now | Target |
 |---|---|---|
-| Touches in 10 s | 4.1 / 4.4 / 4.7 | 4.2 / 4.5 `!` ≥ 3.9 |
-| Waits of over 4 s | 25 / 20 / 14 %, nearly none of it at a door | ≤ 25 % `!` |
+| Touches in 10 s | 4.2 / 4.5 / 4.9 | 4.2 / 4.5 `!` ≥ 3.9 |
+| Waits of over 4 s | 25 / 19 / 12 %, nearly none of it at a door. For the clumsy one it is just at the limit, and 26 in some hundreds | ≤ 25 % `!` |
 | New in a go, without excuses | 2.1 / 1.2 / 2.2 | ≥ 2 |
 | Goes with nothing new | 0 | ≤ 2 % `!` |
 | First 25 s the same | 15 % | ≤ 30 `!` |
-| Middle go, clumsy | 77 s | 50 to 80 s |
-| Over within 10 s | 5 / 2 / 6 % | ≤ 6 % |
+| Middle go, clumsy | 67 s | 50 to 80 s |
+| Over within 10 s | 5 / 0 / 5 % | ≤ 6 % |
 
 - **Waits "only after doors" was the wrong way round.** Behind a door his clock now begins at 0.8 s, so nearly none of the waiting is there. What is left is his own hic doing the work, bedsheets, and Preben. Bedsheets come later and half as often, and the last thing before a door stands as close as it may.
 - **`family` is 0.61 s front to front,** not 0.60 s apart. Otherwise the wave runs away from him and nobody can stroll under all four.
@@ -330,7 +330,9 @@ Independent of tonight, at most one in a run, never before 60 m. Event `{ type: 
 - **Weights:** `birthday` was too kind (hats save him) and has barriers and holes as well; `bed` has more bins, washing and Preben; `hurry` has joggers and bins.
 - **Sights** wait 19 to 25 s, which with the doors in between makes about half a minute. **Rare things** begin with the sixth go. `late` and `hand` get an empty stretch of street.
 - **Checked:** perfect player, all 20 evenings on ten streets each and all sentences ten times each: 0 falls. Clumsy, 60 goes for each evening that changes the street: middle go 35 to 110 s.
-- **Falls for each sentence:** `horses`, `rush`, `moving` and `moth` cause about two to three times their share of a clumsy player's falls. They are 1 % of the street each, so this rests on a handful of falls.
+- **Falls for each sentence, not reached:** the limit is twice its share. In 500 to 900 clumsy goes `moving`, `moth`, `rush` and `horses` caused two to four times theirs, each with about ten falls. Longer gaps (1.45, 1.4 and 1.5 s) did not clearly help. They are 1 % of the street each. The next knob is to begin them later than 140 m.
+- **One trap is left:** thrown off a bin, his own hic can send up a cone just where he lands. 1 in about 490 landings.
+- **A bedsheet never shares a stretch with something to fetch:** without a hiccup he could not reach it.
 
 # Wave 3: something to walk home for
 

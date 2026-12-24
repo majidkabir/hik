@@ -220,7 +220,7 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 
 **Gaps.** Gaps are measured in time, then turned into metres at the walking speed at that spot. From the back edge of A to the front edge of B:
 
-    gap = speed × (exit(A) + 0.07 + entry(B)) × slack × random(1.00 to 1.18)
+    gap = speed × (exit(A) + 0.05 + entry(B)) × slack × random(1.00 to 1.15)
     slack = (1 + 0.38 × e^(−distance / 220) + 0.75 × e^(−distance / 30)) × part, never under 0.7
     part  = 1.05 in the first quarter of the way between two doors, 0.85 up to 60 %, 0.7 to the door
 
@@ -233,7 +233,7 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 
 - The first gap after a door has no slack: nothing has happened there for a while.
 - **One more go:** in a restart his clock begins at 1.3 s and the first gap has a slack of 1.5, so the first thing that counts comes 4.4 s after the touch (middle of 200 streets). The gap after it is 1.4 times as long. Not for somebody new (section 9).
-- The 0.07 is time to notice, on top of all that. The slack may go under 1 because exit(A) is a full hic released as late as possible, and nearly nobody needs all of that; what is too tight fails the proof and moves on. Holding in the air is a bonus the formula does not count on.
+- The 0.05 is time to notice, on top of all that. The slack may go under 1 because exit(A) is a full hic released as late as possible, and nearly nobody needs all of that; what is too tight fails the proof and moves on. Holding in the air is a bonus the formula does not count on.
 - **Loaded pairs** break the rule on purpose: the hic you held under the first clears the second. `lamp` then `barrier` 0.76 s later (from 170 m, release window 0.36 s). `hammock` then `ducks` 0.40 s later (from 390 m, release window 0.18 s, set by the length of the ducks and not by the gap).
 - **The row:** three to five bins (in The hat's family four cones), front to front exactly one throw apart, 0.516 s. Come down on the first and they carry him along. Once in a stretch at most, 0.45 likely at each choice, only after three lids in all, never before 60 m, in a trick, on the second night or in Tomorrow. It cannot be passed without riding, so the proof rides it too. Cones in a row stand to attention: they catch nothing. The release may be 0.10 s early and 0.06 s late if the touch was right, 0.18 and 0.12 s if touch and release are off together.
 - **Behind a door,** once he knows the way, his clock begins at 0.8 s, so that the first thing that counts comes about 4 s after the landing. That is the breath. The last thing before a door, or the hardest sentence of the place (section 14), stands as close to the clear 10 m as it can.
@@ -249,7 +249,7 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 | id | What | Where | Effect |
 |---|---|---|---|
 | `water` | A glass of water on a window sill, 2.1 m up | One in each place from 60 m on. Reached by a hold of 0.3 s or more, always on a clear stretch. | 8 s: his own hiccups stop and he can hold for 2.0 s instead of 1.35. The x is drawn lying down. |
-| `boo` | A bedsheet on a washing line that says boo | The first at 230 to 350 m, then every 380 to 520 m, at walking height, on a clear stretch. Never less than 6.6 s of walking before the last 10 m of a place, and never inside a trick other than `catching`. | **Cured** for 4 s. No hiccups, no control, no danger: he walks upright, things step out of his way, the drawing is suddenly correct. Then one hic, and everything is back. Things keep stepping aside until 1.0 s after he lands. |
+| `boo` | A bedsheet on a washing line that says boo | The first at 230 to 350 m, then every 440 to 600 m, at walking height, on a clear stretch. Never less than 6.6 s of walking before the last 10 m of a place, and never inside a trick other than `catching`. | **Cured** for 4 s. No hiccups, no control, no danger: he walks upright, things step out of his way, the drawing is suddenly correct. Then one hic, and everything is back. Things keep stepping aside until 1.0 s after he lands. |
 | `sandwich` | Rye bread and liver pâté, from the house | Only by getting within 30 cm of the door. It is thrown after him. | Rides in his free hand. The next fall is forgiven: the sandwich takes it, he pops up 1.0 m and is safe for 1.0 s. Over `undrawn`, the artist quickly draws a plank. He carries one at most. |
 
 **Score.** One number: metres past his first landing. It is written on the pavement as "212 m too far". A second record is kept: closest to the door, in centimetres. One is for nerve, one is for stamina.
@@ -604,7 +604,7 @@ Texts are in section 11, numbers in `src/core/tuning.ts`, the list of evenings i
 - `hush`: every hic of 1.6 m or more wakes one window, except in The hat's family and The margin. After the fall he is told how many.
 - `none`: 25 m without a hiccup, an x or anything in the way. The key fits. Preben opens. 3.2 s later they are back.
 
-**Sentences.** Once he knows the way, more than half of what comes on a free stretch is a phrase: several things with gaps of their own, a breath of 0.3 s after them, never one of the last two again. Those marked `late` come from 140 m on, because he has to begin holding in the air. The proof counts on that inside a phrase and nowhere else. The hardest one that the place has comes last before a door.
+**Sentences.** Once he knows the way, more than half of what comes on a free stretch is a phrase: several things with gaps of their own, a breath of 0.2 s after them, never one of the last two again. Those marked `late` come from 140 m on, because he has to begin holding in the air. The proof counts on that inside a phrase and nowhere else. The hardest one that the place has comes last before a door.
 
 **The wave.** When a cone hops it hiccups too, and the next one less than 4 m further on catches it, once each. The family stands 0.61 s of walking apart, so the wave runs at his pace: one hic about a second before the first cone, and he strolls under all four.
 

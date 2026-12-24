@@ -121,8 +121,8 @@ jobs:
       - name: Keep the pictures on the branch emulator-pictures (only the newest)
         if: always() && inputs.try_it
         run: |
-          ls emulator/*.png || exit 0
-          rm -rf /tmp/pictures && mkdir /tmp/pictures && cp emulator/*.png /tmp/pictures && cd /tmp/pictures
+          [ -d emulator ] || exit 0
+          rm -rf /tmp/pictures && mkdir /tmp/pictures && cp emulator/* /tmp/pictures && cd /tmp/pictures
           git init -q -b emulator-pictures && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Run $BUILD_NUMBER"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" emulator-pictures

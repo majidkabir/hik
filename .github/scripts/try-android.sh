@@ -8,20 +8,20 @@ fail() { echo "::error::$1"; adb logcat -d > emulator/log.txt; exit 1; }
 shot() { adb exec-out screencap -p > "emulator/$1.png"; }
 in_front() { adb shell dumpsys activity activities | grep -E "(top|m)ResumedActivity" | grep -q "$app"; }
 
-# The clock in the status bar must not count as the game moving.
-adb shell settings put global sysui_demo_allowed 1
-adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
-adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 2307 >/dev/null
+# Android's own first-time notes and clock are not the game.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity"
 sleep 1; shot 1-start
 sleep 8; shot 2-running
+in_front || fail "The game left the screen by itself"
 # A page that never loaded is one flat colour and packs down to almost nothing.
 [ "$(stat -c %s emulator/2-running.png)" -gt 60000 ] || fail "The screen is empty"
 
 for _ in 1 2 3; do adb shell input swipe 500 1600 500 1600 700; sleep 1; done   # three held hiccups
 shot 3-played
+in_front || fail "The game left the screen while it was played"
 
 # Back must pause: the game stays in front and the picture stands still. The tap first, in case he has fallen
 # (after a fall there is nothing to pause, and back leaves the app).

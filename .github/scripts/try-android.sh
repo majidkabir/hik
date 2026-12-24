@@ -8,6 +8,10 @@ fail() { echo "::error::$1"; adb logcat -d > emulator/log.txt; exit 1; }
 shot() { adb exec-out screencap -p > "emulator/$1.png"; }
 in_front() { adb shell dumpsys activity activities | grep -E "(top|m)ResumedActivity" | grep -q "$app"; }
 
+# The clock in the status bar must not count as the game moving.
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 2307 >/dev/null
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity"

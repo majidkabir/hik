@@ -118,7 +118,7 @@ Kept for the door, from the second in a walk on, and for rare moments: he hums t
 
 **At the door 1 cm is 1 cent.** The house holds F sharp, he starts a semitone under her and closes in, and the beating slows down: 13 a second at 64 cm, 6.4 at 30, 2.3 at 11, 0.6 at 3. This works at every door, with or without the song, and with the music switched off. After 30 cm or closer the two notes are played once more when he lands.
 
-**Is any of it somebody else's?** `tools/audio-tunes.py` compares the song and all sixteen tunes with 101 well-known openings (typed from memory). For the song it fails on 4 equal intervals in a row, 3 with the same rhythm, or 3 from the first note of the known tune. That rule forbids every scale, and is why the first tunes were no tunes; so for the neighbours it is 5 in a row, 4 with the same rhythm, or a known opening where a bar of ours begins. `--abc` searches folk tunes too: among 12,978 of them the longest run shared with a neighbour's tune was 8 intervals (a child's scale, and an old quick march), or 6 with the same rhythm. A list cannot prove it: ask people.
+**Is any of it somebody else's?** `tools/audio-tunes.py` compares the song and all sixteen tunes with 101 well-known openings (typed from memory). For the song it fails on 4 equal intervals in a row, 3 with the same rhythm, or 3 from the first note of the known tune. That rule forbids every scale, and is why the first tunes were no tunes; so for the neighbours it is 5 in a row, 4 with the same rhythm, or a known opening where a bar of ours begins. `--abc` searches folk tunes too: among 12,978 of them the longest run shared with a neighbour's tune is 8 intervals, or 6 with the same rhythm; the march began like a reel for 9, and was changed. A list cannot prove it: ask people.
 
 ## A quiet evening (`quiet.ts`)
 One small thing every 10 to 20 s, none of them twice in 75 s: a dog, cutlery, a television through a wall, a freewheel, a moth and a lamp. Roadworks have relay, tape and chain. The margin has pencil, rubber and sharpener. Tomorrow has blackbird, pigeon, coffee and newspaper.
@@ -128,11 +128,11 @@ It lasts the whole evening, not one run. `tools/audio-check.py` plays three even
 
 | | At first | Now |
 |---|---|---|
-| Music, the song included | nearly all the time | 31 % |
+| Music, the song included | nearly all the time | 30 to 33 % |
 | Loud hiccups a minute | about 21, one kind | about 10, 28 kinds, and 2 really big ones, 7 kinds |
 | One kind of big hiccup | | at most 10 times in 15 minutes |
 | The same bars of the same tune | phrase A at every restart | not within 6 minutes, usually 15 |
-| The song at the door | every door | about 30 times an hour, in three versions |
+| The song at the door | every door | 32 to 37 times an hour, in three versions |
 | Anything else that can be recognised | | about once a minute at most (six bicycles in a street: a little more) |
 | Only his own body | | about 30 % of the time |
 

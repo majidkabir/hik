@@ -23,7 +23,7 @@ def sharp(x, sr):
 def kind(slot):
     k = slot.split('#')[0].split(':')
     return {'kit': k[-1], 'hic': 'hic ' + k[-1], 'cluck': 'the four steps', 'lid': 'lid ' + (k[1] if len(k) > 1 else ''), 'bell': 'bell', 'song': ' '.join(k), 'world': ' '.join(k), 'two': 'measurement', 'end': ' '.join(k)}.get(k[0])
-INSIDE = {'plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough', 'spray', 'clap'}   # part of a neighbour when he is playing
+INSIDE = {'plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough', 'spray', 'clap', 'bintap', 'snooze', 'tick', 'dig'}   # part of a neighbour when he is playing
 FEET = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'snowshoe', 'snowsock'}
 
 if not A.only_sound:

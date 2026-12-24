@@ -33,7 +33,7 @@ export function createLids(desk: Desk, world: World) {
 
   return {
     /** Something with a lid is coming. */
-    ready(id: ObstacleId): void { const l = MADE_OF[id]; if (!l) return; for (let m = 60; m <= 87; m += 3) desk.want(`lid:${l[0]}:${m}`); },
+    ready(id: ObstacleId): void { const l = MADE_OF[id]; if (!l) return; for (let m = 57; m <= 87; m += 3) desk.want(`lid:${l[0]}:${m}`); },
     /** What the street needs for the pah, once. */
     street(): void { for (const [i, a, z] of [['pizz', 39, 54], ['reed', 57, 72], ['choir', 57, 72], ['cello', 60, 72], ['horn', 60, 75], ['trumpet', 72, 84]] as const) for (let m = a; m <= z; m += 3) desk.want(`inst:${i}:${m}`); for (let m = 60; m <= 87; m += 3) desk.want(`lid:tick:${m}`); },
     get busy() { return desk.now - at < 1.1; },
@@ -41,7 +41,7 @@ export function createLids(desk: Desk, world: World) {
       const [lid, rattle] = MADE_OF[id] ?? MADE_OF.bin!, t = desk.now;
       if (n <= 1 || t - at > 3) { home = world.key; let s: number; do s = pick([0, 1, 3, 4]); while (s === last); from = last = s; }
       at = t; const mine = ++pah, i = from + n - 1, pan = clamp((n - 1) * 0.04, 0, 0.2), top = Math.sqrt(height / 12);
-      for (const [m, db] of stairs(home, from, n)) { const [slot, rate] = slotFor(lid, m); desk.play(desk.get(slot), { db: MIX.lid + db + 2 * power + Math.min(3.5, (n - 1) * 0.9), rate: rate * (1 + (rnd() - 0.5) * 0.004), pan }); }
+      for (const [m, db] of stairs(home, from, n)) { const [slot, rate] = slotFor(lid, m); desk.play(desk.get(slot), { db: MIX.lid + db + (lid === 'plank' ? 4 : 0) + 2 * power + Math.min(3.5, (n - 1) * 0.9), rate: rate * (1 + (rnd() - 0.5) * 0.004), pan }); }
       desk.hit(rattle, MIX.lid - 7 + 2 * rnd(), { pan, rate: between(0.94, 1.08) });
       if (n === 1) this.street();
       if (n < 2 || !street) return;

@@ -108,7 +108,7 @@ with sync_playwright() as p:
         body = [(t, t + l) for slot, t, _, l in H if slot.split('#')[0] not in {'kit:' + x for x in OFTEN} | {'hic:small', 'hic:mid'} and not slot.startswith(('cluck', 'inst', 'leak', 'lid'))]
         for slot, t, _, _ in sorted(H, key=lambda h: h[1]):
             k = slot.split('#')[0].split(':'); k = {'kit': k[-1], 'hic': 'hic ' + k[-1], 'cluck': 'the four steps', 'lid': 'lid ' + k[1], 'bell': 'bell', 'song': ' '.join(k), 'world': ' '.join(k), 'two': 'measurement'}.get(k[0])
-            if k is None or (not k.startswith(('song', 'world', 'hic')) and k in ('plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough', 'spray', 'clap') and inside(t)): continue
+            if k is None or (not k.startswith(('song', 'world', 'hic')) and k in ('plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough', 'spray', 'clap', 'bintap', 'snooze', 'tick', 'dig') and inside(t)): continue
             if k in TOGETHER and t - last.get(k, -9) < 3: last[k] = t; continue
             if k in last: gaps[k].append(t - last[k])
             last[k] = t; C[k] += 1

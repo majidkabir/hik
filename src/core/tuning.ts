@@ -35,12 +35,12 @@ export const PHRASES: Record<string, Phrase> = {
   prebens: { ids: ['hammock', 'hammock'], gaps: [0.1], places: [2, 4], hard: 2 },
   hush: { ids: ['hammock', 'lamp', 'bin'], gaps: [0.15, 0.76], places: [2, 4], hard: 6, late: true },
   ring: { ids: ['bikes', 'washing'], gaps: [0.35], places: [2, 5], hard: 2 },
-  digging: { ids: ['barrier', 'barrier'], gaps: [1.25], places: [3], hard: 5, late: true },
+  digging: { ids: ['barrier', 'barrier'], gaps: [1.4], places: [3], hard: 5, late: true },
   moth: { ids: ['undrawn', 'undrawn'], gaps: [1.0], places: [3, 4], hard: 4, late: true },
-  horses: { ids: ['crossout', 'crossout'], gaps: [1.3], places: [4], hard: 7, late: true },
+  horses: { ids: ['crossout', 'crossout'], gaps: [1.5], places: [4], hard: 7, late: true },
   lidWash: { ids: ['bin', 'washing'], gaps: [0.7], places: [2, 4], hard: 3 },
-  rush: { ids: ['jogger', 'jogger', 'jogger'], gaps: [1.2, 1.2], places: [5], hard: 6, late: true, firstNight: true },
-  moving: { ids: ['ducks', 'jogger'], gaps: [1.25], places: [5], hard: 5, late: true, fast: true },
+  rush: { ids: ['jogger', 'jogger', 'jogger'], gaps: [1.4, 1.4], places: [5], hard: 6, late: true, firstNight: true },
+  moving: { ids: ['ducks', 'jogger'], gaps: [1.45], places: [5], hard: 5, late: true, fast: true },
 };
 export const PHRASE = { chance: 0.55, favourite: 0.5, breath: 0.3, late: 140, apart: 2, tries: 4, settle: 0.6 };
 export const HATS = 3;
@@ -89,7 +89,7 @@ export const SIGHTS = { first: [6, 10] as const, every: [19, 25] as const, apart
 /** Rare things. */
 export const RARE = {
   from: 6, after: 60, chance: { hand: 1 / 100, horse: 1 / 20, friend: 1 / 20, late: 1 / 5, gust: 1 / 5, lampWalk: 1 / 5 } satisfies Record<RareId, number>,
-  late: 4.6, space: { late: 5, hand: 3 }, spaceFrom: 24, gustFrom: 34,
+  late: 4.6, space: { late: 4.7, hand: 3 }, spaceFrom: 24, gustFrom: 34,
   friend: { behind: 1.6, ahead: 1.2, sways: 0.5, slowly: 0.7, keepsUp: 0.9, stands: 0.6 },
   horse: { wakes: 1.9, up: 1.2, seat: 0.98, metres: 40 },
   hand: { draw: 1.8, room: 0.3, inside: 0.6, beside: 0.2, fades: 1.6, rubs: 2.4 },
@@ -208,7 +208,7 @@ export const WISH = {
   handed: 0.6, // metres from the lock: she can reach what he brings
 };
 /** What she wants fetched. `low` hangs where water does; for `high` he needs a lid, or nearly all he has. */
-export const FETCH = { low: { y: 2.1, entry: 0.75, exit: 0.45 }, high: { y: 3.3, entry: 1.4, exit: 0.55 }, between: [0.2, 0.6] as const, last: 5.2 };
+export const FETCH = { low: { y: 2.1, entry: 0.95, exit: 0.5 }, high: { y: 3.3, entry: 1.4, exit: 0.55 }, between: [0.2, 0.6] as const, last: 5.2 };
 /** Every door of a go asks more: the sandwich at so many centimetres. */
 export const CLIMB = { sandwich: [30, 30, 25, 20, 15] as const };
 /** Section 16. Home. Metres from the lock, metres a second, and seconds. */

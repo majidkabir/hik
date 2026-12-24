@@ -1,36 +1,55 @@
 #!/usr/bin/env bash
-# Installs the debug APK, starts it, plays for a moment, and checks that it drew something, that the back button
-# pauses it, and that it is still alive.
+# Installs the APK, starts it, plays for about a minute, and checks that it draws, that it never leaves the screen
+# or restarts by itself, and that the back button pauses it. The machine is slow, so it waits instead of guessing.
 set -eu
 app=com.majidkabir.hik
 mkdir -p emulator
-fail() { echo "::error::$1"; adb logcat -d > emulator/log.txt; exit 1; }
+fail() { echo "::error::$1"; shot 9-failed || true; adb logcat -d > emulator/log.txt; exit 1; }
 shot() { adb exec-out screencap -p > "emulator/$1.png"; }
 in_front() { adb shell dumpsys activity activities | grep -E "(top|m)ResumedActivity" | grep -q "$app"; }
+pid() { adb shell pidof "$app" || true; }
+# A page that has not loaded is one flat colour and packs down to almost nothing.
+drawn() { [ "$(stat -c %s "emulator/$1.png")" -gt 150000 ]; }
+# How much of the picture changed, in percent. In a pause only small things move.
+changed() { python3 - "emulator/$1.png" "emulator/$2.png" <<'P'
+import sys
+from PIL import Image, ImageChops
+a, b = (Image.open(f).convert('RGB').resize((270, 600)) for f in sys.argv[1:3])
+d = ImageChops.difference(a, b).convert('L').point(lambda v: 255 if v > 24 else 0)
+print(round(100 * d.histogram()[255] / (270 * 600)))
+P
+}
 
-# Android's own first-time notes and clock are not the game.
-adb shell settings put secure immersive_mode_confirmations confirmed
+python3 -c 'import PIL' 2>/dev/null || pip install -q --break-system-packages pillow
+adb shell settings put secure immersive_mode_confirmations confirmed # Android's own first-time note
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+for _ in $(seq 30); do # until the phone has finished starting
+  load=$(adb shell cat /proc/loadavg | cut -d. -f1); [ "$load" -lt 4 ] && break; sleep 5
+done
+echo "load ${load:-?}"
 adb logcat -c
 adb shell am start -W -n "$app/.MainActivity"
-sleep 1; shot 1-start
-sleep 8; shot 2-running
-in_front || fail "The game left the screen by itself"
-# A page that never loaded is one flat colour and packs down to almost nothing.
-[ "$(stat -c %s emulator/2-running.png)" -gt 60000 ] || fail "The screen is empty"
+for i in $(seq 30); do shot 1-start; drawn 1-start && break; sleep 2; done
+drawn 1-start || fail "The screen is still empty after a minute"
+echo "drawn after about $((i * 2)) s"
+started=$(pid)
 
-for _ in 1 2 3; do adb shell input swipe 500 1600 500 1600 700; sleep 1; done   # three held hiccups
-shot 3-played
-in_front || fail "The game left the screen while it was played"
+for i in $(seq 25); do # held hiccups, short and long
+  adb shell input swipe 500 1600 500 1600 $((200 + i % 5 * 250)); sleep 1
+  in_front || fail "The game left the screen while it was played (hiccup $i)"
+  [ $((i % 8)) = 0 ] && shot "2-played-$i"
+done
 
-# Back must pause: the game stays in front and the picture stands still. The tap first, in case he has fallen
-# (after a fall there is nothing to pause, and back leaves the app).
-adb shell input tap 500 1600; sleep 0.8
-adb shell input keyevent KEYCODE_BACK; sleep 1.5
-in_front || fail "Back closed the game instead of pausing it"
-shot 4-back; sleep 2; shot 5-back-later
-cmp -s emulator/4-back.png emulator/5-back-later.png || fail "The picture still moves after back, so it did not pause"
+paused=
+for _ in 1 2 3 4; do # after a fall there is nothing to pause, and back leaves the game. Then once more
+  adb shell input tap 500 1600; sleep 1.2
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  if in_front; then shot 3-back; sleep 2; shot 4-back-later; moved=$(changed 3-back 4-back-later); echo "moved $moved%"
+    [ "$moved" -lt 8 ] && { paused=yes; break; }
+  else adb shell am start -W -n "$app/.MainActivity"; sleep 3; fi
+done
+[ -n "$paused" ] || fail "Back did not pause the game"
 
 adb logcat -d > emulator/log.txt
-adb shell pidof "$app" || fail "The game is not running any more"
-if grep -E "net::ERR_|FATAL EXCEPTION|Uncaught" emulator/log.txt; then fail "See emulator/log.txt"; fi
+[ "$(pid)" = "$started" ] || fail "The game stopped or started again by itself"
+if grep -E "net::ERR_|FATAL EXCEPTION|Uncaught|Renderer process.*crash" emulator/log.txt; then fail "See emulator/log.txt"; fi

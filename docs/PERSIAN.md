@@ -38,7 +38,7 @@ Also only in Persian: پلاک ۸ هم هنوز نرسیده خونه. That is t
 | Now | Doubt | Instead |
 |---|---|---|
 | {n} متر زیادی | Too short to be understood the first time? | {n} متر رد کردی / {n} متر اون‌ورتر |
-| رسیدن به‌خیر. ("There you are.") | Warm, but the most important line in the game. Perhaps simpler | اومدی. / بالاخره اومدی. |
+| رسیدن بخیر. ("There you are.") | Warm, but the most important line in the game. Perhaps simpler | اومدی. / بالاخره اومدی. |
 | هوشنگ‌خان | A matter of taste | جناب سرهنگ / آقا منوچهر |
 | یه لحظه، بریم (Pause, Carry on) | Playful where one looks for a button | مکث، ادامه |
 | لای ملافه‌ی مردم گیر کردم. فکر بد نکن. | A little cheeky, as in English | لای ملافه‌ی مردم گیر کردم. هنوز خیسه. |
@@ -50,3 +50,50 @@ They live in `SAYS` in `src/art/persian.ts`: هیک, کیه, the snoring. Three 
 - The street sign ("Hickvej"): کوچه هیچ. Then it is spelt wrong, as in the other languages, and it is Nothing Street. کوچهٔ هیک is spelt right, so the joke is gone. If there is an ezafe anywhere, ه‌ی as in the texts.
 - The baby laughs هه rather than ها.
 - The ۷ on the house on the far side must stay upside down, or ۸ is not there.
+
+## Review
+
+24 December 2026. Every line read as Persian first and as a translation second; every line looked at at 18 px and all but a few at 24 and 44 px. The screens on 390x844 and 360x640 in a browser, not on a phone.
+
+**Decided**
+- **سانت** stays. Nobody says سانتی‌متر to a door.
+- **متر زیادی** stays. "Two metres too many" is what زیادی means, and the line under it (تا خونه ۶۸ متر مونده بود) explains it the first time.
+- **رسیدن بخیر** stays, and is now the best answer in the game: it is what one says to somebody back from a long journey, and it comes right after his ببخشید دیر شد. "بالاخره اومدی" would be a complaint. Written بخیر in one word, as in صبح بخیر!; before, the two were spelt differently.
+- **یه لحظه / بریم** stay. The button itself is a picture, so nobody has to find the word.
+
+**Lines changed**
+
+| Key | Was | Is | Why |
+|---|---|---|---|
+| `fall.bikes.1` | فقط دستم خورد به یه دوچرخه. | به یه دوچرخه خوردم. بقیه خودشون افتادن. | The joke was missing: six fell |
+| `wish.near` | لازم نیست این‌قدر بپری. ۱۰ سانت بالاتر بسه. | این‌قدر بالا نپر. با ۱۰ سانت هم رد می‌شی. | Higher than what? |
+| `miss.overRoof` | همونی که چراغش روشن بود. | من همونم که چراغش روشن بود. | Who had the light on was open |
+| `miss.houseHasIt` | قاب‌ها همه کجه. | قاب‌ها همه کج شدن. | Grammar, and it happened to them |
+| `fall.cone.2` | به یه کله‌قندی … | به کله‌قندی … | برداشت stands alone on its line |
+| `fall.words` | باورم نشد. | فقط باورم نشد. | Rhythm |
+| `wish.loud` | بدونم کجایی. | که بدونم کجایی. | So that |
+| `wish.wave` | فک‌وفامیل کلاه | فک‌وفامیل کلاهت | As in `wish.postcard` |
+| `shoved` | من اون‌ور وایمیسم. | می‌رم اون‌ور وایمیسم. | It has to walk there first |
+
+Also دو تا and آدم‌بزرگه in the listing, and one sentence on the privacy page.
+
+**Letters changed**
+- Dots of neighbours no longer run together (پیدا, پایین, بیدار, نتونستم): they make room, and the second pair goes a step further out. On the canvas in `apart()`, in the font with letters of its own.
+- رو is one word again: و stands closer to ر. The space after ا and after a number is a little wider (تا لقمه, ۲۱۲ متر).
+- The word that is a bin: the pen was so fat that the س was a block. Thinner; the same for چراغ.
+- The support pages have their Persian headings in his hand.
+
+**Looked at and right:** the red x as the second dot under هیک; stops, numbers and units in order; the ۷ on the far side hangs and reads ۸; the mirrored evening; nothing cut off on 360x640; چراغ on its narrow sign reads from the top down.
+
+| Language | Humour | Lettering | Layout |
+|---|---|---|---|
+| 9 | 9 | 8.5 | 9 |
+
+Lettering is not a 9 because فقط still has three dots in one row, as in much handwriting, and چراغ on its side takes a second look.
+
+**Only the owner can answer**
+1. هوشنگ‌خان: is there a real neighbour, uncle or family name that would be funnier at home?
+2. فکر بد نکن (in somebody's sheets): fine for his mother to read?
+3. هنوز ۹ نشده: the bins go out at nine in Tehran. Does he want a joke that Iranians abroad may have forgotten?
+4. کله‌قندی for the cone: does he say that, or مخروط?
+5. ۲۱۲ متر زیادی: did he understand it on his first fall, without thinking?

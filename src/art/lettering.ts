@@ -63,13 +63,14 @@ function sign(ch: string, weight: number): Piece | undefined { // a digit or a s
 }
 function persianRow(line: string, weight: number): Row {
   const key = line + weight.toFixed(3); let row = rows.get(key); if (row) return row; if (rows.size > 400) rows.clear();
-  row = { items: [], w: 0, ink: 0 }; let x = 0, prev: Piece | undefined, gap = 0;
+  row = { items: [], w: 0, ink: 0 }; let x = 0, prev: Piece | undefined, gap = 0, tall = false; // after an ا or a number a space looks smaller than it is
   const put = (p: Piece | undefined, near: number): void => { if (!p) return; if (prev) { const d = fa!.beside(prev, p, gap || near, gap ? -14 : 26); x -= d; row!.w = Math.max(row!.w, -x + p.w); } else row!.w = p.w; row!.items.push({ p, x }); for (const s of p.body) row!.ink += s.len; prev = p; gap = 0; };
   // numbers and foreign words run from left to right inside it
   for (const run of line.match(/ +|[0-9۰-۹]+(?:[.,:٫٬/][0-9۰-۹]+)*|[A-Za-z\u00c0-\u024f'’]+|[\u0620-\u065f\u0670-\u06d3ـ\u200c\u200d]+|./gu) ?? []) {
-    if (run[0] === ' ') { gap = SPACE + weight * 20; continue; }
-    if (LETTER.test(run[0]!) || run[0] === 'ـ') { const all = fa!.pieces(run); all.forEach((q, i) => { let p = fa!.piece(q, weight); const next = all[i + 1]; if (next && 'رزژو'.includes(q[q.length - 1]!) && fa!.beside(p, fa!.piece(next, weight), 6, 26) > p.w - 9) p = fa!.piece(q + fa!.SHORT, weight); put(p, 6 + weight * 16); }); continue; }
-    if (/[0-9۰-۹A-Za-z\u00c0-\u024f]/.test(run[0]!)) for (const c of [...run].reverse()) put(sign(c, weight), 9); else put(sign(MIRROR[run] ?? run, weight), CLOSE.includes(run) || '،؛'.includes(run) ? 3 : 8);
+    if (run[0] === ' ') { gap = SPACE + weight * 20 + (tall ? 6 : 0); continue; }
+    tall = /[اآ0-9۰-۹]$/.test(run);
+    if (LETTER.test(run[0]!) || run[0] === 'ـ') { const all = fa!.pieces(run); all.forEach((q, i) => { let p = fa!.piece(q, weight); const next = all[i + 1]; if (next && 'رزژو'.includes(q[q.length - 1]!) && fa!.beside(p, fa!.piece(next, weight), 6, 26) > p.w - 9) p = fa!.piece(q + fa!.SHORT, weight); put(p, 6 + weight * 16 - (i && 'رزژ'.includes(all[i - 1]!.at(-1)!) && 'رزژو'.includes(q) ? 12 : 0)); }); continue; }
+    if (/[0-9۰-۹A-Za-z\u00c0-\u024f]/.test(run[0]!)) for (const c of [...run].reverse()) put(sign(c, weight), 9); else put(sign(MIRROR[run] ?? run, weight), run === ':' ? 6 : CLOSE.includes(run) || '،؛'.includes(run) ? 3 : 8);
   }
   rows.set(key, row); return row;
 }

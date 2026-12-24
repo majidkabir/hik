@@ -226,8 +226,9 @@ function stretchedWhole(p: Pen, text: string, x: number, y: number, w: number, h
   const joint = [...text].reduce((a, k, i, all) => (i < all.length - 1 && !'اآدذرزژوء '.includes(k) ? i : a), -1), box = (t: string): { all: ReturnType<typeof strokesOf>; x0: number; y0: number; w: number; h: number } => { const all = strokesOf(t, 0.13); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const s of all) for (let i = 0; i < s.p.length; i += 2) { x0 = Math.min(x0, s.p[i]!); x1 = Math.max(x1, s.p[i]!); y0 = Math.min(y0, s.p[i + 1]!); y1 = Math.max(y1, s.p[i + 1]!); } return { all, x0, y0, w: x1 - x0, h: y1 - y0 }; };
   if (w / h < 0.6) { const c = p.ctx; c.save(); c.translate(x + w / 2, y + h / 2); c.rotate(-Math.PI / 2); stretchedWhole(p, text, -h / 2, -w / 2, h, w, ink, step); c.restore(); return; } // a tall narrow sign, as over a shop: it begins at the top
   let b = box(text); for (let n = 1; n < 6 && joint >= 0 && b.w / b.h < (w / h) * 0.72; n++) b = box(text.slice(0, joint + 1) + 'ـ'.repeat(n) + text.slice(joint + 1));
-  const pen = clamp(Math.min((w / b.w) * 17, (h / b.h) * 12), 3, 9), edge = pen * 1.5, sx = (w - edge * 2) / b.w, sy = (h - edge * 2) / b.h;
-  b.all.forEach((s, i) => { const q = s.p.map((v, j) => (j % 2 ? y + edge + (v - b.y0) * sy : x + edge + (v - b.x0) * sx)); p.begin(i * 5 + step); if (s.dot) p.fill(circle((q[0]! + q[q.length - 2]!) / 2, (q[1]! + q[q.length - 1]!) / 2, pen * 0.72, pen * 0.86), ink); else p.line({ closed: false, p: q }, pen, ink, 0.95); });
+  // thin enough that the teeth of a س and the eye of a غ stay open
+  const pen = clamp(Math.min((w / b.w) * (/[سش]/.test(text) ? 11.5 : 17), (h / b.h) * 9), 3, 9), edge = pen * 1.5, sx = (w - edge * 2) / b.w, sy = (h - edge * 2) / b.h;
+  b.all.forEach((s, i) => { const q = s.p.map((v, j) => (j % 2 ? y + edge + (v - b.y0) * sy : x + edge + (v - b.x0) * sx)); p.begin(i * 5 + step); if (s.dot) p.fill(circle((q[0]! + q[q.length - 2]!) / 2, (q[1]! + q[q.length - 1]!) / 2, pen * 0.9, pen * 1.02), ink); else p.line({ closed: false, p: q }, pen, ink, 0.95); });
 }
 export const wordHeight = (o: ObstacleView): number => (o.id === 'kerb' ? 0.2 : o.id === 'bin' ? o.hi : o.id === 'lamp' ? 1.15 : 1); // the box ends where the strings begin
 function word(p: Pen, o: ObstacleView, e: Env): void { unturn(p.ctx, 0, o.w * 100, () => wordIn(p, o, e)); }

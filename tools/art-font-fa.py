@@ -32,6 +32,12 @@ A, B, C = (' '.join(g) for g in groups); G = data['glyphs']
 def sub(form): return '\n'.join('sub %s by %s;' % (n[:-1] + 'o', n) for n in G if n.endswith('.' + form))
 every = lambda n: '[' + ' '.join(alt(n, i) for i in range(3)) + ']'
 spots = '\n'.join('pos base %s <anchor %d %d> mark @TOP <anchor %d %d> mark @LOW;' % (alt(n, i), *v['top'], *v['low']) for n, vs in G.items() for i, v in enumerate(vs))
+# dots on the same side in two neighbours
+BELOW, ABOVE = 'بپجچی', 'تثخنفقشغ'; near = ''
+for side in (BELOW, ABOVE):
+    has = lambda f: [n for n in ('u%X.%s' % (ord(c), f) for c in side) if n in G]; following = '[' + ' '.join(has('m') + has('n') + ([n for n in has('f') if side is ABOVE])) + ']'
+    before = '[' + ' '.join(has('i') + has('j') + has('m') + has('n')) + ']'
+    near += '\n'.join("sub %s' %s by %s;" % (n[:-1] + 'i', following, n) for n in has('j')) + '\n' + '\n'.join("sub %s %s' by %s;" % (before, n[:-1] + 'm', n) for n in has('n')) + '\n'
 LA, LAF, MA, MAF = 'uFEFB.o', 'uFEFB.f', 'uFEF5.o', 'uFEF5.f'
 fea = f"""languagesystem DFLT dflt; languagesystem arab dflt; languagesystem arab FAR;
 @a=[{A}]; @b=[{B}]; @c=[{C}]; 
@@ -40,7 +46,7 @@ feature init {{ {sub('i')} }} init;
 feature medi {{ {sub('m')} }} medi;
 feature fina {{ {sub('f')} }} fina;
 feature rlig {{ sub u644.i u627.f by {LA}; sub u644.m u627.f by {LAF}; sub u644.i u622.f by {MA}; sub u644.m u622.f by {MAF}; }} rlig;
-feature calt {{ lookup one {{ sub @a @a' by @b; }} one; lookup two {{ sub @b @b' by @c; sub @b @a' by @c; }} two; }} calt;
+feature calt {{ lookup near {{ {near} }} near; lookup one {{ sub @a @a' by @b; }} one; lookup two {{ sub @b @b' by @c; sub @b @a' by @c; }} two; }} calt;
 feature kern {{ lookupflag IgnoreMarks; {chr(10).join('enum pos %s %s <%d 0 %d 0>;' % (every(a), every(b), v, v) if False else 'pos %s %s <%d 0 %d 0>;' % (every(a), every(b), v, v) for a, b, v in data['kern'])} }} kern;
 feature mark {{ {spots} }} mark;
 table GDEF {{ GlyphClassDef [@a @b @c bar], , [{' '.join(marks)}], ; }} GDEF;"""

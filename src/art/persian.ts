@@ -126,9 +126,9 @@ const KASHIDE = 30;
 export const SHORT = '′';
 const kept = new Map<string, Piece>();
 export type Place = keyof Four;
-export function piece(text: string, weight: number, one?: { form: Place; version: number }): Piece { // one: a single letter with its joints left open, for the font
-  const key = text + weight.toFixed(3) + (one ? one.form + one.version : ''), short = text.endsWith(SHORT), have = kept.get(key); if (have) return have; if (kept.size > 900) kept.clear();
-  const wide = 1 + Math.max(0, weight - 0.13) * 2.1, chars = [...text].filter((c) => !(c in MARKS) && c !== SHORT), body: number[][] = [], after: Stroke[] = []; let at = 0, n = -1; const spots: [number, number][] = [];
+export function piece(text: string, weight: number, one?: { form: Place; version: number; near?: readonly [number, number] }): Piece { // one: a single letter with its joints left open, for the font; near: its dots so far aside, because a neighbour has some too
+  const key = text + weight.toFixed(3) + (one ? one.form + one.version + (one.near ?? '') : ''), short = text.endsWith(SHORT), have = kept.get(key); if (have) return have; if (kept.size > 900) kept.clear();
+  const wide = 1 + Math.max(0, weight - 0.13) * 2.1, chars = [...text].filter((c) => !(c in MARKS) && c !== SHORT), body: number[][] = [], after: Stroke[] = []; let at = 0, n = -1; const spots: [number, number][] = [], groups: Dots[] = [];
   chars.forEach((c, i) => {
     if (c === 'ـ') { body.push([at, 0, 0]); at -= KASHIDE; body.push([at, 0, 0]); spots.push([at, 0]); return; }
     const L = LETTERS[c]; if (!L) { spots.push([at, 0]); return; } const [four, kind] = L, first = one ? 'io'.includes(one.form) : i === 0, last = one ? 'fo'.includes(one.form) : i === chars.length - 1, form = (four[first ? (last ? 'o' : 'i') : last ? 'f' : 'm'] ?? four.f ?? four.o)!, seed = c.codePointAt(0)! * 7 + (one ? one.version : hash(c.codePointAt(0)!, i, chars.length) * 3 | 0);
@@ -136,13 +136,21 @@ export function piece(text: string, weight: number, one?: { form: Place; version
     if (short && last) for (const t of q) if (t[1]! < 0) { t[1]! *= 0.5; t[0] = at - 8 + (t[0]! - at + 8) * 0.72; } if (body.length) q.shift(); body.push(...q);
     if (form[1]) after.push(...form[1].split('|').map((s) => curve(points(s, at, 2, seed + 1).map(([x, y, z]) => [x! * wide, y!, z!]))));
     if (kind && !(c === 'ی' && last)) { // a ye that ends a word has no dots in Persian
-      const inBelly = four === JIM && last && kind[0] === 'b', k = kind as Kind; after.push(...(inBelly ? belly(k, (at + form[2]!) * wide, form[3]!, weight, seed) : added(k, (at + (form[2] ?? 0) - (first && !last && (k === 'b2' || k === 'b3') ? 10 : 0)) * wide, form[3] ?? 0, weight, seed))); }
+      const inBelly = four === JIM && last && kind[0] === 'b', k = kind as Kind, x = (at + (form[2] ?? 0) - (first && !last && (k === 'b2' || k === 'b3') && !one?.near && LETTERS[chars[i + 1]!]?.[1][0] !== 'b' ? 10 : 0) + (one?.near?.[0] ?? 0)) * wide, made = inBelly ? belly(k, (at + form[2]!) * wide, form[3]!, weight, seed) : added(k, x, (form[3] ?? 0) + (one?.near?.[1] ?? 0), weight, seed); after.push(...made); if (/^[ab]\d$/.test(k) && !inBelly) groups.push({ x, side: k[0]!, two: k[1] !== '1', dots: made, moved: 0 }); }
     spots.push([at + (form[2] || (first ? -8 : -18)), 0]); at = q[q.length - 1]![0]!;
   });
-  let i = -1; for (const c of text) { if (c === SHORT) continue; if (!(c in MARKS)) { i++; continue; } n++; const x = (spots[i]?.[0] ?? 0) * wide, L = LETTERS[chars[i] ?? ''], tall = chars[i] && 'اآألکگطظﻻ'.includes(chars[i]!) ? 88 : L?.[1][0] === 'a' ? 74 : 50; for (const s of MARKS[c]!.split('|')) after.push(curve(points(s, 0, 0, n).map(([a, b, z]) => [a! + x, b! + (c === LOW ? (i === chars.length - 1 && L && !L[2] && !'بپتثفکگ'.includes(chars[i]!) ? -60 : -34) : tall), z!]))); }
+  apart(groups, weight); let i = -1; for (const c of text) { if (c === SHORT) continue; if (!(c in MARKS)) { i++; continue; } n++; const x = (spots[i]?.[0] ?? 0) * wide, L = LETTERS[chars[i] ?? ''], tall = chars[i] && 'اآألکگطظﻻ'.includes(chars[i]!) ? 88 : L?.[1][0] === 'a' ? 74 : 50; for (const s of MARKS[c]!.split('|')) after.push(curve(points(s, 0, 0, n).map(([a, b, z]) => [a! + x, b! + (c === LOW ? (i === chars.length - 1 && L && !L[2] && !'بپتثفکگ'.includes(chars[i]!) ? -60 : -34) : tall), z!]))); }
   for (const q of body) q[0]! *= wide; const end = at * wide;
   if (one && body.length) { if (!'io'.includes(one.form)) body.unshift([4, 0, 0]); if (!'fo'.includes(one.form)) body.push([end - 4, 0, 0]); } // the pen thins out where it stops, so neighbours in a font overlap
   const made = profile([...(body.length ? [curve(body)] : []), ...after], weight, !one); made.end = end; kept.set(key, made); return made;
+}
+interface Dots { x: number; side: string; two: boolean; dots: Stroke[]; moved: number; low?: boolean }
+/** پیدا, پایین, ببینه, فقط: teeth stand closer than their dots are wide, and two pairs in one row would be four of nobody's. So neighbours make room for each other, never far from their own tooth. */
+function apart(all: Dots[], weight: number): void {
+  const pair = weight * 75 + 3.4, between = pair * 2 + 11, most = 9;
+  const move = (g: Dots, by: number): void => { by = Math.max(-most - g.moved, Math.min(most - g.moved, by)); g.moved += by; g.x += by; for (const s of g.dots) for (let i = 0; i < s.p.length; i += 2) s.p[i]! += by; };
+  for (const side of ['a', 'b']) { const row = all.filter((g) => g.side === side); for (let turn = 0; turn < 4; turn++) for (let i = 1; i < row.length; i++) { const a = row[i - 1]!, b = row[i]!, miss = (a.two ? pair : 0) + (b.two ? pair : 0) + between - (a.x - b.x); if (miss > 0.1) { move(a, miss / 2); move(b, -miss / 2); } }
+    for (let i = 1; i < row.length; i++) { const a = row[i - 1]!, b = row[i]!; if (a.x - b.x < (a.two ? pair : 0) + (b.two ? pair : 0) + between - 1 && !a.low && (a.two || b.two)) { b.low = true; for (const s of b.dots) for (let j = 1; j < s.p.length; j += 2) s.p[j]! += side === 'a' ? -7 : 7; } } } // and if that is not enough, one of them a step further out
 }
 /** How far it reaches to both sides at each height. */
 function profile(all: Stroke[], weight: number, home: boolean): Piece {

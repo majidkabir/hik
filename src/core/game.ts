@@ -16,6 +16,7 @@ import { nextGag, startAtGate } from './visit';
 import { comeOut, step } from './step';
 import { forgotten, homeward, letIn, putBinOut, reach, rested, staged, stepHome, trust } from './home';
 import { remembered } from './memory';
+import { createTold, note } from './told';
 import { attend, createErrand, isJustYou, readyFor, refill, stepErrand, toFetch, wanted, withHer } from './wishes';
 
 export interface GameOptions {
@@ -45,7 +46,7 @@ export interface Game {
 export function createGame(o: GameOptions): Game {
   let events: GameEvent[] = [], first = o.firstRun ?? false;
   let begun = false;
-  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { events.push(e); if (begun) attend(run, s, e); }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0 };
+  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { events.push(e); if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0 };
   const { trick, later, rows, opens, tonight, rare } = o, test = { trick, later: later ?? (tonight || rare ? true : undefined), rows, opens, tonight, rare };
   refill(s.progress); // whatever came true just before the game was closed
   let run = o.dist === undefined && tonight !== 'none' ? launch(s, o.seed, { firstRun: first, ...test }) : begin(s, o.seed, { ...test, start: o.dist });
@@ -102,7 +103,7 @@ export function createGame(o: GameOptions): Game {
     },
     bank() { bank(run, s.progress); },
     leave() { forgotten(run); },
-    view: (part = 1) => ({ ...staged(run, withHer(run, s.progress, viewOf(run, s.progress, part))), after: next() }),
+    view: (part = 1) => ({ ...staged(run, withHer(run, s.progress, viewOf(run, s.progress, part))), after: next(), told: run.fallen && run.told }),
     drainEvents() { const list = events; events = []; return list; },
     restart,
     get homeward() { return homeward(run); },
@@ -147,7 +148,7 @@ function begin(s: Session, seed: number, o: Start): Run {
     finger: false, stride: 0, full: false, still: false, sandwich: false, safe: 0, clear: 0, hatOff: 0, stumble: 0, tripped: -9, chain: 0, bestChain: 0, lids: [], hats: tonightOf(tonight)?.hats ?? 0, gags: [], waits: 0, tonight, dealt, fate, woken: 0, sights: [], sightAt: between(s.random, ...SIGHTS.first),
     first, touched: true, rounds: 0, mercy: first ? FIRST.mistakes : s.short >= KIND.goes ? 1 : 0,
     gag: nextGag(s), lastGag: s.progress.notes[s.progress.notes.length - 1] ?? 'overRoof', nears: [], eager: false, dropping: false, bestWas: best, passedBest: best <= start, place, night, tricks: [],
-    from: Math.max(0, start), doors: 0, lastCm: Infinity, errand: createErrand(s.progress, x), ready: readyFor(s.progress), justYou: isJustYou(s.progress), shoes: s.progress.home > 0, remembers: remembered(s.progress),
+    from: Math.max(0, start), doors: 0, lastCm: Infinity, errand: createErrand(s.progress, x), ready: readyFor(s.progress), justYou: isJustYou(s.progress), shoes: s.progress.home > 0, remembers: remembered(s.progress), told: createTold(seed),
   };
   s.began = [place, street.spot(door).place];
   ({ left: run.wasLeft, width: run.wasWidth } = camera(run));

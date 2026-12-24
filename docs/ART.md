@@ -95,6 +95,14 @@ Drawn by hand as strokes, like the Latin letters; no font was used or traced (Pl
 ```
 In a slip, the first canvas is `sticker('magnet', 22)`, the second `sticker(gag or cause, 84)`.
 
+## The LOST poster (`poster.ts`, `small.ts`)
+- 360 x 450 units, sent as 1080 x 1350. Plan in `PLAN`: title, picture, name, three lines, the red one, nine strips of which one is gone. A line that is too long is written smaller; under 14.6 it is too long, and `tools/lost-check.mjs` says so.
+- **The wall is the place, the evening is the look:** moon (bigger picture), other (hangs upside down), turned (filled in from the bottom), dark (one candle, light ends where the candle's does), snow, bed (he only wrote what it is), hush (small letters), tidy (ruler and staples), laundry (pegs), digging (hazard tape), bins (one of them reads along), ducks, birthday, glasswater, hurry (one piece of tape). From the second night on yesterday's poster is still under it.
+- **The picture** is a `GameView` that was kept (`src/app/moments.ts`: which moments, how close by) and is drawn again. He must be recognised when the whole poster is 300 px wide.
+- **The name** is a real field that nobody can see; what is typed is written on the canvas by the hand, with a red caret of our own (iOS shows none while text interaction is off). Letters with accents are put together in `glyphs.ts`. One letter that the hand does not have, and the whole name is in the most hand-like font of the phone.
+- **The small one** in the street hangs above her roof and clear of her slip; `posterSpot()` also tells the app where the button goes.
+- Look at them: `python3 tools/lost-posters.py` (`--rare`, `--small`), and read them: `node tools/lost-check.mjs en`.
+
 ## Stickers
 Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water sandwich`, `gear fridge pause play back`, `hik house x o magnet` (eight different ones, in turn), `icon` (square, full bleed) and `icon-source` (see-through).
 

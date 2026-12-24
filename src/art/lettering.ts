@@ -8,7 +8,9 @@ import type { Piece } from './persian';
 let fa: typeof import('./persian') | undefined;
 /** What he writes in. Set it before anything is drawn; what is fetched for it has to be there first: `await learn(lang)`. */
 export const script: { lang: Lang } = { lang: 'en' };
-export async function learn(lang: Lang): Promise<void> { if (lang === 'fa') fa ??= await import('./persian'); script.lang = lang; }
+export async function learn(lang: Lang): Promise<void> { if (lang === 'fa') await learnPersian(); script.lang = lang; }
+/** Only the letters: somebody writes a Persian name on an English poster. */
+export async function learnPersian(): Promise<void> { fa ??= await import('./persian'); }
 /** Does a line begin at the right? Not on the evening he turned round: there the page is a mirror, and left is already right. */
 export const fromRight = (): boolean => script.lang === 'fa' && !turned.on;
 const LETTER = /[\u0620-\u065f\u0670-\u06d3]/;
@@ -36,7 +38,9 @@ interface Glyph { strokes: Shape[]; w: number; x0: number }
 const cache = new Map<string, Glyph>();
 const PENW = 11, CLOSE = '.,:;!…'; // stops stand close to the word they end
 
-export function glyph(ch: string): Glyph | undefined {
+/** `itself`: not the letter that stands in for it. */
+export function glyph(ch: string, itself = false): Glyph | undefined {
+  if (itself && !(ch in GLYPHS) && !(fa && ch in fa.SIGNS)) return undefined;
   let g = cache.get(ch);
   if (g) return g;
   const src = GLYPHS[ch] ?? GLYPHS[FALLBACK[ch] ?? ''] ?? fa?.SIGNS[ch];
@@ -64,16 +68,19 @@ function sign(ch: string, weight: number): Piece | undefined { // a digit or a s
 function persianRow(line: string, weight: number): Row {
   const key = line + weight.toFixed(3); let row = rows.get(key); if (row) return row; if (rows.size > 400) rows.clear();
   row = { items: [], w: 0, ink: 0 }; let x = 0, prev: Piece | undefined, gap = 0, tall = false; // after an ا or a number a space looks smaller than it is
-  const put = (p: Piece | undefined, near: number): void => { if (!p) return; if (prev) { const d = fa!.beside(prev, p, gap || near, gap ? -14 : 26); x -= d; row!.w = Math.max(row!.w, -x + p.w); } else row!.w = p.w; row!.items.push({ p, x }); for (const s of p.body) row!.ink += s.len; prev = p; gap = 0; };
+  const put = (p: Piece | undefined, near: number, digit = false): void => { if (!p) return; if (prev) { const d = fa!.beside(prev, p, gap || near, gap ? (digit ? -gap : -14) : 26); x -= d; row!.w = Math.max(row!.w, -x + p.w); } else row!.w = p.w; row!.items.push({ p, x }); for (const s of p.body) row!.ink += s.len; prev = p; gap = 0; };
   // numbers and foreign words run from left to right inside it
   for (const run of line.match(/ +|[0-9۰-۹]+(?:[.,:٫٬/][0-9۰-۹]+)*|[A-Za-z\u00c0-\u024f'’]+|[\u0620-\u065f\u0670-\u06d3ـ\u200c\u200d]+|./gu) ?? []) {
     if (run[0] === ' ') { gap = SPACE + weight * 20 + (tall ? 6 : 0); continue; }
     tall = /[اآ0-9۰-۹]$/.test(run);
     if (LETTER.test(run[0]!) || run[0] === 'ـ') { const all = fa!.pieces(run); all.forEach((q, i) => { let p = fa!.piece(q, weight); const next = all[i + 1]; if (next && 'رزژو'.includes(q[q.length - 1]!) && fa!.beside(p, fa!.piece(next, weight), 6, 26) > p.w - 9) p = fa!.piece(q + fa!.SHORT, weight); put(p, 6 + weight * 16 - (i && 'رزژ'.includes(all[i - 1]!.at(-1)!) && 'رزژو'.includes(q) ? 12 : 0)); }); continue; }
-    if (/[0-9۰-۹A-Za-z\u00c0-\u024f]/.test(run[0]!)) for (const c of [...run].reverse()) put(sign(c, weight), 9); else put(sign(MIRROR[run] ?? run, weight), run === ':' ? 6 : CLOSE.includes(run) || '،؛'.includes(run) ? 3 : 8);
+    if (/[0-9۰-۹A-Za-z\u00c0-\u024f]/.test(run[0]!)) for (const c of [...run].reverse()) put(sign(c, weight), 9, true); else put(sign(MIRROR[run] ?? run, weight), run === ':' ? 6 : CLOSE.includes(run) || '،؛'.includes(run) ? 3 : 8);
   }
   rows.set(key, row); return row;
 }
+/** Letters that need persian.ts, and it is there. */
+export const isPersianText = (s: string): boolean => !!fa?.isPersian(s);
+export const needsPersian = (s: string): boolean => LETTER.test(s);
 const isFa = (s: string): boolean => !!fa && LETTER.test(s);
 /** Every stroke of a piece of writing, as it lies on the line, y down; for whoever wants to do something else with it. */
 export function strokesOf(text: string, weight: number): { p: number[]; dot: boolean }[] {

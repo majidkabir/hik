@@ -19,6 +19,15 @@
 				<string>CA92.1</string>
 			</array>
 		</dict>
+		<!-- @capacitor/filesystem puts the LOST poster in the app's own cache for the share sheet. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

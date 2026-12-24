@@ -1,7 +1,9 @@
 // What only the app on a phone can do. main.ts loads this file only there.
 import { App } from '@capacitor/app';
 import { Haptics as Motor, ImpactStyle } from '@capacitor/haptics';
+import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
+import { Share } from '@capacitor/share';
 import type { Haptics } from './haptics';
 import { isSave, KEY } from './saves';
 
@@ -39,4 +41,12 @@ async function restore(): Promise<boolean> {
 export function listen(on: { away(): void; back(): boolean }): void {
   void App.addListener('pause', on.away);
   void App.addListener('backButton', () => { if (!on.back()) void App.minimizeApp(); });
+}
+
+/** The phone's own share sheet. It wants a file, so the picture is put where the system throws things away by itself; the next one takes its place. Closing the sheet is an answer too, and no error. */
+export async function send(png: string, text: string): Promise<void> {
+  try {
+    const { uri } = await Filesystem.writeFile({ path: 'lost.png', data: png, directory: Directory.Cache });
+    await Share.share({ text, files: [uri], dialogTitle: text });
+  } catch { /* closed, or a full disk */ }
 }

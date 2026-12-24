@@ -97,3 +97,13 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 3. هنوز ۹ نشده: the bins go out at nine in Tehran. Does he want a joke that Iranians abroad may have forgotten?
 4. کله‌قندی for the cone: does he say that, or مخروط?
 5. ۲۱۲ متر زیادی: did he understand it on his first fall, without thinking?
+
+## The LOST poster (version 1.1)
+
+`src/content/lost.fa.ts`. Here the house says من, not ما: one patient person who has kept the tea warm. Most of it exists only in Persian.
+
+- **پیداش کردین؟** and not اگه پیداش کردین: the same, shorter, and the answer comes as in a conversation: قابل نداره. مال خودتون.
+- Built on what people really say: گفت سر کوچه‌م. نگفت کدوم کوچه / گفت تو راهم. راست هم می‌گفت / تعارف کردم، نموند / گفتن خودمونیه.
+- Two meanings: یکی بهش گفت صبح بخیر. بهش برخورد (he ran into her, and took offence). از ۴۳۴ متر زیادی سر در آورد (a door that somebody drew). یه زنگ بزنین (beside six bicycles).
+- Left out on purpose: بکنین for digging, and a poster that breaks off at زنـ.
+- For the owner: is خود گاو زودتر می‌رسید too much about a friend? It is meant for the milk.

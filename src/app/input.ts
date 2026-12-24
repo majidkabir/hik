@@ -27,7 +27,7 @@ export function listen(surface: HTMLElement, fingers: Fingers): void {
   surface.addEventListener('pointerdown', e => { if (e.button === 0) fingers.down(e.pointerId, e.timeStamp); });
   for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, e => fingers.up(e.pointerId, e.timeStamp, type === 'pointercancel'));
   window.addEventListener('keydown', e => {
-    if (e.code !== 'Space' || (e.target instanceof HTMLElement && e.target.closest('button'))) return;
+    if (e.code !== 'Space' || (e.target instanceof HTMLElement && e.target.closest('button, input'))) return;
     e.preventDefault();
     if (!e.repeat) fingers.down(SPACE_BAR, e.timeStamp);
   });

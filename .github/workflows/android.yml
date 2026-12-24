@@ -128,6 +128,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" emulator-pictures
 
       - name: Release with the APK
+        if: github.ref == 'refs/heads/main' || github.ref_type == 'tag' # another branch is only a try
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

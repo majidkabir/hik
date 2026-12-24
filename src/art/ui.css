@@ -77,7 +77,7 @@
 .page[data-screen='fridge'] > header { background: var(--strokes), var(--mint); }
 /* the handle, worn where he holds on to it */
 .page[data-screen='fridge']::after { content: ''; position: fixed; right: 0; bottom: 12vh; width: 17px; height: 168px; background: linear-gradient(90deg, var(--ink) 0 3px, #fff 3px 8px, #b9c9ce 8px 14px, var(--ink) 14px); clip-path: polygon(20% 0, 100% 2%, 100% 98%, 0 100%, 8% 50%); }
-.facts { padding: 0 24px 10px 34px; } .facts p { margin: 0 0 5px; } .facts p:first-child { font-size: 30px; font-weight: 700; }
+.facts { padding: 0 24px 10px 34px; } .facts p { margin: 0 0 5px; } .facts p:first-child { font-size: 30px; font-weight: 700; } .facts .address { font-size: 18px; margin-top: 14px; overflow-wrap: anywhere; } [dir='rtl'] .facts .address { text-align: right; }
 .door { list-style: none; margin: 0; padding: 14px 18px 30px 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 26px 14px; align-items: start; }
 .slip { position: relative; padding: 24px 10px 14px; font-size: 20px; line-height: 1.08; text-align: center; overflow-wrap: break-word; hyphens: auto; }
 .slip > canvas:first-child { position: absolute; top: -9px; left: calc(50% - 11px); z-index: 1; }

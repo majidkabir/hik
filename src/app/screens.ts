@@ -93,7 +93,10 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       languages,
       button(tr('privacy'), () => go('privacy'), 'row'))];
   }
-  const privacy = (): Child[] => [head(tr('privacy')), el('div', 'facts', el('p', '', tr('privacyText')))];
+  /** The public privacy page, as plain text: nothing in the game opens the network. */
+  const address = el('p', 'address', 'majidkabir.github.io/hik/privacy.html');
+  address.dir = 'ltr';
+  const privacy = (): Child[] => [head(tr('privacy')), el('div', 'facts', el('p', '', tr('privacyText')), address)];
 
   function fridge(): Child[] {
     const p = save.progress, slips: HTMLElement[] = [];

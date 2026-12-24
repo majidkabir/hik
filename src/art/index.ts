@@ -18,6 +18,7 @@ import { changed, remembered, wished, wishSlip } from './wishes';
 import { hikStands, houseWalks, nextDoor } from './swap';
 import { drawHouse, dimension, follow, houseBehind, houseBody, visitPose } from './house';
 import { drawSticker } from './stickers';
+import { hangSmall } from './small';
 import { Words } from './words';
 import { HAT_SIZE, hatFace, Hats, hit, isBig, numbers, punch, rideOf, scraps } from './juice';
 
@@ -83,6 +84,7 @@ export function createArt(): Art {
     p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x));
 
     const houseAt = (hs: NonNullable<GameView['house']>, look: Look, layer: 'back' | 'front'): void => { if (v.nextDoor !== undefined) { if (layer === 'back') nextDoor(p, v.nextDoor, env(look)); } else if (home) { if (layer === 'back') { const q = herPose(v, still), at = there; if (at?.inside && at.pose) q.inside = () => { const c = p.ctx, mono = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(at.x * 100, 0); c.scale(at.scale, at.scale); drawHik(p, at.pose!, lw); c.restore(); p.mono = mono; p.ink = ink; }; houseBody(p, q, env(look)); } } else if (eve !== 'swapped') { drawHouse(p, hs, v, env(look), layer); if (layer === 'back') { hatsOnHouse(p, v, lw, still); if (p.halo <= 0) visitorIn(p, v); } } else if (layer === 'back') hikStands(p, hs, v, env(look)); };
+    if (v.poster && v.hik.fall && !home) hangSmall(ctx, p, cam, v, o.safeTop);
     // 3. what is in the way. When he sleeps she stands behind all of it, and leans over
     const asleep = v.house && v.house.phase === 'waiting' && h.mode === 'asleep';
     if (asleep) { const hs = v.house!, look = lookAt(sx(cam, hs.x + 1.6)); if (h.fall?.kind !== 'out' && !chalk) shadow(ctx, cam, look, sx(cam, hs.x), 3.2 * ppm, cam.ground, 1); ctx.save(); ctx.translate(sx(cam, hs.x), cam.ground); ctx.scale(ppm / 100, ppm / 100); twice(look, false, 7 + step * 3, () => houseAt(hs, look, 'back')); ctx.restore(); }

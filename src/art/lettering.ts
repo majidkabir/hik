@@ -8,7 +8,9 @@ import type { Piece } from './persian';
 let fa: typeof import('./persian') | undefined;
 /** What he writes in. Set it before anything is drawn; what is fetched for it has to be there first: `await learn(lang)`. */
 export const script: { lang: Lang } = { lang: 'en' };
-export async function learn(lang: Lang): Promise<void> { if (lang === 'fa') fa ??= await import('./persian'); script.lang = lang; }
+export async function learn(lang: Lang): Promise<void> { if (lang === 'fa') await learnPersian(); script.lang = lang; }
+/** Only the letters: somebody writes a Persian name on an English poster. */
+export async function learnPersian(): Promise<void> { fa ??= await import('./persian'); }
 /** Does a line begin at the right? Not on the evening he turned round: there the page is a mirror, and left is already right. */
 export const fromRight = (): boolean => script.lang === 'fa' && !turned.on;
 const LETTER = /[\u0620-\u065f\u0670-\u06d3]/;
@@ -36,7 +38,9 @@ interface Glyph { strokes: Shape[]; w: number; x0: number }
 const cache = new Map<string, Glyph>();
 const PENW = 11, CLOSE = '.,:;!…'; // stops stand close to the word they end
 
-export function glyph(ch: string): Glyph | undefined {
+/** `itself`: not the letter that stands in for it. */
+export function glyph(ch: string, itself = false): Glyph | undefined {
+  if (itself && !(ch in GLYPHS) && !(fa && ch in fa.SIGNS)) return undefined;
   let g = cache.get(ch);
   if (g) return g;
   const src = GLYPHS[ch] ?? GLYPHS[FALLBACK[ch] ?? ''] ?? fa?.SIGNS[ch];
@@ -74,6 +78,9 @@ function persianRow(line: string, weight: number): Row {
   }
   rows.set(key, row); return row;
 }
+/** Letters that need persian.ts, and it is there. */
+export const isPersianText = (s: string): boolean => !!fa?.isPersian(s);
+export const needsPersian = (s: string): boolean => LETTER.test(s);
 const isFa = (s: string): boolean => !!fa && LETTER.test(s);
 /** Every stroke of a piece of writing, as it lies on the line, y down; for whoever wants to do something else with it. */
 export function strokesOf(text: string, weight: number): { p: number[]; dot: boolean }[] {

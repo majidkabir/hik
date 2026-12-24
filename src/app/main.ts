@@ -1,6 +1,6 @@
 import '../art/ui.css';
 import './style.css';
-import type { Lang } from '../contract';
+import type { GameView, Lang } from '../contract';
 import { createAudio } from '../audio/index';
 import { learn } from '../art/lettering';
 import { translate } from '../content/strings';
@@ -10,10 +10,13 @@ import { createFeel } from './feel';
 import { browserHaptics } from './haptics';
 import { createFingers, listen } from './input';
 import { directionOf, wantedBy } from './language';
+import { hangUp, LEAST, type Kept } from './kept';
 import { createLoop } from './loop';
+import { createAlbum } from './moments';
 import { keep, load } from './saves';
 import { createScreens } from './screens';
 import { createSession } from './session';
+import { pngOf, sendFromBrowser } from './share';
 import { createStage } from './stage';
 import { testOptions } from './testing';
 
@@ -22,7 +25,7 @@ const inApp = (globalThis as { Capacitor?: { isNativePlatform?(): boolean } }).C
 const phone = inApp ? await import('./phone') : undefined;
 await phone?.restoreSave(() => { // the copy came when he was already walking: from now on it is this one
   const old = load();
-  Object.assign(save.progress, old.progress); Object.assign(settings, old.settings); applySettings();
+  Object.assign(save.progress, old.progress); Object.assign(settings, old.settings); if (old.lost) save.lost = old.lost; applySettings();
 });
 
 const test = testOptions(new URLSearchParams(location.search));
@@ -44,12 +47,31 @@ let play = (): void => {};
 const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
 
-const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang });
+const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
   words: createAloud(tr),
 });
+
+// The LOST poster (docs/V11.md B). The album looks at every picture of a walk; when he falls, the walk is kept, and a small poster hangs in the street.
+const album = createAlbum();
+save.lost ??= { name: '', walks: [] };
+let hung: Kept | undefined, chosen: Kept | undefined; // of this walk; on the page
+const posterPage = () => ({ lost: save.lost!, lang: lang(), tr, keep: remember, tell: screens.tell, send: (c: HTMLCanvasElement, text: string) => (phone?.send ?? sendFromBrowser)(pngOf(c), text) });
+function fillPoster(page: HTMLElement): void { const kept = chosen; if (kept) void import('./lost').then(m => { if (page.dataset.screen === 'lost') m.openPoster(page, kept, posterPage()); }); }
+function posters(open: () => void): HTMLElement[] {
+  if (!save.lost?.walks.length) return [];
+  const list = document.createElement('ul'); list.className = 'posters';
+  void import('./lost').then(m => m.hangOnFridge(list, posterPage(), kept => { chosen = kept; open(); }));
+  return [list];
+}
+function withPoster(view: GameView): GameView {
+  album.look(view);
+  if (!view.hik.fall) hung = undefined;
+  else if (!hung && view.told && view.told.far >= LEAST && game.run.touched) { const shots = album.shots(); if (shots.length) { hung = hangUp(save.lost!, view.told, shots); remember(); } }
+  return hung ? { ...view, poster: { title: tr('lost'), name: save.lost!.name } } : view;
+}
 
 /** A test walk leaves no trace in the real save. */
 function remember(): void {
@@ -85,8 +107,9 @@ function draw(at: number): void {
   requestAnimationFrame(draw);
   if (!stage.due(at, session.resting)) return;
   session.tick(at);
-  const view = session.view(at);
+  const seen = session.view(at), view = seen && withPoster(seen);
   if (view) stage.draw(view, { calm: calm(), lang: lang(), tr });
+  screens.spot(view && stage.poster(view), () => { chosen = hung; screens.show('lost'); });
 }
 stage.surface.setAttribute('role', 'button'); stage.surface.tabIndex = 0;
 applySettings();

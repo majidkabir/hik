@@ -34,6 +34,11 @@ const TEXT = {
   fridge: ['The fridge', 'Køleskabet', 'یخچال'],
   fridgeCount: ['{n} of 41', '{n} af 41', '{n} از ۴۱'],
   fridgeEmpty: ['Nothing yet. Go for a walk.', 'Ikke noget endnu. Gå en tur.', 'هنوز هیچی. برو یه دوری بزن.'],
+  lost: ['LOST', 'SAVNET', 'گم شده'],
+  send: ['Send it', 'Send den', 'بفرستش'],
+  otherWords: ['Another one', 'En anden', 'یه جور دیگه'],
+  whoseName: ['Whose name?', 'Hvis navn?', 'کی گم شده؟'],
+  makePoster: ['Make a LOST poster', 'Lav et opslag: SAVNET', 'اعلامیه‌ی گم‌شده'],
   a11yPlay: ['Touch and hold to hold the hiccup in. Let go to let it out.', 'Hold fingeren på skærmen for at holde hikket inde. Slip, så kommer det ud.', 'انگشتت رو روی صفحه نگه دار تا سکسکه‌ش رو نگه داره. ول کن تا بیاد بیرون.'],
 
   // Places and things

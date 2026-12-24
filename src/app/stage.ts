@@ -1,6 +1,8 @@
 // The only file that knows how a frame gets onto the screen. Give it a GameView; it owns the canvas, its size and its sharpness.
 import type { Art, GameView, Lang } from '../contract';
 import { createArt } from '../art/index';
+import { PAVEMENT } from '../art/sheet';
+import { posterSpot } from '../art/small';
 import { drawBoxes } from './boxes';
 import { createQuality, SHARP } from './quality';
 import { createSamples } from './samples';
@@ -17,6 +19,8 @@ export interface Stage {
   /** Between two walks: the only moment when redrawing everything at another sharpness is not seen. */
   between(): void;
   sticker(id: string, size: number): HTMLElement;
+  /** Where the small LOST poster hangs, once it does. */
+  poster(view: GameView): ReturnType<typeof posterSpot>;
 }
 
 /** `boxes`: draw plain hit boxes instead of the art. `fps`: show how long frames take. */
@@ -46,6 +50,7 @@ export function createStage(frame: HTMLElement, { boxes, fps }: { boxes: boolean
 
   return {
     surface: canvas,
+    poster: view => posterSpot(view, size, Math.round(size.h * PAVEMENT)),
     due(now, rest) {
       const yes = quality.tick(now, rest);
       if (yes) show?.frame(now, sharpness());

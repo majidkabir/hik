@@ -1,5 +1,5 @@
 // The state of one walk home. The other modules in this folder change it, view.ts turns it into a picture.
-import type { FallKind, FetchId, GagId, GameEvent, GameView, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, TonightId, TrickId, WishId } from '../contract';
+import type { FallKind, FetchId, GagId, GameEvent, GameView, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
 import type { Body } from './body';
 import { createDeck, type Deck } from './evening';
 import type { Live } from './live';
@@ -82,6 +82,7 @@ export interface Run {
   carry?: FetchId; took?: { id: FetchId; door: number; at: number }; claps?: { door: number; at: number }; // what he brings, and when she got it
   justYou: boolean; home?: AtHome; shoes: boolean; bagAt?: number; // section 16
   remembers?: Remembered;
+  told: Told;                       // what happened, for the poster
 }
 export interface Session {
   progress: Progress; random: Random; emit: (e: GameEvent) => void;

@@ -399,6 +399,11 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `fridge` | The fridge | Køleskabet |
 | `fridgeCount` | {n} of 41 | {n} af 41 |
 | `fridgeEmpty` | Nothing yet. Go for a walk. | Ikke noget endnu. Gå en tur. |
+| `lost` | LOST | SAVNET |
+| `send` | Send it | Send den |
+| `otherWords` | Another one | En anden |
+| `whoseName` | Whose name? | Hvis navn? |
+| `makePoster` (screen reader only) | Make a LOST poster | Lav et opslag: SAVNET |
 | `a11yPlay` (screen reader only) | Touch and hold to hold the hiccup in. Let go to let it out. | Hold fingeren på skærmen for at holde hikket inde. Slip, så kommer det ud. |
 
 **Places and things**

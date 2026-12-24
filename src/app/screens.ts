@@ -7,7 +7,7 @@ import { wanted } from '../core/wishes';
 import { LANGUAGES } from './language';
 import type { Save, Settings } from './saves';
 
-export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge';
+export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge' | 'lost';
 export interface Actions {
   pause(): void;
   carryOn(): void;
@@ -15,6 +15,8 @@ export interface Actions {
   learn(lang: Lang): Promise<void>;                   // the letters of a language, before anything is written in it
   sticker(id: string, size: number): HTMLElement;
   calm(): boolean; lang(): Lang;
+  poster(page: HTMLElement): void;                    // fills the page with the poster that was asked for last (src/app/lost.ts)
+  posters(open: () => void): HTMLElement[];           // the ones on the fridge
 }
 export interface Screens {
   show(screen: Screen | undefined): void;
@@ -22,6 +24,8 @@ export interface Screens {
   /** Which small buttons are at the top: pause while he walks, fridge and settings after a fall, none at all when he gets home. */
   top(over: boolean | undefined): void;
   tell(text: string): void;                           // for screen readers
+  /** The small poster in the street, for a finger: where it is on the screen, or nothing. */
+  spot(at: { x: number; y: number; w: number; h: number } | undefined, onTap: () => void): void;
   readonly open: boolean;
   readonly pausing: boolean;                          // the street can be seen behind it
   readonly deep: boolean;                             // a page behind which there is another
@@ -35,9 +39,10 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...ch
 }
 
 export function createScreens(root: HTMLElement, save: Save, act: Actions): Screens {
-  const bar = el('nav', 'top'), page = el('section', 'page'), live = el('p', 'unseen');
+  const bar = el('nav', 'top'), small = el('button', 'small-poster'), page = el('section', 'page'), live = el('p', 'unseen');
   live.setAttribute('aria-live', 'polite'); page.hidden = true;
-  root.append(bar, page, live);
+  small.type = 'button'; small.hidden = true;
+  root.append(bar, small, page, live);
   let current: Screen | undefined, trail: Screen[] = [], barFor = '';
   const tr = (key: TextKey, vars?: Vars): string => translate(act.lang(), key, vars);
 
@@ -52,7 +57,8 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
 
   function draw(screen: Screen): void {
     current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0;
-    page.replaceChildren(...{ pause, settings, privacy, fridge }[screen]());
+    page.replaceChildren(...{ pause, settings, privacy, fridge, lost }[screen]());
+    if (screen === 'lost') act.poster(page);
     page.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
   function show(screen: Screen | undefined): void {
@@ -93,6 +99,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       languages,
       button(tr('privacy'), () => go('privacy'), 'row'))];
   }
+  const lost = (): Child[] => [el('header', '', button(tr('back'), back, 'icon', 'back'), el('h1', 'unseen', tr('makePoster')))];
   /** The public privacy page, as plain text: nothing in the game opens the network. */
   const address = el('p', 'address', 'majidkabir.github.io/hik/privacy.html');
   address.dir = 'ltr';
@@ -113,7 +120,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     }
     slips.sort((a, b) => Number(a.classList.contains('empty')) - Number(b.classList.contains('empty')));
     const found = p.notes.length + p.excuses.length;
-    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => el('p', '', t))), ...wants(p), el('ul', 'door', ...slips)];
+    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => el('p', '', t))), ...wants(p), ...act.posters(() => go('lost')), el('ul', 'door', ...slips)];
   }
   /** What she would like. Not before he knows where she lives. */
   function wants(p: Progress): HTMLElement[] {
@@ -141,6 +148,11 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       bar.replaceChildren(...(over === undefined ? [] : over
         ? [button(tr('fridge'), () => go('fridge'), 'icon', 'fridge'), button(tr('settings'), () => go('settings'), 'icon', 'gear')]
         : [button(tr('pause'), act.pause, 'icon', 'pause')]));
+    },
+    spot(at, onTap) {
+      small.hidden = !at || !!current; if (!at) return;
+      small.setAttribute('aria-label', tr('makePoster')); small.onclick = onTap;
+      small.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`;
     },
     tell(text) { live.textContent = text; },
     get open() { return !!current; },

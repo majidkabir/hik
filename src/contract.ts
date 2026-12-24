@@ -34,6 +34,19 @@ export interface HomeView { phase: 'lock' | 'in' | 'dark' | 'hic' | 'out'; t: nu
 /** What the street remembers (3.4). Each true for ever, except cushion: the thing he fell over three times running, for the next go only. */
 export interface Remembered { preben?: boolean; mats?: boolean; glasses?: boolean; gap?: boolean; photo?: boolean; cushion?: ObstacleId; sign?: boolean; wave?: boolean }
 
+/** What happened on a walk, for whoever tells about it afterwards: the LOST poster. Counted in src/core/told.ts, one line for each kind of event. */
+export type Deed = 'hic' | 'slip' | 'big' | 'lid' | 'bed' | 'startle' | 'hatLost' | 'stumble' | 'bikes' | 'cones' | 'ducks' | 'hello' | 'near' | 'saved' | PickupId | RareId;
+export interface Told {
+  seed: number; t: number; far: number; left: number; // seconds, metres, and metres that were left to the next door
+  place: PlaceId; night: number; tonight?: TonightId;
+  by: ObstacleId; kind: FallKind; word?: boolean; slipped?: boolean; // what stopped him; it was only written there; the hiccup had come out by itself
+  sent?: FetchId; has?: FetchId; gave?: FetchId;      // what she would like him to fetch, what he had in his hand when he fell, what she got
+  doors: number; gags: GagId[]; cm?: number;          // times past his own door, in which ways, and the closest measurement
+  hats: number; chain: number; woken: number; shoes: boolean; // most hats on top of his own, most lids in a row, windows on the evening `hush`, both shoes on
+  record?: boolean;                                   // further than ever
+  did: Partial<Record<Deed, number>>;                 // so many times
+}
+
 export type HikMode = 'walk' | 'air' | 'fall' | 'sit' | 'asleep' | 'cured' | 'visit';
 
 export interface HikView {
@@ -109,6 +122,8 @@ export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; y?: number; big?: 
 export interface PavementText { key: string; vars?: Record<string, string | number>; x: number; t: number; style: 'title' | 'place' | 'note' | 'excuse' | 'score' | 'record' | 'measure'; still?: number } // still: hangs still on the screen, not on the street (the house's note, `miss.*`); 0..1 through its time
 
 export interface GameView {
+  told?: Told;             // from the fall on
+  poster?: { title: string; name: string }; // the small LOST poster that hangs there after a fall; name: '' if the hand has nothing to write there
   home?: HomeView; remembers?: Remembered;
   wished?: { id: WishId; t: number };              // one has come true: on the pavement, crossed out, 1.6 s
   wishes?: { id: WishId | 'neverMind'; done?: boolean; fresh?: boolean }[]; // neverMind: she has let one go; those words hang where it hung. After a fall: her slip. Done: came true in this run, gets crossed out now. Fresh: takes its place. Order: as on the fridge

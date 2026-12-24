@@ -1,4 +1,4 @@
-import type { PlaceId, TrickId } from '../contract';
+import type { ObstacleId, PlaceId, TrickId } from '../contract';
 import type { Tonight } from '../content/tonight';
 import type { Fetch } from '../content/wishes';
 import { groundAt, leanAt } from './pace';
@@ -30,6 +30,7 @@ export interface StreetOptions {
   horse?: boolean;                  // there must be something crossed out in The margin
   evening?: Tonight;                // what is special about it
   hush?: boolean;                   // she would like to hear nothing for a while
+  kinder?: readonly ObstacleId[];   // each stands alone once
   fetch?: readonly Fetch[];         // what she would like him to bring. Each once, where it belongs
 }
 
@@ -56,6 +57,7 @@ function shuffledPlaces(seed: number, many: number, { opens, notFirst = [], even
 export function createStreet(seed: number, o: StreetOptions = {}): Street {
   const r = createRandom(seed), made: Stretch[] = [];
   const ends = o.later ? o.evening?.ends ?? LATER.ends : PLACE_ENDS, order = o.later ? shuffledPlaces(seed, ends.length, o) : undefined, spot = (x: number): Spot => spotAt(x, ends, order);
+  const kinder = [...o.kinder ?? []]; // those that still have to stand alone
   const said: string[] = []; // the last phrases, so that none comes back at once
   const sheets = o.evening?.boo ?? BOO.every, glasses = o.evening?.water;
   let nextBoo = (o.evening?.boo ? BOO.first : BOO.from) + between(r, 0, BOO.first), nextWater = glasses ? between(r, ...WATER.first) : undefined, work: Generator<void, Stretch> | undefined;
@@ -64,7 +66,7 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
   /** One thing further. True when a stretch is finished. */
   function build(): boolean {
     const last = made[made.length - 1], from = last ? last.door : 0;
-    work ??= buildStretch(spot(from), last ? from + HOUSE.landing : 0, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, hush: o.hush && !made.some(s => s.hushed), fetch: errand(last ? from + HOUSE.landing : 0, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
+    work ??= buildStretch(spot(from), last ? from + HOUSE.landing : 0, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(last ? from + HOUSE.landing : 0, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
     const { done, value } = work.next();
     if (!done) return false;
     made.push(value); work = undefined;

@@ -20,8 +20,8 @@ export const HIC = {
 };
 export const PACE = { slow: 3.0, gain: 1.7, over: 350, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
 
-/** Come down on one of these and it throws you on. `grace`: a toe on the edge counts. Metres above the lid: untouched, and with a finger down. */
-export const LID = { ids: ['bin', 'barrier', 'cone'] as ObstacleId[], grace: 0.25, plain: 0.8, held: 0.5, squash: 0.35, shows: 1.2, told: 3, stays: 1.2 };
+/** Come down on one of these and it throws you on. `grace`: a toe on the edge counts, and in a row a whole foot, because there is no way out of one. Metres above the lid: untouched, and with a finger down. */
+export const LID = { ids: ['bin', 'barrier', 'cone'] as ObstacleId[], grace: 0.25, row: 0.45, plain: 0.8, held: 0.5, squash: 0.35, shows: 1.2, told: 3, stays: 1.2 };
 /** Bins front to front exactly one plain throw apart. Only for somebody who has landed on a lid before. */
 export const ROW = { lids: 3, from: 60, chance: 0.45, bins: [3, 5] as const, cones: 4 };
 /** The street talks in sentences: several things with gaps of their own, in seconds from the back of one to the front of the next. `late`: only from 140 m on, or from there on, for who holds in the air. `hard`: the hardest one of a place comes last before a door. */
@@ -47,7 +47,7 @@ export const HATS = 3;
 /** Room for two: from above he can come down in Preben's hammock. It swings once and throws him on. Metres above the pavement, and above the bed. */
 export const HAMMOCK = { from: 1.5, least: 1.8, y: 1.27, middle: 0.44, time: 0.5, settles: 0.12, throws: 2.2 };
 /** A big enough hic close by, and the lamp stands up straight until he has gone. */
-export const STARTLE = { height: 1.7, hears: 4.2, time: 1.4, atLeast: 0.2 };
+export const STARTLE = { height: 1.7, hears: 4.2, time: 1.4, atLeast: 0.2, under: 0.45 }; // under: any hic, if it was only so many metres too early to be out from under it
 
 /** Section 3. */
 export const LEAN = { part: 0.12, wave: 9, ease: 4, hill: 0.45 };
@@ -118,7 +118,7 @@ export const BIN_SITS = { hears: 3, high: 1.0, time: 0.5 };
 export const WASHING_HOLE = { chance: 0.4, at: 0.3 };
 export const UNDRAWN_WIDE = { w: 2.4, fromPlace: 4 as PlaceId };
 /** Walking slower than this he would have no time for the whole family. */
-export const DUCKLINGS = { w: 1.4, below: 4.0 };
+export const DUCKLINGS = { w: 1.4, below: 4.3, from: 4.0 }; // from: this fast, and they come right behind something else
 export const WASHING_KERB = 0.75;
 export const LAMP = { bendFrom: 4.2, bentAt: 3, straight: 2.6 };
 export const BIKES = { n: 6, hears: 5, apart: 0.08, fall: 0.15 };
@@ -183,14 +183,30 @@ export const FIRST = {
   preben: 112.5, afterPreben: 7,
 };
 
-/** Things that need a long hold are announced at the right edge this long before they are seen, so that there is time to decide. */
-export const COMING = { ids: ['crossout', 'barrier', 'jogger'] as ObstacleId[], notice: 0.25, least: 0.45 };
+/** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
+export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
+
+/** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
+export const NEARLY = {
+  patience: [[0, 1.4], [140, 1.2], [300, 1], [700, 0.35]] as const,          // metres from home, and how much of the help is left there. In his own street they know him
+  belly: { help: { barrier: 0.6, crossout: 0.6, bin: 0.45 } as Partial<Record<ObstacleId, number>>, time: 1.3, on: 0.52, high: 0.33, head: 0.16, beyond: 0.6 }, // help: his feet so far below the top. on: the part of the time that he lies there. high: his feet, if he stood, so far under the top. head: and so far up when he stands on it
+  waltz: { least: 0.15, time: 1.35, beyond: 0.5 }, // least: his feet so far up. Lower than that he has simply walked into her
+  look: { grace: 0.4, slow: 0.45, seen: 0.1 },            // seconds until he looks down, how much of his speed there is over nothing, and how short it may be to be worth a word
+  duckling: { last: 1.1, time: 0.85, up: 0.42, beyond: 0.35, stays: 0.4 }, // last: metres of the row that duck. stays: he runs on the spot so far before the end of it
+  shows: 1.4, lines: 3, again: 1 / 3,                     // seconds that he goes on as if nothing had happened; lines to write about each, and how often, once he has had the first
+  preben: 0.35,                                           // seconds until he has sat up to watch the waltz
+  looks: 0.8,                                             // seconds before he goes: down, and then at us
+};
+/** Kinder: it stands alone, with so many seconds of street before and after, and is announced sooner. The first of each that a save ever meets, and the next one of what has stopped him so many times running. */
+export const KINDER = { first: ['barrier', 'crossout', 'undrawn', 'ducks', 'jogger'] as ObstacleId[], room: 0.9, twice: 2 };
 
 /** Section 10. */
 export const CAMERA = {
   near: 5.8, far: 6.8, farAt: 500, hik: 0.14,
   // At a door: from the gate on the street widens, he gets ahead to just under the middle, and is back in his place 1.5 s after the landing
   wide: 8, atHouse: 0.48, home: 1.5, narrows: 2.5,
+  // Section 18: when something funny is done to him the street waits a little, so that whoever did it stays in the picture. Part of the width, and seconds there and back
+  waits: 0.17, there: 0.35, stays: 0.35, back: 0.7,
 };
 
 /** Text on the pavement: metres past the landing, or past Hik for `ahead`. `stay`: seconds that it stands still at the left edge. Places and evenings are written there, whole, in front of him. */

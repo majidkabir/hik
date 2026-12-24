@@ -3,6 +3,7 @@
 import { createGame } from '../src/core/game';
 import { createBot, PERFECT } from '../src/core/bot';
 import { wake } from '../src/core/live';
+import { createStagehand } from '../src/app/stagehand';
 import { sizeOf } from '../src/core/sizes';
 import { STEP } from '../src/core/tuning';
 import { createProgress } from '../src/core/run';
@@ -28,6 +29,7 @@ if (q.has('tonight') || q.has('sight')) { // evenings and sights, before the rul
 if (q.has('hats')) game.run.hats = num('hats', 0);
 if (q.has('gag')) { game.run.gag = q.get('gag') as GagId; if (game.run.visit) game.run.visit.gag = game.run.gag; }
 const bot = q.has('bot') ? createBot(game, { ...PERFECT, brave: true, showy: q.has('showy') ? 1 : undefined }, 3) : undefined;
+const hand = q.has('nearly') ? createStagehand(game, q.get('nearly')!) : undefined; // nearly=waltz.2: the gag, again and again. when=nearly: from the moment it begins; thing=2: the second thing it can happen with
 const plan = (q.get('play') ?? '').split(',').filter(Boolean); let wait = 0, t = 0; const art = createArt();
 let held = 0; const door = num('door', -1); // door=0.6: press on the mat, let go after 0.6 s
 function step(): void {
@@ -35,13 +37,14 @@ function step(): void {
   wait -= STEP; const v = game.run.visit;
   if (door >= 0 && v && v.since === undefined) { if (!held && game.view(1).house!.keyCm! < 104) { game.press(); held = 1e-9; } else if (held) { held += STEP; if (held >= door) game.release(); } } else if (held) held = 0;
   if (q.has('gag') && !v) game.run.gag = q.get('gag') as GagId;
-  bot?.play(); game.step(); game.drainEvents(); t += STEP;
+  bot?.play(); hand?.play(); game.step(); game.drainEvents(); t += STEP;
 }
 // when=lid&chain=3: the moment he leaves his third lid in a row
 const until = (at: number, f?: () => boolean): void => { while (t < at && !f?.()) step(); };
 if (q.get('when') === 'lid') until(400, () => (game.view(1).lids ?? []).some((l) => l.n >= num('chain', 1) && l.t < 0.02)); else if (q.get('when') === 'door') until(120, () => !!game.run.visit && game.run.visit.since === undefined && game.view(1).house!.keyCm! < num('cm', 250) && game.run.t > num('after', 0));
 else if (q.get('when') === 'hic') until(120, () => game.run.visit?.since !== undefined && t > 1); else if (q.get('when') === 'fall') until(200, () => !!game.run.fallen); else if (q.get('when') === 'by') { let last = game.run.fallen; for (let i = 0; i < 40; i++) { until(t + 60, () => !!game.run.fallen && game.run.fallen !== last); last = game.run.fallen; if (last?.by === q.get('by')) break; until(t + 0.5); game.press(); game.release(); } } // fall until it is over this
   else if (q.get('when') === 'near') until(300, () => !!game.view(1).nears?.some((m) => m.t < 0.1)); else if (q.get('when') === 'sign') until(200, () => game.run.body.x > num('at', 0) && !!game.view(1).coming?.some((s) => s.id === q.get('by'))); else if (q.get('when') === 'dist') until(400, () => game.run.body.x > num('at', 0));
+if (q.get('when') === 'nearly') for (let i = num('thing', 1); i > 0; i--) { until(t + 60, () => !game.run.nearly && !game.run.body.over); until(t + 60, () => !!game.run.nearly || !!game.run.body.over || !!game.run.fallen); }
 until(t + num('from', 0));
 const out = document.createElement('canvas'), rows = Math.ceil(n / cols), G = 4; out.width = (cols * (cw - cx + G)) * k; out.height = rows * (ch - cy + G) * k; document.body.append(out); const o = out.getContext('2d')!;
 const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; const c = cv.getContext('2d')!; art.resize(w, h, k);

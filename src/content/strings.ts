@@ -32,7 +32,7 @@ const TEXT = {
   privacyText: ['Hik collects nothing about you. Your records stay on this phone.', 'Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen.', 'هیک هیچ اطلاعاتی ازت جمع نمی‌کنه. رکوردهات توی همین گوشی می‌مونه.'],
   back: ['Back', 'Tilbage', 'برگشت'],
   fridge: ['The fridge', 'Køleskabet', 'یخچال'],
-  fridgeCount: ['{n} of 41', '{n} af 41', '{n} از ۴۱'],
+  fridgeCount: ['{n} of 46', '{n} af 46', '{n} از ۴۶'],
   fridgeEmpty: ['Nothing yet. Go for a walk.', 'Ikke noget endnu. Gå en tur.', 'هنوز هیچی. برو یه دوری بزن.'],
   a11yPlay: ['Touch and hold to hold the hiccup in. Let go to let it out.', 'Hold fingeren på skærmen for at holde hikket inde. Slip, så kommer det ud.', 'انگشتت رو روی صفحه نگه دار تا سکسکه‌ش رو نگه داره. ول کن تا بیاد بیرون.'],
 
@@ -142,6 +142,44 @@ const TEXT = {
   'fall.words': ['I can read. I just didn\'t believe it.', 'Jeg kan godt læse. Jeg troede bare ikke på det.', 'سواد دارم. فقط باورم نشد.'],
   'fall.lean': ['It was the street that leaned on me.', 'Det var vejen, der lænede sig op ad mig.', 'کوچه به من تکیه داد. من کاری نکردم.'],
   'fall.slipped': ['I tried to be polite. The hiccup didn\'t.', 'Jeg prøvede at være høflig. Det gjorde hikket ikke.', 'من رعایت کردم. سکسکه‌هه نه.'],
+
+  // Nearly: what he says when he is on his feet again
+  duckSays: ['Quack.', 'Rap.', 'کواک.'],
+  'phew.belly.1': ['That was the plan.', 'Det var meningen.', 'نقشه‌م همین بود.'],
+  'phew.belly.2': ['There was no door in it.', 'Der var ingen dør i den.', 'هرچی گشتم در نداشت.'],
+  'phew.belly.3': ['I was only having a lie-down.', 'Jeg lå bare lige og kiggede.', 'فقط یه لحظه دراز کشیدم.'],
+  'phew.waltz.1': ['Same time tomorrow?', 'Samme tid i morgen?', 'فردا همین ساعت؟'],
+  'phew.waltz.2': ['She led.', 'Hun førte.', 'من فقط آویزون بودم.'],
+  'phew.waltz.3': ['I don\'t even run.', 'Jeg løber ellers aldrig.', 'من اصلا اهل ورزش نیستم.'],
+  'phew.look.1': ['Don\'t tell me.', 'Sig det ikke til mig.', 'به روم نیار.'],
+  'phew.look.2': ['It is quicker without a pavement.', 'Det går hurtigere uden fortov.', 'بدون پیاده‌رو زودتر می‌رسی.'],
+  'phew.look.3': ['Was that a draught?', 'Trak det ikke lidt dernede?', 'یه باد خنکی از زیر اومد.'],
+  'phew.duckling.1': ['They ducked. They are good at that.', 'De dukkede sig. Som ænder gør.', 'جاخالی دادن. این‌کاره‌ن.'],
+  'phew.duckling.2': ['I counted them. All five.', 'Jeg har talt dem. Alle fem.', 'شمردمشون. همه بودن.'],
+  'phew.duckling.3': ['She didn\'t mean me.', 'Hun mente ikke mig.', 'با من نبود.'],
+  'phew.ear.1': ['Bless you, said the lamp post.', 'Prosit, sagde lygtepælen.', 'تیر چراغ گفت عافیت باشه.'],
+  'phew.ear.2': ['It is hard of hearing now.', 'Nu hører den dårligt på det øre.', 'حالا یه گوشش سنگینه.'],
+  'phew.ear.3': ['It asked. I answered.', 'Den spurgte. Jeg svarede.', 'حالم رو پرسید. جواب دادم.'],
+
+  // and what she has heard about it
+  'nearly.belly': ['I hear you go over things on your stomach now. Mind the buttons.', 'Jeg hører, du går over ting på maven nu. Pas på knapperne.', 'شنیدم با شکم از رو همه‌چی رد می‌شی. مواظب دکمه‌هات باش.'],
+  'nearly.waltz': ['You have been dancing. The whole street has been to tell me.', 'Du har danset. Hele vejen har været her og fortalt det.', 'شنیدم رقصیدی. کل کوچه اومدن گفتن.'],
+  'nearly.look': ['There was no pavement there. I didn\'t like to say.', 'Der var ikke noget fortov der. Jeg ville ikke sige noget.', 'زیر پات خالی بود. نخواستم هولت کنم.'],
+  'nearly.duckling': ['The duck has been here. She would like a word.', 'Anden har været her. Hun vil gerne tale med dig.', 'خانم اردکه اومده بود دم در. با تو کار داشت.'],
+  'nearly.ear': ['The lamp post says you could have just waved.', 'Lygtepælen siger, at du bare kunne have vinket.', 'تیر چراغ می‌گه یه سلام خالی هم بس بود.'],
+
+  // The same thing twice running: she has had a word with it
+  'twice.bin': ['The bin has moved up a bit. It says there are no hard feelings.', 'Skraldespanden har rykket sig lidt. Den bærer ikke nag.', 'سطل یه کم رفته اون‌ورتر. می‌گه دلخور نیست.'],
+  'twice.lamp': ['I have asked the lamp post to stand by itself for a while.', 'Jeg har bedt lygtepælen om at stå lidt for sig selv.', 'به تیر چراغ گفتم یه مدت تنها وایسه.'],
+  'twice.washing': ['They have hung the washing where one can see it.', 'De har hængt vasketøjet, så man kan se det.', 'رخت‌ها رو یه جا پهن کردن که معلوم باشه.'],
+  'twice.bikes': ['The bicycles have been told to expect you.', 'Cyklerne har fået besked om, at du kommer.', 'به دوچرخه‌ها گفتم داری میای.'],
+  'twice.hammock': ['Preben has moved a little further down. He likes the quiet.', 'Preben er flyttet lidt længere ned. Han kan godt lide ro.', 'هوشنگ‌خان یه کم رفته پایین‌تر. می‌گه اونجا ساکت‌تره.'],
+  'twice.undrawn': ['I have written to the artist about the hole. He says he knows.', 'Jeg har skrevet til tegneren om hullet. Han siger, at han ved det.', 'برای نقاش نوشتم که اونجا سوراخه. گفت می‌دونم.'],
+  'twice.cone': ['The cones have been asked not to stand in a crowd.', 'Keglerne er blevet bedt om ikke at stå i klynge.', 'به کله‌قندی‌ها گفتم یه جا جمع نشن.'],
+  'twice.barrier': ['They have put the sign up earlier. Somebody complained.', 'De har sat skiltet op tidligere. Der var en, der klagede.', 'تابلو رو جلوتر گذاشتن. انگار یکی شکایت کرده.'],
+  'twice.crossout': ['The horse has been given a field of its own.', 'Hesten har fået sin egen mark.', 'به اسبه یه جای جدا دادن.'],
+  'twice.ducks': ['The ducks go for their walk alone now. She insists.', 'Ænderne går tur for sig selv nu. Det vil hun have.', 'اردک‌ها دیگه تنها می‌رن گردش. مادرشون این‌جوری خواسته.'],
+  'twice.jogger': ['She has promised to shout sooner.', 'Hun har lovet at råbe lidt før.', 'قول داده زودتر صدا کنه.'],
 
   ...WISH_TEXT,
 } satisfies Record<string, readonly [en: string, da: string, fa: string]>;

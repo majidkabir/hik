@@ -10,7 +10,7 @@ export const streetWidth = (x: number): number => lerp(CAMERA.near, CAMERA.far, 
 /** World x at the left edge, and how many metres can be seen. */
 export function camera(run: Run): { left: number; width: number } {
   const { x } = run.body, v = run.visit, width = lerp(streetWidth(x), CAMERA.wide, v ? widening(v, x) : 0);
-  return { left: x - (v ? place(v) : CAMERA.hik) * width, width };
+  return { left: x - ((v ? place(v) : CAMERA.hik) + CAMERA.waits * smooth(run.waits)) * width, width };
 }
 /** Seconds since the landing behind the house, however often he has hopped since. */
 export const sinceDoor = (v: Visit): number => (v.since ?? 0) - HOUSE.flight;

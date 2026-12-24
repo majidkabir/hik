@@ -1,6 +1,7 @@
 // Switches in the address, for testing: ?seed=7 ?dist=390 ?place=4 ?trick=lean ?debug=1 (hit boxes) ?bot=1 (plays by itself)
 // ?fps=1 (how long frames take) ?night=snow (what kind of evening it is) ?rare=horse
 // ?home=1 ("Just you" is on the list, and her door is near) ?home=2 (he has been home) ?wish=milk (that one is first on the list)
+// ?nearly=belly, waltz, look, duckling, ear (again and again), belly.2 (always that drawing), down (into the hole)
 import type { RareId, TonightId, TrickId } from '../contract';
 import { isTonight } from '../content/tonight';
 import { isWish, WISHES } from '../content/wishes';
@@ -8,20 +9,20 @@ import type { Progress } from '../core/run';
 import { refill } from '../core/wishes';
 import { HOUSE, PLACE_ENDS, RARE, TRICK, WISH } from '../core/tuning';
 
-export interface TestOptions { seed?: number; dist?: number; trick?: TrickId; tonight?: TonightId; rare?: RareId; boxes: boolean; fps: boolean; bot: boolean; skipFirst: boolean; leavesNoTrace: boolean; prepare?(p: Progress): void }
+export interface TestOptions { seed?: number; dist?: number; trick?: TrickId; tonight?: TonightId; rare?: RareId; nearly?: string; boxes: boolean; fps: boolean; bot: boolean; skipFirst: boolean; leavesNoTrace: boolean; prepare?(p: Progress): void }
 
 export function testOptions(q: URLSearchParams): TestOptions {
   const number = (key: string): number | undefined => { const v = q.get(key); return v !== null && Number.isFinite(+v) ? +v : undefined; };
   const place = number('place'), trick = q.get('trick'), known = trick !== null && Object.hasOwn(TRICK.first, trick);
   const home = number('home'), wish = q.get('wish'), prepared = !!home || isWish(wish);
-  const dist = number('dist') ?? (home ? PLACE_ENDS[0]! - 18 : undefined) ?? (place && place > 1 && PLACE_ENDS[place - 2] ? PLACE_ENDS[place - 2]! + HOUSE.landing : undefined);
+  const nearly = q.get('nearly') ?? undefined, dist = number('dist') ?? (nearly && !place ? PLACE_ENDS[0]! + HOUSE.landing : undefined) ?? (home ? PLACE_ENDS[0]! - 18 : undefined) ?? (place && place > 1 && PLACE_ENDS[place - 2] ? PLACE_ENDS[place - 2]! + HOUSE.landing : undefined);
   const night = q.get('night'), tonight = isTonight(night) ? night : undefined;
   const seldom = q.get('rare'), rare = seldom !== null && Object.hasOwn(RARE.chance, seldom) ? seldom as RareId : undefined;
   const boxes = q.get('debug') === '1', bot = q.get('bot') === '1';
   return {
     seed: number('seed'), dist, trick: known ? trick as TrickId : undefined, tonight, rare,
     prepare: prepared ? p => prepare(p, home, wish) : undefined,
-    boxes, bot, fps: q.get('fps') === '1', leavesNoTrace: boxes || bot || known || !!tonight || !!rare || prepared || dist !== undefined, skipFirst: dist !== undefined || prepared || known || !!tonight || !!rare || q.get('first') === '0',
+    boxes, bot, fps: q.get('fps') === '1', leavesNoTrace: boxes || bot || known || !!tonight || !!rare || !!nearly || prepared || dist !== undefined, nearly, skipFirst: !!nearly || dist !== undefined || prepared || known || !!tonight || !!rare || q.get('first') === '0',
   };
 }
 

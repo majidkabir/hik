@@ -39,6 +39,7 @@ function replay(street: Street, { start: from, things, treats }: Stretch, way: F
     if (next && down && t >= next.release) { g.release(); down = false; list.shift(); }
     if (!off && !next && run.body.x > goal) return undefined; // past everything
   }
+  if (run.gags.length) return `${run.gags[0]} at ${run.body.x.toFixed(1)} m, and a way through needs no gag`;
   if (run.fallen) return `${run.fallen.by} at ${run.body.x.toFixed(1)} m`;
   return off ? undefined : `stopped at ${run.body.x.toFixed(1)} m, before ${goal.toFixed(1)} m`;
 }
@@ -69,7 +70,7 @@ it('a perfect player is never stopped by the street: 60 streets, four minutes in
   for (let seed = 1; seed <= 60; seed++) {
     const g = createGame({ seed, later: true, rows: true }), bot = createBot(g, PERFECT, seed); g.run.touched = true;
     while (!g.run.fallen && g.run.t < 240) { bot.play(); g.step(); g.drainEvents(); }
-    expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined();
+    expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); expect(g.run.gags, `seed ${seed}`).toEqual([]);
   }
 });
 it('nor by the street of the first evenings', () => {
@@ -140,7 +141,7 @@ describe('lids', () => {
         if (held && !b.holding && b.flying) o = was;
         const chain = g.run.chain; g.step(); const down = g.drainEvents().some(e => e.type === 'land');
         if (!o || g.run.fallen) continue;
-        if (g.run.stumble || g.run.safe) { o = undefined; continue; } // a sandwich changes plans
+        if (g.run.stumble || g.run.safe || g.run.nearly) { o = undefined; continue; } // a sandwich changes plans
         if (g.run.chain > chain) { expect(o.y, `seed ${seed} at ${b.x.toFixed(1)} m`).toBeDefined(); expect(Math.abs(b.x - o.x)).toBeLessThan(0.05); flights++; lids++; o = undefined; }
         else if (down) { expect(o.y, `seed ${seed} at ${b.x.toFixed(1)} m`).toBeUndefined(); expect(Math.abs(b.x - o.x), `seed ${seed} at ${b.x.toFixed(1)} m`).toBeLessThan(0.05); flights++; o = undefined; }
       }

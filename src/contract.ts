@@ -25,7 +25,7 @@ export interface SightView { id: SightId; x: number; t: number; hic?: number }
 export interface RareView { id: RareId; x: number; t: number; phase?: 'up' | 'ride' | 'down' | 'draw' | 'wait' | 'in' | 'out' | 'rub'; landed?: boolean }
 
 // Wave 3 (docs/FUN.md 3).
-export type WishId = 'lid' | 'closer' | 'milk' | 'hat' | 'loud' | 'preben' | 'three' | 'sandwich' | 'lamp' | 'pate' | 'near' | 'postcard' | 'wave' | 'two' | 'quiet' | 'pencil' | 'hats3' | 'hammock' | 'far' | 'bikes' | 'alone' | 'five' | 'eleven' | 'light' | 'justYou';
+export type WishId = 'lid' | 'closer' | 'milk' | 'hat' | 'loud' | 'preben' | 'three' | 'sandwich' | 'lamp' | 'pate' | 'near' | 'postcard' | 'wave' | 'two' | 'quiet' | 'pencil' | 'hats3' | 'hammock' | 'far' | 'bikes' | 'alone' | 'five' | 'eleven' | 'light' | 'dance' | 'nothing' | 'justYou';
 /** 3.3, from the click on. The camera, every light and every word of it are in the drawing: while there is a `home`, give no texts, no marks, hold camX, streetW and hik still (x = house.x - 0.45, y 0, mode 'visit') and keep view.house on phase 'approach', keyCm 0.
  *  t: seconds since this phase began. held: how long he stood there with the key in the lock.
  *  lock: until the finger is lifted. in: 4.4 s. dark: 17 s (a touch counts from 10 s on). hic: until a touch. out: 5.4 s, then his own hic at the door, as an ordinary miss with hik.shoes and house.sock true for ever, and house.bag at this one door.
@@ -33,6 +33,12 @@ export type WishId = 'lid' | 'closer' | 'milk' | 'hat' | 'loud' | 'preben' | 'th
 export interface HomeView { phase: 'lock' | 'in' | 'dark' | 'hic' | 'out'; t: number; held: number }
 /** What the street remembers (3.4). Each true for ever, except cushion: the thing he fell over three times running, for the next go only. */
 export interface Remembered { preben?: boolean; mats?: boolean; glasses?: boolean; gap?: boolean; photo?: boolean; cushion?: ObstacleId; sign?: boolean; wave?: boolean }
+
+// Version 1.1: nearly is funny (docs/STORY.md 18).
+/** belly: over the top on his stomach. waltz: the jogger catches him. look: he walks on nothing until he looks down. duckling: the last ones duck. ear: he hiccups right in the ear of a lamp post, and is nearly past it. */
+export type NearlyId = 'belly' | 'waltz' | 'look' | 'duckling' | 'ear';
+/** way: which drawing of it, from 0. p: 0..1 while it is done to him, then 1; `look` and `ear` begin at 1: he is on his way already. t: seconds since it began. after: seconds since it was over. x, w, top: the thing it happened with. */
+export interface NearlyView { id: NearlyId; way: number; p: number; t: number; after?: number; x: number; w: number; top: number }
 
 export type HikMode = 'walk' | 'air' | 'fall' | 'sit' | 'asleep' | 'cured' | 'visit';
 
@@ -60,10 +66,13 @@ export interface HikView {
   sandwich: boolean;
   safe: number;          // seconds of safety left after the sandwich
   fall?: { kind: FallKind; t: number; by: ObstacleId };
+  nearly?: NearlyView;   // mode stays 'air' while p < 1. x and y are his feet, or where they would be
+  over?: number;         // 0..1: he walks on nothing. At 1 he looks down, and fall.kind 'out' begins, which waits 0.8 s before he goes
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
 }
 
 export interface ObstacleView {
+  nearly?: NearlyView;   // it is happening with this one
   guest?: number;        // hammock: the same 0..1 while he lies in it. When it has thrown him, squash 1..0 as for every lid
   squash?: number;       // 1..0 after he came down on its lid
   startled?: number;     // 1..0 lamp bolt upright, not solid
@@ -133,7 +142,7 @@ export interface GameView {
   nears?: { x: number; y: number; cm: number; t: number }[]; // near misses: the red pencil writes the distance beside the thing, about 1.2 s
   slopeAt(x: number): number;    // metres of ground height, 0 without lean
   seed: number; missed: number;
-  coming?: { id: ObstacleId; in: number }[];          // still beyond the right edge, seen in so many seconds (0.25..0): a small sign at the edge
+  coming?: { id: ObstacleId; in: number; of: number }[]; // still beyond the right edge, seen in so many seconds, of so many that it is announced: a sign at the edge
   nextPlace?: PlaceId;                                // what placeBlend is about
   paused?: number;                                    // seconds since the walk was stopped; the street stands still, only small things may move
   dejaVu?: { x: number; period: number };             // the background repeats three times from x, every `period` metres
@@ -150,6 +159,7 @@ export type GameEvent =
   | { type: 'sight'; id: SightId } | { type: 'sightHic'; id: SightId } | { type: 'rare'; id: RareId } // it comes into the picture; it answers his hiccup; it begins
   | { type: 'near'; cm?: number; x?: number } | { type: 'hat' } | { type: 'stumble' }
   | { type: 'bikeFall'; i: number } | { type: 'coneCaught' } | { type: 'lampBend' } | { type: 'joggerHi' } | { type: 'ducks' }
+  | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }
   | { type: 'gate' } | { type: 'gag'; id: GagId; phase: 'turn' | 'tag' } | { type: 'measure'; cm: number }
   | { type: 'fall'; kind: FallKind; by: ObstacleId } | { type: 'restart' }

@@ -397,7 +397,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `privacyText` | Hik collects nothing about you. Your records stay on this phone. | Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen. |
 | `back` | Back | Tilbage |
 | `fridge` | The fridge | Køleskabet |
-| `fridgeCount` | {n} of 41 | {n} af 41 |
+| `fridgeCount` | {n} of 46 | {n} af 46 |
 | `fridgeEmpty` | Nothing yet. Go for a walk. | Ikke noget endnu. Gå en tur. |
 | `a11yPlay` (screen reader only) | Touch and hold to hold the hiccup in. Let go to let it out. | Hold fingeren på skærmen for at holde hikket inde. Slip, så kommer det ud. |
 
@@ -421,6 +421,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `noteList` | milk, liver pâté, a new red pencil | mælk, leverpostej, en ny rød blyant |
 | `shoved` | Sorry. I'll stand over there. | Undskyld. Jeg stiller mig derover. |
 | `joggerSays` | Morning! | Godmorgen! |
+| `duckSays` | Quack. | Rap. |
 | `doormat` | WELCOME | VELKOMMEN |
 
 **Tonight** (key `tonight.<id>`)
@@ -487,6 +488,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `wish.three` | Three lids in a row. No touching the pavement. | Tre låg i træk. Uden at røre fortovet. |
 | `wish.sandwich` | 30 cm. I've made you a sandwich. | 30 cm. Jeg har smurt en mad. |
 | `wish.lamp` | Frighten a lamp post. Only a little. | Giv en lygtepæl et chok. Bare et lille et. |
+| `wish.dance` | Dance with the one who runs. Once round is enough. | Dans med hende, der løber. Én gang rundt er nok. |
 | `wish.pate` | Liver pâté. It's on the high shelf. | Leverpostej. Den står højt. |
 | `wish.near` | You needn't jump that high. 10 cm over is plenty. | Du behøver ikke hoppe så højt. 10 cm over er rigeligt. |
 | `wish.postcard` | A picture of the hat's family. | Et billede af hattens familie. |
@@ -496,6 +498,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `wish.pencil` | A new red pencil. The artist keeps borrowing mine. | En ny rød blyant. Tegneren låner altid min. |
 | `wish.hats3` | We are four for breakfast. All with hats. | Vi bliver fire til morgenmad. Alle med hat. |
 | `wish.hammock` | See if there is room next to Preben. | Se, om der er plads ved siden af Preben. |
+| `wish.nothing` | Walk across nothing. Just don't look down. | Gå hen over ingenting. Du må bare ikke kigge ned. |
 | `wish.far` | Bread. From the good baker. She is quite far away. | Brød. Fra den gode bager. Det er et stykke vej. |
 | `wish.bikes` | Ring all the bicycle bells. From far away. | Få alle cykelklokkerne til at ringe. På afstand. |
 | `wish.alone` | Leave him alone for once. He can do it himself. | Lad ham nu være. Han kan godt selv. |
@@ -524,6 +527,52 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `highDoor` | You rang twice. I was on my way. | Du ringede på to gange. Jeg var på vej. |
 | `goodEvening` | We have met. I'm your house. | Vi har mødt hinanden før. Jeg er dit hus. |
 | `lace` | Thank you for tying my shoe. To the lamp post. | Tak, fordi du bandt mit snørebånd. Til lygtepælen. |
+
+**Phew** (section 18): what he says when he is on his feet again (key `phew.<gag>.<n>`)
+
+| Key | English | Danish |
+|---|---|---|
+| `belly.1` | That was the plan. | Det var meningen. |
+| `belly.2` | There was no door in it. | Der var ingen dør i den. |
+| `belly.3` | I was only having a lie-down. | Jeg lå bare lige og kiggede. |
+| `waltz.1` | Same time tomorrow? | Samme tid i morgen? |
+| `waltz.2` | She led. | Hun førte. |
+| `waltz.3` | I don't even run. | Jeg løber ellers aldrig. |
+| `look.1` | Don't tell me. | Sig det ikke til mig. |
+| `look.2` | It is quicker without a pavement. | Det går hurtigere uden fortov. |
+| `look.3` | Was that a draught? | Trak det ikke lidt dernede? |
+| `duckling.1` | They ducked. They are good at that. | De dukkede sig. Som ænder gør. |
+| `duckling.2` | I counted them. All five. | Jeg har talt dem. Alle fem. |
+| `duckling.3` | She didn't mean me. | Hun mente ikke mig. |
+| `ear.1` | Bless you, said the lamp post. | Prosit, sagde lygtepælen. |
+| `ear.2` | It is hard of hearing now. | Nu hører den dårligt på det øre. |
+| `ear.3` | It asked. I answered. | Den spurgte. Jeg svarede. |
+
+**Nearly**: what she has heard about it, on the fridge (key `nearly.<gag>`)
+
+| Key | English | Danish |
+|---|---|---|
+| `belly` | I hear you go over things on your stomach now. Mind the buttons. | Jeg hører, du går over ting på maven nu. Pas på knapperne. |
+| `waltz` | You have been dancing. The whole street has been to tell me. | Du har danset. Hele vejen har været her og fortalt det. |
+| `look` | There was no pavement there. I didn't like to say. | Der var ikke noget fortov der. Jeg ville ikke sige noget. |
+| `duckling` | The duck has been here. She would like a word. | Anden har været her. Hun vil gerne tale med dig. |
+| `ear` | The lamp post says you could have just waved. | Lygtepælen siger, at du bare kunne have vinket. |
+
+**Twice** by the same thing: she has had a word with it (key `twice.<thing>`)
+
+| Key | English | Danish |
+|---|---|---|
+| `bin` | The bin has moved up a bit. It says there are no hard feelings. | Skraldespanden har rykket sig lidt. Den bærer ikke nag. |
+| `lamp` | I have asked the lamp post to stand by itself for a while. | Jeg har bedt lygtepælen om at stå lidt for sig selv. |
+| `washing` | They have hung the washing where one can see it. | De har hængt vasketøjet, så man kan se det. |
+| `bikes` | The bicycles have been told to expect you. | Cyklerne har fået besked om, at du kommer. |
+| `hammock` | Preben has moved a little further down. He likes the quiet. | Preben er flyttet lidt længere ned. Han kan godt lide ro. |
+| `undrawn` | I have written to the artist about the hole. He says he knows. | Jeg har skrevet til tegneren om hullet. Han siger, at han ved det. |
+| `cone` | The cones have been asked not to stand in a crowd. | Keglerne er blevet bedt om ikke at stå i klynge. |
+| `barrier` | They have put the sign up earlier. Somebody complained. | De har sat skiltet op tidligere. Der var en, der klagede. |
+| `crossout` | The horse has been given a field of its own. | Hesten har fået sin egen mark. |
+| `ducks` | The ducks go for their walk alone now. She insists. | Ænderne går tur for sig selv nu. Det vil hun have. |
+| `jogger` | She has promised to shout sooner. | Hun har lovet at råbe lidt før. |
 
 **Excuses from Hik.** Each begins with `sorry`: "Sorry I'm late." / "Undskyld, det blev lidt sent." (key `fall.<cause>.<n>`)
 

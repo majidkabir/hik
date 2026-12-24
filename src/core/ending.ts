@@ -4,8 +4,8 @@ import { fly } from './body';
 import { fallKind, type Live } from './live';
 import { upSpeed } from './physics';
 import { pickOne } from './random';
-import { say, type Progress, type Run, type Session } from './run';
-import { FALL, GAP, HIC, KIND, SANDWICH, STEP, TEXT } from './tuning';
+import { getToKnow, say, type Progress, type Run, type Session } from './run';
+import { FALL, GAP, HIC, KIND, NEARLY, SANDWICH, STEP, TEXT } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -25,6 +25,7 @@ export function fall(run: Run, s: Session, q: Live): void {
   run.fallen = { kind, by: q.id, t: 0, vy: Math.min(0, body.vy) };
   body.holding = false; run.thumb = undefined;
   if (run.touched) s.short = run.t < KIND.within ? s.short + 1 : 0;
+  getToKnow(s, q.id);
   s.emit({ type: 'fall', kind, by: q.id });
   run.texts = run.texts.filter(t => t.still === undefined);
   const excuse = chooseExcuse(run, s, q), x = body.x;
@@ -34,6 +35,7 @@ export function fall(run: Run, s: Session, q: Live): void {
   if (run.tonight === 'hush') say(run, 'score', run.woken ? 'woke' : 'wokeNone', x, { n: run.woken });
   say(run, 'score', 'homeWas', x, { n: Math.max(1, Math.ceil(street.at(body.x).door - body.x)) });
   if (run.bestWas > 0) { if (n > run.bestWas) say(run, 'score', 'newBest', x); else if (n >= run.bestWas * FALL.nearly) say(run, 'score', 'best', x, { n: run.bestWas }); } // her list hangs there otherwise
+  if (kind === 'out') for (const t of run.texts) if (t.style === 'excuse' || t.style === 'score') t.t = -NEARLY.looks; // he writes when he has landed, not while he is still looking at us
   if (progress.firstDone && run.touched) progress.walks++;
   bank(run, progress);
 }
@@ -54,10 +56,10 @@ function chooseExcuse(run: Run, s: Session, q: Live): string {
 
 /** After the freeze he comes down, or out of the picture. */
 export function stepFallen(run: Run, s: Session): void {
-  const f = run.fallen!, was = f.t, b = run.body, floor = f.kind === 'out' ? -FALL.deep : 0;
+  const f = run.fallen!, was = f.t, b = run.body, floor = f.kind === 'out' ? -FALL.deep : 0, stays = f.kind === 'out' ? NEARLY.looks : FALL.freeze; // over nothing: he looks down, he looks at us, and then he goes
   f.t += STEP;
   if (was < FALL.again && f.t >= FALL.again && !s.goes && s.progress.excuses.length === 1) run.thumb = { x: b.x, xEnd: b.x }; // after the first fall ever: a thumb that says "again"
-  if (f.t < FALL.freeze || b.y <= floor) return;
+  if (f.t < stays || b.y <= floor) return;
   f.vy -= HIC.gravity * STEP;
   b.y = Math.max(floor, b.y + f.vy * STEP); b.vy = f.vy;
 }

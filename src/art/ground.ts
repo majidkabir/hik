@@ -261,14 +261,19 @@ export function redPencil(p: Pen, c: Cam, t: number, x: number, y: number, rx: n
 const SIGNS: Partial<Record<ObstacleView['id'], [string, number][]>> = {
   barrier: [['-9,-27! 9,-27! 9,10! -9,10! z', 3.4], ['-8,-8 8,-19', 3.6], ['-8,6 8,-5', 3.6], ['0,10 0,22', 3.4], ['-10,23 10,22', 3.6], ['-3,-34 4,-34', 5]],
   crossout: [['-15,-20 15,-25 -16,-12 16,-14 -16,-3 16,-4 -15,8 16,6 -14,20 15,18', 3.8], ['-13,-24 14,20', 3], ['13,-26 -14,21', 3]],
+  ducks: [['-24,-3 -21,-11 -14,-9 -12,-3 -2,-5 -4,5 -20,6 -24,-3 z', 3.4], ['-24,-5 -30,-4', 4], ['5,3 10,-1 16,4 6,6 5,3 z', 3.2], ['23,3 28,-1 34,4 24,6 23,3 z', 3.2], ['-22,15 32,15', 3], ['-16,10 -23,15! -16,20', 3], ['26,10 33,15! 26,20', 3]], // so long
   jogger: [['0,-31 -7,-25 0,-18 7,-25 0,-31 z', 3.4], ['0,-17 2,2', 3.8], ['2,2 -9,9 -12,21', 3.6], ['2,2 11,9 19,14', 3.6], ['1,-12 -10,-6 -15,-12', 3.4], ['1,-12 10,-3 16,-8', 3.4]],
 };
-export function comingUp(ctx: Ctx, p: Pen, c: Cam, id: ObstacleView['id'], show: number): void {
-  const what = SIGNS[id]; if (!what || show <= 0) return; const k = c.w / 390, W = 74, y = c.ground - 2.3 * c.ppm;
-  ctx.save(); ctx.translate(c.w - W * k * (c.calm ? 1 : show), y); ctx.scale(k, k); p.halo = 0; p.mono = ''; p.amp = 0; p.begin(6);
+/** What needs a long hold hangs there twice as large, with how high it is beside it. Whoever is running calls from round the corner. */
+export function comingUp(ctx: Ctx, p: Pen, c: Cam, id: ObstacleView['id'], show: number, tr: (k: string) => string): void {
+  const what = SIGNS[id]; if (!what || show <= 0) return; const tall = id === 'barrier' || id === 'crossout', k = (c.w / 390) * (tall ? 1.42 : 1.12), W = tall ? 84 : id === 'ducks' ? 88 : 74, y = c.ground - (tall ? 2.05 : 2) * c.ppm, X = c.w - W * k * (c.calm ? 1 : show);
+  ctx.save(); ctx.translate(X, y); ctx.scale(k, k); p.halo = 0; p.mono = ''; p.amp = 0; p.begin(6);
   const tag = poly([5, -39, 40, -42, W + 12, -40, W + 12, 36, 42, 38, 3, 35, 9, 14, 0, -4, 8, -22]); p.fill(moved(tag, -2, 4), 'rgba(40,24,60,.3)'); p.fill(tag, '#fffdf4'); p.line(tag, 2.2, INK);
-  for (const [s, w] of what) p.line(moved(S(s), 50, 3), w, RED, 0.8);
-  p.line(S('30,1 21,0 12,1'), 3.4, RED); p.line(S('18,-6 11,1! 18,8'), 3.4, RED); ctx.restore(); // it comes from there, this way
+  for (const [s, w] of what) p.line(moved(S(s), tall ? 45 : id === 'ducks' ? 44 : 50, 3), w, RED, 0.8);
+  if (id !== 'ducks') { p.line(S('30,1 21,0 12,1'), 3.4, RED); p.line(S('18,-6 11,1! 18,8'), 3.4, RED); } // it comes from there, this way
+  if (tall) { p.line(S('72,27 72,-28'), 3, RED); p.line(S('66,-21 72,-30! 78,-21'), 3, RED); p.line(S('66,29 72,28 78,29'), 3, RED); } // so high
+  ctx.restore();
+  if (id === 'jogger' && show > 0.5) { const text = tr('joggerSays'), size = 25 * c.w / 390, m = measureText(text, size, { weight: 0.16 }); drawText(ctx, text, c.w - m.width - 10, y - 52 * k, size, { weight: 0.16, color: INK, halo: '#fff' }); }
 }
 // how close that was. Centimetres are written on the pavement, like at the door, with a tick up to the thing as it moves off
 export function nearMisses(ctx: Ctx, p: Pen, c: Cam, list: { x: number; y: number; cm: number; t: number }[], gy: (x: number) => number): void {

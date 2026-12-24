@@ -19,9 +19,9 @@ const knows = (more: Partial<Progress> = {}): Progress => ({ ...createProgress()
 /** On an empty street, with this one on the list. */
 function wishing(id: WishId, dist = 5): Game { return emptyStreet(dist, { save: knows({ list: [[id, 0]] }) }); }
 const yes = (g: Game, id: WishId): boolean => g.progress.wishes.includes(id);
-const drop = (g: Game, id: ObstacleId = 'bin'): void => { const q = put(g, id, g.run.body.x + 0.1); fall(g.run, { progress: g.progress, random: () => 0.5, emit: e => tell(g, e), gags: [], known: new Set(), taught: true, short: 0, goes: 1 }, q); };
+const drop = (g: Game, id: ObstacleId = 'bin'): void => { const q = put(g, id, g.run.body.x + 0.1); fall(g.run, { progress: g.progress, random: () => 0.5, emit: e => tell(g, e), gags: [], known: new Set(), taught: true, short: 0, ways: {}, lines: {}, goes: 1 }, q); };
 import { attend } from '../src/core/wishes';
-const session = (g: Game) => ({ progress: g.progress, random: () => 0.5, emit: () => {}, gags: [], known: new Set<ObstacleId>(), taught: true, short: 0, goes: 1 });
+const session = (g: Game) => ({ progress: g.progress, random: () => 0.5, emit: () => {}, gags: [], known: new Set<ObstacleId>(), taught: true, short: 0, ways: {}, lines: {}, goes: 1 });
 const tell = (g: Game, e: GameEvent): void => attend(g.run, session(g), e);
 /** To her door: `cm` from the lock when it comes out. */
 function atDoor(g: Game, cm: number, visit = g): void { until(visit, () => !!g.run.visit && !g.run.body.flying); g.run.visit!.cm = cm; g.run.visit!.since = 0; atHerDoor(g.run, session(g), g.run.visit!, cm / 100); }
@@ -96,8 +96,8 @@ describe('what comes true, and what nearly does', () => {
 });
 
 describe('the list', () => {
-  it('has 24, each with its words, and begins with the same three', () => {
-    expect(WISHES).toHaveLength(24); for (const { id } of WISHES) expect(TEXT_KEYS).toContain(`wish.${id}`);
+  it('has 26, each with its words, and begins with the same three', () => {
+    expect(WISHES).toHaveLength(26); for (const { id } of WISHES) expect(TEXT_KEYS).toContain(`wish.${id}`);
     expect(wanted(createProgress())).toEqual(['lid', 'closer', 'milk']);
   });
   it('what came true is crossed out on her slip, and a new one takes its place: at first at once, later now and then', () => {

@@ -15,6 +15,7 @@ import { ANSWERS, COMES, FETCHED, NEXT_DOOR, RARES, type Say } from './sights';
 import { EVES, type Eve } from './tonight';
 import { createHum } from './hum';
 import { createLids } from './lids';
+import { cuesOf, FOR, WALTZ } from './nearly';
 import { createKinds, KIND_LEVEL } from './kinds';
 import { gain, HIC_BY_PLACE, MIX } from './mix';
 import { createQuiet, EVENING } from './quiet';
@@ -28,7 +29,7 @@ const WALKING: ReadonlySet<HikMode> = new Set(['walk', 'air', 'visit']);
 /** What it sounds like to walk into each thing. */
 const INTO: Record<ObstacleId, Rung[]> = {
   kerb: [[0, 'curb'], [0.02, 'scuff', -3]], bin: [[0, 'bin', 2]], lamp: [[0, 'gong', 2]], washing: [[0, 'cloth', 2], [0.12, 'cloth']],
-  bikes: [[0, 'clatter', 1], [0.11, 'clatter', -1], [0.2, 'clatter', -3, 1.2]], hammock: [[0, 'cloth']], undrawn: [[0, 'tear', 1]],
+  bikes: [[0, 'clatter', 1], [0.11, 'clatter', -1], [0.2, 'clatter', -3, 1.2]], hammock: [[0, 'cloth']], undrawn: [[0.8, 'tear', 1]],
   cone: [[0, 'tock', 1], [0.09, 'tock', -3, 1.2]], barrier: [[0, 'plank', 1], [0.1, 'plank', -3, 0.85], [0.2, 'relay', -6]],
   crossout: [[0, 'stroke', 1], [0.08, 'stroke', 0, 1.3], [0.17, 'strokelet']], ducks: [[0.05, 'quack'], [0.5, 'quack', -4, 1.1], [0.62, 'peep', -5]],
   jogger: [[0, 'tomp'], [0.32, 'morning']],
@@ -38,7 +39,7 @@ const ENDS: Record<'trip' | 'bonk' | 'woken' | 'out', Rung[]> = {
   trip: [[0.05, 'oof', -1], [0.17, 'curb', -6, 0.7], [0.3, 'tomp', -1], [0.42, 'tock', -9, 1.2]],
   bonk: [[0, 'tock', -1, 0.8], [0.07, 'pop', -2, 0.6], [0.4, 'inhat', -6], [0.85, 'tomp', -4]],
   woken: [[0.12, 'preben', -1], [1.3, 'shake', -4]],
-  out: [[0.06, 'waaah', -2], [0.98, 'psock', -7], [1.12, 'psock', -7, 1.1], [1.4, 'tock', -3]],
+  out: [[0.16, 'ohq', -3], [0.5, 'mmHm', -4], [0.84, 'waaah', -2], [1.78, 'psock', -7], [1.92, 'psock', -7, 1.1], [2.2, 'tock', -3]], // he looks down, he looks at us
 };
 /** The end of the song needs everybody at once. */
 const TOGETHER: [Inst, number, number][] = [['still', 54, 66], ['house', 51, 75], ['reed', 57, 66], ['bom', 45, 51], ['hum', 63, 75], ['hik', 63, 75], ['horn', 81, 81]];
@@ -47,12 +48,12 @@ const STREET: Name[] = ['shoe', 'sock', 'land', 'alight', 'oof', 'whoosh', 'curb
 const NEIGHBOURHOOD: Name[] = ['shutter', 'sash', 'fardog', 'cough', 'shh', 'meow', 'claps', 'cutlery', 'knock'];
 /** The rest of what may be wanted without a warning: a wish that comes true, somebody who is glad, a door that has been missed again. */
 const ALWAYS: Name[] = ['crossed', 'gasp', 'flutter', 'strokelet', 'crowd', 'claps', 'hYes', 'mmHm', 'creak', 'hat1', 'hatBye', 'mattress', 'pane', 'chalk', 'hey', 'cshoe', 'shutters'];
-const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 1.6 };
+const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 2.4 };
 /** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
 const THINGS: Record<ObstacleId, Name[]> = {
   kerb: ['curb', 'scuff', 'stagger', 'whoa', 'sorryWood'], bin: ['bin', 'lidBin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'ahem', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
-  undrawn: ['tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
+  undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
 };
 const SNACKS: Record<PickupId, Name[]> = {
@@ -76,7 +77,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     },
   };
   const budget = createBudget(() => desk.now), finale = createFinale(out), hum = createHum(desk), door = createDoor(desk, finale), talk = createTalk(desk, budget);
-  const world = createWorld(desk), quiet = createQuiet(desk, budget), kinds = createKinds(), lids = createLids(desk, world), home = createHome(desk), aside = createTimeline(), slip = createTimeline();
+  const world = createWorld(desk), quiet = createQuiet(desk, budget), kinds = createKinds(), lids = createLids(desk, world), home = createHome(desk), aside = createTimeline(), slip = createTimeline(), funny = createTimeline();
 
   // ---------- everything is made ahead of time, the street first
   let comes: Kind = 'plain', atHome: Kind = 'double'; // the next big one is known before he knows it himself, and so is the one at the door
@@ -108,7 +109,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     }
     if (doors >= 2 && !choral) wantNotes([['cello', 57, 57], ['choir', 57, 66], ['trumpet', 63, 75], ['recorder', 75, 87]]); choral = doors >= 2; // the door will need them
     const paper = v.place === 4 || (v.nextPlace === 4 && v.placeBlend > 0); if (paper && !onPaper) desk.wantKit(['pshoe', 'psock']); onPaper = paper;
-    for (const q of v.obstacles) if (!met.has(q.key)) { met.add(q.key); desk.wantKit(THINGS[q.id], 3); lids.ready(q.id); }
+    for (const q of v.obstacles) if (!met.has(q.key)) { met.add(q.key); desk.wantKit(THINGS[q.id], 3); if (FOR[q.id]) desk.wantKit(FOR[q.id]!, 1); lids.ready(q.id); }
     for (const q of v.pickups) if (!met.has(q.key + 0.5)) { met.add(q.key + 0.5); desk.wantKit(SNACKS[q.id], 3); }
     if (met.size > 400) met.clear();
     if (v.hik.sandwich && !carries) desk.wantKit(SNACKS.sandwich); carries = v.hik.sandwich;
@@ -134,6 +135,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
 
   function step(pitch: number): void {
     foot ^= 1;
+    if (view?.hik.over !== undefined) return; // there is nothing to step on, and that is how it sounds
     if (cured) { hit('cshoe', MIX.step + 3); return; }
     if (view?.rare?.phase === 'ride') { hit('clop', MIX.step + 9, { rate: foot ? 1.06 : 0.92 }); return; }
     const spoilt = tonight === 'tidy' && desk.now - lastHic < 2.5, feet = spoilt ? undefined : eve.feet, both = view?.hik.shoes; // he has them both now
@@ -261,6 +263,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
         hit('quack', T - 1, { pan: 0.2 }); hit('tock', T - 9, a(0.62, { rate: 1.9, pan: 0.5 }));
         for (let i = 0; i < 4; i++) hit('peep', T - 4 - i, a(0.2 + i * 0.11, { rate: 0.94 + i * 0.07, pan: 0.2 + i * 0.08 }));
         break;
+      case 'nearly': talk.hush(); if (e.id === 'waltz' && music) { world.hush(1.6); for (const [t, inst, m, db] of WALTZ) out.note(inst, m, desk.now + t, 0.17, MIX.lid - 6 + db, 0.1); } break; // the rest is read off the view, see passes()
       case 'pickup':
         if (e.id === 'water') { if (!view?.pickups.some((q) => q.fetch && !q.taken && Math.abs(q.x - view!.hik.x) < 1.2)) hit('glug', T + 2); } // hers have sounds of their own, see frame()
         else if (e.id === 'sandwich') climbs([[0, 'sash', -1], [0.3, 'paper'], [0.42, 'splat', -6, 1.3], [0.6, 'mmYes', 1]], T);
@@ -320,6 +323,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     const r = v.rare;
     if (r) { const key = r.phase ? `${r.id} ${r.phase}` : r.id, list = RARES[key]; if (list) say(aside, key, r.t, list, MIX.thing - 1, r.id === 'late' ? -0.1 : 0);
       if (r.id === 'friend') { const far = clamp((r.x - v.hik.x) / 6, -0.9, 0.9); if (budget.fair('friend', 2.1)) hit(rnd() < 0.7 ? 'slippers' : 'presleep', MIX.thing - 4, { pan: far }); if (past.door && v.house?.phase === 'turn') hit('politely', MIX.thing - 2, { t: 2.0 }); } }
+    const n = v.hik.nearly; if (n) say(funny, `${n.id} ${n.way} ${n.x.toFixed(1)}`, n.t, cuesOf(n, v.obstacles.find((q) => q.nearly)?.id ?? 'barrier'), MIX.thing + 1); else funny('', 0, []);
     if (v.nextDoor !== undefined) say(aside, 'next door', v.nextDoor, NEXT_DOOR, MIX.thing);
     if (v.wished) say(slip, `wish ${v.wished.id}`, v.wished.t, [[0.28, 'crossed', 1]], MIX.thing - 2); // the red pencil is pleased
     else if (v.hik.fall && v.wishes?.length) say(slip, 'her slip', v.hik.fall.t, [[1, 'paper', -4], ...v.wishes.filter((q) => q.done).map((_, i): Say => [1.6 + i * 0.12, 'crossed', 0, 1 - i * 0.05]), ...v.wishes.filter((q) => q.fresh).flatMap((_, i): Say[] => [[2.3 + i * 0.5, 'strokelet', -2], [2.52 + i * 0.5, 'strokelet', -3, 1.15]])], MIX.thing - 4, 0.4);

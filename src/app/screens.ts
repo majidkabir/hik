@@ -1,7 +1,8 @@
 // Everything that is a page and not the street: the small buttons at the top, pause, settings and the fridge.
 import type { Lang } from '../contract';
-import { TEXT_KEYS, translate, type TextKey, type Vars } from '../content/strings';
-import { GAG_ORDER } from '../core/tuning';
+import { isTextKey, TEXT_KEYS, translate, type TextKey, type Vars } from '../content/strings';
+import { GAG_ORDER, KINDER } from '../core/tuning';
+import { NEARLY_IDS } from '../core/nearly';
 import type { Progress } from '../core/run';
 import { wanted } from '../core/wishes';
 import { LANGUAGES } from './language';
@@ -107,12 +108,14 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       slips.push(s);
     };
     for (const id of GAG_ORDER) slip('house', id, `miss.${id}`, p.notes.includes(id));
+    for (const id of NEARLY_IDS) slip('house', id, `nearly.${id}`, p.nearly.includes(id));
     for (const key of TEXT_KEYS) {
       const id = key.startsWith('fall.') ? key.slice(5) : '';
       if (id) slip('hik', id.split('.')[0]!, key, p.excuses.includes(id));
     }
     slips.sort((a, b) => Number(a.classList.contains('empty')) - Number(b.classList.contains('empty')));
-    const found = p.notes.length + p.excuses.length;
+    const found = p.notes.length + p.excuses.length + p.nearly.length, { falls } = p.memory, twice = falls && falls.n >= KINDER.twice && `twice.${falls.by}`;
+    if (twice && isTextKey(twice)) { slip('house', falls.by, twice, true); slips.unshift(slips.pop()!); } // she has had a word with it. It does not count, and is gone when he has got past
     return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => el('p', '', t))), ...wants(p), el('ul', 'door', ...slips)];
   }
   /** What she would like. Not before he knows where she lives. */

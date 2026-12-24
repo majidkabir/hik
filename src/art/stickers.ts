@@ -1,22 +1,25 @@
 // Small standing pictures: the notes and excuses on the fridge, the buttons, the icon. Drawn with the same pen and the same kit.
-import type { GagId, GameView, HikView, HouseView, ObstacleId, ObstacleView } from '../contract';
+import type { GagId, GameView, HikView, HouseView, NearlyId, NearlyView, ObstacleId, ObstacleView } from '../contract';
 import { drawHat, drawHik, drawMug, drawSandwich, HC, poseOf, SHOE, SOCK, stand } from './hik';
 import { hole } from './ground';
 import { drawHouse, visitPose } from './house';
 import { drawText, local, script } from './lettering';
 import { circle, clamp, type Ctx, hash, moved, noodle, parse, Pen, poly, spline } from './pen';
 import { GRID, INK, PAPER, RED } from './places';
-import { drawObstacle, drips, type Env } from './things';
+import { looksDown, waltz } from './nearly';
+import { drawObstacle, drips, type Env, jogger } from './things';
 import { drawFetched, FETCH } from './wishes';
 
 const GAGS: Record<GagId, [HouseView['phase'], number, number, number]> = { // phase, p, middle and width of the picture in cm
   overRoof: ['tag', 0.13, 165, 700], spoon: ['approach', 0.3, 40, 470], turnsRound: ['approach', 0.95, 90, 500], doormat: ['tag', 0.1, 165, 580], straightThrough: ['tag', 0.31, 235, 540], withThePost: ['tag', 0.25, 230, 660], houseHasIt: ['tag', 0.1, 165, 650], otherSide: ['tag', 0.12, 40, 560],
   birdBox: ['approach', 0.95, -30, 210], highDoor: ['turn', 0.55, 90, 540], goodEvening: ['approach', 0.95, 90, 500], lace: ['tag', 0.34, 270, 600] };
+/** What happens to him, with what, which drawing of it, how far through; middle, width and pavement of the picture. */
+const NEARLY: Record<NearlyId, [ObstacleId, number, number, number, number, number]> = { belly: ['barrier', 0, 0.3, 15, 235, 0.06], waltz: ['jogger', 2, 0.5, 25, 270, 0.06], look: ['undrawn', 0, 0, 3, 190, 0.34], duckling: ['ducks', 2, 0.5, 105, 250, 0.2], ear: ['lamp', 1, 1, 60, 390, 0.05] };
 const THINGS: Record<ObstacleId, [number, number, number]> = { kerb: [0.3, 0, 0.2], bin: [0.7, 0, 1], lamp: [0.6, 0.7, 3.4], washing: [1.8, 2, 3.4], bikes: [3, 0, 1], hammock: [2.4, 1.05, 3.4], undrawn: [1.2, 0, 0], cone: [0.5, 0, 0.7], barrier: [0.3, 0, 1.6], crossout: [0.9, 0, 1.5], ducks: [2, 0, 0.35], jogger: [0.5, 0, 1.25] };
 const hikAt = (o: Partial<HikView>): HikView => ({ x: 0, y: 0, vy: 0, speed: 3, mode: 'walk', holding: false, hold: 0, holdLimit: 1.35, strain: 0, hitH: 0.85, stride: 1, airT: 0, spin: 0, sinceHic: 9, sinceLand: 9, slope: 0, hatOff: 0, sandwich: false, safe: 0, ...o });
 const env = (lw: number): Env => ({ lw, t: 0.4, step: 0, calm: true, night: 1, hikDx: 1, tr: (k) => (k === 'wordBin' ? local('BIN') : k === 'booSheet' ? local('BOO') : k), ink: INK, biro: false });
 
-export const STICKERS = [...Object.keys(GAGS), ...Object.keys(THINGS), 'oneEye', 'dejaVu', 'words', 'lean', 'slipped', 'water', 'sandwich', 'gear', 'fridge', 'pause', 'play', 'back', 'hik', 'house', 'x', 'o', 'magnet', 'icon', 'icon-source'];
+export const STICKERS = [...Object.keys(GAGS), ...Object.keys(THINGS), ...Object.keys(NEARLY), 'oneEye', 'dejaVu', 'words', 'lean', 'slipped', 'water', 'sandwich', 'gear', 'fridge', 'pause', 'play', 'back', 'hik', 'house', 'x', 'o', 'magnet', 'icon', 'icon-source'];
 
 export function drawSticker(ctx: Ctx, id: string, size: number): void {
   const p = new Pen(ctx); p.amp = 0; p.fine = size > 300 ? 4 : size > 130 ? 2 : 1; ctx.save();
@@ -30,6 +33,13 @@ export function drawSticker(ctx: Ctx, id: string, size: number): void {
     const lw = frame(mid, span, 0.09), e = env(lw); floor(mid - span * 0.48, mid + span * 0.48, lw);
     const o = poseOf(hik, true, 0, { oneEye: false, family: 0, face: 1.05 }), r = visitPose(o, v, h, true); p.ink = INK; p.begin(3); drawHouse(p, h, v, e, 'back');
     if (!r.hide) { ctx.save(); ctx.translate((rel + r.dx) * 100, -r.y * 100); p.begin(9); drawHik(p, o, lw * 0.9); ctx.restore(); } p.begin(4); drawHouse(p, h, v, e, 'front');
+  } else if (id in NEARLY) {
+    const [by, way, z, mid, span, low] = NEARLY[id as NearlyId], [w, lo, hi] = THINGS[by], lw = frame(mid, span, low), e = env(lw), n: NearlyView = { id: id as NearlyId, way, p: z, t: z, x: 0, w, top: hi, after: id === 'ear' ? 0.1 : undefined };
+    const o: ObstacleView = { key: 3, id: by, x: 0, w, lo, hi, t: 0.35, act: 1, nearly: n, startled: id === 'ear' ? 0.9 : undefined }, me = hikAt({ x: 0, mode: 'air', nearly: n }), pose = poseOf(me, true, 0, { oneEye: false, family: 0, face: 1.05 });
+    const him = (x: number, y: number): void => { ctx.save(); ctx.translate(x, -y); p.begin(9); drawHik(p, pose, lw * 0.95); ctx.restore(); };
+    if (id === 'look') { looksDown(pose, 0.6, 0, true); hole(ctx, p, -52, 58, 0, 0, 60, INK, lw / 2.4); p.line(poly([-90, 0, -52, 0], false), lw * 1.3); p.line(poly([58, 0, 96, 0], false), lw * 1.3); him(0, 0); }
+    else if (id === 'waltz') { floor(-60, 110, lw); ctx.translate(25, 0); waltz(p, n, pose, lw, true, (turned, arms) => { ctx.save(); if (turned) ctx.scale(-1, 1); ctx.translate(-25, 0); jogger(p, o, e, arms); ctx.restore(); }); }
+    else { floor(mid - span * 0.42, mid + span * 0.42, lw); p.begin(7); drawObstacle(p, o, e); if (id === 'belly') him(15, 127); if (id === 'duckling') him(160, 46); if (id === 'ear') { Object.assign(pose, poseOf(hikAt({ mode: 'air', y: 0.7, vy: 6, airT: 0.12, sinceHic: 0.1 }), true, 0, { oneEye: false, family: 0, face: 1.05 })); him(30, 40); } }
   } else if (id in THINGS || ['oneEye', 'dejaVu', 'words', 'lean', 'slipped'].includes(id)) {
     const thing = (t: ObstacleId, o: Partial<ObstacleView> = {}): ObstacleView => ({ key: 3, id: t, x: 0, w: THINGS[t][0], lo: THINGS[t][1], hi: THINGS[t][2], t: 0.2, act: 1, ...o });
     const at = (x: number, f: () => void): void => { ctx.save(); ctx.translate(x, 0); p.begin(5); f(); ctx.restore(); };

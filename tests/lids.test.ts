@@ -36,11 +36,11 @@ describe('a lid', () => {
     const g = emptyStreet(500), q = onto(g, id), left = g.run.body.airFor - g.run.body.airT;
     if (id === 'jogger') q.x += left * 0.7; // she comes towards him
     if (id === 'ducks') q.x += 0.6;
-    comesDown(g); expect(g.run.fallen?.by).toBe(id);
+    expect(bounces(comesDown(g))).toHaveLength(0); if (id === 'ducks') expect(g.run.fallen?.by).toBe(id); else expect(g.run.nearly?.id).toBe(id === 'jogger' ? 'waltz' : 'belly'); // what happens instead is in nearly.test.ts
   });
-  it('nor has a word', () => { const g = emptyStreet(100), q = onto(g, 'bin'); q.word = true; comesDown(g); expect(g.run.fallen?.by).toBe('bin'); });
+  it('but BIN is a bin, also from above', () => { const g = emptyStreet(100), q = onto(g, 'bin'); q.word = true; expect(bounces(comesDown(g))).toHaveLength(1); expect(g.run.fallen).toBeUndefined(); });
   it('a toe on the edge counts, a shin does not', () => {
-    for (const [below, ok] of [[0.2, true], [0.4, false]] as const) {
+    for (const [below, ok] of [[0.2, true], [0.6, false]] as const) {
       const g = emptyStreet(100), b = g.run.body, h = 1.3, t = airTime(h) / 2 + airTime(h - SIZE.bin.hi + below) / 2; // his front edge is there when he is this far below the lid
       put(g, 'bin', b.x + BODY.half + g.run.street.speed(b.x) * (0.1 + 0.8 * (h - 0.8) / 1.8 + t)); hold(g, 0.1 + 0.8 * (h - 0.8) / 1.8);
       comesDown(g); expect(!g.run.fallen).toBe(ok);
@@ -229,7 +229,7 @@ describe('never the same start', () => {
   });
   it('while he is slow the ducks bring only two of the children', () => {
     const w = { slow: new Set<number>(), fast: new Set<number>() };
-    for (let seed = 1; seed <= 60; seed++) { const s = createStreet(seed, { later: true }); for (let x = 0; x < 500; x = s.at(x).door) for (const t of s.at(x).things) if (t.id === 'ducks') w[t.x < 300 ? 'slow' : 'fast'].add(t.w); }
+    for (let seed = 1; seed <= 60; seed++) { const s = createStreet(seed, { later: true }); for (let x = 0; x < 900; x = s.at(x).door) for (const t of s.at(x).things) if (t.id === 'ducks') w[t.x < 500 ? 'slow' : 'fast'].add(t.w); }
     expect([...w.slow]).toEqual([1.4]); expect(w.fast).toContain(2);
   });
 });

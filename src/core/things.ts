@@ -9,6 +9,7 @@ export interface Thing extends Size {
   startles?: boolean;   // second night: her good morning brings on a hiccup, a second after he lands
   row?: boolean;        // one of several, a throw apart: he rides along on them. A cone in a row stands to attention and catches nothing
   rung?: boolean;       // a cone that has already caught it from its neighbour. Once each
+  kinder?: boolean;     // it stands alone, and is announced sooner
   phrase?: string;      // what the street is saying here, if it is a sentence
   asleep?: boolean; wet?: boolean; word?: boolean;
   ghost?: number;       // where the false copy stands, metres from the real one

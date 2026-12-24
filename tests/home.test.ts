@@ -79,7 +79,7 @@ describe('the evening when she wants only him', () => {
     const v = g.view(); expect(v.hik.shoes).toBe(true); expect(v.house).toMatchObject({ sock: true, bag: true, phase: 'turn' }); expect(v.remembers?.wave).toBe(true);
     until(g, () => !g.run.body.flying); expect(g.view().texts.filter(t => t.style === 'measure')).toEqual([]); expect(g.view().texts.some(t => t.key === 'miss.overRoof')).toBe(true);
     until(g, () => !g.run.visit, 10); expect(g.run.body.x).toBeGreaterThan(60); expect(g.progress.closest).toBeUndefined();
-    put(g, 'bin', g.run.body.x + 1.5); until(g, () => !!g.run.fallen); // and now the last ones are back on the list
+    g.run.body.clock = 0; put(g, 'bin', g.run.body.x + 1.5); until(g, () => !!g.run.fallen); // and now the last ones are back on the list
     const list = g.view().wishes!; expect(list.map(w => w.id)).not.toContain('justYou'); expect(list).toHaveLength(3); expect(list.every(w => w.fresh)).toBe(true);
   });
   it('falling keeps "Just you" on the list', () => {

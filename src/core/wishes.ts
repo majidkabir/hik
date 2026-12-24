@@ -93,6 +93,7 @@ export function attend(run: Run, s: Session, e: GameEvent): void {
       if (e.n >= WISH.five) yes('five');
       break;
     case 'startle': m.startled++; yes('lamp'); break;
+    case 'nearly': if (e.id === 'waltz') yes('dance'); if (e.id === 'look') yes('nothing'); break;
     case 'near': if (e.cm !== undefined && e.cm <= WISH.near) yes('near'); break;
     case 'bikeFall': if (e.i === 0 && run.live.some(q => q.id === 'bikes' && q.caught !== undefined && q.caught < 3 * STEP && q.x - run.body.x - BODY.half > WISH.away - 0.1)) yes('bikes'); break;
     case 'fall': endOfGo(run, s); break;

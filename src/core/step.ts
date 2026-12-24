@@ -1,14 +1,15 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
 import { drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
+import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, forgiving, goRound, teach } from './first';
 import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
 import { answer, stepSights } from './sights';
 import { clamp, hicPower, isBig } from './physics';
-import { say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, LID, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
+import { getToKnow, say, write, type Run, type Session } from './run';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -23,6 +24,8 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
 function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): void {
   s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
   for (const q of run.live) if (catches(q, lid, plain)) hear(q, run.body.x + BODY.half, s.emit, height);
+  const lamp = run.live.find(q => q.ear);
+  if (lamp) { lamp.ear = undefined; s.emit({ type: 'startle' }); inItsEar(run, s, lamp); }
   wakes(run, height); answer(run, s);
 }
 /** On the evening when they have only just gone to sleep. */
@@ -52,7 +55,8 @@ export function step(run: Run, s: Session): void {
   const front = run.body.x + BODY.half;
   comeAlive(run);
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
-  stepThings(run.live, front, s.emit);
+  stepThings(run.live, front, s.emit, !!run.body.nearly);
+  stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
   stepAside(run, front);
   takeSnacks(run, s);
   meetThings(run, s);
@@ -115,6 +119,12 @@ function comeAlive(run: Run): void {
   }
 }
 
+/** She is heard before she can be seen. */
+function goodMorning(run: Run, s: Session): void {
+  const { left, width } = camera(run);
+  for (const q of run.live) if (q.id === 'jogger' && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
+}
+
 /** While he is cured, and for a moment after, nothing is in his way. */
 function stepAside(run: Run, front: number): void {
   const b = run.body;
@@ -145,6 +155,7 @@ function takeSnacks(run: Run, s: Session): void {
 
 function meetThings(run: Run, s: Session): void {
   const b = run.body;
+  if (b.nearly) return; // enough has happened to him
   const lid = lidUnder(run.live, b);
   if (lid) bounce(run, s, lid);
   if (run.safe > 0) { run.safe = Math.max(0, run.safe - STEP); return; }
@@ -156,6 +167,8 @@ function meetThings(run: Run, s: Session): void {
     if (at === 'hat' && !run.hatOff) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
     if (q.id === 'kerb') stumble(run, s, q);
+    else if (nearly(run, s, q)) return;
+    else if (!forgiving(run) && overNothing(run, q)) continue;
     else if (run.hats && fallKind(q) === 'bonk') loseHat(run, s, q);
     else if (run.sandwich) saveWithSandwich(run, s, q);
     else if (forgiving(run)) { apologise(run, s, q); run.hatOff = STEP; s.emit({ type: 'hat' }); }
@@ -199,7 +212,7 @@ function loseHat(run: Run, s: Session, q: Live): void {
 
 function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
-  q.passed = true; s.known.add(q.id);
+  q.passed = true; s.known.add(q.id); getToKnow(s, q.id);
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };

@@ -8,22 +8,22 @@
 
 - **Look first:** `--look /tmp/x` (`--lang de`) makes `trio.png`, the search result with the first three at 115 px on white and on black, and `row.png`, all ten beside each other. `--only 4,5 --draft /tmp/x` makes some of them, smaller.
 - Captions: `store/captions/gallery.json`. The tool makes each as large as it can be; `\n` there is a line break that stays.
-- `tools/store-gallery.ts` is what happens, `tools/store-stage.ts` the paper, the street and the lettering, `tools/store-letters.ts` the big H, I, K (how to call them is at its top; the videos use them too). All of it is drawn by `src/art`. The street says nothing, because it would have to say it in ten languages.
+- `tools/store-gallery.ts` is what happens, `tools/store-stage.ts` the paper, the street and the lettering, `tools/store-letters.ts` the big H, I, K (how to call them is at its top; the videos use them too). All of it is drawn by `src/art`. 4 and 5 are moments of a real run (`tools/store-moments.ts` plays until it finds them; App Review 2.3.3 wants to see the app in use). The street says nothing, because it would have to say it in ten languages.
 
 | # | What you see | Goes on into the next |
 |---|---|---|
 | 1 | H. He holds it in, and the letter bends | |
 | 2 | I. It comes out of his mouth; his nose is the dot | |
 | 3 | K. He has flown into it. The house looks the other way and has his hat | |
-| 4 | 397 run, and carry him. He sleeps | half of the 7 |
-| 5 | A huge thumb holds him down | |
+| 4 | **The game itself**: off one bin and on to the next, and the metres below | half of the 7 |
+| 5 | **The game itself**: a thumb is down, so he holds it in. There is the bin | |
 | 6 | Preben sleeps in the hammock | the hammock |
 | 7 | He lies at the other end, about to have the hiccups | |
-| 8 | 397 on a paper plane, he on top with his sock as a flag | the tip of the plane |
+| 8 | 397 on a paper plane, he on top with his sock as a flag. Under it the game's own button | the tip of the plane |
 | 9 | LOST, with him in picture 3. He reads it and does not know the man | |
 | 10 | He flies over the house, into picture 1 | back to 1 |
 
-**No mug, no beer**, not even at an edge: a store picture has to suit age 4.
+**No mug, no beer**, not even at an edge: a store picture has to suit age 4. `store-gallery.py` takes it out of the drawing code while it builds, also in 4 and 5.
 
 ## Google Play, and the wide pictures
 

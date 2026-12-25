@@ -13,9 +13,10 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 SIZE = (1320, 2868)
-BUILD = """import { build } from 'vite';
+BUILD = r"""import { build } from 'vite';
 const [input, outDir] = process.argv.slice(-2);
-await build({ configFile: false, logLevel: 'error', base: './', publicDir: false, build: { outDir, emptyOutDir: false, rollupOptions: { input } } });"""
+const noMug = { name: 'no-mug', transform(code, id) { if (!id.endsWith('src/art/hik.ts')) return; const at = /export function drawMug\([^)]*\): void \{/; if (!at.test(code)) throw new Error('Where is the mug? drawMug() has another name.'); return code.replace(at, '$& return;'); } }; // a store picture has to suit age 4
+await build({ configFile: false, logLevel: 'error', base: './', publicDir: false, plugins: [{ ...noMug, enforce: 'pre' }], build: { outDir, emptyOutDir: false, rollupOptions: { input } } });"""
 
 
 def rounded(im, w, r):

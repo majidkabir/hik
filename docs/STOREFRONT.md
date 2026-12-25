@@ -16,8 +16,8 @@ Phones up to iOS 26 show the first three side by side in the search results, abo
 **4 to 10 = the walk goes on**, and the gaps between the pictures are part of the joke. Things reach over from one to the next, so that the edge of the next one always makes you want to swipe.
 - 4 Endless runner. The numbers run too: a big number of the crew walks over the gap into 5, the last figure late.
 - 5 One thumb. No brakes: a near miss (on his stomach over the barrier, or the waltz with the jogger).
-- 6 and 7 Do not wake Preben / No wifi. No ads. No noise: one hammock hangs across the gap, Preben's head in one, his feet and Hik's face in the other.
-- 8 Send your score. Miss it by more: the crew as a huge record, Hik and them. A flag.
+- 6 and 7 Do not wake Preben / No wifi. No ads. No noise, please: one hammock hangs across the gap, Preben's head in one, his feet and Hik's face in the other.
+- 8 Send your score. Most lost wins: the crew as a huge record, Hik and them. A flag.
 - 9 LOST. Last seen in picture 3: the poster fills the picture, nailed crooked; the picture on it is him in picture 3.
 - 10 Nearly home. Back to picture 1: the house at last, he sails past the door and out of the right edge; an arrow, and at the right edge something that is the left edge of picture 1. Endless.
 
@@ -35,3 +35,22 @@ The game itself, version 1.2: the metres, a near miss, the high score. No mug. I
 
 ## Judge
 At 115 px wide in a row of other people's games on a white and on a black background: does the eye stop? Does a stranger laugh, and know it is a game you hold and let go? Is there anything that looks like any other listing?
+
+## 5. The words
+`store/locales.json`; `node tools/words-check.mjs` checks limits, double search words and what must not be in them. In the other languages the first three captions are the same joke, not the same words: he holds his breath, not long enough, just past. The searches we expect to be found for (a guess, not a measurement):
+
+| | |
+|---|---|
+| en-US, en-GB | endless runner, funny endless runner, no wifi, offline one hand, hiccups |
+| en-AU | funny offline, endless runner no wifi, one thumb, silly cartoon, hiccups |
+| en-CA | funny offline, endless runner, one hand, persian / farsi, فارسی |
+| da | løbespil, sjovt uden wifi, offline, endless runner, hikke |
+| de-DE | laufspiel, lustiges ohne wlan, offline ohne internet, endless runner, schluckauf |
+| sv | löpspel, roligt utan wifi, utan internet, endless runner, hicka |
+| no | løpespill, morsomt uten nett, uten wifi, endless runner, hikke |
+| nl-NL | endless runner, grappige zonder wifi, offline, zonder internet, de hik |
+| fr-FR | course infinie, drôle sans wifi, hors ligne, sans internet, hoquet |
+| es-ES | carrera infinita, gracioso sin wifi, sin conexión, correr y saltar, hipo |
+| es-MX | sin internet, carrera infinita, chistoso sin wifi, correr y saltar, hipo |
+| it | corsa infinita, divertente senza wifi, senza internet, offline, singhiozzo |
+| pt-BR | corrida infinita, sem internet, engraçado offline, sem wifi, soluço |

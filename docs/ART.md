@@ -112,6 +112,14 @@ In a slip, the first canvas is `sticker('magnet', 22)`, the second `sticker(gag 
 - **The small one** in the street hangs above her roof, in front of the smoke, and clear of her slip; `posterSpot()` also tells the app where the button goes.
 - Look at them: `python3 tools/lost-posters.py` (`--rare`, `--each`, `--small`), and read them: `node tools/lost-check.mjs en`.
 
+## The record, to send (`record.ts`, `boast.ts`, `flag.ts`)
+- 360 x 450 units, sent as 1080 x 1350. **The number is read first**, also at 300 px: the crew as big as fits (`crewWidth`), black with a rim of paper, on one loud flat sky. Under it, on the pavement: a caption that goes on from the number, one dry line, the dare in red, the name. No number is written again.
+- **Twelve scenes** in `SCENES`, each from and to so many metres: they carry him, he hiccups and they jump, they sleep against him, he shakes hands, he walks away from home while they point, a chorus line, a team photo, he balances and they cannot look, he only leaned on the first one, he looks over the top, he walks over their heads, he holds them up. A figure must never be hidden: arms and hats may cross it, Hik may not cover more than a foot or a hat.
+- The same number begins with the same scene; a tap on the picture gives the next.
+- **The button** is a card with the number on its feet and the word under it, at the right between her list and the pavement. 0.9 s after a fall; for 0.45 s more it lets fingers through to "again". Bigger and pink after a new record, and they dance. The small LOST poster is smaller than it.
+- **The flag** (`?beat=397`) is his sock: white, two green stripes. On the garden wall, never on the pavement, so that it is not taken for something in the way. A small sign at 7 m says how far. Passed, it pulls itself up, hops along for 2.7 s, turns round and says "Fine."
+- Look at them: `npx vite --port 5199`, then `python3 tools/record-pictures.py x.png --scenes 397` or `--lang fa --n 7,48,1204`.
+
 ## Stickers
 Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water sandwich`, `gear fridge pause play back`, `hik house x o magnet` (eight different ones, in turn), `icon` (square, full bleed) and `icon-source` (see-through).
 

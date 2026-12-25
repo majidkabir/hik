@@ -751,3 +751,13 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 Also moved: the clumsy player of the long tests, from 110 s on any evening to 200, and from 300 m to 450.
 
 The brief said 170 and 330 m and a third. The product owner moved them: they could only be kept by making the street harder elsewhere, and nobody had asked for that.
+
+## 19. Showing off
+
+After every fall with a number there is a button, **Show off**. It opens a picture of the best ever, and one button sends it with the system's own share sheet. It is on the record line of the fridge too. The LOST poster is about an evening; this is about the number.
+
+- **The words** (`src/content/record.ts`). The number and the caption are the set-up and always the same: "397 metres past his own front door". The line under it is the joke ("The door was open. It is still open."), so it never says the number again and never cheers. 40 and more in each language, by distance: up to 49 m, 149, 299, 599, 999, beyond, and a few for exactly 1, 7, 100 and 1000. He is Hik, who is in the picture. A comparison has the real length in `tests/record.test.ts`. Then the dare: "Miss it by more."
+- **With it goes** one line and a link with `?beat=397`. Where a browser has no share sheet for pictures the picture is saved and the words are copied, and it says so.
+- **Whoever opens the link** finds a flag at 397 m. The metres point at it. It is passed when the score would be higher, so one whole metre later; that is heard and felt like a record, once, and then it is gone from the save (`beat`). A new link takes the place of an old one. Only 1 to 99999, written as a plain whole number, counts. The street is the same with and without it.
+- A walk that nobody touched has no button.
+

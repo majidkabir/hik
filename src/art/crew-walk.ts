@@ -12,7 +12,7 @@ export const metresOf = (v: GameView): number => Math.floor(v.dist);
 /** Are they there? From the first whole metre on, or as soon as there is a number to be sorry about. Not at home: nothing is too far there. */
 export const crewIsOut = (v: GameView): boolean => !v.home && (v.dist >= 1 || !!v.hik.fall);
 
-export interface CrewPlan { n: number; mood: Mood; hold?: number; since: number[]; trick?: { id: number; k: number }; joy?: number; mind: 'him' | 'us' | '' }
+export interface CrewPlan { n: number; mood: Mood; hold?: number; since: number[]; trick?: { id: number; k: number }; joy?: number; mind: 'him' | 'us' | 'flag' | '' }
 /** What they are doing. since: for each figure from the left, how many seconds ago it came. */
 export function crewPlan(v: GameView, calm: boolean): CrewPlan {
   const h = v.hik, n = metresOf(v), speed = Math.max(0.5, h.speed), digits = String(n).length, since = Array.from({ length: digits }, (_, i) => { const each = 10 ** (digits - 1 - i); return i === digits - 1 && n < 1 ? 9 : (v.dist - Math.floor(v.dist / each) * each) / speed; }), plan: CrewPlan = { n, mood: 'walk', since, mind: '' };
@@ -23,6 +23,7 @@ export function crewPlan(v: GameView, calm: boolean): CrewPlan {
   if (h.mode === 'air' && h.sinceHic < JUMP && !v.thumb) return { ...plan, mood: 'jump', hold: h.sinceHic / JUMP };
   if (afraid) return { ...plan, mood: 'scared', mind: 'him' };
   if (plan.joy !== undefined) return { ...plan, mood: plan.joy < 0 ? 'stand' : 'dance', mind: 'us' };
+  if (v.beat) { const left = v.beat.n - v.dist, since = v.beat.since; if (since === undefined ? left > 0 && left < 6 && h.mode !== 'air' : since < JOY) return since === undefined ? { ...plan, mood: 'point', mind: 'flag' } : { ...plan, mood: 'dance', mind: 'us' }; } // somebody else got this far (flag.ts)
   const cents = (v.dist % 100) / speed; if (n >= 200 && cents < TRICK) plan.trick = { id: (Math.floor(n / 100) + v.seed) % TRICKS, k: cents / TRICK };
   if (h.mode === 'air') return { ...plan, mood: 'look', mind: 'him' };
   if (h.big) return { ...plan, mood: 'stand', mind: 'him' }; // nobody breathes
@@ -60,7 +61,7 @@ function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (
   const u = at.h / 100, W = SLOT * digits * u, still = c.calm, was = { amp: p.amp, halo: p.halo };
   if (fell) at.right += (rtl ? c.w - 20 - 16 * u - at.right : 20 + W - at.right) * fell; // to the margin where the rest is written
   const newest = plan.since[0]!, comes = !still && !v.hik.fall && newest < LATE && String(plan.n)[0] === '1' ? newest / LATE : 1; // another figure is needed, and it is late
-  const x = at.right - W / 2, common = { lang, y: at.y, h: at.h, t: still ? 0 : v.t, seed: v.seed % 997, phase: v.dist * 3.5, slot: SLOT, at: plan.mind === 'him' ? him : plan.mind === 'us' ? [c.w * 0.5, at.y - at.h * 0.7] as const : undefined };
+  const x = at.right - W / 2, common = { lang, y: at.y, h: at.h, t: still ? 0 : v.t, seed: v.seed % 997, phase: v.dist * 3.5, slot: SLOT, at: plan.mind === 'him' ? him : plan.mind === 'flag' ? [(v.beat!.n + 0.8 - v.camX) * c.ppm, c.ground - 2.8 * c.ppm] as const : plan.mind === 'us' ? [c.w * 0.5, at.y - at.h * 0.7] as const : undefined };
   p.amp = still ? 0 : 0.6; p.halo = 0;
   const breath = v.hik.holding && plan.mood === 'walk' ? 1 - 0.1 * clamp(v.hik.hold) : 1;
   const shift = (i: number, f: string): Shift | undefined => {

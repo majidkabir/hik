@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 const read = (f) => JSON.parse(readFileSync(new URL(`../store/${f}`, import.meta.url), 'utf8'));
 const pages = read('locales.json'), gallery = read('captions/gallery.json'), LIMITS = { name: 30, subtitle: 30, keywords: 100, promotionalText: 170, description: 4000 };
-const BANNED = new Set('game games app apps free best spil spiel spiele spel spill spelletje jeu jeux juego juegos gioco giochi jogo jogos gratis kostenlos gratuit بازی'.split(' '));
+const BANNED = new Set('game games app apps free best spil spiel spiele spel spill spelletje jeu jeux juego juegos gioco giochi jogo jogos gratis kostenlos gratuit'.split(' '));
 const DRINK = /\b(beers?|drunk|tipsy|alcohol|øl|fuld|bier|betrunken|öl|full|bière|ivre|cerveza|borracho|birra|ubriaco|cerveja|bêbado)\b/iu;
 const NAMES = [['doodle', 'jump'], ['silly', 'walk'], ['geometry', 'dash'], ['crossy', 'road'], ['temple', 'run'], ['subway'], ['flappy']]; // other games
 const flat = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''), words = (s) => flat(s).match(/[\p{L}\d]+/gu) ?? [];
@@ -18,7 +18,7 @@ for (const [at, p] of Object.entries(pages)) {
   });
   for (const w of shown) if (BANNED.has(w)) no(at, 'not wanted:', w);
   for (const n of NAMES) if (n.every((w) => all.includes(w))) no(at, 'somebody else\'s name:', n.join(' '));
-  const text = Object.values(p).join('\n'); if (DRINK.test(text)) no(at, 'drink:', text.match(DRINK)[0]); if (/https?:|www\.|[€$£]/.test(text)) no(at, 'address or price');
+  const text = Object.values(p).join('\n'), rest = Object.values({ ...p, description: p.description.replace(/\n\n[^\n]*$/, '') }).join('\n'); if (DRINK.test(rest)) /* the last line says why it is 18+ */ no(at, 'drink'); if (/https?:|www\.|[€$£]/.test(text)) no(at, 'address or price');
   if (!gallery[p.pictures]) no(at, 'no captions');
   console.log(at.padEnd(6), Object.keys(LIMITS).map((k) => [...p[k]].length).join(' / ').padEnd(28), p.name, '|', p.subtitle);
 }

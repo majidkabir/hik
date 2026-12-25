@@ -21,6 +21,7 @@ import { drawHouse, dimension, follow, houseBehind, houseBody, visitPose } from 
 import { drawSticker } from './stickers';
 import { drawFlag } from './flag';
 import { hangSmall } from './small';
+import { culpritOf, ringOf } from './ring';
 import { Words } from './words';
 import { clearCrew } from './crew';
 import { crewIsOut, crewSpot, metresOf, walkCrew } from './crew-walk';
@@ -80,7 +81,7 @@ export function createArt(): Art {
     for (const ob of v.obstacles) { if (ob.id === 'undrawn' && !ob.word && !ob.plank && v.hitStop < 0.3) undrawnNote(ctx, cam, ob, o.tr('noteUndrawn'), lookAt(sx(cam, ob.x + ob.w / 2)), eve === 'bed' || eve === 'glasses'); if (ob.ghost !== undefined || ob.id === 'undrawn' || ob.word || ob.gone) continue; const x = sx(cam, ob.x), w = ob.w * ppm; if (x > o.w + 60 || x + w < -60) continue; const air = ob.y ?? 0; shade(lookAt(x), x, w, gy(ob.x), air ? 0.7 : ob.lo > 0.4 && ob.id !== 'lamp' ? 0.9 : 1); }
     const h = v.hik, hg = gy(h.x), hl = lookAt(sx(cam, h.x));
     // what he fell over, and he falls to the left of it, so that both can be seen
-    let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { let d = 1e9; for (const q of v.obstacles) if (q.id === h.fall.by && q.ghost === undefined) { const e = Math.abs(clamp(h.x, q.x, q.x + q.w) - h.x); if (e < d) { d = e; culprit = q; } } if (culprit && culprit.id !== 'jogger' && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const left = culprit.x - 0.62, right = culprit.x + culprit.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) fallDx = want * smooth(h.fall.t / 0.3); } } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
+    let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { culprit = culpritOf(v); if (culprit && culprit.id !== 'jogger' && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const left = culprit.x - 0.62, right = culprit.x + culprit.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) fallDx = want * smooth(h.fall.t / 0.3); } } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
     const hx = sx(cam, h.x + fallDx);
     if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.16, 0.4, 1));
     const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length) : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
@@ -196,10 +197,7 @@ export function createArt(): Art {
     // 5. the red pencil
     if (v.hitStop >= 0 && h.fall && (h.mode === 'fall' || h.mode === 'sit' || h.mode === 'asleep')) {
       const best = culprit;
-      if (best) { // round all of it, with air
-        const u = o.w / 390, out = best.id === 'crossout' ? [11, 10] : best.id === 'barrier' ? [0, 6] : best.id === 'bin' ? [0, 4] : [0, 0], x0 = sx(cam, best.x) - (out[0] / 100) * ppm, w = Math.min(best.w * ppm + (out[0] / 100) * ppm, o.w * 0.5), lift = (best.y ?? 0) * ppm, hangs = best.lo > 0.05;
-        const lo = best.id === 'undrawn' ? -holeDepth(cam) * 0.6 + 18 * u : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : 58 * u) : lift + (best.hi + out[1] / 100) * ppm, wide = best.w * ppm > o.w * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
-        p.mono = ''; redPencil(p, cam, v.hitStop, cx, gy(best.x) - (lo + hi) / 2, w / 2 + 18 * u, (hi - lo) / 2 + 18 * u);
+      if (best) { const q = ringOf(best, cam, hx); p.mono = ''; redPencil(p, cam, v.hitStop, q.x, gy(best.x) - cam.ground + q.y, q.rx, q.ry);
       }
     }
     if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));

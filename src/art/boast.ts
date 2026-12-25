@@ -1,20 +1,37 @@
-// The button after a fall that sends the record: where it hangs, and the metres that hold it up. The button itself is one (src/app/screens.ts, ui.css).
+// The button after a fall that sends the record: where it hangs, and what is drawn on it, the metres themselves and a paper plane. The button itself is one (src/app/screens.ts, ui.css).
 import type { GameView, Lang } from '../contract';
 import { crewWidth, drawCrew } from './crew';
-import { canvas, Pen, seg } from './pen';
+import type { Cam } from './ground';
+import { canvas, Pen, poly } from './pen';
+import { culpritOf, ringOf } from './ring';
+import { SLIP } from './wishes';
 
 const COMES = 0.9, MEANT = 0.45; // seconds after the fall; and seconds that it has been there before a finger can mean it
+/** row: there is little room, so the number stands beside the word and not on top of it. */
+export interface Spot { x: number; y: number; w: number; h: number; n: number; fresh: boolean; touch: boolean; row: boolean }
+type Size = readonly [w: number, h: number];
+const CARD: Size = [176, 112], ROW: Size = [214, 62], BIG_CARD: Size = [226, 138], BIG_ROW: Size = [262, 76];
 /**
  * In the free piece of wall at the right, under her list and above the pavement: a thumb gets there, but nobody who says "again" does, who taps low down and at once.
- * And because some do tap there, it lets every touch through until it could be read.
+ * And because some do tap there, it lets every touch through until it could be read. The red ring and what is in it stay free: it goes beside the ring or above it, wherever it can be bigger.
  */
-export function boastSpot(v: GameView, o: { w: number; h: number }, ground: number, n: number, fresh: boolean): { x: number; y: number; w: number; h: number; n: number; fresh: boolean; touch: boolean } | undefined {
+export function boastSpot(v: GameView, o: { w: number; h: number }, ground: number, n: number, fresh: boolean): Spot | undefined {
   const t = v.hik.fall?.t ?? 0; if (t < COMES || v.home) return undefined;
-  const u = Math.min(o.w / 390, o.h / 700), w = (fresh ? 226 : 176) * u, h = (fresh ? 138 : 112) * u, x = v.tonight === 'turned' ? 10 * u : o.w - w - 10 * u;
-  return { x, y: ground - h - 14 * u, w, h, n, fresh, touch: t >= COMES + MEANT && seg(t, COMES, COMES + MEANT) >= 1 };
+  const u = Math.min(o.w / 390, o.h / 700), ppm = o.w / v.streetW, cam: Cam = { ref: o.w / 6.2, w: o.w, h: o.h, ppm, ground, camX: v.camX, dpr: 1, bottom: 0, calm: true, step: 0 }, q = culpritOf(v), ring = q && ringOf(q, cam, (v.hik.x - v.camX) * ppm);
+  const right = o.w - 10 * u, low = ground - 12 * u, top = v.wishes?.length ? ground - SLIP * ppm + 7 * u : ground - 4 * ppm, beside = ring ? Math.max(10 * u, ring.x + ring.rx * 1.12 + 6 * u) : 10 * u, above = ring ? Math.min(low, ring.y - ring.ry * 1.1 - 6 * u) : low, all: Spot[] = [];
+  for (const row of [false, true]) for (const [left, bottom] of [[beside, low], [10 * u, above]] as const) {
+    const [w0, h0] = row ? (fresh ? BIG_ROW : ROW) : fresh ? BIG_CARD : CARD, k = Math.min(u, (right - left) / w0, (bottom - top) / h0), w = w0 * k, h = h0 * k; if (k > 0) all.push({ x: right - w, y: bottom - h, w, h, n, fresh, row, touch: t >= COMES + MEANT });
+  }
+  const at = all.reduce<Spot | undefined>((a, b) => (a && a.w * a.h * 1.02 >= b.w * b.h ? a : b), undefined); return at && (v.tonight === 'turned' ? { ...at, x: o.w - at.x - at.w } : at);
 }
-/** They stand on top of the button. After a new record they cannot stand still. */
-export function crewOnButton(at: { w: number; h: number; n: number; fresh: boolean }, lang: Lang, dpr: number): HTMLCanvasElement {
-  const c = canvas(at.w * dpr, at.h * dpr), ctx = c.getContext('2d')!, p = new Pen(ctx), feet = at.h * 0.55, h = Math.min(feet * 0.8, at.w * 0.86 / (crewWidth(at.n, lang, 1) + 0.6)); ctx.scale(dpr, dpr); p.amp = 0.4; p.begin(3); p.paper = '#fff';
-  drawCrew(p, { n: at.n, lang, x: at.w / 2 - h * 0.26, y: feet + 2, h, mood: at.fresh ? 'dance' : 'stand', hold: at.fresh ? 0.125 : undefined, t: 0.4, unit: true, seed: at.n }); c.setAttribute('aria-hidden', 'true'); return c;
+/** They stand above the word, or beside it. After a new record they cannot stand still. */
+export function crewOnButton(at: Pick<Spot, 'w' | 'h' | 'n' | 'fresh' | 'row'>, lang: Lang, dpr: number): HTMLCanvasElement {
+  const c = canvas(at.w * dpr, at.h * dpr), ctx = c.getContext('2d')!, p = new Pen(ctx), wide = at.row ? at.w * 0.41 : at.w, feet = at.h * (at.row ? 0.86 : 0.55), h = Math.min(feet * (at.row ? 0.74 : 0.8), wide * 0.86 / (crewWidth(at.n, lang, 1) + (at.fresh ? 0.85 : 0.65))), side = lang === 'fa' ? -1 : 1; ctx.scale(dpr, dpr); p.amp = 0.4; p.begin(3); p.paper = '#fff';
+  drawCrew(p, { n: at.n, lang, x: (at.row && side < 0 ? at.w - wide / 2 : wide / 2) - side * h * 0.3, y: feet + (at.row ? 0 : 2), h, mood: at.fresh ? 'dance' : 'stand', hold: at.fresh ? 0.125 : undefined, t: 0.4, unit: true, seed: at.n }); c.setAttribute('aria-hidden', 'true'); return c;
+}
+/** A paper plane, a little crumpled: this goes to somebody. */
+export function plane(size: number, dpr: number): HTMLCanvasElement {
+  const c = canvas(size * dpr, size * dpr), ctx = c.getContext('2d')!, p = new Pen(ctx), k = size / 40; ctx.scale(dpr * k, dpr * k); p.amp = 0.3; p.begin(5);
+  p.shape(poly([37, 4, 9, 18, 17, 23]), '#fff', 2.3); p.shape(poly([37, 4, 17, 23, 18, 33, 23, 27]), '#c9d6ea', 2.3); p.shape(poly([37, 4, 21, 25, 31, 31]), '#fff', 2.3);
+  for (const [x, y] of [[3, 30], [8, 35], [2, 22]] as const) p.line({ closed: false, p: [x, y, x + 3, y - 2, x + 6, y - 4] }, 2); c.style.width = c.style.height = `${size}px`; c.className = 'plane'; c.setAttribute('aria-hidden', 'true'); return c;
 }

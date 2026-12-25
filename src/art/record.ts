@@ -14,7 +14,7 @@ export const RECORD_SIZE = { w: 360, h: 450 };
 const { w: W, h: H } = RECORD_SIZE, FLOOR = 314, MID = W / 2;
 
 type SceneId = 'carry' | 'hic' | 'nap' | 'hello' | 'wrongWay' | 'chorus' | 'team' | 'balance' | 'lean' | 'peek' | 'heads' | 'held';
-interface Scene { id: SceneId; from: number; to: number; sky: [base: string, stripe: string]; ground: string; tall: number; wide?: number; draw(s: Stage): void }
+interface Scene { id: SceneId; from: number; to: number; sky: [base: string, stripe: string]; ground: string; tall: number; room?: readonly [left: number, right: number]; draw(s: Stage): void }
 interface Stage {
   p: Pen; ctx: Ctx; h: number; n: number; all: number; hik: string;
   crew(o: Partial<CrewOptions> & Pick<CrewOptions, 'mood'>): Member[];                            // draws them, and says where they are
@@ -26,48 +26,47 @@ const ON_HIS_BACK: Partial<Pose> = { eyes: 'shut', mouth: 'smile', handL: [-26, 
 
 const SCENES: readonly Scene[] = [
   { id: 'carry', from: 10, to: 99999, sky: ['#ffd23c', '#ffe075'], ground: '#d8c0f2', tall: 172, draw(s) { // they carry him; he has been asleep since the bin
-    const hold = { mood: 'lift' as const, t: 0.55 }, y = Math.min(...s.at(hold).map(q => q.handL[1])), k = Math.min(0.98, s.h * 0.0074); s.crew(hold); s.him(MID + 60 * k, y - 16 * k, k, ON_HIS_BACK, -Math.PI / 2);
+    const hold = { mood: 'lift' as const, t: 0.55 }, all = s.at(hold), y = Math.min(...all.map(q => q.handL[1]), ...all.filter(q => q.figure === '9' || q.figure === '۹').map(q => q.head[1] - 0.24 * s.h)), k = Math.min(0.92, s.h * 0.0074); s.him(MID + 60 * k, y - 14 * k, k, ON_HIS_BACK, -Math.PI / 2); s.crew(hold);
   } },
   { id: 'hic', from: 1, to: 99999, sky: ['#9fe8c8', '#bdf2d9'], ground: '#fdeb83', tall: 160, draw(s) { // he hiccups, and they all jump
-    word(s, 122, 98, 104, '#5cc79a'); const o = { mood: 'jump' as const, hold: 0.5, y: FLOOR + 4 }; for (const q of s.at(o)) dust(s.p, q.foot[0], FLOOR); s.him(W - 64, 112, 0.74, { eyes: 'pop', mouth: 'hic', handL: [-31, 32], handR: [22, 34], footL: [-23, 9, 0.7], footR: [21, 5, -0.5], hat: [1, 12, 0.35], lean: 0.05 }, 0.16); s.crew(o);
+    word(s, 122, 98, 104, '#5cc79a'); const o = { mood: 'jump' as const, hold: 0.5, y: FLOOR + 4 }; for (const q of s.at(o)) dust(s.p, q.foot[0], FLOOR); s.him(W - 74, 112, 0.74, { eyes: 'pop', mouth: 'hic', handL: [-31, 32], handR: [22, 34], footL: [-23, 9, 0.7], footR: [21, 5, -0.5], hat: [1, 12, 0.35], lean: 0.05 }, 0.16); s.crew(o);
   } },
-  { id: 'nap', from: 50, to: 99999, sky: ['#b9a4f2', '#c9b8f7'], ground: '#fdeb83', tall: 184, wide: 250, draw(s) { // they have fallen asleep where they stood, against each other and all of them on him. Now he dare not move
-    const k = Math.min(1.06, s.h * 0.0068), x = W - 50 * k - 6, o = { mood: 'stand' as const, x: 18 + crewW(s) / 2, shift: () => ({ rot: 0.11, eyes: 'shut' as const }) }; moon(s, 78, 58); s.crew(o); const q = s.at(o)[s.all - 1]!;
-    s.him(x, FLOOR, k, { eyes: 'wide', mouth: 'dots', footL: [-14, 0, 0], footR: [17, 0, 0], handL: [-8, -16], handR: [14, 4], lean: 0.1, hat: [3, 1, 0.3] }); zzz(s, q.head[0] - 6, q.head[1] - 14);
+  { id: 'nap', from: 50, to: 999, sky: ['#b9a4f2', '#c9b8f7'], ground: '#fdeb83', tall: 184, room: [8, 280], draw(s) { // they have fallen asleep where they stood, against each other and all of them on him. Now he dare not move
+    const k = 0.92, o = { mood: 'stand' as const, x: W, shift: () => ({ rot: 0.09, eyes: 'shut' as const }) }, q = s.at(o)[s.all - 1]!; moon(s, 78, 58); s.him(W - 52, FLOOR, k, { eyes: 'wide', mouth: 'dots', footL: [-14, 0, 0], footR: [17, 0, 0], handL: [-8, -16], handR: [10, 4], lean: 0.1, hat: [3, 1, 0.3] }); s.crew(o); zzz(s, Math.min(q.head[0] - 6, W - 66), q.head[1] - 14);
   } },
-  { id: 'hello', from: 1, to: 999, sky: ['#ff9f7c', '#ffb497'], ground: '#cfe2e8', tall: 200, wide: 232, draw(s) { // how do you do
-    const o = { mood: 'stand' as const, x: Math.min(W - 22, 114 + crewW(s)) - crewW(s) / 2, at: [60, 190] as const }; home(s, 292, 74, 0.13); s.crew(o); const q = s.at(o)[0]!, k = 0.98, x = 58, hand: [number, number] = [q.handL[0] - 2, q.handL[1]];
-    s.him(x, FLOOR, k, { eyes: 'droop', mouth: 'grin', lookX: 1, noHat: true, mugL: true, noMug: true, lean: 0.12, bend: 0.16, handL: [-13, 10], handR: [(hand[0] - x) / k - 26, (FLOOR - hand[1]) / k - 63], elbowR: 5 });
+  { id: 'hello', from: 1, to: 99, sky: ['#ff9f7c', '#ffb497'], ground: '#cfe2e8', tall: 200, room: [104, 350], draw(s) { // how do you do
+    const o = { mood: 'stand' as const, x: 0, at: [60, 190] as const }; home(s, 292, 74, 0.13); const q = s.at(o)[0]!, k = 0.98, x = 58, hand: [number, number] = [q.handL[0] - 2, q.handL[1]];
+    s.him(x, FLOOR, k, { eyes: 'droop', mouth: 'grin', lookX: 1, noHat: true, mugL: true, noMug: true, lean: 0.12, bend: 0.16, handL: [-13, 10], handR: [(hand[0] - x) / k - 26, (FLOOR - hand[1]) / k - 63], elbowR: 5 }); s.crew(o);
   } },
   { id: 'wrongWay', from: 150, to: 99999, sky: ['#8fd3f0', '#aee0f6'], ground: '#fdeb83', tall: 158, draw(s) { // home is over there, they all say so
-    home(s, 50, 118, 0.2); ledge(s, W - 128, 128); s.him(W - 60, 129, 0.8, { eyes: 'droop', mouth: 'smile', lookX: 1.2, footL: [-20, 4, 0.5], footR: [21, 0, 0], handL: [-26, 10], handR: [18, 20], lean: 0.12 }); s.crew({ mood: 'point', at: [50, 90], t: 0.4, y: FLOOR + 1, each: (_i, f) => (f === '0' ? 'stand' : undefined) });
+    home(s, 50, 118, 0.2); ledge(s, W - 128, 128); s.him(W - 68, 129, 0.8, { eyes: 'droop', mouth: 'smile', lookX: 1.2, footL: [-20, 4, 0.5], footR: [21, 0, 0], handL: [-26, 10], handR: [18, 20], lean: 0.12 }); s.crew({ mood: 'point', at: [50, 90], t: 0.4, y: FLOOR + 1, each: (_i, f) => (f === '0' ? 'stand' : undefined) });
   } },
-  { id: 'chorus', from: 100, to: 99999, sky: ['#ff8ab3', '#ffa3c4'], ground: '#fdeb83', tall: 160, wide: 290, draw(s) { // he has never learnt it, but neither have they
-    const o = { mood: 'dance' as const, hold: 0.125, y: FLOOR - 3 }; s.crew(o); const top = mid(s.at(o)); s.him(top.head[0], top.head[1] + 2, 0.86, { eyes: 'proud', mouth: 'smug', handL: [-27, 38], handR: [22, 40], footL: [-44, 20, 1.1], footR: [4, 0, 0], legs: 33, lean: 0.06, hat: [2, 5, 0.3] });
+  { id: 'chorus', from: 100, to: 99999, sky: ['#ff8ab3', '#ffa3c4'], ground: '#fdeb83', tall: 160, draw(s) { // he has never learnt it, but neither have they
+    const o = { mood: 'dance' as const, hold: 0.125, y: FLOOR - 3 }; const top = mid(s.at(o)); s.him(top.head[0], top.head[1] + 2, 0.86, { eyes: 'proud', mouth: 'smug', handL: [-27, 38], handR: [22, 40], footL: [-44, 20, 1.1], footR: [4, 0, 0], legs: 33, lean: 0.06, hat: [2, 5, 0.3] }); s.crew(o);
   } },
-  { id: 'team', from: 100, to: 99999, sky: ['#7fc4ff', '#9ed2ff'], ground: '#a8dd9c', tall: 186, wide: 322, draw(s) { // the team, before the match. It was not a match
-    s.crew({ mood: 'proud', y: FLOOR - 30 }); s.him(MID + 86, FLOOR - 24, 0.92, { eyes: 'proud', mouth: 'smug', handL: [2, 44], elbowL: -14, handR: [10, 26], footL: [-8, 2, 0.2], footR: [9, 9, 0.1], lean: 0.1, bend: 0.2, mug: 0 }, -1.42);
+  { id: 'team', from: 100, to: 99999, sky: ['#7fc4ff', '#9ed2ff'], ground: '#a8dd9c', tall: 156, draw(s) { // the team, before the match. It was not a match. They stand on a bench, so that nobody stands in front of anybody
+    const top = FLOOR - 54; s.p.begin(50); for (const x of [40, W - 48]) s.p.shape(poly([x, top + 4, x + 9, top + 4, x + 10, FLOOR, x - 1, FLOOR]), '#8a5a33', 2.6); s.p.shape(poly([14, top, W - 14, top + 1, W - 14, top + 9, 15, top + 8]), '#b9773c', 2.8);
+    s.crew({ mood: 'proud', y: top + 1 }); s.him(MID + 62, FLOOR - 13, 0.8, { eyes: 'proud', mouth: 'smug', handL: [12, 28], elbowL: -14, handR: [2, 24], elbowR: 6, footL: [-8, 2, 0.2], footR: [9, 9, 0.1], lean: 0.05, bend: 0.1, mug: 0, noHat: true, noMug: true }, -1.5);
   } },
   { id: 'balance', from: 1, to: 999, sky: ['#ffd23c', '#ffe075'], ground: '#ffb3cf', tall: 176, draw(s) { // he is quite all right up there. They cannot look
-    moon(s, 78, 66); const o = { mood: 'scared' as const, t: 0.1 }, all = s.at(o); s.crew(o); const q = all.reduce((a, b) => (b.head[1] < a.head[1] - 6 || (s.all === 1) ? b : a), all[s.all - 1]!); s.him(Math.min(q.head[0], W - 66), q.head[1] + 3, 0.88, { eyes: 'proud', mouth: 'smile', handL: [-36, 14], handR: [28, 20], footL: [-30, 34, 0.9], footR: [3, 0, 0], legs: 34, lean: 0.16, hat: [3, 3, 0.4] });
+    moon(s, 78, 66); const o = { mood: 'scared' as const, t: 0.1 }, all = s.at(o); const q = all.reduce((a, b) => (b.head[1] < a.head[1] - 6 || (s.all === 1) ? b : a), all[s.all - 1]!); s.him(Math.min(q.head[0], W - 74), q.head[1] + 3, 0.88, { eyes: 'proud', mouth: 'smile', handL: [-36, 14], handR: [28, 20], footL: [-30, 34, 0.9], footR: [3, 0, 0], legs: 34, lean: 0.16, hat: [3, 3, 0.4] }); s.crew(o);
   } },
-  { id: 'lean', from: 10, to: 99999, sky: ['#c8bbf6', '#d8cdfa'], ground: '#ffcfa6', tall: 156, wide: 200, draw(s) { // he only leaned on the first one
-    const o = { mood: 'stand' as const, x: 92 + crewW(s) / 2, y: FLOOR - 4, shift: (i: number) => ({ rot: 0.1 + 0.15 * (i + 1) / s.all, dx: i * 3, eyes: (['squeeze', 'pop', 'cross'] as const)[i % 3]! }) }, q = s.at(o)[0]!, k = 0.98; home(s, 84, 84, 0.14); s.crew(o); stars(s.p, W - 26, FLOOR - s.h - 12); stars(s.p, W - 60, FLOOR - s.h - 30);
-    s.him(50, FLOOR, k, { eyes: 'droop', mouth: 'smile', lookX: 0.8, lean: 0.2, footL: [-22, 0, 0], footR: [-3, 9, 0.4], mugL: true, noMug: true, handL: [-12, 18], handR: [Math.max(6, (q.x - 62) / k - 14), 26], hat: [3, 2, 0.3] });
+  { id: 'lean', from: 10, to: 99, sky: ['#c8bbf6', '#d8cdfa'], ground: '#ffcfa6', tall: 176, room: [92, 350], draw(s) { // he only leaned on the first one
+    const o = { mood: 'stand' as const, x: 0, y: FLOOR - 4, shift: (i: number) => ({ rot: 0.1 + 0.15 * (i + 1) / s.all, dx: i * 3, eyes: (['squeeze', 'pop', 'cross'] as const)[i % 3]! }) }, all = s.at(o), q = all[0]!, top = all[s.all - 1]!.head, k = 0.98; home(s, 84, 84, 0.14); stars(s.p, Math.min(W - 40, top[0] - 8), top[1] - 26); stars(s.p, Math.min(W - 16, top[0] + 20), top[1] - 14);
+    s.him(50, FLOOR, k, { eyes: 'droop', mouth: 'smile', lookX: 0.8, lean: 0.2, footL: [-22, 0, 0], footR: [-3, 9, 0.4], mugL: true, noMug: true, handL: [-12, 18], handR: [Math.max(6, (q.handL[0] - 50) / k - 34), (FLOOR - q.handL[1]) / k - 62], hat: [3, 2, 0.3] }); s.crew(o);
   } },
-  { id: 'peek', from: 1, to: 999, sky: ['#ff9f7c', '#ffb497'], ground: '#d8c0f2', tall: 178, wide: 296, draw(s) { // is anybody at home
+  { id: 'peek', from: 1, to: 999, sky: ['#ff9f7c', '#ffb497'], ground: '#d8c0f2', tall: 178, draw(s) { // is anybody at home
     const o = { mood: 'stand' as const, t: 0.2, shift: () => ({ eyes: 'pop' as const }) }, all = s.at(o), tall = (f = ''): number => ('59۹۷'.includes(f) ? 70 : 0), low = all.slice(0, -1).map((a, j) => tall(a.figure) + tall(all[j + 1]!.figure) + Math.abs(j + 1 - s.all / 2)), i = Math.max(0, low.indexOf(Math.min(...low))), q = all[i]!, r = all[i + 1], x = r ? (q.x + q.w / 2 + r.x + r.w / 2) / 2 : q.x + q.w / 2, y = r ? Math.min(q.head[1], r.head[1]) + 62 : q.head[1] + 44; s.him(x, y, 1.14, { eyes: 'pop', mouth: 'grin', lookY: 0.9, lookX: -0.1, handL: [-32, 24], handR: [32, 26], noMug: true, legs: 12, footL: [-9, 6, 0.3], footR: [10, 6, -0.3], hat: [1, 5, 0.25] }); s.crew({ ...o, at: [x, 60] });
   } },
   { id: 'heads', from: 300, to: 99999, sky: ['#8fd3f0', '#aee0f6'], ground: '#ffe98f', tall: 172, draw(s) { // over their heads, as he does with bins
-    const o = { mood: 'scared' as const, t: 0.7 }, all = s.at(o); moon(s, 66, 70); s.crew(o); const a = all[Math.max(0, s.all - 2)]!, b = all[s.all - 1]!, x = Math.min(W - 78, (a.head[0] + b.head[0]) / 2), y = Math.min(a.head[1], b.head[1]) - 6;
-    all.slice(0, -1).forEach((q, i) => puff(s.p, q.head[0] - 12, q.head[1] - 5, i + 1)); s.him(x, y, 0.84, { eyes: 'proud', mouth: 'smug', handL: [-24, 42], handR: [18, 42], elbowL: 9, elbowR: -9, footL: [-57, 24, 1.3], footR: [50, 12, -0.45], legs: 36, lean: 0.06, hat: [2, 6, 0.3] });
+    const o = { mood: 'scared' as const, t: 0.7 }, all = s.at(o); moon(s, 66, 70); const a = all[Math.max(0, s.all - 2)]!, b = all[s.all - 1]!, x = Math.min(W - 78, (a.head[0] + b.head[0]) / 2), y = Math.min(a.head[1], b.head[1]) - 6;
+    s.him(x, y, 0.84, { eyes: 'proud', mouth: 'smug', handL: [-24, 42], handR: [18, 42], elbowL: 9, elbowR: -9, footL: [-57, 24, 1.3], footR: [50, 12, -0.45], legs: 36, lean: 0.06, hat: [2, 6, 0.3] }); s.crew(o); all.slice(0, -1).forEach((q, i) => puff(s.p, q.head[0] - 14, q.head[1] - (q.figure === '9' || q.figure === '۹' ? 28 : 9), i + 1));
   } },
   { id: 'held', from: 1, to: 99, sky: ['#9fe8c8', '#bdf2d9'], ground: '#ffcfa6', tall: 156, draw(s) { // so small, and already asleep on him
     const y = FLOOR - 84, o = { mood: 'stand' as const, y, shift: (i: number) => ({ rot: i ? 0.06 : -0.04, dx: i ? 5 : -3, eyes: 'shut' as const }) }; s.him(MID, FLOOR, 1.3, { eyes: 'apart', mouth: 'puff', held: 0.2, cheekL: 9, cheekR: 9, red: 0.45, body: 46, legs: 12, wide: 1.36, noHat: true, handL: [-16, 32], handR: [16, 32], noMug: true, footL: [-19, 0, 0], footR: [19, 0, 0], elbowL: -12, elbowR: 12 });
     s.crew(o); const all = s.at(o), q = all[all.length - 1]!; zzz(s, q.head[0] + (s.all === 1 ? 44 : 26), q.head[1] + (s.all === 1 ? 50 : 8));
   } },
 ];
-const crewW = (s: Stage): number => s.at({ mood: 'stand' }).reduce((a, q) => a + q.w, 0) + (s.all - 1) * 0.09 * s.h;
 
 export const scenesFor = (n: number): SceneId[] => SCENES.filter(s => n >= s.from && n <= s.to).map(s => s.id);
 /** The same number always begins with the same scene. `turn`: the next one, until all of them have been. */
@@ -113,13 +112,24 @@ function words(ctx: Ctx, s: RecordSheet): void {
   ctx.save(); ctx.translate(fa ? 36 : 326, 433); ctx.rotate(-0.05); drawText(ctx, s.title, 0, 0, 20, { weight: 0.15, align: 'center', color: INK, seed: 3 }); ctx.restore();
 }
 
-export function drawRecord(ctx: Ctx, s: RecordSheet, only?: SceneId): void {
+/** How far each of them reaches, with hands, shoes, beak and tongue. */
+export interface Extent { figure: string; left: number; right: number; top: number; bottom: number }
+function extents(o: CrewOptions): Extent[] {
+  const { h } = o, out = h * (o.mood === 'dance' ? 0.27 : 0.13);
+  return crewAt(o).map(q => { const c = Math.cos(q.turn), n = Math.sin(q.turn), xs = [q.handL[0] - 0.07 * h, q.handR[0] + 0.07 * h, q.foot[0] - q.w / 2 - out, q.foot[0] + q.w / 2 + out]; for (const side of [-1, 1]) xs.push(q.foot[0] + side * (q.w / 2 + 0.06 * h) * c + 0.98 * h * n); return { figure: q.figure, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(q.head[1], q.handL[1], q.handR[1]) - 0.04 * h, bottom: q.foot[1] }; });
+}
+
+/** Says where they all are, so that somebody can check that nobody has been cut off. */
+export function drawRecord(ctx: Ctx, s: RecordSheet, only?: SceneId): Extent[] {
   const id = only ?? sceneOf(s.n, s.turn), scene = SCENES.find(q => q.id === id)!, p = new Pen(ctx); p.amp = 0.45; p.paper = '#fff';
-  const one = s.n < 10 ? 1.16 : 1, h = Math.min(scene.tall * one, (scene.wide ?? (s.n > 999 ? 326 : 312)) / crewWidth(s.n, s.lang, 1)), base = { n: s.n, lang: s.lang, x: MID, y: FLOOR, h, t: 0.35, seed: s.n * 13 + s.turn };
+  const one = s.n < 10 ? 1.16 : 1, h = Math.min(scene.tall * one, (W - 28) / crewWidth(s.n, s.lang, 1)), base = { n: s.n, lang: s.lang, x: MID, y: FLOOR, h, t: 0.35, seed: s.n * 13 + s.turn };
+  let last: Extent[] = []; const fit = (o: Partial<CrewOptions> & Pick<CrewOptions, 'mood'>): CrewOptions => { // the whole number is on the paper, whatever they do: smaller first, and then aside
+    const q: CrewOptions = { ...base, ...o }, [l, r] = scene.room ?? [8, W - 8]; for (let i = 0; i < 3; i++) { const all = extents(q), a = Math.min(...all.map(e => e.left)), b = Math.max(...all.map(e => e.right)); q.h *= Math.min(1, (r - l) / (b - a)); } const all = extents(q), a = Math.min(...all.map(e => e.left)), b = Math.max(...all.map(e => e.right)); q.x += a < l ? l - a : b > r ? r - b : 0; return q;
+  };
   const stage: Stage = {
     p, ctx, h, n: s.n, all: figuresOf(s.n, s.lang).length, hik: s.hik,
-    at: o => crewAt({ ...base, ...o }), crew: o => { p.begin(21); drawCrew(p, { ...base, ...o }); return crewAt({ ...base, ...o }); },
+    at: o => crewAt(fit(o)), crew: o => { const q = fit(o); p.begin(21); drawCrew(p, q); last = extents(q); return crewAt(q); },
     him(x, y, k, pose, turn = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(k, k); const o = { ...stand(), ...pose }; o.rot = 0; for (const halo of [3.2, 0]) { p.halo = halo / k; p.begin(31); drawHik(p, o, 3.4 / k * 0.8); } p.halo = 0; ctx.restore(); },
   };
-  backdrop(ctx, p, scene); street(ctx, p, scene); scene.draw(stage); words(ctx, s);
+  backdrop(ctx, p, scene); street(ctx, p, scene); scene.draw(stage); words(ctx, s); return last;
 }

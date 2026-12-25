@@ -49,7 +49,7 @@ const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
 if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
 
-const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()) });
+const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
@@ -78,7 +78,7 @@ function withPoster(view: GameView): GameView {
 // The record (docs/V12.md B). The button sends the best ever, after every walk that somebody has walked, and from the fridge.
 function fillRecord(page: HTMLElement): void {
   const n = save.progress.best, name = `hik-${n}`;
-  void import('./record').then(m => { if (page.dataset.screen === 'record') m.openRecord(page, { n, lang: lang(), tr, tell: screens.tell, send: (c, text) => (phone?.send(pngOf(c), text, 'hik') ?? sendFromBrowser(pngOf(c), text, name)) }); });
+  void import('./record').then(m => { if (page.dataset.screen === 'record') m.openRecord(page, { n, lang: lang(), tr, tell: screens.tell, plane: stage.plane, send: (c, text) => (phone?.send(pngOf(c), text, 'hik') ?? sendFromBrowser(pngOf(c), text, name)) }); });
 }
 function boast(view: GameView): void {
   const { fallen, touched, bestWas } = game.run, n = save.progress.best, fresh = n > bestWas;

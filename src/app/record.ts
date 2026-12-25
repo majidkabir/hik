@@ -15,10 +15,10 @@ export function recordPicture(n: number, lang: Lang, turn = 0, k = SCALE, scene?
   const { caption, dare } = RECORD[lang]; drawRecord(ctx, { n, lang, turn, caption, dare, line: lineOf(lang, n, turn), title: lang === 'fa' ? 'هیک' : 'Hik', hik: local('HIK') }, scene); return c;
 }
 
-export interface RecordPage { n: number; lang: Lang; tr: Translate; send(c: HTMLCanvasElement, text: string): Promise<Sent>; tell(text: string): void }
-export function openRecord(page: HTMLElement, { n, lang, tr, send, tell }: RecordPage): void {
+export interface RecordPage { n: number; lang: Lang; tr: Translate; send(c: HTMLCanvasElement, text: string): Promise<Sent>; tell(text: string): void; plane(size: number): HTMLElement }
+export function openRecord(page: HTMLElement, { n, lang, tr, send, tell, plane }: RecordPage): void {
   const paper = document.createElement('button'), feet = document.createElement('div'), go = document.createElement('button'), said = document.createElement('p'), c = document.createElement('canvas'); let turn = 0, sending = false;
-  paper.className = 'paper'; feet.className = 'feet'; go.className = 'big'; said.className = 'said'; paper.type = go.type = 'button'; go.textContent = tr('send'); c.setAttribute('aria-hidden', 'true');
+  paper.className = 'paper'; feet.className = 'feet'; go.className = 'big'; said.className = 'said'; paper.type = go.type = 'button'; go.append(tr('send'), plane(44)); c.setAttribute('aria-hidden', 'true');
   const show = (): void => { recordPicture(n, lang, turn, SCALE, undefined, c); paper.setAttribute('aria-label', spoken(lang, n, turn)); said.textContent = ''; };
   paper.addEventListener('click', () => { turn++; show(); tell(spoken(lang, n, turn)); }); // a tap on the picture: another one. Nobody has to know that
   go.addEventListener('click', () => {

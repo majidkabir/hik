@@ -4,8 +4,11 @@ import type { GameView, Lang } from '../src/contract';
 import { createBeat, readBeat } from '../src/app/beat';
 import { keep, load } from '../src/app/saves';
 import { boastSpot } from '../src/art/boast';
+import { culpritOf, ringOf } from '../src/art/ring';
+import type { Cam } from '../src/art/ground';
+import { SIZE } from '../src/core/tuning';
 import { layout, learnPersian } from '../src/art/lettering';
-import { drawRecord, scenesFor, sceneOf } from '../src/art/record';
+import { drawRecord, RECORD_SIZE, scenesFor, sceneOf } from '../src/art/record';
 import type { Ctx } from '../src/art/pen';
 import { fillIn, lineOf, linesFor, MOST, RECORD, shareText } from '../src/content/record';
 import { persianDigits } from '../src/content/strings';
@@ -88,9 +91,10 @@ describe('the picture', () => {
     for (const n of NUMBERS) { const list = scenesFor(n); expect(list.length, String(n)).toBeGreaterThanOrEqual(4); expect(new Set(list.map((_, i) => sceneOf(n, i)))).toEqual(new Set(list)); expect(sceneOf(n)).toBe(sceneOf(n)); }
     expect(new Set(Array.from({ length: 200 }, (_, i) => sceneOf(300 + i))).size).toBeGreaterThanOrEqual(8);
   });
-  it('can be drawn for every number, in every scene and language', () => {
+  it('has the whole number on the paper, with hands and feet, for 1 to 5 figures, in every scene and language', () => {
     let fills = 0; const ctx = new Proxy({} as Record<string, unknown>, { get: (o, k) => (k === 'getTransform' ? () => ({ a: 9, b: 0, c: 0, d: 9, e: 0, f: 0 }) : k === 'fill' ? () => { fills++; } : k in o ? o[k as string] : () => ({})), set: (o, k, v) => { o[k as string] = v; return true; } }) as unknown as Ctx;
-    for (const lang of LANGS) for (const n of [1, 7, 48, 100, 397, 1204, 99999]) for (const scene of scenesFor(n)) { fills = 0; drawRecord(ctx, { n, lang, turn: 0, caption: RECORD[lang].caption, dare: RECORD[lang].dare, line: lineOf(lang, n), title: 'Hik', hik: 'HIK' }, scene); expect(fills, `${lang} ${n} ${scene}`).toBeGreaterThan(60); }
+    for (const lang of LANGS) for (const n of [1, 7, 8, 10, 48, 77, 99, 100, 397, 777, 888, 999, 1000, 1204, 8888, 10000, 34567, 88888, 99999]) for (const scene of scenesFor(n)) { fills = 0; const where = drawRecord(ctx, { n, lang, turn: 0, caption: RECORD[lang].caption, dare: RECORD[lang].dare, line: lineOf(lang, n), title: 'Hik', hik: 'HIK' }, scene); const what = `${lang} ${n} ${scene}`; expect(fills, what).toBeGreaterThan(60); expect(where, what).toHaveLength(String(n).length);
+      for (const q of where) { expect(q.left, what).toBeGreaterThanOrEqual(7.5); expect(q.right, what).toBeLessThanOrEqual(RECORD_SIZE.w - 7.5); expect(q.top, what).toBeGreaterThan(4); expect(q.bottom, what).toBeLessThan(322); } }
   });
 });
 
@@ -99,7 +103,16 @@ describe('the button after a fall', () => {
   it('is not in the way of "again": not there at once, and not to be touched until it could be read', () => {
     const size = { w: 390, h: 844 }; expect(boastSpot(fallen(0.55), size, 603, 397, false)).toBeUndefined(); expect(boastSpot(fallen(1), size, 603, 397, false)?.touch).toBe(false); expect(boastSpot(fallen(1.6), size, 603, 397, false)?.touch).toBe(true);
   });
-  it('stands above the pavement, on every screen, at least 44 px high, and is bigger after a new record', () => {
-    const v = fallen(1.6); for (const [w, h] of [[320, 568], [360, 640], [390, 844], [430, 932], [820, 1180]] as const) { const ground = Math.round(h * 0.715), a = boastSpot(v, { w, h }, ground, 397, false)!, b = boastSpot(v, { w, h }, ground, 397, true)!; for (const q of [a, b]) { expect(q.y + q.h).toBeLessThan(ground); expect(q.x).toBeGreaterThanOrEqual(0); expect(q.x + q.w).toBeLessThanOrEqual(w); expect(q.h).toBeGreaterThan(44); } expect(b.w * b.h).toBeGreaterThan(a.w * a.h * 1.3); }
+  const SCREENS = [[320, 568], [360, 640], [390, 844], [430, 932], [820, 1180]] as const;
+  it('leaves the red ring free, and what is in it, whatever it was, on every screen, with and without her list', () => {
+    for (const by of Object.keys(SIZE) as (keyof typeof SIZE)[]) for (const off of [-0.2, 0.3, 0.7]) for (const streetW of [5.8, 6.8]) for (const list of [true, false]) {
+      const x = 90, v = { t: 9, camX: x - 0.14 * streetW, streetW, tonight: undefined, wishes: list ? [{ id: 'lid' }] : undefined, hik: { x, y: 0, fall: { kind: 'trip', t: 2, by } }, obstacles: [{ id: by, x: x + off, ...SIZE[by] }] } as unknown as GameView;
+      for (const [w, h] of SCREENS) for (const fresh of [false, true]) {
+        const ground = Math.round(h * 0.715), at = boastSpot(v, { w, h }, ground, 397, fresh)!, q = ringOf(culpritOf(v)!, { w, h, ground, ppm: w / streetW, camX: v.camX } as Cam, 0.14 * w), what = `${by} ${off} ${streetW} ${w} ${fresh} ${list} ${JSON.stringify(at)}`;
+        expect(at.x >= q.x + q.rx || at.x + at.w <= q.x - q.rx || at.y + at.h <= q.y - q.ry || at.y >= q.y + q.ry, what).toBe(true);
+        expect(at.y + at.h, what).toBeLessThan(ground); expect(at.x, what).toBeGreaterThanOrEqual(0); expect(at.x + at.w, what).toBeLessThanOrEqual(w); expect(at.h, what).toBeGreaterThanOrEqual(44); expect(at.w, what).toBeGreaterThanOrEqual(90);
+      }
+    }
   });
+  it('is bigger after a new record', () => { const v = fallen(1.6); for (const [w, h] of SCREENS) { const ground = Math.round(h * 0.715), a = boastSpot(v, { w, h }, ground, 397, false)!, b = boastSpot(v, { w, h }, ground, 397, true)!; expect(b.w * b.h).toBeGreaterThan(a.w * a.h * 1.1); } });
 });

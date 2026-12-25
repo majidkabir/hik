@@ -7,6 +7,7 @@ import type { Progress } from '../core/run';
 import { wanted } from '../core/wishes';
 import { LANGUAGES } from './language';
 import type { Save, Settings } from './saves';
+import type { Spot } from '../art/boast';
 
 export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge' | 'lost' | 'record';
 export interface Actions {
@@ -16,6 +17,7 @@ export interface Actions {
   learn(lang: Lang): Promise<void>;                   // the letters of a language, before anything is written in it
   sticker(id: string, size: number): HTMLElement;
   calm(): boolean; lang(): Lang;
+  plane(size: number): HTMLElement;                   // a paper plane: this goes to somebody
   crew(at: Boast): HTMLElement;                       // the record, on its feet, for that button
   poster(page: HTMLElement): void;                    // fills the page with the poster that was asked for last (src/app/lost.ts)
   record(page: HTMLElement): void;                    // fills the page with the best ever, ready to be sent (src/app/record.ts)
@@ -37,7 +39,7 @@ export interface Screens {
 }
 
 /** touch: it has been there long enough to be meant. Until then a finger goes through it, to "again". */
-export interface Boast { x: number; y: number; w: number; h: number; n: number; fresh: boolean; touch: boolean }
+export type Boast = Spot;
 
 type Child = Node | string;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...children: Child[]): HTMLElementTagNameMap[K] {
@@ -132,7 +134,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     slips.sort((a, b) => Number(a.classList.contains('empty')) - Number(b.classList.contains('empty')));
     const found = p.notes.length + p.excuses.length + p.nearly.length, { falls } = p.memory, twice = falls && falls.n >= KINDER.twice && `twice.${falls.by}`;
     if (twice && isTextKey(twice)) { slip('house', falls.by, twice, true); slips.unshift(slips.pop()!); } // she has had a word with it. It does not count, and is gone when he has got past
-    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => (p.best && t === tr('best', { n: p.best }) ? el('p', 'record', t, button(tr('showOff'), () => go('record'), 'show')) : el('p', '', t)))), ...wants(p), ...act.posters(() => go('lost')), el('ul', 'door', ...slips)];
+    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => (p.best && t === tr('best', { n: p.best }) ? el('p', 'record', t, showOff()) : el('p', '', t)))), ...wants(p), ...act.posters(() => go('lost')), el('ul', 'door', ...slips)];
   }
   /** What she would like. Not before he knows where she lives. */
   function wants(p: Progress): HTMLElement[] {
@@ -140,6 +142,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     if (!list.length) return [];
     return [el('ul', list[0] === 'justYou' ? 'wants just' : 'wants', act.sticker('magnet', 22), act.sticker('magnet', 22), ...list.map(id => el('li', p.wishes.includes(id) ? 'done' : '', tr(`wish.${id}`))))];
   }
+  const showOff = (): HTMLElement => { const b = button(tr('showOff'), () => go('record'), 'show'); b.append(act.plane(28)); return b; };
   function facts(p: Progress, found: number): string[] {
     return [
       found ? tr('fridgeCount', { n: found }) : tr('fridgeEmpty'),
@@ -169,9 +172,9 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     boast(at) {
       const shown = !!at && !current; boast.hidden = !shown; if (!shown) { boastFor = ''; return; }
       boast.classList.toggle('early', !at.touch);
-      const wanted = `${at.n}${at.fresh}${act.lang()}${at.x},${at.y},${at.w}`; if (wanted === boastFor) return; boastFor = wanted;
-      boast.className = `boast${at.fresh ? ' fresh' : ''}${at.touch ? '' : ' early'}`; boast.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px;--h:${at.h}px`;
-      boast.replaceChildren(act.crew(at), el('span', '', tr('showOff'))); boast.setAttribute('aria-label', `${tr('showOff')}. ${tr('best', { n: at.n })}`);
+      const wanted = `${at.n}${at.fresh}${act.lang()}${Math.round(at.x)},${Math.round(at.y)},${Math.round(at.w)}`; if (wanted === boastFor) return; boastFor = wanted;
+      boast.className = `boast${at.fresh ? ' fresh' : ''}${at.row ? ' row' : ''}${at.touch ? '' : ' early'}`; boast.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px;--h:${at.h}px`;
+      boast.replaceChildren(act.crew(at), el('span', '', tr('showOff'), act.plane(at.h * (at.row ? 0.38 : 0.26)))); boast.setAttribute('aria-label', `${tr('showOff')}. ${tr('best', { n: at.n })}`);
     },
     tell(text) { live.textContent = text; },
     get open() { return !!current; },

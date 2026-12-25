@@ -174,7 +174,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       boast.classList.toggle('early', !at.touch);
       const wanted = `${at.n}${at.fresh}${act.lang()}${Math.round(at.x)},${Math.round(at.y)},${Math.round(at.w)}`; if (wanted === boastFor) return; boastFor = wanted;
       boast.className = `boast${at.fresh ? ' fresh' : ''}${at.row ? ' row' : ''}${at.touch ? '' : ' early'}`; boast.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px;--h:${at.h}px`;
-      boast.replaceChildren(act.crew(at), el('span', '', tr('showOff'), act.plane(at.h * (at.row ? 0.38 : 0.26)))); boast.setAttribute('aria-label', `${tr('showOff')}. ${tr('best', { n: at.n })}`);
+      boast.replaceChildren(act.crew(at), ...(at.fresh || at.row ? [] : [el('i', '', tr('bestWord'))]), el('span', '', tr('showOff'), act.plane(at.h * (at.row ? 0.38 : 0.26)))); boast.setAttribute('aria-label', `${tr('showOff')}. ${tr('best', { n: at.n })}`);
     },
     tell(text) { live.textContent = text; },
     get open() { return !!current; },

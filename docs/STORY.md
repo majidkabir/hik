@@ -396,7 +396,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `language` | Language | Sprog |
 | `on` / `off` | On / Off | Til / Fra |
 | `privacy` | Privacy | Privatliv |
-| `privacyText` | Hik collects nothing about you. Your records stay on this phone. | Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen. |
+| `privacyText` | Hik collects nothing about you. Your records stay on this phone, unless you send one yourself. | Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen, medmindre du selv sender en. |
 | `back` | Back | Tilbage |
 | `fridge` | The fridge | Køleskabet |
 | `fridgeCount` | {n} of 46 | {n} af 46 |
@@ -407,6 +407,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `whoseName` | Whose name? | Hvis navn? |
 | `makePoster` (screen reader only) | Make a LOST poster | Lav et opslag: SAVNET |
 | `showOff` | Show off | Pral lidt |
+| `bestWord` | Best | Rekord |
 | `recordPicture` (screen reader only) | Your record, to send | Din rekord, lige til at sende |
 | `savedBoth` | The picture is saved. The words are copied. | Billedet er gemt. Teksten er kopieret. |
 | `savedOnly` | The picture is saved. | Billedet er gemt. |

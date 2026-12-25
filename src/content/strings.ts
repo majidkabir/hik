@@ -40,6 +40,7 @@ const TEXT = {
   whoseName: ['Whose name?', 'Hvis navn?', 'کی گم شده؟'],
   makePoster: ['Make a LOST poster', 'Lav et opslag: SAVNET', 'اعلامیه‌ی گم‌شده'],
   showOff: ['Show off', 'Pral lidt', 'پز بده'],
+  bestWord: ['Best', 'Rekord', 'رکورد'],
   recordPicture: ['Your record, to send', 'Din rekord, lige til at sende', 'رکوردت، آماده‌ی فرستادن'],
   savedBoth: ['The picture is saved. The words are copied.', 'Billedet er gemt. Teksten er kopieret.', 'عکس ذخیره شد. متنش هم کپی شد.'],
   savedOnly: ['The picture is saved.', 'Billedet er gemt.', 'عکس ذخیره شد.'],

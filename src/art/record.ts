@@ -102,11 +102,11 @@ const zzz = (s: Stage, x: number, y: number): void => { for (const i of [0, 1, 2
 /** The red pencil counts, as it does with bins. */
 const puff = (p: Pen, x: number, y: number, n: number): void => { drawText(p.ctx, String(n), x, y, 26, { weight: 0.16, color: RED, align: 'center', halo: PAPER, seed: n }); };
 
-const DARE = 419, SIGNED = 441;
+const DARE = 419, SIGNED = 442;
 export const WHERE = 'majidkabir.github.io/hik';
 /** The name, and where he can be found: some chats keep the picture and throw the words away. The address reads from the left in every language. */
 export function signature(s: Pick<RecordSheet, 'title'>): { text: string; x: number; size: number; o: TextOpts; w: number }[] {
-  const name = { text: s.title, size: 20, o: { weight: 0.15, seed: 3 } as TextOpts }, at = { text: WHERE, size: 15, o: { weight: 0.125, seed: 6, drunk: 0.3 } as TextOpts }, two = (needsPersian(s.title) ? [at, name] : [name, at]).map(q => ({ ...q, w: layout(q.text, q.size, q.o).width }));
+  const name = { text: s.title, size: needsPersian(s.title) ? 16 : 20, o: { weight: 0.15, seed: 3 } as TextOpts }, at = { text: WHERE, size: 15, o: { weight: 0.125, seed: 6, drunk: 0.3 } as TextOpts }, two = (needsPersian(s.title) ? [at, name] : [name, at]).map(q => ({ ...q, w: layout(q.text, q.size, q.o).width }));
   let x = MID - (two[0]!.w + 10 + two[1]!.w) / 2; return two.map(q => { const r = { ...q, x }; x += q.w + 10; return r; });
 }
 function words(ctx: Ctx, s: RecordSheet): void {
@@ -115,7 +115,7 @@ function words(ctx: Ctx, s: RecordSheet): void {
   let size = fa ? 22 : 22.5, o: TextOpts = { weight: 0.115, seed: 5, maxWidth: 316, lineHeight: 1.02 }, L = layout(s.line, size, o); while (L.lines.length > 2 && size > 15) { size -= 0.5; L = layout(s.line, size, o); }
   if (L.lines.length > 1) { let wide = 316; while (layout(s.line, size, { ...o, maxWidth: wide - 6 }).lines.length === L.lines.length) wide -= 6; o = { ...o, maxWidth: wide }; } // no lonely last word
   drawText(ctx, s.line, MID, (L.lines.length > 1 ? (fa ? 364 : 366) : 377), size, { ...o, align: 'center', drunk: 0.6, color: INK });
-  row(s.dare, DARE, fa ? 23.5 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 });
+  row(s.dare, fa ? DARE - 3 : DARE, fa ? 23.5 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 });
   signature(s).forEach(q => drawText(ctx, q.text, q.x, SIGNED, q.size, { ...q.o, color: INK }));
 }
 

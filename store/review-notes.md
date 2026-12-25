@@ -28,6 +28,8 @@ New in 1.1: after a walk the house may put up a LOST poster about it. The player
 
 New in 1.2: after a walk the button "Show off" opens a picture of the player's best distance. "Send it" opens the system share sheet with that picture, one line of text and a link to the web version. The link has the distance in it (?beat=397) and nothing else; in the web version a flag then stands at that distance. Nothing is uploaded, and there is no leaderboard.
 
+The pictures and films on the store page leave out his mug on purpose, so that they suit every age; in the game he carries it.
+
 The whole game is inside the app and runs without a connection. It uses the phone's haptics and storage.
 There is no account, no ads and no purchases, and it collects no data. The privacy text is under Settings, Privacy.
 Languages: English, Danish and Persian. To switch: tap pause at the top, then Settings, then Language.

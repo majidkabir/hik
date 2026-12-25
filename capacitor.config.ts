@@ -10,7 +10,8 @@ const config: CapacitorConfig = {
   zoomEnabled: false,
   loggingBehavior: 'debug',
   ios: { contentInset: 'never', scrollEnabled: false, allowsLinkPreview: false },
-  android: { allowMixedContent: false },
+  // the question for stars is only for the App Store, so Android does not get Google's library for it
+  android: { allowMixedContent: false, includePlugins: ['@capacitor/app', '@capacitor/filesystem', '@capacitor/haptics', '@capacitor/preferences', '@capacitor/share'] },
   plugins: {
     SystemBars: { hidden: true, animation: 'NONE', insetsHandling: 'native', initialViewportFitValueHint: 'cover' },
     // Part of Capacitor, never used here. The game does not talk to anybody.

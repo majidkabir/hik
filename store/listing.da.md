@@ -1,7 +1,6 @@
 # Listing, dansk
 
-> **Ændret 24. december 2026, sæt ind igen i App Store Connect:** Kampagnetekst, Beskrivelse. De to adresser er nye.
-> **Ikke ændret:** Navn, Undertitel, Søgeord, Nyheder, og alt til Google Play undtagen beskrivelsen.
+> **The App Store page is now `store/locales.json`** (names, search words and texts in ten languages, brief in docs/STOREFRONT.md). GitHub → Actions → Store page sends it. What stands here is for Google Play and Android.
 
 Hver blok er klar til at sætte ind. Grænsen står i parentes.
 

@@ -1,11 +1,19 @@
 name: Store page
 
-# Sends store/ (texts, pictures, film) to App Store Connect. Only when somebody starts it. It never submits for review.
+# Sends store/ (names, search words, texts, pictures, films) to App Store Connect. Only when somebody starts it.
 on:
   workflow_dispatch:
     inputs:
       look:
         description: "Only look, change nothing"
+        type: boolean
+        default: false
+      swap:
+        description: "Take the waiting version out of the queue first"
+        type: boolean
+        default: false
+      submit:
+        description: "Send it to review afterwards"
         type: boolean
         default: false
 
@@ -19,7 +27,7 @@ permissions:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - run: pip3 install --quiet --break-system-packages pyjwt cryptography
@@ -28,7 +36,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          LOOK: ${{ inputs.look && '--look' || '' }}
+          LOOK: ${{ inputs.look && '--look' || '' }} ${{ inputs.swap && '--swap' || '' }} ${{ inputs.submit && '--submit' || '' }}
         run: |
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$ASC_KEY_PATH"' EXIT

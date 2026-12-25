@@ -1,5 +1,7 @@
 // What only the app on a phone can do. main.ts loads this file only there.
+import { InAppReview } from '@capacitor-community/in-app-review';
 import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { Haptics as Motor, ImpactStyle } from '@capacitor/haptics';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
@@ -43,6 +45,9 @@ export function listen(on: { away(): void; back(): boolean }): void {
   void App.addListener('pause', on.away);
   void App.addListener('backButton', () => { if (!on.back()) void App.minimizeApp(); });
 }
+
+/** Apple's own question for stars. Not on Android: there the game does not come from a shop. */
+export const askForStars = (): void => { if (Capacitor.getPlatform() === 'ios') void InAppReview.requestReview().catch(nothing); };
 
 /** The phone's own share sheet. It wants a file, so the picture is put where the system throws things away by itself; the next one takes its place. Closing the sheet is an answer too, and no error. */
 export async function send(png: string, text: string, name = 'lost'): Promise<Sent> {

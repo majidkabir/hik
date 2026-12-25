@@ -18,7 +18,7 @@ export const KEY = 'hik';
 const VERSION = 1;
 
 export interface Settings { sound: boolean; music: boolean; vibration: boolean; calm?: boolean; language?: Lang } // not set: as the phone has it
-export interface Save { progress: Progress; settings: Settings; lost?: Lost; beat?: number } // lost: once there has been a poster. beat: what somebody else got, until it has been passed
+export interface Save { progress: Progress; settings: Settings; lost?: Lost; beat?: number; asked?: number } // lost: once there has been a poster. beat: what somebody else got, until it has been passed
 
 const fresh = (): Save => ({ progress: createProgress(), settings: { sound: true, music: true, vibration: true } });
 
@@ -30,9 +30,9 @@ export function isSave(text: string | null): boolean {
   try { const raw: unknown = JSON.parse(text ?? 'null'); return isRecord(raw) && raw.version === VERSION; } catch { return false; }
 }
 /** Returns what it wrote, or would have written, so that a copy can be kept elsewhere. */
-export function keep({ progress: p, settings, lost, beat }: Save, store: Storage | undefined = storage()): string {
+export function keep({ progress: p, settings, lost, beat, asked }: Save, store: Storage | undefined = storage()): string {
   const text = JSON.stringify({
-    version: VERSION, best: p.best, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, beat,
+    version: VERSION, asked, best: p.best, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, beat,
   });
   try { store?.setItem(KEY, text); } catch { /* full, or private browsing */ }
   return text;
@@ -72,6 +72,7 @@ function read(raw: unknown): Save {
   };
   if (raw.lost !== undefined) save.lost = readLost(raw.lost);
   if (isBeat(raw.beat)) save.beat = raw.beat;
+  if (count(raw.asked)) save.asked = count(raw.asked);
   return save;
 }
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

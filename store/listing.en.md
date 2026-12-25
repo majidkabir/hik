@@ -30,7 +30,11 @@ hiccup,endless,runner,one thumb,doodle,funny,offline,cartoon,jump,arcade,silly,h
 
 **What's new** (4000)
 ```
-The first version. He is not home yet.
+He has found new ways to nearly make it.
+
+- A near miss no longer ends the walk. He goes over on his stomach, gets waltzed round by a jogger, or stands on nothing until he looks down. A clear mistake is still a clear mistake.
+- The hard parts can be seen coming, and they are kinder the first time.
+- LOST. The house has started putting up posters. Write a friend's name on one and send it.
 ```
 
 **Support URL**: `https://majidkabir.github.io/hik/`
@@ -50,7 +54,11 @@ He has the hiccups, and his house has gone out to look for him.
 
 **Release notes** (500)
 ```
-The first version. He is not home yet.
+He has found new ways to nearly make it.
+
+- A near miss no longer ends the walk. He goes over on his stomach, gets waltzed round by a jogger, or stands on nothing until he looks down. A clear mistake is still a clear mistake.
+- The hard parts can be seen coming, and they are kinder the first time.
+- LOST. The house has started putting up posters. Write a friend's name on one and send it.
 ```
 
 ## Description, both stores (4000)
@@ -68,6 +76,10 @@ A bin can be walked into. It can also be landed on, and then it throws him on. A
 Once he knows the way, every walk is a different evening. The power is out and the lamp posts are sorry. The ducks are moving house. Everybody has put a glass of water out. Once in a while the moon comes down to have a look.
 
 When he falls, he writes home to say sorry. When he misses the door, the house writes back. It would also like a few things, if he is out anyway: milk, a visit from one of the cones, one really big hiccup. It all goes up on the fridge.
+
+Nearly is fine. If he almost clears a barrier he slides over it on his stomach and says that was the plan.
+
+And when he has been gone too long, the house puts up a poster: LOST. Write a friend's name on it and send it to them. They will know why.
 
 - One thumb, phone upright, a minute or two at a time
 - Works without internet

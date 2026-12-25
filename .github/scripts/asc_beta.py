@@ -11,9 +11,9 @@ GROUP = 'Friends'
 MAIL, SITE = 'majidkabir@gmail.com', 'https://majidkabir.github.io/hik/' # both are on the public help page
 TEXT = {
     'en-US': ("Hik tries to walk home, but he has the hiccups. Hold your thumb on the screen and he holds it in. Let go and it throws him.\n\nIn English, Danish and Persian. For adults: he has had a few too many.",
-              "The first version. Play a few evenings. Tell me what was funny, what was not, and what looked broken. Is there sound? Does the phone buzz?"),
+              "New in 1.1: a near miss is now a joke and not the end, the hard parts are kinder, and the house puts up LOST posters: write a friend's name on one and send it. Play a few evenings. Tell me what was funny, what was not, and what looked broken. Is there sound? Does the phone buzz?"),
     'da': ("Hik prøver at gå hjem, men han har hikke. Hold tommelfingeren på skærmen, så holder han det inde. Slip, så ryger han til vejrs.\n\nPå dansk, engelsk og persisk. For voksne: han har fået en tår over tørsten.",
-           "Første version. Spil et par aftener. Skriv, hvad der var sjovt, hvad der ikke var, og hvad der så forkert ud. Er der lyd? Vibrerer telefonen?"),
+           "Nyt i 1.1: En smutter er nu en vits og ikke slutningen, de svære steder er venligere, og huset hænger SAVNET-opslag op: Skriv en vens navn på et, og send det. Spil et par aftener. Skriv, hvad der var sjovt, hvad der ikke var, og hvad der så forkert ud. Er der lyd? Vibrerer telefonen?"),
 }
 
 

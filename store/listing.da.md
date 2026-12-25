@@ -30,7 +30,11 @@ hikke,sjov,endeløst,løbespil,tegning,uden net,offline,hop,humor,hus,tommelfing
 
 **Nyheder** (4000)
 ```
-Første version. Han er ikke kommet hjem endnu.
+Han har fundet nye måder at næsten klare den på.
+
+- En smutter er ikke længere slutningen. Han ryger over på maven, får en svingom med en motionist eller står på ingenting, indtil han kigger ned. En rigtig fejl er stadig en rigtig fejl.
+- De svære steder kan ses i god tid, og de er venligere første gang.
+- SAVNET. Huset er begyndt at hænge opslag op. Skriv en vens navn på et, og send det.
 ```
 
 **Support-adresse**: `https://majidkabir.github.io/hik/`
@@ -50,7 +54,11 @@ Han har hikke, og hans hus er gået ud for at lede efter ham.
 
 **Udgivelsesnoter** (500)
 ```
-Første version. Han er ikke kommet hjem endnu.
+Han har fundet nye måder at næsten klare den på.
+
+- En smutter er ikke længere slutningen. Han ryger over på maven, får en svingom med en motionist eller står på ingenting, indtil han kigger ned. En rigtig fejl er stadig en rigtig fejl.
+- De svære steder kan ses i god tid, og de er venligere første gang.
+- SAVNET. Huset er begyndt at hænge opslag op. Skriv en vens navn på et, og send det.
 ```
 
 ## Beskrivelse, begge butikker (4000)
@@ -68,6 +76,10 @@ Man kan gå ind i en skraldespand. Man kan også lande på den, og så sender de
 Når han først kender vejen, er hver tur en ny aften. Strømmen er gået, og lygtepælene beklager. Ænderne flytter. Alle har stillet et glas vand ud. En sjælden gang imellem kommer månen ned for at kigge.
 
 Når han falder, skriver han hjem og siger undskyld. Når han misser døren, skriver huset tilbage. Og nu han alligevel er ude, er der et par ting, det gerne vil have: mælk, besøg af en af keglerne, et ordentligt hik. Det hele bliver hængt op på køleskabet.
+
+Næsten er godt nok. Kommer han næsten over en afspærring, glider han over på maven og siger, at det var meningen.
+
+Og når han har været væk for længe, hænger huset et opslag op: SAVNET. Skriv en vens navn på, og send det. Din ven ved godt hvorfor.
 
 - Én tommelfinger, telefonen på højkant, et minut eller to ad gangen
 - Virker uden internet

@@ -51,8 +51,8 @@ const SCENES: readonly Scene[] = [
   { id: 'balance', from: 1, to: 999, sky: ['#ffd23c', '#ffe075'], ground: '#ffb3cf', tall: 176, draw(s) { // he is quite all right up there. They cannot look
     moon(s, 78, 66); const o = { mood: 'scared' as const, t: 0.1 }, all = s.at(o); s.crew(o); const q = all.reduce((a, b) => (b.head[1] < a.head[1] - 6 || (s.all === 1) ? b : a), all[s.all - 1]!); s.him(Math.min(q.head[0], W - 66), q.head[1] + 3, 0.88, { eyes: 'proud', mouth: 'smile', handL: [-36, 14], handR: [28, 20], footL: [-30, 34, 0.9], footR: [3, 0, 0], legs: 34, lean: 0.16, hat: [3, 3, 0.4] });
   } },
-  { id: 'lean', from: 10, to: 99999, sky: ['#c8bbf6', '#d8cdfa'], ground: '#ffcfa6', tall: 178, wide: 208, draw(s) { // he only leaned on the first one
-    const o = { mood: 'stand' as const, x: 92 + crewW(s) / 2, shift: (i: number) => ({ rot: 0.1 + 0.15 * (i + 1) / s.all, dx: i * 3, eyes: (['squeeze', 'pop', 'cross'] as const)[i % 3]! }) }, q = s.at(o)[0]!, k = 0.98; home(s, 84, 84, 0.14); s.crew(o); stars(s.p, W - 26, FLOOR - s.h - 12); stars(s.p, W - 60, FLOOR - s.h - 30);
+  { id: 'lean', from: 10, to: 99999, sky: ['#c8bbf6', '#d8cdfa'], ground: '#ffcfa6', tall: 156, wide: 200, draw(s) { // he only leaned on the first one
+    const o = { mood: 'stand' as const, x: 92 + crewW(s) / 2, y: FLOOR - 4, shift: (i: number) => ({ rot: 0.1 + 0.15 * (i + 1) / s.all, dx: i * 3, eyes: (['squeeze', 'pop', 'cross'] as const)[i % 3]! }) }, q = s.at(o)[0]!, k = 0.98; home(s, 84, 84, 0.14); s.crew(o); stars(s.p, W - 26, FLOOR - s.h - 12); stars(s.p, W - 60, FLOOR - s.h - 30);
     s.him(50, FLOOR, k, { eyes: 'droop', mouth: 'smile', lookX: 0.8, lean: 0.2, footL: [-22, 0, 0], footR: [-3, 9, 0.4], mugL: true, noMug: true, handL: [-12, 18], handR: [Math.max(6, (q.x - 62) / k - 14), 26], hat: [3, 2, 0.3] });
   } },
   { id: 'peek', from: 1, to: 999, sky: ['#ff9f7c', '#ffb497'], ground: '#d8c0f2', tall: 178, wide: 296, draw(s) { // is anybody at home

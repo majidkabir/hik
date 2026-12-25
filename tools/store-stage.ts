@@ -46,13 +46,14 @@ export class Stage {
   }
   crew(o: Omit<CrewOptions, 'lang'>): Member[] { this.p.begin(21); drawCrew(this.p, { lang: 'en', ...o }); return crewAt({ lang: 'en', ...o }); }
   /** What the picture says, where the game writes too: on the pavement. As large as it can be: when it is long it is broken where that makes it largest. */
-  caption(text: string, o: TextOpts & { top?: number; room?: number; wide?: number; x?: number; most?: number } = {}): number {
+  caption(text: string, o: TextOpts & { top?: number; room?: number; wide?: number; x?: number; most?: number; /** The first line is a shout, so many times as large as the rest. */ lead?: number } = {}): number {
     const { ctx } = this, top = o.top ?? this.ground + 14, room = o.room ?? H - top - 22, wide = o.wide ?? W - 34, t: TextOpts = { weight: 0.138, align: 'center', color: INK, drunk: 0.6, lineHeight: 0.98, seed: 4, ...o };
     const wideOf = (l: string): number => (wide / layout(l, 100, t).width) * 100, given = text.split('\n').length; let best: { fit: number; sizes: number[]; lines: string[] } = { fit: 0, sizes: [], lines: [] };
     for (const q of breaks(text)) {
       const lines = q.split('\n'), n = lines.length, small = Math.min(o.most ?? 96, ...lines.map(wideOf), room / (n * 1.08)), more = lines.map(l => Math.min(o.most ?? 96, wideOf(l), small * 1.3) - small), left = room / 1.08 - n * small, sum = more.reduce((a, z) => a + z, 0), sizes = more.map(z => small + z * (sum ? Math.min(1, left / sum) : 0)); // all of them as large as the longest can be, and then the short ones a little larger
       if (small * (given === 1 && lines.some(l => l.length < 5) ? 0.88 : 1) > best.fit * (lines.length > given && best.fit ? (given < 2 ? 1.06 : /[.] [^ ]/.test(text) ? (lines.every(l => l.endsWith('.')) ? 0.9 : 1.06) : best.fit < 42 ? 1.1 : 1.45) : 1)) best = { fit: small, sizes, lines };
     }
+    if (o.lead && best.lines.length === 2 && /[.!]$/.test(best.lines[0]!)) { const second = Math.min(room / 1.08 / (1 + o.lead), wideOf(best.lines[1]!)); best.sizes = [Math.min(second * o.lead, wideOf(best.lines[0]!)), second]; }
     const tall = best.sizes.reduce((n, z, i) => n + z * (i ? 1.09 : 0.78), 0); let y = top + (room - tall) / 2; best.lines.forEach((l, i) => { y += best.sizes[i]! * (i ? 1.09 : 0.78); write(ctx, l, o.x ?? W / 2, y, best.sizes[i]!, { ...t, seed: (t.seed ?? 4) + i }); }); return best.fit;
   }
   hat(x: number, y: number, k: number, turn: number): void { const { ctx, p } = this; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (const halo of [3.2, 0]) { p.halo = halo / k; p.begin(77); drawHat(p, 0, 0, turn, 2.9 / Math.pow(k, 0.55) * 1.35); } p.halo = 0; ctx.restore(); }
@@ -61,7 +62,7 @@ export class Stage {
   /** The game itself, as the phone shows it, from closer by: 440 x 956 is a phone. left: the metre at the left edge. */
   play(v: GameView, left: number, wide: number, place: PlaceId): void {
     const k = this.scale, art = createArt(), off = canvas(W * k, H * k), g = off.getContext('2d')!, opt = { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang: 'en' as const, tr: () => '' }, view: GameView = { ...v, camX: left, streetW: wide, place, placeBlend: 0, dist: 0, texts: [], nears: undefined, coming: undefined, thumb: undefined, sights: [], tonight: undefined, rare: undefined };
-    this.ground = Math.round(H * PAVEMENT); this.o = { ...this.o, place }; art.resize(W, H, k); for (const _ of [0, 1]) { g.setTransform(k, 0, 0, k, 0, 0); art.render(g, view, opt); } this.ctx.drawImage(off, 0, 0, W, H);
+    this.ground = Math.round(H * PAVEMENT); this.o = { ...this.o, place }; art.resize(W, H, k * Math.max(1, 3.6 / wide)); for (const _ of [0, 1]) { g.setTransform(k, 0, 0, k, 0, 0); art.render(g, view, opt); } this.ctx.drawImage(off, 0, 0, W, H);
   }
   /** Something that stands behind the pavement: it is cut off where the pavement begins. */
   behind(f: () => void, y = this.ground): void { const { ctx } = this; ctx.save(); ctx.beginPath(); ctx.rect(-10, -10, W + 20, y + 10); ctx.clip(); f(); ctx.restore(); this.p.begin(3); this.p.line(poly([-8, y, W / 2, y + 1, W + 8, y], false), 5); }

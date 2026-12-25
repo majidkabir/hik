@@ -1,0 +1,121 @@
+// The record as a picture that is sent (docs/V12.md B): the metres themselves, huge, and Hik doing something with them. 360 x 450 units, 1080 x 1350 when it is sent. The words are in src/content/record.ts.
+// The number is read first, also at 300 px; the joke is what happens to it. Look at them: python3 tools/record-pictures.py
+import type { Lang } from '../contract';
+import { createRandom } from '../core/random';
+import { crewAt, crewWidth, drawCrew, type CrewOptions, figuresOf, type Member } from './crew';
+import { drawHik, type Pose, stand } from './hik';
+import { houseBody, restPose } from './house';
+import { drawText, layout, needsPersian, type TextOpts } from './lettering';
+import { type Ctx, Pen, poly, spline } from './pen';
+import { GRID, INK, PAL, PAPER, RED } from './places';
+
+export interface RecordSheet { n: number; lang: Lang; caption: string; line: string; dare: string; title: string; hik: string; turn: number }
+export const RECORD_SIZE = { w: 360, h: 450 };
+const { w: W, h: H } = RECORD_SIZE, FLOOR = 314, MID = W / 2;
+
+type SceneId = 'carry' | 'hic' | 'nap' | 'hello' | 'wrongWay' | 'chorus' | 'team' | 'balance' | 'heap' | 'peek' | 'heads' | 'held';
+interface Scene { id: SceneId; from: number; to: number; sky: [base: string, stripe: string]; ground: string; tall: number; wide?: number; draw(s: Stage): void }
+interface Stage {
+  p: Pen; ctx: Ctx; h: number; n: number; all: number; hik: string;
+  crew(o: Partial<CrewOptions> & Pick<CrewOptions, 'mood'>): Member[];                            // draws them, and says where they are
+  at(o: Partial<CrewOptions> & Pick<CrewOptions, 'mood'>): Member[];                              // only says it
+  him(x: number, y: number, k: number, pose: Partial<Pose>, turn?: number): void; // k: units to a centimetre
+}
+const mid = (q: Member[]): Member => q[Math.floor(q.length / 2)]!;
+const ON_HIS_BACK: Partial<Pose> = { eyes: 'shut', mouth: 'smile', handL: [-26, 8], handR: [24, 26], mug: 0, footL: [-15, 5, 0.5], footR: [9, 9, 0.2], legs: 30, hat: [2, 2, 0.25] };
+
+const SCENES: readonly Scene[] = [
+  { id: 'carry', from: 10, to: 99999, sky: ['#ffd23c', '#ffe075'], ground: '#d8c0f2', tall: 172, draw(s) { // they carry him; he has been asleep since the bin
+    const hold = { mood: 'lift' as const, t: 0.55 }, y = Math.min(...s.at(hold).map(q => q.handL[1])), k = Math.min(0.98, s.h * 0.0074); s.crew(hold); s.him(MID + 60 * k, y - 16 * k, k, ON_HIS_BACK, -Math.PI / 2);
+  } },
+  { id: 'hic', from: 1, to: 99999, sky: ['#9fe8c8', '#bdf2d9'], ground: '#fdeb83', tall: 160, draw(s) { // he hiccups, and they all jump
+    word(s, 128, 92, 118, '#5cc79a'); const o = { mood: 'jump' as const, hold: 0.5, y: FLOOR + 4 }; for (const q of s.at(o)) dust(s.p, q.foot[0], FLOOR); s.him(W - 58, 100, 0.74, { eyes: 'pop', mouth: 'hic', handL: [-31, 32], handR: [22, 34], footL: [-23, 9, 0.7], footR: [21, 5, -0.5], hat: [1, 12, 0.35], lean: 0.05 }, 0.16); s.crew(o);
+  } },
+  { id: 'nap', from: 50, to: 99999, sky: ['#b9a4f2', '#c9b8f7'], ground: '#fdeb83', tall: 184, wide: 290, draw(s) { // they have fallen asleep, one of them on him, and now he dare not move
+    const last = s.all - 1, k = Math.min(0.98, s.h * 0.0062), x = W - 48 * k - 16; moon(s, 300, 62); s.crew({ mood: 'asleep', t: 0.3, x: MID - 16, y: FLOOR - 12, shift: i => (i === last ? { rot: 0.1, dx: -4 } : undefined) });
+    s.him(x, FLOOR - 8, k, { eyes: 'wide', mouth: 'dots', legs: 10, footL: [-24, -2, -0.6], footR: [26, -2, -0.4], handL: [-14, -14], handR: [18, 4], lean: -0.05 });
+  } },
+  { id: 'hello', from: 1, to: 999, sky: ['#ff9f7c', '#ffb497'], ground: '#cfe2e8', tall: 200, wide: 232, draw(s) { // how do you do
+    const o = { mood: 'stand' as const, x: W - 22 - crewW(s) / 2, at: [60, 190] as const }; home(s, 292, 74, 0.13); s.crew(o); const q = s.at(o)[0]!, k = 0.98, x = 58, hand: [number, number] = [q.handL[0] - 2, q.handL[1]];
+    s.him(x, FLOOR, k, { eyes: 'droop', mouth: 'grin', lookX: 1, noHat: true, mugL: true, noMug: true, lean: 0.12, bend: 0.16, handL: [-13, 10], handR: [(hand[0] - x) / k - 26, (FLOOR - hand[1]) / k - 63], elbowR: 5 });
+  } },
+  { id: 'wrongWay', from: 150, to: 99999, sky: ['#8fd3f0', '#aee0f6'], ground: '#fdeb83', tall: 158, draw(s) { // home is over there, they all say so
+    home(s, 50, 118, 0.2); ledge(s, W - 128, 128); s.him(W - 60, 129, 0.8, { eyes: 'droop', mouth: 'smile', lookX: 1.2, footL: [-20, 4, 0.5], footR: [21, 0, 0], handL: [-26, 10], handR: [18, 20], lean: 0.12 }); s.crew({ mood: 'point', at: [50, 90], t: 0.4, y: FLOOR + 1 });
+  } },
+  { id: 'chorus', from: 100, to: 99999, sky: ['#ff8ab3', '#ffa3c4'], ground: '#fdeb83', tall: 160, wide: 290, draw(s) { // he has never learnt it, but neither have they
+    const o = { mood: 'dance' as const, hold: 0.125, y: FLOOR - 3 }; s.crew(o); const top = mid(s.at(o)); s.him(top.head[0], top.head[1] + 2, 0.86, { eyes: 'proud', mouth: 'smug', handL: [-27, 38], handR: [22, 40], footL: [-44, 20, 1.1], footR: [4, 0, 0], legs: 33, lean: 0.06, hat: [2, 5, 0.3] });
+  } },
+  { id: 'team', from: 100, to: 99999, sky: ['#7fc4ff', '#9ed2ff'], ground: '#a8dd9c', tall: 186, wide: 322, draw(s) { // the team, before the match. It was not a match
+    s.crew({ mood: 'proud', y: FLOOR - 30 }); s.him(MID + 86, FLOOR - 24, 0.92, { eyes: 'proud', mouth: 'smug', handL: [2, 44], elbowL: -14, handR: [10, 26], footL: [-8, 2, 0.2], footR: [9, 9, 0.1], lean: 0.1, bend: 0.2, mug: 0 }, -1.42);
+  } },
+  { id: 'balance', from: 1, to: 999, sky: ['#ffd23c', '#ffe075'], ground: '#ffb3cf', tall: 176, draw(s) { // he is quite all right up there. They cannot look
+    moon(s, 78, 66); const o = { mood: 'scared' as const, t: 0.1 }, all = s.at(o); s.crew(o); const q = all.reduce((a, b) => (b.head[1] < a.head[1] - 6 || (s.all === 1) ? b : a), all[s.all - 1]!); s.him(Math.min(q.head[0], W - 66), q.head[1] + 3, 0.88, { eyes: 'proud', mouth: 'smile', handL: [-36, 14], handR: [28, 20], footL: [-30, 34, 0.9], footR: [3, 0, 0], legs: 34, lean: 0.16, hat: [3, 3, 0.4] });
+  } },
+  { id: 'heap', from: 50, to: 99999, sky: ['#c8bbf6', '#d8cdfa'], ground: '#ffcfa6', tall: 172, wide: 268, draw(s) { // king of all that he has knocked over
+    const o = { mood: 'heap' as const, y: FLOOR - 12, x: MID - 8 }; s.crew(o); const q = mid(s.at(o)), k = 0.9; s.him(q.head[0], q.head[1] + 20, k, { eyes: 'droop', mouth: 'grin', legs: 14, footL: [-25, -9, -0.3], footR: [27, -12, -0.5], handL: [-30, 2], handR: [24, 30], hat: [1, 2, 0.3] }); for (const [x, y] of [[42, 92], [W - 38, 104]] as const) stars(s.p, x, y);
+  } },
+  { id: 'peek', from: 1, to: 999, sky: ['#ff9f7c', '#ffb497'], ground: '#d8c0f2', tall: 186, draw(s) { // is anybody at home
+    const o = { mood: 'look' as const, t: 0.2 }, all = s.at({ ...o, at: [MID, 40] }), q = mid(all), x = s.all === 2 ? MID : q.head[0]; s.him(x, q.head[1] + 40, 1.12, { eyes: 'pop', mouth: 'grin', lookY: 0.9, lookX: -0.1, handL: [-30, 20], handR: [30, 22], noMug: true, hat: [1, 5, 0.25] }); s.crew({ ...o, at: [x, 40] });
+  } },
+  { id: 'heads', from: 300, to: 99999, sky: ['#8fd3f0', '#aee0f6'], ground: '#ffe98f', tall: 172, draw(s) { // over their heads, as he does with bins
+    const o = { mood: 'scared' as const, t: 0.7 }, all = s.at(o); moon(s, 66, 70); s.crew(o); const a = all[Math.max(0, s.all - 2)]!, b = all[s.all - 1]!, x = Math.min(W - 78, (a.head[0] + b.head[0]) / 2), y = Math.min(a.head[1], b.head[1]) - 6;
+    all.slice(0, -1).forEach((q, i) => puff(s.p, q.head[0] - 12, q.head[1] - 5, i + 1)); s.him(x, y, 0.84, { eyes: 'proud', mouth: 'smug', handL: [-24, 42], handR: [18, 42], elbowL: 9, elbowR: -9, footL: [-57, 24, 1.3], footR: [50, 12, -0.45], legs: 36, lean: 0.06, hat: [2, 6, 0.3] });
+  } },
+  { id: 'held', from: 1, to: 99, sky: ['#9fe8c8', '#bdf2d9'], ground: '#ffcfa6', tall: 190, draw(s) { // so small, and already asleep on him
+    const y = FLOOR - 66; s.him(MID, FLOOR, 1.2, { eyes: 'apart', mouth: 'puff', held: 0.2, cheekL: 9, cheekR: 9, red: 0.45, body: 46, legs: 12, wide: 1.32, noHat: true, handL: [-22, 28], handR: [22, 28], noMug: true, footL: [-19, 0, 0], footR: [19, 0, 0], elbowL: -9, elbowR: 9 }); s.crew({ mood: 'asleep', y: y - 4, t: 0.3 });
+  } },
+];
+const crewW = (s: Stage): number => s.at({ mood: 'stand' }).reduce((a, q) => a + q.w, 0) + (s.all - 1) * 0.09 * s.h;
+
+export const scenesFor = (n: number): SceneId[] => SCENES.filter(s => n >= s.from && n <= s.to).map(s => s.id);
+/** The same number always begins with the same scene. `turn`: the next one, until all of them have been. */
+export function sceneOf(n: number, turn = 0): SceneId {
+  const list = scenesFor(n), r = createRandom(n * 2654435 + 11); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j]!, list[i]!]; }
+  return list[turn % list.length]!;
+}
+
+// ---------- what stands around ----------
+function backdrop(ctx: Ctx, p: Pen, s: Scene): void {
+  ctx.fillStyle = s.sky[0]; ctx.fillRect(0, 0, W, H); p.begin(5); p.scrib(poly([-30, -30, W + 30, -30, W + 30, FLOOR, -30, FLOOR]), s.sky[1], 9, 25, 1.98, 12);
+}
+function street(ctx: Ctx, p: Pen, s: Scene): void {
+  const edge = poly([-20, FLOOR, 90, FLOOR + 1.5, 220, FLOOR - 1, W + 20, FLOOR + 1, W + 20, H + 20, -20, H + 20]); p.begin(6); p.fill(edge, s.ground); ctx.globalAlpha = 0.5; p.scrib(poly([-20, FLOOR + 4, W + 20, FLOOR + 4, W + 20, H + 20, -20, H + 20]), '#fff', 5, 34, 1.1, 14); ctx.globalAlpha = 1;
+  p.line(poly([-20, FLOOR, 90, FLOOR + 1.5, 220, FLOOR - 1, W + 20, FLOOR + 1], false), 3.4);
+}
+/** Number 7, a long way off, with the light on. */
+function home(s: Stage, x: number, y: number, k: number): void {
+  const { ctx, p } = s; p.begin(12); p.shape(spline([[-20, y + 30, 1], [-10, y + 3], [x + 30, y - 2], [x + 78, y + 14], [x + 104, y + 44, 1]], true), '#bfe39a', 2.2);
+  ctx.save(); ctx.translate(x - 1.6 * 100 * k, y); ctx.scale(k, k); p.begin(13); houseBody(p, restPose(), { lw: 9, t: 0, step: 0, calm: true, night: 1, look: 1, hikDx: 1, tr: t => t, ink: INK, biro: false, pal: PAL[1] }); ctx.restore();
+}
+function ledge(s: Stage, x: number, y: number): void { const { p } = s; p.begin(14); p.shape(spline([[x, y + 34, 1], [x + 14, y + 6], [x + 48, y - 1], [W + 20, y - 3], [W + 20, y + 40, 1]], true), '#bfe39a', 2.2); }
+/** What he did not colour: the squares of the exercise book, and the moon in them. */
+function moon(s: Stage, x: number, y: number): void {
+  const { ctx, p } = s, r = 38; p.begin(40); ctx.fillStyle = PAPER; const at = (dx: number, dy: number): void => { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, 25, 21, 0, 0, 7); ctx.fill(); }; for (const [a, b] of [[-28, 5], [-10, -10], [12, -6], [30, 6], [4, 10], [-14, 11]] as const) at(a, b);
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.beginPath(); for (const [a, b] of [[-28, 5], [-10, -10], [12, -6], [30, 6], [4, 10], [-14, 11]] as const) { ctx.moveTo(x + a + 25, y + b); ctx.ellipse(x + a, y + b, 25, 21, 0, 0, 7); } ctx.clip(); ctx.fillStyle = GRID; for (let i = -r * 2; i < r * 2; i += 11) { ctx.fillRect(x + i, y - r, 0.9, r * 2); ctx.fillRect(x - r * 2, y + i, r * 4, 0.9); } ctx.restore();
+  p.shape(spline([[x - 8, y - 17, 1], [x + 9, y - 9], [x + 10, y + 8], [x - 6, y + 17, 1], [x + 1, y + 1]], true), '#ffd23c', 2.4);
+}
+function word(s: Stage, x: number, y: number, size: number, color: string): void { const o: TextOpts = { weight: 0.17, color, align: 'center', seed: 4 }; drawText(s.ctx, s.hik, x, y, size * Math.min(1, 236 / layout(s.hik, size, o).width), o); }
+const dust = (p: Pen, x: number, y: number): void => { p.begin(x); for (const d of [-1, 0, 1]) p.line({ closed: false, p: [x + d * 7, y - 5, x + d * 11, y - 12, x + d * 14, y - 18] }, 2.6); };
+const stars = (p: Pen, x: number, y: number): void => { p.begin(x); for (const [a, b] of [[7, 0], [2, 7], [-5, 5]] as const) p.line({ closed: false, p: [x - a, y - b, x, y, x + a, y + b] }, 2.6); };
+/** The red pencil counts, as it does with bins. */
+const puff = (p: Pen, x: number, y: number, n: number): void => { drawText(p.ctx, String(n), x, y, 26, { weight: 0.16, color: RED, align: 'center', halo: PAPER, seed: n }); };
+
+function words(ctx: Ctx, s: RecordSheet): void {
+  const fa = needsPersian(s.caption), row = (text: string, y: number, size: number, o: TextOpts, wide = 324): number => { const q = size * Math.min(1, wide / layout(text, size, o).width); drawText(ctx, text, MID, y, q, { align: 'center', drunk: 0.6, color: INK, ...o }); return q; };
+  row(s.caption, 341, fa ? 24 : 25, { weight: 0.15, seed: 2 });
+  let size = fa ? 21 : 22, o: TextOpts = { weight: 0.115, seed: 5, maxWidth: 316, lineHeight: 1.02 }, L = layout(s.line, size, o); while (L.lines.length > 2 && size > 15) { size -= 0.5; L = layout(s.line, size, o); }
+  drawText(ctx, s.line, MID, (L.lines.length > 1 ? 369 : 377), size, { ...o, align: 'center', drunk: 0.6, color: INK });
+  row(s.dare, 432, fa ? 25 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 }, 226);
+  ctx.save(); ctx.translate(326, 433); ctx.rotate(-0.05); drawText(ctx, s.title, 0, 0, 20, { weight: 0.15, align: 'center', color: INK, seed: 3 }); ctx.restore();
+}
+
+export function drawRecord(ctx: Ctx, s: RecordSheet, only?: SceneId): void {
+  const id = only ?? sceneOf(s.n, s.turn), scene = SCENES.find(q => q.id === id)!, p = new Pen(ctx); p.amp = 0.45; p.paper = '#fff';
+  const h = Math.min(scene.tall, (scene.wide ?? 312) / crewWidth(s.n, s.lang, 1)), base = { n: s.n, lang: s.lang, x: MID, y: FLOOR, h, t: 0.35, seed: s.n * 13 + s.turn };
+  const stage: Stage = {
+    p, ctx, h, n: s.n, all: figuresOf(s.n, s.lang).length, hik: s.hik,
+    at: o => crewAt({ ...base, ...o }), crew: o => { p.begin(21); drawCrew(p, { ...base, ...o }); return crewAt({ ...base, ...o }); },
+    him(x, y, k, pose, turn = 0) { ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(k, k); const o = { ...stand(), ...pose }; o.rot = 0; for (const halo of [3.2, 0]) { p.halo = halo / k; p.begin(31); drawHik(p, o, 3.4 / k * 0.8); } p.halo = 0; ctx.restore(); },
+  };
+  backdrop(ctx, p, scene); street(ctx, p, scene); scene.draw(stage); words(ctx, s);
+}

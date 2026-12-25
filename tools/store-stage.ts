@@ -1,11 +1,13 @@
 // The paper that the pictures of the shop window are drawn on: 440 x 956 units, 1320 x 2868 pixels. Everything on it comes from the drawing code of the game.
-import type { GameView, HikView, ObstacleView, PlaceId, TonightId } from '../src/contract';
+import type { GameView, HikView, ObstacleId, ObstacleView, PlaceId, TonightId } from '../src/contract';
 import { createArt } from '../src/art';
 import { drawHat, drawHik, type Pose, stand } from '../src/art/hik';
 import { houseBody, type HousePose, restPose } from '../src/art/house';
 import { drawText, layout, type TextOpts } from '../src/art/lettering';
 import { canvas, type Ctx, Pen, poly } from '../src/art/pen';
-import { INK, PAL } from '../src/art/places';
+import { drawObstacle, type Env } from '../src/art/things';
+import { crewAt, type CrewOptions, drawCrew, type Member } from '../src/art/crew';
+import { BIRO, INK, PAL } from '../src/art/places';
 import { PAVEMENT } from '../src/art/sheet';
 import { translate } from '../src/content/strings';
 
@@ -24,7 +26,7 @@ export class Stage {
       t: 1, dist: o.dist ?? 0, camX, streetW: wide, night: o.night ?? 1, place: o.place, placeBlend: 0, tricks: [], hik: { x: camX - 30, y: 0, vy: 0, speed: 3.4, mode: 'walk', holding: false, hold: 0, holdLimit: 1.35, strain: 0, hitH: 0.85, stride: 1, airT: 0, spin: 0, sinceHic: 9, sinceLand: 9, slope: 0, hatOff: 0, sandwich: false, safe: 0, ...o.hik },
       obstacles: o.obstacles ?? [], pickups: [], marks: [], texts: [], boo: 0, hitStop: -1, slopeAt: () => 0, seed: 5, missed: 3, tonight: o.tonight, ...o.view,
     } as GameView;
-    const art = createArt(), off = canvas(w * k, tall * k), g = off.getContext('2d')!, opt = { w, h: tall, safeTop: 0, safeBottom: 0, calm: true, lang: 'en' as const, tr: (q: string, n?: Record<string, string | number>) => translate('en', q, n) };
+    const art = createArt(), off = canvas(w * k, tall * k), g = off.getContext('2d')!, opt = { w, h: tall, safeTop: 0, safeBottom: 0, calm: true, lang: 'en' as const, tr: () => '' }; // no writing in the street: it would have to be in ten languages
     art.resize(w, tall, k); for (const _ of [0, 1]) { g.setTransform(k, 0, 0, k, 0, 0); art.render(g, v, opt); }
     const y = this.ground - Math.round(tall * PAVEMENT); this.ctx.fillStyle = PAL[o.place].sky; this.ctx.fillRect(0, 0, W, H); this.ctx.drawImage(off, 0, y, w, tall);
     if (y > 0) this.ctx.fillRect(0, 0, W, y + 1);
@@ -37,11 +39,17 @@ export class Stage {
     const { ctx, p } = this, o = { ...restPose(), ...pose }, e = { lw: 4.6 / Math.pow(k, 0.6), t: 0, step: 0, calm: true, night: 1, look: 1 as const, hikDx: 0, tr: (q: string) => translate('en', q), ink: INK, biro: false, pal: PAL[1] };
     ctx.save(); ctx.translate(x - 160 * k, y); ctx.scale(k, k); for (const halo of rim ? [rim / k, 0] : [0]) { p.halo = halo; p.begin(13); houseBody(p, o, e); } p.halo = 0; ctx.restore();
   }
-  /** What the picture says, where the game writes too: on the pavement. The first letter is the giant's. */
-  caption(text: string, o: TextOpts = {}): void {
-    const { ctx } = this, top = this.ground + 16, room = H - top - 26, lines = text.split('\n'), t: TextOpts = { weight: 0.17, align: 'center', color: INK, drunk: 0.7, lineHeight: 1, seed: 4, ...o };
-    let size = 92; const wide = (): number => Math.max(...lines.map(l => layout(l, size, t).width)); while (size > 20 && (wide() > W - 36 || size * (lines.length - 1 + 0.98) > room)) size--;
-    const tall = size * (lines.length - 1 + 0.78), y = top + (room - tall) / 2 + size * 0.77; drawText(ctx, text, W / 2, y, size, t);
+  /** One of the things that are in the way, or one that hangs there. x: its left edge. Local units are centimetres, as in the game. */
+  thing(id: ObstacleId, x: number, y: number, k: number, o: Partial<ObstacleView> = {}, rim = 3.2, env: Partial<Env> = {}): void {
+    const { ctx, p } = this, biro = this.o.place === 4, ob = { key: 3, id, x: 0, w: 1, lo: 0, hi: 1, t: 0.4, act: 0, ...o } as ObstacleView, e: Env = { lw: 4.6 / Math.pow(k, 0.6), t: 0.6, step: 0, calm: false, night: 1, look: this.o.place, hikDx: 0, tr: q => translate('en', q), ink: biro ? BIRO : INK, biro, pal: PAL[this.o.place], ...env };
+    const was = { ink: p.ink, mono: p.mono, amp: p.amp }; p.amp = 0.5; if (biro) { p.ink = p.mono = BIRO; } ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (const halo of rim ? [rim / k, 0] : [0]) { p.halo = halo; p.begin(97); drawObstacle(p, ob, e); } p.halo = 0; ctx.restore(); Object.assign(p, was);
+  }
+  crew(o: Omit<CrewOptions, 'lang'>): Member[] { this.p.begin(21); drawCrew(this.p, { lang: 'en', ...o }); return crewAt({ lang: 'en', ...o }); }
+  /** What the picture says, where the game writes too: on the pavement. As large as it can be: when it is long it is broken where that makes it largest. */
+  caption(text: string, o: TextOpts & { top?: number; room?: number; wide?: number; x?: number; most?: number } = {}): number {
+    const { ctx } = this, top = o.top ?? this.ground + 14, room = o.room ?? H - top - 22, wide = o.wide ?? W - 34, t: TextOpts = { weight: 0.17, align: 'center', color: INK, drunk: 0.7, lineHeight: 0.98, seed: 4, ...o };
+    let best = { size: 0, text }; for (const q of breaks(text)) { const lines = q.split('\n'), w = Math.max(...lines.map(l => layout(l, 100, t).width)), size = Math.min(o.most ?? 96, (wide / w) * 100, room / (0.98 * (lines.length - 1) + 0.98)); if (size * (q !== text && lines.some(l => l.length < 4) ? 0.7 : 1) > best.size * (lines.length > best.text.split('\n').length ? 1.06 : 1)) best = { size, text: q }; }
+    const n = best.text.split('\n').length, tall = best.size * ((n - 1) * 0.98 + 0.78), y = top + (room - tall) / 2 + best.size * 0.77; drawText(ctx, best.text, o.x ?? W / 2, y, best.size, t); return best.size;
   }
   hat(x: number, y: number, k: number, turn: number): void { const { ctx, p } = this; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (const halo of [3.2, 0]) { p.halo = halo / k; p.begin(77); drawHat(p, 0, 0, turn, 2.9 / Math.pow(k, 0.55) * 1.35); } p.halo = 0; ctx.restore(); }
   /** Short lines that fly off: a creak, a bump. a: where to, in radians. */
@@ -49,4 +57,11 @@ export class Stage {
   /** Something that stands behind the pavement: it is cut off where the pavement begins. */
   behind(f: () => void, y = this.ground): void { const { ctx } = this; ctx.save(); ctx.beginPath(); ctx.rect(-10, -10, W + 20, y + 10); ctx.clip(); f(); ctx.restore(); this.p.begin(3); this.p.line(poly([-8, y, W / 2, y + 1, W + 8, y], false), 5); }
   png(): string { return this.c.toDataURL('image/png').split(',')[1]!; }
+}
+
+/** All the ways to break a caption into at most three lines. Where it is broken already it stays broken. */
+function breaks(text: string): string[] {
+  const words = text.split(/( |\n)/), at = words.flatMap((w, i) => (w === ' ' ? [i] : [])), have = text.split('\n').length, out = [text];
+  const put = (is: number[]): string => words.map((w, i) => (is.includes(i) ? '\n' : w)).join('');
+  if (have < 3) for (const i of at) out.push(put([i])); if (have < 2) for (const i of at) for (const j of at) if (j > i) out.push(put([i, j])); return out;
 }

@@ -5,10 +5,12 @@ import type { Cam } from './ground';
 import { drawText, fromRight, layout, script, type TextOpts, turned, unturn } from './lettering';
 import { back, clamp, type Ctx, type Pen, smooth } from './pen';
 
-const STAMP = 0.1, SETTLES = 0.22, LATE = 0.62, TRICK = 0.85, JOY = 2.1, JUMP = 0.5, FALLS = 0.5; // seconds: the last one is stamped flat, the next one has landed; the new one at the left runs in; every 100; the record; a hic; all of them are down
+const STAMP = 0.1, SETTLES = 0.22, SOON = 4.5, LATE = 0.62, TRICK = 0.85, JOY = 2.1, JUMP = 0.5, FALLS = 0.5; // seconds: every tenth metre the last one is stamped flat, the next one has landed; the new one at the left runs in; every 100; the record; a hic; all of them are down. SOON is metres
 export const TRICKS = 6, slotOf = (lang: Lang): number => (lang === 'fa' ? 75 : 70);                    // each stands in a place of his own, in hundredths of the height, so that nobody moves when the last one changes
 /** The number: the same one that is written after a fall. */
 export const metresOf = (v: GameView): number => Math.floor(v.dist);
+/** The joke with the stamp is there when there is time for it: every ten metres, and never while something is coming. Every other metre only changes. The eye belongs up there, on the street. */
+export const stamps = (v: GameView): boolean => metresOf(v) % 10 === 0 && !v.obstacles.some((q) => q.ghost === undefined && q.x + q.w > v.hik.x && q.x < v.hik.x + SOON);
 /** Are they there? From the first whole metre on, or as soon as there is a number to be sorry about. Not at home: nothing is too far there. */
 export const crewIsOut = (v: GameView): boolean => !v.home && (v.dist >= 1 || !!v.hik.fall);
 
@@ -33,9 +35,9 @@ export function crewPlan(v: GameView, calm: boolean): CrewPlan {
 function turn(id: number, k: number, i: number, all: number, f: string): Shift {
   const up = Math.sin(k * Math.PI), own = clamp(k * 1.6 - (all - 1 - i) * 0.6 / Math.max(1, all - 1)), hop = Math.sin(own * Math.PI);
   switch (id) {
-    case 0: return { dy: hop * 30, sy: 1 + hop * 0.08, eyes: 'happy' };                                  // a wave goes through them
+    case 0: return { dy: hop * 18, sy: 1 + hop * 0.08, eyes: 'happy' };                                  // a wave goes through them
     case 1: return { sx: Math.cos(smooth(own) * Math.PI * 2) || 0.05, dy: hop * 9 };                      // a pirouette, one after the other
-    case 2: return f === '0' || f === '4' || f === '۷' || f === '۸' ? { dy: up * 24, eyes: 'pop' } : { legs: 1 + 1.15 * Math.min(1, up * 1.6), eyes: 'pop' }; // long legs
+    case 2: return f === '0' || f === '4' || f === '۷' || f === '۸' ? { dy: up * 16, eyes: 'pop' } : { legs: 1 + 1.15 * Math.min(1, up * 1.6), eyes: 'pop' }; // long legs
     case 3: return { rot: 0.5 * up, eyes: 'proud' };                                                      // a bow
     case 4: return { sy: 1 - 0.42 * hop, sx: 1 + 0.12 * hop, eyes: 'squeeze' };                           // something low, that only they can see
     default: return { eyes: 'pop', still: true };                                                         // they have noticed that somebody is looking
@@ -63,16 +65,16 @@ function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (
   const newest = plan.since[0]!, comes = !still && !v.hik.fall && newest < LATE && String(plan.n)[0] === '1' ? newest / LATE : 1; // another figure is needed, and it is late
   const x = at.right - W / 2, common = { lang, y: at.y, h: at.h, t: still ? 0 : v.t, seed: v.seed % 997, phase: v.dist * 3.5, slot: SLOT, at: plan.mind === 'him' ? him : plan.mind === 'flag' ? [(v.beat!.n + 0.8 - v.camX) * c.ppm, c.ground - 2.8 * c.ppm] as const : plan.mind === 'us' ? [c.w * 0.5, at.y - at.h * 0.7] as const : undefined };
   p.amp = still ? 0 : 0.6; p.halo = 0;
-  const breath = v.hik.holding && plan.mood === 'walk' ? 1 - 0.1 * clamp(v.hik.hold) : 1;
+  const full = stamps(v), breath = v.hik.holding && plan.mood === 'walk' ? 1 - 0.1 * clamp(v.hik.hold) : 1;
   const shift = (i: number, f: string): Shift | undefined => {
     const s: Shift = plan.trick ? turn(plan.trick.id, plan.trick.k, i, digits, f) : {}, q = plan.since[i]!; if (breath < 1) { s.sy = (s.sy ?? 1) * breath; s.eyes ??= 'pop'; }
     if (still || v.hik.fall) return s;
     if (i === 0 && comes < 1) { const k = 1 - (1 - comes) ** 1.5; return { dx: -(1 - k) * (at.right - W + 70) / u, run: true, eyes: 'pop' }; }
     if (i > 0 && comes >= 1 && newest < LATE + 0.18 && newest >= LATE && plan.n < 2 * 10 ** (digits - 1) ) { const b = Math.sin(((newest - LATE) / 0.18) * Math.PI); s.dx = 9 * b; s.rot = (s.rot ?? 0) + 0.16 * b; } // and does not stop in time
-    if (q < SETTLES) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 22 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.2 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
+    if (q < SETTLES && !full) s.sy = (s.sy ?? 1) * (1 - 0.05 * Math.sin((q / SETTLES) * Math.PI)); else if (q < SETTLES) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 12 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.12 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
     return s;
   };
-  if (!still && !v.hik.fall && comes >= 1 && plan.n > 1) { // whoever was the last metre is stamped flat by the next one
+  if (full && !still && !v.hik.fall && comes >= 1 && plan.n > 1) { // whoever was the last metre is stamped flat by the next one
     const before = String(plan.n - 1).padStart(digits, ' '); drawCrew(p, { ...common, x, n: plan.n - 1, mood: 'stand', shift: (j) => { const i = j + digits - before.trim().length, q = plan.since[i]!; if (q >= STAMP || before[i] === String(plan.n)[i]) return { hide: true }; const k = q / STAMP; return { dx: (digits - before.trim().length) * SLOT / 2, sy: Math.max(0.08, 1 - k * 1.05), sx: 1 + 0.4 * k, eyes: 'squeeze' }; } });
   }
   const squeeze = comes < 1 && lang === 'fa' ? (1 - back(clamp(comes * 1.6))) * SLOT : 0; // in Persian the unit stands where the new one has to go, and makes room

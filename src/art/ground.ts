@@ -145,7 +145,7 @@ export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
 
 // ---------- writing ----------
 const STYLE: Record<PavementText['style'], { size: number; weight: number; color: string; top: number; stick: boolean; double?: boolean; max: number }> = {
-  title: { size: 148, weight: 0.19, color: INK, top: 0.24, stick: false, max: 9 }, place: { size: 43, weight: 0.17, color: INK, top: 0.26, stick: false, max: 9 }, note: { size: 24, weight: 0.12, color: INK, top: 0.15, stick: false, max: 0.9 },
+  title: { size: 148, weight: 0.19, color: INK, top: 0.24, stick: false, max: 9 }, place: { size: 43, weight: 0.17, color: INK, top: 0.2, stick: false, max: 9 }, note: { size: 24, weight: 0.12, color: INK, top: 0.15, stick: false, max: 0.9 },
   excuse: { size: 29, weight: 0.13, color: INK, top: 0.2, stick: true, max: 0.92 }, score: { size: 54, weight: 0.142, color: INK, top: 0.3, stick: true, max: 0.94 },
   record: { size: 20, weight: 0.13, color: INK, top: 0.42, stick: false, max: 0.5 }, measure: { size: 31, weight: 0.14, color: WORD, top: 0.17, stick: false, double: true, max: 0.92 },
 };

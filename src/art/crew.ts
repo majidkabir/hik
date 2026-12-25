@@ -267,7 +267,7 @@ function one(p: Pen, s: Spot, t: number, boil: number): void {
   if (rolls(f) && (a.mouth === 'o' && a.eyes === 'pop')) { p.fill(circle(32, -38, 21, 26), '#5c0a2c'); p.fill(circle(33, -23, 14, 10), '#ff4b6e'); }
   wears(p, f, k, a, t); if (!rolls(f)) mouth(p, k, a, t); eyes(p, k, a, boil > 0 && hash(Math.floor(t * 5), s.i, 9) < 0.05); c.restore();
   hands(p, s, true); if (a.sweat && boil) drops(p, k, t + s.i * 0.3); c.restore();
-  if (a.z) for (const i of fa ? [0] : [0, 1, 2]) { const q = boil ? (t * 0.4 + i * 0.33) % 1 : 0.3 + i * 0.25, e = place(s, k.eye[0] + 14, 86); c.globalAlpha = Math.min(1, 3 * (1 - q)); drawText(c, 'z', e[0] + q * 16, -e[1] - q * 24, (fa ? 27 : 16) + q * 12, { color: p.mono || p.ink, weight: 0.17, halo: p.paper, seed: fa ? Math.floor(t * 0.4) : i }); c.globalAlpha = 1; }
+  if (a.z) for (const i of fa ? [0] : [0, 1]) { const q = boil ? (t * 0.4 + i * 0.33) % 1 : 0.3 + i * 0.25, e = place(s, k.eye[0] + 14, fa ? 74 : 80); c.globalAlpha = Math.min(1, 3 * (1 - q)); drawText(c, 'z', e[0] + q * 16, -e[1] - q * 15, (fa ? 20 : 15) + q * 9, { color: p.mono || p.ink, weight: 0.17, halo: p.paper, seed: fa ? Math.floor(t * 0.4) : i }); c.globalAlpha = 1; }
 }
 /** The m is small, has three legs of its own, and would like to go home. */
 /** How much room the unit takes, in hundredths of h. */

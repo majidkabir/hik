@@ -72,7 +72,7 @@ function withPoster(view: GameView): GameView {
   album.look(view);
   if (!view.hik.fall) hung = undefined;
   else if (!hung && view.told && view.told.far >= LEAST && game.run.touched) { const shots = album.shots(); if (shots.length) { hung = hangUp(save.lost!, view.told, shots); remember(); void import('./lost'); } }
-  return hung ? { ...view, poster: { title: tr('lost'), name: save.lost!.name } } : view;
+  return hung && save.progress.best <= game.run.bestWas ? { ...view, poster: { title: tr('lost'), name: save.lost!.name } } : view;
 }
 
 // The record (docs/V12.md B). The button sends the best ever, after every walk that somebody has walked, and from the fridge.

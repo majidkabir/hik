@@ -6,12 +6,12 @@ import { drawText, layout, needsPersian, type TextOpts, turned, unturn } from '.
 import { back, canvas, type Ctx, moved, Pen, poly, seg } from './pen';
 import { INK, RED } from './places';
 
-const PAPER = '#fdf7e6', TALL = 1.3, COMES = 1.5; // height for its width; seconds after the fall
+const PAPER = '#fdf7e6', TALL = 1.3, COMES = 3; // height for its width; seconds after the fall: first the number and its button, then this
 export function tape(p: Pen, x: number, y: number, r: number, k = 1): void { p.ctx.globalAlpha = 0.82; p.begin(Math.round(x)); p.fill(moved(poly([-27 * k, -9, 27 * k, -8, 25 * k, 9, -26 * k, 8]), x, y, r), '#ffd76a'); p.ctx.globalAlpha = 0.35; p.line(moved(poly([-20 * k, -3, 18 * k, -2], false), x, y, r), 2, '#fff'); p.ctx.globalAlpha = 1; }
 /** Where it hangs, in CSS pixels: above the roof of the house that will come and stand beside him, and clear of her slip, his excuse and "again". The app lays a button over it. */
 export function posterSpot(v: GameView, o: { w: number; h: number; safeTop: number }, ground: number): { x: number; y: number; w: number; h: number } | undefined {
   if (!v.poster || !v.hik.fall || v.hik.fall.t < COMES || v.thumb) return undefined;
-  const u = Math.min(o.w / 390, o.h / 700), w = 86 * u, h = w * TALL, x = 34 * u, y = Math.max(o.safeTop + 58 * u, ground - 4.1 * o.w / v.streetW - h);
+  const u = Math.min(o.w / 390, o.h / 700), w = 74 * u, h = w * TALL, x = 34 * u, y = Math.max(o.safeTop + 58 * u, ground - 4.1 * o.w / v.streetW - h);
   return { x: v.tonight === 'turned' ? o.w - x - w : x, y, w, h };
 }
 const made: { key: string; c?: HTMLCanvasElement } = { key: '' };

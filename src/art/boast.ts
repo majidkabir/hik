@@ -6,7 +6,7 @@ import { canvas, Pen, poly } from './pen';
 import { culpritOf, ringOf } from './ring';
 import { SLIP } from './wishes';
 
-const COMES = 0.9, MEANT = 0.45; // seconds after the fall; and seconds that it has been there before a finger can mean it
+const COMES = 0.9, MEANT = 0.65; // seconds after the fall; and seconds that it has been there before a finger can mean it: to see it, read it and get there takes longer, and whoever taps sooner says "again"
 /** row: there is little room, so the number stands beside the word and not on top of it. */
 export interface Spot { x: number; y: number; w: number; h: number; n: number; fresh: boolean; touch: boolean; row: boolean }
 type Size = readonly [w: number, h: number];

@@ -31,11 +31,11 @@ const SCENES: readonly Scene[] = [
   { id: 'hic', from: 1, to: 99999, sky: ['#9fe8c8', '#bdf2d9'], ground: '#fdeb83', tall: 160, draw(s) { // he hiccups, and they all jump
     word(s, 122, 98, 104, '#5cc79a'); const o = { mood: 'jump' as const, hold: 0.5, y: FLOOR + 4 }; for (const q of s.at(o)) dust(s.p, q.foot[0], FLOOR); s.him(W - 74, 112, 0.74, { eyes: 'pop', mouth: 'hic', handL: [-31, 32], handR: [22, 34], footL: [-23, 9, 0.7], footR: [21, 5, -0.5], hat: [1, 12, 0.35], lean: 0.05 }, 0.16); s.crew(o);
   } },
-  { id: 'nap', from: 50, to: 999, sky: ['#b9a4f2', '#c9b8f7'], ground: '#fdeb83', tall: 184, room: [8, 280], draw(s) { // they have fallen asleep where they stood, against each other and all of them on him. Now he dare not move
-    const k = 0.92, o = { mood: 'stand' as const, x: W, shift: () => ({ rot: 0.09, eyes: 'shut' as const }) }, q = s.at(o)[s.all - 1]!; moon(s, 78, 58); s.him(W - 52, FLOOR, k, { eyes: 'wide', mouth: 'dots', footL: [-14, 0, 0], footR: [17, 0, 0], handL: [-8, -16], handR: [10, 4], lean: 0.1, hat: [3, 1, 0.3] }); s.crew(o); zzz(s, Math.min(q.head[0] - 6, W - 66), q.head[1] - 14);
+  { id: 'nap', from: 50, to: 999, sky: ['#b9a4f2', '#c9b8f7'], ground: '#fdeb83', tall: 184, room: [8, 290], draw(s) { // they have fallen asleep where they stood, against each other and all of them on him. Now he dare not move
+    const k = 0.92, o = { mood: 'stand' as const, x: W, shift: () => ({ rot: 0.09, eyes: 'shut' as const }) }, q = s.at(o)[s.all - 1]!; moon(s, 78, 58); s.him(W - 45, FLOOR, k, { eyes: 'wide', mouth: 'dots', footL: [-14, 0, 0], footR: [15, 0, 0], handL: [-8, -16], handR: [14, -18], lean: 0.1, noMug: true, hat: [3, 1, 0.3] }); s.crew(o); zzz(s, Math.min(q.head[0] - 6, W - 66), q.head[1] - 14);
   } },
   { id: 'hello', from: 1, to: 99, sky: ['#ff9f7c', '#ffb497'], ground: '#cfe2e8', tall: 200, room: [104, 350], draw(s) { // how do you do
-    const o = { mood: 'stand' as const, x: 0, at: [60, 190] as const }; home(s, 292, 74, 0.13); const q = s.at(o)[0]!, k = 0.98, x = 58, hand: [number, number] = [q.handL[0] - 2, q.handL[1]];
+    const o = { mood: 'stand' as const, x: 0, at: [60, 190] as const }; home(s, s.all > 1 ? 284 : 316, s.all > 1 ? 106 : 74, s.all > 1 ? 0.25 : 0.13); const q = s.at(o)[0]!, k = 0.98, x = 58, hand: [number, number] = [q.handL[0] - 2, q.handL[1]];
     s.him(x, FLOOR, k, { eyes: 'droop', mouth: 'grin', lookX: 1, noHat: true, mugL: true, noMug: true, lean: 0.12, bend: 0.16, handL: [-13, 10], handR: [(hand[0] - x) / k - 26, (FLOOR - hand[1]) / k - 63], elbowR: 5 }); s.crew(o);
   } },
   { id: 'wrongWay', from: 150, to: 99999, sky: ['#8fd3f0', '#aee0f6'], ground: '#fdeb83', tall: 158, draw(s) { // home is over there, they all say so
@@ -45,14 +45,14 @@ const SCENES: readonly Scene[] = [
     const o = { mood: 'dance' as const, hold: 0.125, y: FLOOR - 3 }; const top = mid(s.at(o)); s.him(top.head[0], top.head[1] + 2, 0.86, { eyes: 'proud', mouth: 'smug', handL: [-27, 38], handR: [22, 40], footL: [-44, 20, 1.1], footR: [4, 0, 0], legs: 33, lean: 0.06, hat: [2, 5, 0.3] }); s.crew(o);
   } },
   { id: 'team', from: 100, to: 99999, sky: ['#7fc4ff', '#9ed2ff'], ground: '#a8dd9c', tall: 156, draw(s) { // the team, before the match. It was not a match. They stand on a bench, so that nobody stands in front of anybody
-    const top = FLOOR - 54; s.p.begin(50); for (const x of [40, W - 48]) s.p.shape(poly([x, top + 4, x + 9, top + 4, x + 10, FLOOR, x - 1, FLOOR]), '#8a5a33', 2.6); s.p.shape(poly([14, top, W - 14, top + 1, W - 14, top + 9, 15, top + 8]), '#b9773c', 2.8);
-    s.crew({ mood: 'proud', y: top + 1 }); s.him(MID + 62, FLOOR - 13, 0.8, { eyes: 'proud', mouth: 'smug', handL: [12, 28], elbowL: -14, handR: [2, 24], elbowR: 6, footL: [-8, 2, 0.2], footR: [9, 9, 0.1], lean: 0.05, bend: 0.1, mug: 0, noHat: true, noMug: true }, -1.5);
+    const top = FLOOR - 72; s.p.begin(50); for (const x of [40, W - 48]) s.p.shape(poly([x, top + 4, x + 9, top + 4, x + 10, FLOOR, x - 1, FLOOR]), '#8a5a33', 2.6); s.p.shape(poly([14, top, W - 14, top + 1, W - 14, top + 9, 15, top + 8]), '#b9773c', 2.8);
+    s.crew({ mood: 'proud', y: top + 1 }); s.him(MID + 62, FLOOR - 22, 1.08, { eyes: 'proud', mouth: 'smug', handL: [12, 28], elbowL: -14, handR: [2, 24], elbowR: 6, footL: [-8, 2, 0.2], footR: [9, 9, 0.1], lean: 0.05, bend: 0.1, mug: 0, noHat: true, noMug: true }, -1.5);
   } },
   { id: 'balance', from: 1, to: 999, sky: ['#ffd23c', '#ffe075'], ground: '#ffb3cf', tall: 176, draw(s) { // he is quite all right up there. They cannot look
     moon(s, 78, 66); const o = { mood: 'scared' as const, t: 0.1 }, all = s.at(o); const q = all.reduce((a, b) => (b.head[1] < a.head[1] - 6 || (s.all === 1) ? b : a), all[s.all - 1]!); s.him(Math.min(q.head[0], W - 74), q.head[1] + 3, 0.88, { eyes: 'proud', mouth: 'smile', handL: [-36, 14], handR: [28, 20], footL: [-30, 34, 0.9], footR: [3, 0, 0], legs: 34, lean: 0.16, hat: [3, 3, 0.4] }); s.crew(o);
   } },
   { id: 'lean', from: 10, to: 99, sky: ['#c8bbf6', '#d8cdfa'], ground: '#ffcfa6', tall: 176, room: [92, 350], draw(s) { // he only leaned on the first one
-    const o = { mood: 'stand' as const, x: 0, y: FLOOR - 4, shift: (i: number) => ({ rot: 0.1 + 0.15 * (i + 1) / s.all, dx: i * 3, eyes: (['squeeze', 'pop', 'cross'] as const)[i % 3]! }) }, all = s.at(o), q = all[0]!, top = all[s.all - 1]!.head, k = 0.98; home(s, 84, 84, 0.14); stars(s.p, Math.min(W - 40, top[0] - 8), top[1] - 26); stars(s.p, Math.min(W - 16, top[0] + 20), top[1] - 14);
+    const o = { mood: 'stand' as const, x: 0, y: FLOOR - 4, shift: (i: number) => ({ rot: 0.1 + 0.15 * (i + 1) / s.all, dx: i * 3, eyes: (['squeeze', 'pop', 'cross'] as const)[i % 3]! }) }, all = s.at(o), q = all[0]!, top = all[s.all - 1]!.head, k = 0.98; home(s, 84, 112, 0.25); stars(s.p, Math.min(W - 40, top[0] - 8), top[1] - 26); stars(s.p, Math.min(W - 16, top[0] + 20), top[1] - 14);
     s.him(50, FLOOR, k, { eyes: 'droop', mouth: 'smile', lookX: 0.8, lean: 0.2, footL: [-22, 0, 0], footR: [-3, 9, 0.4], mugL: true, noMug: true, handL: [-12, 18], handR: [Math.max(6, (q.handL[0] - 50) / k - 34), (FLOOR - q.handL[1]) / k - 62], hat: [3, 2, 0.3] }); s.crew(o);
   } },
   { id: 'peek', from: 1, to: 999, sky: ['#ff9f7c', '#ffb497'], ground: '#d8c0f2', tall: 178, draw(s) { // is anybody at home
@@ -103,12 +103,12 @@ const zzz = (s: Stage, x: number, y: number): void => { for (const i of [0, 1, 2
 const puff = (p: Pen, x: number, y: number, n: number): void => { drawText(p.ctx, String(n), x, y, 26, { weight: 0.16, color: RED, align: 'center', halo: PAPER, seed: n }); };
 
 function words(ctx: Ctx, s: RecordSheet): void {
-  const fa = needsPersian(s.caption), row = (text: string, y: number, size: number, o: TextOpts, wide = 324): number => { const q = size * Math.min(1, wide / layout(text, size, o).width); drawText(ctx, text, MID, y, q, { align: 'center', drunk: 0.6, color: INK, ...o }); return q; };
+  const fa = needsPersian(s.caption), row = (text: string, y: number, size: number, o: TextOpts, wide = 324, x = MID): number => { const q = size * Math.min(1, wide / layout(text, size, o).width); drawText(ctx, text, x, y, q, { align: 'center', drunk: 0.6, color: INK, ...o }); return q; };
   row(s.caption, 341, fa ? 24 : 25, { weight: 0.15, seed: 2 });
   let size = fa ? 22 : 22.5, o: TextOpts = { weight: 0.115, seed: 5, maxWidth: 316, lineHeight: 1.02 }, L = layout(s.line, size, o); while (L.lines.length > 2 && size > 15) { size -= 0.5; L = layout(s.line, size, o); }
   if (L.lines.length > 1) { let wide = 316; while (layout(s.line, size, { ...o, maxWidth: wide - 6 }).lines.length === L.lines.length) wide -= 6; o = { ...o, maxWidth: wide }; } // no lonely last word
   drawText(ctx, s.line, MID, (L.lines.length > 1 ? 369 : 377), size, { ...o, align: 'center', drunk: 0.6, color: INK });
-  row(s.dare, 432, fa ? 25 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 }, 226);
+  row(s.dare, 432, fa ? 25 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 }, fa ? 218 : 226, fa ? MID + 26 : MID);
   ctx.save(); ctx.translate(fa ? 36 : 326, 433); ctx.rotate(-0.05); drawText(ctx, s.title, 0, 0, 20, { weight: 0.15, align: 'center', color: INK, seed: 3 }); ctx.restore();
 }
 

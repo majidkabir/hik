@@ -20,15 +20,15 @@ const EN: RecordWords = {
 [1-49] He is blaming the door.
 [1-49] The doormat got as far as WEL.
 [1-49] He can see it from here. He is looking the other way.
-[1-49] The door held itself open. Then it held itself shut.
+[1-49] The door was open. He said thank you.
 [50-149] Dinner was warm when he went past.
 [50-149] The house has gone out to look for him.
 [50-149] He has said goodnight to all the bins.
 [50-149] The next house looks just the same. He missed that too.
-[50-149] Four bins told him to turn round.
+[50-149] He said the place looked familiar.
 [101-149] The 100 metres is an Olympic event. They stop.
 [106-299] A football pitch is 105 m. He didn't score.
-[150-299] It was four steps from the gate.
+[150-299] It was four steps. He has taken a few extra.
 [150-299] He has asked a lamp post the way. It is thinking.
 [150-299] The house came after him. He missed it again.
 [150-299] He rang the bell. It was on a bicycle.
@@ -70,7 +70,7 @@ const DA: RecordWords = {
 [1-1] Han kunne bare have lænet sig.
 [7-7] Han bor i nummer 7. Det kan man jo misforstå.
 [100-100] På meteren. Det var ikke med vilje.
-[1000-1000] På meteren. Det er en, der har talt.
+[1000-1000] På meteren. Nogen må have talt.
 [1-49] Han skulle bare lige.
 [1-49] Han vinkede, da han gik forbi.
 [1-49] Han kan stadig lugte aftensmaden.
@@ -81,7 +81,7 @@ const DA: RecordWords = {
 [50-149] Han har sagt godnat til alle skraldespandene.
 [50-149] Huset er gået ud for at lede.
 [50-149] Aftensmaden var varm, da han kom forbi.
-[50-149] Han siger, han tog den lange vej hjem. Det første passer.
+[50-149] Han siger, han tog den lange vej hjem. Lang var den.
 [50-149] Han var hurtigt hjemme. Og hurtigt videre.
 [101-149] 100 meter er en disciplin. Man plejer at stoppe.
 [106-299] En fodboldbane er 105 m. Han scorede ikke.
@@ -89,11 +89,11 @@ const DA: RecordWords = {
 [150-299] Det hedder en omvej, når man kommer frem.
 [150-299] Han spurgte en lygtepæl om vej. Den pegede ned.
 [150-299] Huset kom efter ham. Det ramte han også forbi.
-[150-299] Der var fire skridt fra lågen.
+[150-299] Der er fire skridt fra lågen. Han tog nogle flere.
 [220-599] Op gennem Rundetårn er der godt 200 m. Det ender da et sted.
 [300-599] Døren står stadig åben. Det trækker.
 [300-599] Derude hedder rundstykker noget andet.
-[300-599] Posten finder det ellers hver gang.
+[300-599] Pizzabuddet finder det ellers hver gang.
 [300-599] Huset har flyttet sig tre gange for at hjælpe.
 [300-599] Hatten ville gerne have vendt om.
 [331-599] Eiffeltårnet er 330 m. Det er aldrig gået forkert.
@@ -125,7 +125,7 @@ const FA: RecordWords = {
   caption: 'متر از در خونه‌ش رد شده', dare: 'تو بیشتر رد شو، ببینم.', share: 'من {n} متر از در خونه‌م رد شدم. تو بیشتر رد شو، ببینم:',
   lines: `
 [1-1] یه قدم برمی‌گشت، رسیده بود.
-[7-7] پلاکش هفته. شاید فکر کرده هفت متر اون‌ورتره.
+[7-7] خونه‌ش پلاک ۷ بود. فکر کرد یعنی ۷ متر اون‌ورتر.
 [100-100] صد متر، نه یه وجب کمتر. خودش خبر نداره.
 [1000-1000] هزار متر، نه یه وجب کمتر. کی وایستاده شمرده؟
 [1-49] سلام هم کرد. بعد رفت.

@@ -19,6 +19,7 @@ import { createScreens } from './screens';
 import { createSession } from './session';
 import { pngOf, sendFromBrowser } from './share';
 import { createStage } from './stage';
+import { mayAsk, ROUND } from './stars';
 import { testOptions } from './testing';
 
 /** Only inside the app, so that the web page never loads the plugins. */
@@ -49,7 +50,7 @@ const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
 if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
 
-const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
+const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
@@ -91,6 +92,10 @@ const params = new URLSearchParams(location.search), sent = readBeat(params.get(
 if (sent) { save.beat = sent; if (!test.leavesNoTrace) { params.delete('beat'); history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`); } }
 const beat = createBeat(save, () => { audio.events([{ type: 'record' }]); if (settings.vibration) motor.firm(); remember(); });
 
+function askForStars(): void {
+  if (!phone || !mayAsk(save, !!game.run.fallen)) return;
+  save.asked = ROUND; remember(); phone.askForStars();
+}
 /** A test walk leaves no trace in the real save. */
 function remember(): void {
   if (test.leavesNoTrace) return;

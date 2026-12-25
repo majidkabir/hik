@@ -1,7 +1,6 @@
 # Listing, English
 
-> **Changed 24 December 2026, paste again in App Store Connect:** Promotional text, Description. The two addresses are new.
-> **Not changed:** Name, Subtitle, Keywords, What's new, everything for Google Play except the description.
+> **The App Store page is now `store/locales.json`** (names, search words and texts in ten languages, brief in docs/STOREFRONT.md). GitHub → Actions → Store page sends it. What stands here is for Google Play and Android.
 
 Each block is ready to paste. The limit is in brackets.
 

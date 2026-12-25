@@ -16,12 +16,14 @@
 | 2 | I. It comes out of his mouth; his nose is the dot | |
 | 3 | K. He has flown into it. The house looks the other way and has his hat | |
 | 4 | **The game itself**: off one bin and on to the next, and the metres below | half of the 7 |
-| 5 | **The game itself**: a thumb is down, so he holds it in. There is the bin | |
+| 5 | **The game itself**, from very close: a thumb is down, so he holds it in. There is the bin | |
 | 6 | Preben sleeps in the hammock | the hammock |
 | 7 | He lies at the other end, about to have the hiccups | |
 | 8 | 397 on a paper plane, he on top with his sock as a flag. Under it the game's own button | the tip of the plane |
 | 9 | LOST, with him in picture 3. He reads it and does not know the man | |
 | 10 | He flies over the house, into picture 1 | back to 1 |
+
+The metres walk along below: 41 m, 42 m, 43 m, 397 m. Nobody has heavy eyelids or his tongue out, not even the 3: he must not look drunk here.
 
 **No mug, no beer**, not even at an edge: a store picture has to suit age 4. `store-gallery.py` takes it out of the drawing code while it builds, also in 4 and 5.
 

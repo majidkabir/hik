@@ -15,11 +15,13 @@ export function posterSpot(v: GameView, o: { w: number; h: number; safeTop: numb
   return { x: v.tonight === 'turned' ? o.w - x - w : x, y, w, h };
 }
 const made: { key: string; c?: HTMLCanvasElement } = { key: '' };
-export function hangSmall(ctx: Ctx, p: Pen, c: Cam, v: GameView, safeTop: number): void {
+/** The pole stands behind her, and the paper hangs in front of the smoke from her chimney. */
+export function hangSmall(ctx: Ctx, p: Pen, c: Cam, v: GameView, safeTop: number, part: 'pole' | 'paper'): void {
   const at = posterSpot(v, { w: c.w, h: c.h, safeTop }, c.ground); if (!at) return; const { title, name } = v.poster!, k = c.calm ? 1 : back(seg(v.hik.fall!.t, COMES, COMES + 0.4)), x = turned.on ? c.w - at.x - at.w : at.x, low = c.ground - 0.95 * c.ppm, down = (1 - k) * (low - at.y);
   const key = `${title}|${name}|${at.w.toFixed(1)}|${c.dpr}`; if (made.key !== key || !made.c) { made.key = key; made.c = canvas((at.w + 16) * c.dpr, (at.h + 16) * c.dpr); const g = made.c.getContext('2d')!; g.scale(c.dpr, c.dpr); g.translate(8, 8); const was = turned.on; turned.on = false; drawSmall(g, title, name, at.w); turned.on = was; }
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, c.w, low); ctx.clip(); p.halo = 0; p.mono = ''; p.amp = 0; p.begin(8); const mid = x + at.w / 2; p.shape(poly([mid - 5, at.y - 13 + down, mid + 5, at.y - 14 + down, mid + 5.6, low + 9, mid - 5.6, low + 9]), '#8a5a33', 2.2);
-  unturn(ctx, x, x + at.w, () => { ctx.drawImage(made.c!, x - 8, at.y - 8 + down, at.w + 16, at.h + 16); }); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, c.w, low); ctx.clip(); p.halo = 0; p.mono = ''; p.amp = 0; p.begin(8);
+  if (part === 'pole') { const mid = x + at.w / 2; p.shape(poly([mid - 5, at.y - 13 + down, mid + 5, at.y - 14 + down, mid + 5.6, low + 9, mid - 5.6, low + 9]), '#8a5a33', 2.2); }
+  else unturn(ctx, x, x + at.w, () => { ctx.drawImage(made.c!, x - 8, at.y - 8 + down, at.w + 16, at.h + 16); }); ctx.restore();
 }
 /** Nothing on it can be read but the first word and the name; a picture of him is enough to know what it is. */
 function drawSmall(ctx: Ctx, title: string, name: string, w: number): void {

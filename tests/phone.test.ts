@@ -9,8 +9,8 @@ vi.mock('@capacitor/preferences', () => ({ Preferences: {
   get: () => new Promise(done => { setTimeout(() => done({ value: disk.value }), disk.after); }),
   set: async ({ value }: { value: string }) => { disk.value = value; },
 } }));
-const sheet = vi.hoisted(() => ({ files: [] as unknown[], shared: [] as unknown[], closed: false }));
-vi.mock('@capacitor/filesystem', () => ({ Directory: { Cache: 'CACHE' }, Filesystem: { writeFile: async (o: unknown) => { sheet.files.push(o); return { uri: 'file:///cache/lost.png' }; } } }));
+const sheet = vi.hoisted(() => ({ files: [] as unknown[], shared: [] as unknown[], closed: false, full: false }));
+vi.mock('@capacitor/filesystem', () => ({ Directory: { Cache: 'CACHE' }, Filesystem: { writeFile: async (o: unknown) => { sheet.files.push(o); if (sheet.full) throw new Error('No space left'); return { uri: 'file:///cache/lost.png' }; } } }));
 vi.mock('@capacitor/share', () => ({ Share: { share: async (o: unknown) => { sheet.shared.push(o); if (sheet.closed) throw new Error('Share canceled'); } } }));
 const OLD = '{"version":1,"best":212}', NEW = '{"version":1,"best":0}';
 beforeEach(() => {
@@ -38,5 +38,6 @@ it('is not written over before it has been read, and still counts when it comes 
 
 it('the poster goes through the cache to the share sheet, and closing that is no error', async () => {
   const { send } = await import('../src/app/phone'); await send('AAAA', 'LOST'); sheet.closed = true; await expect(send('BBBB', 'LOST')).resolves.toBeUndefined();
-  expect(sheet.files).toEqual(['AAAA', 'BBBB'].map(data => ({ path: 'lost.png', data, directory: 'CACHE' }))); expect(sheet.shared[0]).toEqual({ text: 'LOST', files: ['file:///cache/lost.png'], dialogTitle: 'LOST' });
+  expect(sheet.files).toEqual(['AAAA', 'BBBB'].map(data => ({ path: 'poster/lost.png', data, directory: 'CACHE', recursive: true }))); expect(sheet.shared[0]).toEqual({ text: 'LOST', files: ['file:///cache/lost.png'], dialogTitle: 'LOST' });
+  sheet.full = true; await send('CCCC', 'LOST'); expect(sheet.shared.at(-1)).toMatchObject({ text: 'LOST', files: [] }); // a full disk
 });

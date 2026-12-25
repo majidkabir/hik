@@ -50,8 +50,8 @@ export class Stage {
     const { ctx } = this, top = o.top ?? this.ground + 14, room = o.room ?? H - top - 22, wide = o.wide ?? W - 34, t: TextOpts = { weight: 0.138, align: 'center', color: INK, drunk: 0.6, lineHeight: 0.98, seed: 4, ...o };
     const wideOf = (l: string): number => (wide / layout(l, 100, t).width) * 100, given = text.split('\n').length; let best: { fit: number; sizes: number[]; lines: string[] } = { fit: 0, sizes: [], lines: [] };
     for (const q of breaks(text)) {
-      const lines = q.split('\n'), least = Math.min(...lines.map(wideOf)), all = lines.map(l => Math.min(o.most ?? 96, wideOf(l), least * 1.3)), sum = all.reduce((n, z) => n + z, 0) * 1.03, k = Math.min(1, room / sum), sizes = all.map(z => z * k), small = Math.min(...sizes);
-      if (small > best.fit * (lines.length > given && best.fit ? (given < 2 ? 1.06 : /[.] [^ ]/.test(text) ? (lines.every(l => l.endsWith('.')) ? 0.9 : 1.06) : 1.25) : 1)) best = { fit: small, sizes, lines };
+      const lines = q.split('\n'), n = lines.length, small = Math.min(o.most ?? 96, ...lines.map(wideOf), room / (n * 1.03)), more = lines.map(l => Math.min(o.most ?? 96, wideOf(l), small * 1.3) - small), left = room / 1.03 - n * small, sum = more.reduce((a, z) => a + z, 0), sizes = more.map(z => small + z * (sum ? Math.min(1, left / sum) : 0)); // all of them as large as the longest can be, and then the short ones a little larger
+      if (small * (given === 1 && lines.some(l => l.length < 5) ? 0.88 : 1) > best.fit * (lines.length > given && best.fit ? (given < 2 ? 1.06 : /[.] [^ ]/.test(text) ? (lines.every(l => l.endsWith('.')) ? 0.9 : 1.06) : best.fit < 42 ? 1.1 : 1.45) : 1)) best = { fit: small, sizes, lines };
     }
     const tall = best.sizes.reduce((n, z, i) => n + z * (i ? 1.04 : 0.78), 0); let y = top + (room - tall) / 2; best.lines.forEach((l, i) => { y += best.sizes[i]! * (i ? 1.04 : 0.78); write(ctx, l, o.x ?? W / 2, y, best.sizes[i]!, { ...t, seed: (t.seed ?? 4) + i }); }); return best.fit;
   }

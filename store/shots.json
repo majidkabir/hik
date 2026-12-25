@@ -1,19 +1,5 @@
 {
   "sizes": {
-    "iphone-6.9": {
-      "w": 440,
-      "h": 956,
-      "scale": 3,
-      "to": "app-store",
-      "note": "1320 x 2868, large iPhone"
-    },
-    "iphone-6.3": {
-      "w": 402,
-      "h": 874,
-      "scale": 3,
-      "to": "app-store",
-      "note": "1206 x 2622, medium iPhone"
-    },
     "android": {
       "w": 360,
       "h": 640,

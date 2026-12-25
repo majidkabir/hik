@@ -97,4 +97,4 @@ Hik er en voksen mand, der har fået en tår over tørsten. Ingen drikker alkoho
 ## Tekst til skærmlæsere (Google, 140)
 
 - Banner: `En lyserød tegnet figur med en trafikkegle på hovedet flyver over et lille rødt hus. Huset kigger op.`
-- Billedtekster: se `shots.json`.
+- Billedtekster: App Store `captions/gallery.json`, Google Play `shots.json`.

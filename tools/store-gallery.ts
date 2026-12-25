@@ -63,7 +63,7 @@ const PICTURES: Picture[] = [
     drawGiant(s.p, 'I', { x: 236, y: 776, h: 306, lean: 0.04, ...BOARD, lw: 10, deep: 0.07 }); return s; },
   // 3. K. He has hit it. Only his hat got home
   k => { const s = on({ place: 3, ...FAR }, k); drawGiant(s.p, 'K', { x: 196, y: 770, h: 640, w: 372, fat: 0.8, ...BOARD });
-    s.him(318, 528, 2.6, { eyes: 'cross', mouth: 'wavy', noHat: true, footL: [-30, 12, 0.7], footR: [24, 14, -0.3], handL: [-30, 20], handR: [26, 30], legs: 20 }, 0.3); s.house(166, 770, 0.62, { lookX: -1, lookY: -0.6, lid: 0 }); s.hat(163, 524, 1.75, 0.16); return s; },
+    s.him(306, 528, 2.6, { eyes: 'cross', mouth: 'wavy', noHat: true, footL: [-30, 12, 0.7], footR: [24, 14, -0.3], handL: [-30, 20], handR: [26, 30], legs: 20 }, 0.3); s.house(166, 770, 0.62, { lookX: -1, lookY: -0.6, lid: 0 }); s.hat(163, 524, 1.75, 0.16); return s; },
   // 4. An endless runner in which everybody runs but him. The 7 is already in the next picture
   k => { const s = on({ place: 1, night: 2, tall: 1.35 }, k); running(s, 0); return s; },
   // 5. One thumb, on his head. No brakes

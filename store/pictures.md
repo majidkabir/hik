@@ -1,43 +1,42 @@
 # Pictures and film
 
-> **24 December 2026:** all made. Pictures `npm run shots`, film `python3 tools/store-film.py`. GitHub → Actions → **Store page** sends them, with the texts, to App Store Connect. Only the header and search picture go in by hand.
+> **25 December 2026:** the App Store has a new gallery: ten pictures, one long street, ten languages. The brief is `docs/STOREFRONT.md`. Google Play still has the six old ones.
 
-`npm run shots` plays the real game with the test bot, stops at the right moment and looks at a part of it through a magnifying glass. The moment itself is not touched; only writing, x and o, and numbers are left out where they would be cut or get in the way. Captions and sizes are in `shots.json`, the moments in `tools/store-shots.ts`. No phone frames, no claims, no slogans.
+## App Store: ten pictures
 
-Drafts: `python3 tools/store-shots.py --draft` (goes to `/tmp/hik-shots`, all sizes and both languages in about two minutes).
+`python3 tools/store-gallery.py` makes all hundred of them in a minute: `store/app-store/<lang>/iphone-6.9-01.png` to `-10.png`, 1320 × 2868, no alpha, about 1 MB. Languages: en da de sv no nl fr es it pt.
 
-## Six pictures, one joke each
+- **Look first:** `--look /tmp/x` (`--lang de`) makes `trio.png`, the search result with the first three at 115 px on white and on black, and `row.png`, all ten beside each other. `--only 4,5 --draft /tmp/x` makes some of them, smaller.
+- Captions: `store/captions/gallery.json`. The tool makes each as large as it can be; `\n` there is a line break that stays.
+- `tools/store-gallery.ts` is what happens, `tools/store-stage.ts` the paper, the street and the lettering, `tools/store-letters.ts` the big H, I, K (how to call them is at its top; the videos use them too). All of it is drawn by `src/art`. The street says nothing, because it would have to say it in ten languages.
 
-The first three are what people see in the search results. Under each draft sheet is the same row at 115 px wide. If you cannot see who the game is about there, the picture is not done.
+| # | What you see | Goes on into the next |
+|---|---|---|
+| 1 | H. He holds it in, and the letter bends | |
+| 2 | I. It comes out of his mouth; his nose is the dot | |
+| 3 | K. He has flown into it. The house looks the other way and has his hat | |
+| 4 | 397 run, and carry him. He sleeps | half of the 7 |
+| 5 | A huge thumb holds him down | |
+| 6 | Preben sleeps in the hammock | the hammock |
+| 7 | He lies at the other end, about to have the hiccups | |
+| 8 | 397 on a paper plane, he on top with his sock as a flag | the tip of the plane |
+| 9 | LOST, with him in picture 3. He reads it and does not know the man | |
+| 10 | He flies over the house, into picture 1 | back to 1 |
 
-| # | What you see | English | Dansk | The joke |
-|---|---|---|---|---|
-| 1 | High over his own house, key in hand. The house looks up | He lives here. | Han bor her. | He plainly does not |
-| 2 | Only his face: red, cheeks full, eyes shut | He has the hiccups. You hold them in. | Han har hikke. Du holder den inde. | The whole control, and it is you doing it |
-| 3 | Shot up from the lid of a bin on very long legs, four cones on his head | He went out with one hat. | Han gik i byen med én hat. | Count them |
-| 4 | Blue night. A huge moon right over the roof, it has the hiccups too. HIK | The moon came down to have a look. | Månen er kommet ned for at kigge. | It wishes it had not |
-| 5 | In the hammock, beside Preben. Preben sleeps | Do not wake Preben. | Væk ikke Preben. | Look where he is lying |
-| 6 | Asleep against a bin, milk in hand. The house has come out and looks at him. Her slip: "Milk." | The house only asked for milk. | Huset bad bare om mælk. | He has got it |
+**No mug, no beer**, not even at an edge: a store picture has to suit age 4.
 
-The colours change from one to the next: green, orange, pink, night, mint, red.
-3 is the evening "The hat has a birthday", 4 is a rare one. Both are in the game exactly like this.
-Nothing here gives away that he can get home. Keep it so.
+## Google Play, and the wide pictures
 
-**The mug** is in the pictures because it is in the game. It is never in the middle, never mentioned, and in picture 2 the edge cuts through it. The icon has none.
+`python3 tools/store-shots.py` plays the real game with the test bot and stops at the right moment. Captions and sizes are in `shots.json`, the moments in `tools/store-shots.ts`. Drafts: `--draft` (goes to `/tmp/hik-shots`). `npm run shots` makes these and the ten above.
 
 | Where | Size | Count |
 |---|---|---|
-| App Store, large iPhone | 1320 × 2868 | 6 in each language |
-| App Store, medium iPhone | 1206 × 2622 | 6 in each language. Upload both |
-| App Store, header | **see below** | 1, no words, for both languages: over the roof, all of the house |
-| App Store, search results | **see below** | 1, no words, for both languages: picture 3, seen from further away |
-| Google Play, phone | 1080 × 1920 | 6 in each language |
-| Google Play, banner | 1024 × 500 | Hik over the roof, the house, the word Hik. No other text |
+| Google Play, phone | 1080 × 1920 | 6 in English and Danish. The mug is still in them |
+| Google Play, banner | 1024 × 500 | Hik over the roof, the house, the word Hik |
 | Google Play, icon | 512 × 512 | from `npm run icons` |
+| App Store, header and search picture | 5244 × 2950 | `store/app-store/en/header.png` and `search.png`, one for all languages. Old; the videos of the brief take their place |
 
-iPad: not in version 1. The game is one thumb and an upright phone. Google wants a caption to fill at most a fifth of the picture; ours is exactly the strip at the top.
-
-**Header and search picture.** 5244 × 2950, `store/app-store/en/header.png` and `search.png`.
+iPad: not in version 1. The game is one thumb and an upright phone.
 
 ## App preview, 24 seconds
 

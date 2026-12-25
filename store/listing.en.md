@@ -97,4 +97,4 @@ Hik is a grown-up who has had a few too many. Nobody drinks alcohol in the game,
 ## Banner and picture texts for screen readers (Google, 140)
 
 - Feature graphic: `A pink doodle with a traffic cone on his head flies over a small red house. The house looks up.`
-- Captions: see `shots.json`.
+- Captions: App Store `captions/gallery.json`, Google Play `shots.json`.

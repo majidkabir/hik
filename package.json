@@ -11,7 +11,7 @@
     "test:long": "vitest run tests/long",
     "app": "npm run build && cap sync",
     "icons": "python3 tools/store-icon.py",
-    "shots": "python3 tools/store-shots.py"
+    "shots": "python3 tools/store-gallery.py && python3 tools/store-shots.py"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",

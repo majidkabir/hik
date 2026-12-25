@@ -12,7 +12,7 @@ import { tape } from './small';
 type Tr = (key: string, vars?: Record<string, string | number>) => string;
 /** What is written on it, from top to bottom. */
 export interface Words { title: string; lines: readonly string[]; found: string; strip: string; note?: string }
-export interface Sheet extends Words { seed: number; place: PlaceId; night: number; tonight?: TonightId; picture?: CanvasImageSource; undrawn?: string } // undrawn: the artist has gone to bed, and this is what stands where he fell
+export interface Sheet extends Words { seed: number; place: PlaceId; night: number; tonight?: TonightId; undrawn?: string } // undrawn: the artist has gone to bed, and this is what stands where he fell
 
 export const SIZE = { w: 360, h: 450 }; // units
 const LEFT = 24, WIDE = 312, MID = LEFT + WIDE / 2;
@@ -100,7 +100,7 @@ function sheet(ctx: Ctx, p: Pen, s: Sheet): void {
   ctx.strokeStyle = P.line; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(LEFT + 2, L.cut); ctx.lineTo(LEFT + WIDE - 2, L.cut); ctx.stroke(); ctx.setLineDash([]);
 }
 
-/** Hangs it up: everything but the name and what is scribbled beside it. */
+/** Hangs it up: everything but the picture, the name and what is scribbled beside it. */
 export function drawSheet(ctx: Ctx, s: Sheet): void {
   const p = new Pen(ctx), L = planOf(s.tonight), P = paperOf(s), eve = s.tonight, neat = eve === 'tidy'; p.amp = neat ? 0 : 0.5; wall(ctx, p, s);
   ctx.save(); hang(ctx, s);
@@ -118,12 +118,14 @@ export function drawSheet(ctx: Ctx, s: Sheet): void {
 /** The whole paper hangs a little crooked, and once in a while it hangs on its head. */
 export function hang(ctx: Ctx, s: Pick<Sheet, 'seed' | 'tonight'>): void { ctx.translate(SIZE.w / 2, SIZE.h / 2); ctx.rotate(tiltOf(s.seed, s.tonight) + (upsideDown(s.tonight) ? Math.PI : 0)); ctx.translate(-SIZE.w / 2, -SIZE.h / 2); }
 
-function frame(ctx: Ctx, p: Pen, s: Sheet, L: Plan, P: Paper): void {
+function frame(ctx: Ctx, p: Pen, s: Sheet, L: Plan, P: Paper, picture?: CanvasImageSource): void {
   const [y, h] = L.pic, w = WIDE - 36, r = s.tonight === 'tidy' ? 0 : (hash(s.seed, 3) - 0.5) * 0.02; ctx.save(); ctx.translate(MID, y + h / 2); ctx.rotate(r); ctx.translate(-w / 2, -h / 2);
-  if (s.picture) ctx.drawImage(s.picture, 0, 0, w, h); else { p.fill(poly([0, 0, w, 0, w, h, 0, h]), s.tonight === 'dark' ? '#0b0817' : PAPER); if (s.undrawn) undrawn(ctx, p, s, w, h); }
-  if (s.tonight === 'dark' && s.picture) for (const [r, a] of [[64, 0.6], [82, 0.55]] as const) { ctx.globalAlpha = a; ctx.fillStyle = '#0b0817'; ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.moveTo(w * 0.33 + r, h * 0.62); ctx.arc(w * 0.33, h * 0.62, r, 0, 7, true); ctx.fill('evenodd'); ctx.globalAlpha = 1; } // so much is seen by the light of one candle
+  if (picture) ctx.drawImage(picture, 0, 0, w, h); else { p.fill(poly([0, 0, w, 0, w, h, 0, h]), s.tonight === 'dark' ? '#0b0817' : PAPER); if (s.undrawn) undrawn(ctx, p, s, w, h); }
+  if (s.tonight === 'dark' && picture) for (const [r, a] of [[64, 0.6], [82, 0.55]] as const) { ctx.globalAlpha = a; ctx.fillStyle = '#0b0817'; ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.moveTo(w * 0.33 + r, h * 0.62); ctx.arc(w * 0.33, h * 0.62, r, 0, 7, true); ctx.fill('evenodd'); ctx.globalAlpha = 1; } // so much is seen by the light of one candle
   p.begin(21); p.line(poly([0, 0, w, 0.6, w - 0.4, h, 0.5, h - 0.4]), 2.5, P.line); ctx.restore();
 }
+/** Puts the picture into the empty frame of a sheet that hangs already. */
+export function hangPicture(ctx: Ctx, s: Sheet, picture: CanvasImageSource): void { const p = new Pen(ctx); p.amp = s.tonight === 'tidy' ? 0 : 0.5; ctx.save(); hang(ctx, s); frame(ctx, p, s, planOf(s.tonight), paperOf(s), picture); ctx.restore(); }
 export const frameOf = (tonight?: TonightId): [w: number, h: number] => [WIDE - 36, planOf(tonight).pic[1]];
 /** He could not be bothered: he has written what it is. */
 function undrawn(ctx: Ctx, p: Pen, s: Sheet, w: number, h: number): void {

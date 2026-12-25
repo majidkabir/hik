@@ -45,8 +45,6 @@ export function listen(on: { away(): void; back(): boolean }): void {
 
 /** The phone's own share sheet. It wants a file, so the picture is put where the system throws things away by itself; the next one takes its place. Closing the sheet is an answer too, and no error. */
 export async function send(png: string, text: string): Promise<void> {
-  try {
-    const { uri } = await Filesystem.writeFile({ path: 'lost.png', data: png, directory: Directory.Cache });
-    await Share.share({ text, files: [uri], dialogTitle: text });
-  } catch { /* closed, or a full disk */ }
+  const files = await Filesystem.writeFile({ path: 'poster/lost.png', data: png, directory: Directory.Cache, recursive: true }).then(({ uri }) => [uri], () => []); // a full disk: then the words go alone
+  await Share.share({ text, files, dialogTitle: text }).catch(nothing);
 }

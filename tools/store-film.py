@@ -14,9 +14,11 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = """import { build } from 'vite';
 const [input, outDir] = process.argv.slice(-2);
-await build({ configFile: false, logLevel: 'error', base: './', publicDir: false, build: { target: 'es2022', outDir, emptyOutDir: false, rollupOptions: { input } } });"""
+// The shop shows no mug, and the game stays as it is: only in this build is drawing one nothing.
+const noMug = { name: 'no-mug', enforce: 'pre', transform(code, id) { if (!id.endsWith('/src/art/hik.ts')) return; const to = code.replace(/(export function drawMug\\([^)]*\\): void \\{)/, '$1 return;'); if (to === code) throw new Error('drawMug is not where it was'); return to; } };
+await build({ plugins: [noMug], configFile: false, logLevel: 'error', base: './', publicDir: false, build: { target: 'es2022', outDir, emptyOutDir: false, rollupOptions: { input } } });"""
 
-a = argparse.ArgumentParser(); a.add_argument('--lang'); a.add_argument('--only'); a.add_argument('--skip', default=''); a.add_argument('--sheet', action='store_true'); a = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('--lang'); a.add_argument('--only'); a.add_argument('--skip', default=''); a.add_argument('--sheet', action='store_true'); a.add_argument('--to', default='/tmp/hik-film.jpg'); a = a.parse_args()
 skip = {k: int(v) for k, v in (s.split('=') for s in a.skip.split(',') if s)}
 with tempfile.TemporaryDirectory() as out, sync_playwright() as p:
     subprocess.run(['node', '--input-type=module', '-e', BUILD, str(ROOT / 'tools/store-film.html'), out], cwd=ROOT, check=True)
@@ -32,7 +34,7 @@ with tempfile.TemporaryDirectory() as out, sync_playwright() as p:
         im = Image.new('RGB', (max(map(len, rows)) * 180, len(rows) * 388), '#333')
         for y, r in enumerate(rows):
             for x, i in enumerate(r): im.paste(i, (x * 180, y * 388))
-        im.save('/tmp/hik-film.jpg', quality=88); print(im.size); sys.exit()
+        im.save(a.to, quality=88); print(im.size); sys.exit()
     ch = [np.frombuffer(base64.b64decode(c), '<f4') for c in page.evaluate('sound()')]; x = np.stack(ch, 1); x = x * min(4.0, 0.89 / max(np.abs(x).max(), 1e-6))
     with wave.open(f'{out}/s.wav', 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000); w.writeframes((np.clip(x, -1, 1) * 32767).astype('<i2').tobytes())
     for lang in ([a.lang] if a.lang else ['en', 'da']):

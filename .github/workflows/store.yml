@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       nominate:
-        description: "Tell the App Store's editors about the launch"
+        description: "Only tell the App Store's editors about the launch"
         type: boolean
         default: false
       submit:
@@ -45,5 +45,4 @@ jobs:
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$ASC_KEY_PATH"' EXIT
           echo "$ASC_KEY_P8" | base64 --decode > "$ASC_KEY_PATH"
-          python3 .github/scripts/asc_store.py $LOOK
-          if [ "${{ inputs.nominate }}" = true ]; then python3 .github/scripts/asc_nominate.py $LOOK; fi
+          if [ "${{ inputs.nominate }}" = true ]; then python3 .github/scripts/asc_nominate.py $LOOK; else python3 .github/scripts/asc_store.py $LOOK; fi

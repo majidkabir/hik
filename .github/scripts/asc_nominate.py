@@ -15,11 +15,11 @@ No ads, no account, no purchases, no tracking, no network. In English, Danish an
 
 
 def main():
-    if any(n['attributes'].get('name') == NAME for n in call('GET', '/v1/nominations?filter[type]=APP_LAUNCH&filter[state]=DRAFT,SUBMITTED&limit=50')['data']): print('Already told'); return
+    if any(n['attributes'].get('name') == NAME for state in ('DRAFT', 'SUBMITTED') for n in call('GET', f'/v1/nominations?filter[type]=APP_LAUNCH&filter[state]={state}&limit=50')['data']): print('Already told'); return
     call('POST', '/v1/nominations', {'data': {'type': 'nominations', 'attributes': {
         'name': NAME, 'type': 'APP_LAUNCH', 'description': WORDS[:1000], 'submitted': True, 'publishStartDate': '2026-12-28T09:00:00Z', 'publishEndDate': '2027-01-18T09:00:00Z',
         'deviceFamilies': ['IPHONE'], 'hasInAppEvents': False, 'launchInSelectMarketsFirst': False, 'locales': list(PAGES), 'supplementalMaterialsUris': ['https://majidkabir.github.io/hik/'],
-        'notes': 'Made in Copenhagen by one person. The web version can be tried at the address given.'},
+        'notes': 'Made in Copenhagen, by an independent developer. The web version can be tried at the address given.'},
         'relationships': {'relatedApps': {'data': [{'type': 'apps', 'id': APP}]}}}})
     print('Told')
 

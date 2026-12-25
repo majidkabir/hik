@@ -148,10 +148,10 @@ export function waltz(p: Pen, n: NearlyView, o: Pose, w: number, calm: boolean, 
   const arms = (): void => { // hands that hold hands: up and out on one side, round his back on the other
     const sx = d.jx, sy = -78 - d.jy, over = n.way === 2, hx = d.hx, hy = -d.hy - 58;
     if (over) { for (const s of [-1, 1]) p.tube(noodle(sx + s * 9, sy, hx + s * 17, -d.hy - 34, s * 6), 5.4, '#8a5a3a', w * 0.85); return; }
+    if (d.near && !d.k && Math.abs(hx - sx) < 32) return; // behind his back, for a moment
     const side = hx > sx ? 1 : -1; p.tube(noodle(sx + side * 6, sy + 2, hx - side * 14, hy + 14, side * 7), 5.4, '#8a5a3a', w * 0.85);
     if (n.way === 3) { p.tube(noodle(sx + side * 6, sy - 6, hx - side * 24, hy + 4, -side * 5), 5.4, '#8a5a3a', w * 0.85); return; }
-    const dip = n.way === 1 ? d.k : 0; if (d.near && !dip && Math.abs(hx - sx) < 32) return; // behind his back, for a moment
-    p.tube(noodle(sx - side * 4, sy - 4, lerp(hx - side * 31, (sx + hx) / 2 + side * 30, dip), lerp(-d.hy - 100, Math.min(sy, hy) - 6, dip), -side * 12), 5.4, '#8a5a3a', w * 0.85); // held up between them, with whatever he has in it
+    const dip = n.way === 1 ? d.k : 0; p.tube(noodle(sx - side * 4, sy - 4, lerp(hx - side * 31, (sx + hx) / 2 + side * 30, dip), lerp(-d.hy - 100, Math.min(sy, hy) - 6, dip), -side * 12), 5.4, '#8a5a3a', w * 0.85); // held up between them, with whatever he has in it
   };
   if (d.near) { her(); his(); } else { his(); her(); }
   inHerPen(arms);

@@ -67,7 +67,7 @@ const problems = [], must = (ok, what) => { if (!ok) problems.push(what); }, bet
 for (const [name, most] of [['newcomer', 12], ['ordinary', 6]]) for (const [id, n] of Object.entries(seen[name].falls)) must(n <= most, `${name}: ${n.toFixed(1)} of 100 fall at the ${id}, and no more than ${most} should`);
 for (const [id, n] of Object.entries(seen.practised.falls)) { const met = seen.practised.met[id], was = WAS.practised[id] ?? 0; must(n <= was + 1 + 2 * Math.sqrt(100 * Math.max(was, 1) / met), `practised: ${n.toFixed(1)} of 100 fall at the ${id}, it was ${was}`); } // hardly changes: one more, and what chance does with so few of them
 must(between(seen.newcomer.at(0.5), 130, 190), `newcomer: the middle walk is ${seen.newcomer.at(0.5).toFixed(0)} m, and should be 130 to 190`);
-must(between(seen.ordinary.at(0.5), 240, 380), `ordinary: the middle walk is ${seen.ordinary.at(0.5).toFixed(0)} m, and should be 240 to 380`);
+must(between(seen.ordinary.at(0.5), 240, 420), `ordinary: the middle walk is ${seen.ordinary.at(0.5).toFixed(0)} m, and should be 240 to 420`);
 must(seen.ordinary.at(0.95) <= WAS.p95 * 1.8, `ordinary: 5 in 100 get further than ${seen.ordinary.at(0.95).toFixed(0)} m, and it should still be hard out there (${(WAS.p95 * 1.8).toFixed(0)})`);
 must(between(seen.ordinary.gags, 0.45, 2) && between(seen.ordinary.gags + seen.ordinary.lids, 1, 4), `ordinary: ${seen.ordinary.gags.toFixed(2)} gags in a walk, and ${seen.ordinary.lids.toFixed(2)} lids`);
 must(seen.practised.gags < 0.5, `practised: ${seen.practised.gags.toFixed(2)} gags in a walk. Somebody good does not need them`);

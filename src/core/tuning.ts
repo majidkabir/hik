@@ -188,7 +188,7 @@ export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, duc
 
 /** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
 export const NEARLY = {
-  patience: [[0, 1.4], [140, 1.2], [300, 1], [600, 0.35]] as const,          // metres from home, and how much of the help is left there. In his own street they know him
+  patience: [[0, 1.4], [140, 1.2], [280, 0.9], [550, 0.3]] as const,          // metres from home, and how much of the help is left there. In his own street they know him
   belly: { help: { barrier: 0.6, crossout: 0.6, bin: 0.45 } as Partial<Record<ObstacleId, number>>, time: 1.3, on: 0.52, high: 0.33, head: 0.16, beyond: 0.6 }, // help: his feet so far below the top. on: the part of the time that he lies there. high: his feet, if he stood, so far under the top. head: and so far up when he stands on it
   waltz: { least: 0.3, time: 1.35, beyond: 0.5 }, // least: his feet so far up. Lower than that he has simply walked into her
   look: { grace: 0.4, slow: 0.45, seen: 0.1 },            // seconds until he looks down, how much of his speed there is over nothing, and how short it may be to be worth a word

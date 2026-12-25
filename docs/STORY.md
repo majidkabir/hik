@@ -721,7 +721,7 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 
 - **While it lasts** nothing else can happen to him. A hic that was waiting for his feet is knocked out of him; a finger that is down stays down, and a touch counts as in the air. Whoever else is out running waits her turn on the spot. The street waits a little, so that whoever did it stays in the picture (`CAMERA.waits`).
 - **What he carries** comes over too, and the sandwich is not used up. His hats fly off in the waltz and land in another order. Preben sits up to watch it.
-- **Patience.** The help is 1.4 times as much at his own gate, once at 300 m, and 0.35 of it from 600 m on. In his own street they know him. Further out it is still hard.
+- **Patience.** The help is 1.4 times as much at his own gate, 0.9 of it at 280 m, and 0.3 of it from 550 m on. In his own street they know him. Further out it is still hard.
 - **Never the same twice running:** three or four drawings of each. He has something to say about the first of each kind and about one in three after that. The first of each kind goes on the fridge, in her words. `dance` and `nothing` on her list ask for one.
 - **Nobody good needs one.** The generator knows nothing about them, and `npm run test:long` fails if its way through, or the perfect player, ever meets one.
 
@@ -740,7 +740,7 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 | | newcomer | ordinary |
 |---|---|---|
 | Falls per 100 met, any thing | 12 or less | 6 or less |
-| Middle walk | 130 to 190 m | 240 to 380 m |
+| Middle walk | 130 to 190 m | 240 to 420 m |
 | 95th percentile | | at most 80 % over version 1.0 (729 m) |
 
 Also moved: the clumsy player of the long tests, from 110 s on any evening to 200, and from 300 m to 450.

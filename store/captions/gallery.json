@@ -1,6 +1,6 @@
 {
  "en": [
-  "Hold it in.",
+  "Hiccups!\nHold it in.",
   "It gets out.",
   "Keep missing home.",
   "Endless runner.\nThe numbers run too.",
@@ -12,7 +12,7 @@
   "Nearly home.\nBack to picture 1."
  ],
  "da": [
-  "Hold vejret.",
+  "Hikke!\nHold vejret.",
   "Ikke længe nok.",
   "Kom lige forbi.",
   "Endeløst løbespil.\nTallene løber med.",
@@ -24,7 +24,7 @@
   "Næsten hjemme.\nTilbage til billede 1."
  ],
  "de": [
-  "Halt die Luft an.",
+  "Hicks!\nLuft anhalten.",
   "Im hohen Bogen.",
   "Knapp daneben.",
   "Endloses Laufspiel.\nSogar die Zahlen laufen.",
@@ -36,7 +36,7 @@
   "Fast zu Hause.\nZurück zu Bild 1."
  ],
  "sv": [
-  "Håll andan.",
+  "Hicka!\nHåll andan.",
   "Ingen chans.",
   "Kom nästan hem.",
   "Oändligt löpspel.\nSiffrorna springer med.",
@@ -48,7 +48,7 @@
   "Nästan hemma.\nTillbaka till bild 1."
  ],
  "no": [
-  "Hold pusten.",
+  "Hikke!\nHold pusten.",
   "Ikke lenge nok.",
   "Kom seg nesten hjem.",
   "Endeløst løpespill.\nTallene løper også.",
@@ -60,7 +60,7 @@
   "Nesten hjemme.\nTilbake til bilde 1."
  ],
  "nl": [
-  "Hou je adem in.",
+  "Hik!\nHou je adem in.",
   "Iets te lang.",
   "Knap gemist.",
   "Endless runner.\nDe cijfers rennen mee.",
@@ -72,7 +72,7 @@
   "Bijna thuis.\nTerug naar plaatje 1."
  ],
  "fr": [
-  "Halte au hoquet.",
+  "Hoquet !\nRetiens-le.",
   "Impossible à retenir.",
   "Kilomètres en trop.",
   "Course sans fin.\nMême les chiffres courent.",
@@ -80,11 +80,11 @@
   "Ne pas réveiller\nPreben.",
   "Sans wifi. Sans pub.\nEt sans bruit, merci.",
   "Envoie ton record.\nLe plus perdu gagne.",
-  "PERDU\nVu pour la dernière fois image 3.",
+  "PERDU\nVu pour la dernière fois sur l'image 3.",
   "Presque rentré.\nRetour à l'image 1."
  ],
  "es": [
-  "Hipo. Aguanta.",
+  "Hipo.\nAguanta.",
   "Imposible.",
   "Kilómetros de más.",
   "Carrera infinita.\nHasta los números corren.",
@@ -96,7 +96,7 @@
   "Casi en casa.\nVuelve a la imagen 1."
  ],
  "it": [
-  "Ha il singhiozzo.",
+  "Ha il\nsinghiozzo!",
   "Impossibile trattenerlo.",
   "K.O. sotto casa.",
   "Corsa infinita.\nCorrono anche i numeri.",
@@ -108,7 +108,7 @@
   "Quasi a casa.\nTorna alla foto 1."
  ],
  "pt": [
-  "Haja soluço.",
+  "Haja\nsoluço!",
   "Impossível segurar.",
   "K.O. na porta de casa.",
   "Corrida infinita.\nAté os números correm.",

@@ -39,6 +39,11 @@ const TEXT = {
   otherWords: ['Another one', 'En anden', 'یه جور دیگه'],
   whoseName: ['Whose name?', 'Hvis navn?', 'کی گم شده؟'],
   makePoster: ['Make a LOST poster', 'Lav et opslag: SAVNET', 'اعلامیه‌ی گم‌شده'],
+  showOff: ['Show off', 'Pral lidt', 'پز بده'],
+  recordPicture: ['Your record, to send', 'Din rekord, lige til at sende', 'رکوردت، آماده‌ی فرستادن'],
+  savedBoth: ['The picture is saved. The words are copied.', 'Billedet er gemt. Teksten er kopieret.', 'عکس ذخیره شد. متنش هم کپی شد.'],
+  savedOnly: ['The picture is saved.', 'Billedet er gemt.', 'عکس ذخیره شد.'],
+  flagBack: ['Fine.', 'Nå.', 'باشه.'],
   a11yPlay: ['Touch and hold to hold the hiccup in. Let go to let it out.', 'Hold fingeren på skærmen for at holde hikket inde. Slip, så kommer det ud.', 'انگشتت رو روی صفحه نگه دار تا سکسکه‌ش رو نگه داره. ول کن تا بیاد بیرون.'],
 
   // Places and things

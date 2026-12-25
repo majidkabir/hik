@@ -404,6 +404,11 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `otherWords` | Another one | En anden |
 | `whoseName` | Whose name? | Hvis navn? |
 | `makePoster` (screen reader only) | Make a LOST poster | Lav et opslag: SAVNET |
+| `showOff` | Show off | Pral lidt |
+| `recordPicture` (screen reader only) | Your record, to send | Din rekord, lige til at sende |
+| `savedBoth` | The picture is saved. The words are copied. | Billedet er gemt. Teksten er kopieret. |
+| `savedOnly` | The picture is saved. | Billedet er gemt. |
+| `flagBack` | Fine. | Nå. |
 | `a11yPlay` (screen reader only) | Touch and hold to hold the hiccup in. Let go to let it out. | Hold fingeren på skærmen for at holde hikket inde. Slip, så kommer det ud. |
 
 **Places and things**

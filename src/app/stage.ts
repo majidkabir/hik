@@ -3,6 +3,7 @@ import type { Art, GameView, Lang } from '../contract';
 import { createArt } from '../art/index';
 import { PAVEMENT } from '../art/sheet';
 import { posterSpot } from '../art/small';
+import { boastSpot, crewOnButton } from '../art/boast';
 import { drawBoxes } from './boxes';
 import { createQuality, SHARP } from './quality';
 import { createSamples } from './samples';
@@ -21,6 +22,9 @@ export interface Stage {
   sticker(id: string, size: number): HTMLElement;
   /** Where the small LOST poster hangs, once it does. */
   poster(view: GameView): ReturnType<typeof posterSpot>;
+  /** And where the button goes that sends the record. */
+  boast(view: GameView, n: number, fresh: boolean): ReturnType<typeof boastSpot>;
+  crew(at: { w: number; h: number; n: number; fresh: boolean }, lang: Lang): HTMLElement;
 }
 
 /** `boxes`: draw plain hit boxes instead of the art. `fps`: show how long frames take. */
@@ -51,6 +55,8 @@ export function createStage(frame: HTMLElement, { boxes, fps }: { boxes: boolean
   return {
     surface: canvas,
     poster: view => posterSpot(view, size, Math.round(size.h * PAVEMENT)),
+    boast: (view, n, fresh) => boastSpot(view, size, Math.round(size.h * PAVEMENT), n, fresh),
+    crew: (at, lang) => crewOnButton(at, lang, Math.min(SHARP[0], window.devicePixelRatio || 1)),
     due(now, rest) {
       const yes = quality.tick(now, rest);
       if (yes) show?.frame(now, sharpness());

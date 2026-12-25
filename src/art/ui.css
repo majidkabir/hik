@@ -131,3 +131,24 @@
 [dir='rtl'] .facts { padding: 0 26px 10px 28px; } [dir='rtl'] .slip { font-size: 20px; line-height: 1.24; hyphens: none; } [dir='rtl'] .wants { font-size: 23px; line-height: 1.26; }
 [dir='rtl'] .carry-on h1 { font-size: 60px; }
 @media (max-width: 370px) { [dir='rtl'] .page .row { font-size: 26px; } [dir='rtl'] .slip { font-size: 18.5px; } }
+
+/* "Show off": the button after a fall (boast.ts says where), with the metres standing on it. Bigger after a new record */
+.boast { position: absolute; z-index: 1; appearance: none; border: 0; padding: 0; background: none; cursor: pointer; font-family: 'Hik Hand', 'Comic Sans MS', sans-serif; font-weight: 700; color: var(--ink); touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: boast .3s cubic-bezier(.3, 1.6, .6, 1); }
+.boast[hidden] { display: none; } .boast.early { pointer-events: none; } .boast:focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
+.boast::before { content: ''; position: absolute; inset: -4px -4px -5px; background: var(--ink); } .boast::after { content: ''; position: absolute; inset: 0; background: var(--strokes), #fff; }
+.boast::before, .boast::after { clip-path: polygon(1% 4%, 38% 1%, 71% 4%, 100% 0, 98.5% 52%, 100% 97%, 60% 95%, 27% 100%, 0 96%, 2% 48%); }
+.boast canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; }
+.boast span { position: absolute; z-index: 1; inset: 56% 3px 5px 4px; display: grid; place-items: center; background: var(--strokes), var(--butter); font-size: calc(var(--h) * .28); line-height: 1; white-space: nowrap; clip-path: polygon(0 6%, 100% 0, 100% 92%, 60% 88%, 27% 100%, 1% 91%); }
+.boast.fresh::after { background: var(--strokes), #ffe98f; } .boast.fresh span { background: var(--strokes), #ff8ab3; font-size: calc(var(--h) * .29); }
+.boast:active { transform: translateY(3px) rotate(-1.5deg); }
+@keyframes boast { from { transform: translateY(40px) scale(.7); } } @media (prefers-reduced-motion: reduce) { .boast { animation: none; } }
+
+/* the record, ready to be sent */
+.page[data-screen='record'] { background: var(--squares); overflow: hidden; container-type: size; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.page[data-screen='record']:not([hidden]) { display: flex; flex-direction: column; }
+.page[data-screen='record'] > header { background: none; clip-path: none; margin: 0; padding: 4px 8px 2px; }
+.page[data-screen='record'] .paper { display: block; flex: none; }
+.page[data-screen='record'] .feet { flex-direction: column; gap: 8px; } .page[data-screen='record'] .feet button.big { font-size: 38px; padding: 12px 44px 15px; }
+.said { margin: 0; font-size: 18px; text-align: center; white-space: normal; } .said:empty { display: none; }
+.facts .record { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; } .page button.show { font-weight: 700; font-size: 24px; padding: 6px 18px 9px; background: var(--strokes), var(--butter); clip-path: polygon(2% 9%, 38% 2%, 71% 8%, 100% 0, 97% 52%, 99% 95%, 60% 91%, 27% 100%, 0 93%, 3% 48%); }
+[dir='rtl'] .boast { font-family: 'Hik Hand Persian', 'Hik Hand', sans-serif; } [dir='rtl'] .boast span { padding-bottom: .12em; box-sizing: border-box; font-size: calc(var(--h) * .3); }

@@ -5,6 +5,7 @@ import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
 import { Share } from '@capacitor/share';
 import type { Haptics } from './haptics';
+import type { Sent } from './share';
 import { isSave, KEY } from './saves';
 
 const PATIENCE = 1000; // milliseconds
@@ -44,7 +45,7 @@ export function listen(on: { away(): void; back(): boolean }): void {
 }
 
 /** The phone's own share sheet. It wants a file, so the picture is put where the system throws things away by itself; the next one takes its place. Closing the sheet is an answer too, and no error. */
-export async function send(png: string, text: string): Promise<void> {
-  const files = await Filesystem.writeFile({ path: 'poster/lost.png', data: png, directory: Directory.Cache, recursive: true }).then(({ uri }) => [uri], () => []); // a full disk: then the words go alone
-  await Share.share({ text, files, dialogTitle: text }).catch(nothing);
+export async function send(png: string, text: string, name = 'lost'): Promise<Sent> {
+  const files = await Filesystem.writeFile({ path: `poster/${name}.png`, data: png, directory: Directory.Cache, recursive: true }).then(({ uri }) => [uri], () => []); // a full disk: then the words go alone
+  return Share.share({ text, files, dialogTitle: text }).then((): Sent => 'sent', (): Sent => 'closed');
 }

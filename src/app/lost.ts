@@ -40,7 +40,7 @@ export function poster(kept: Kept, lang: Lang, tr: Translate, name: string, othe
   const { sheet, shot } = sheetOf(kept, lang, tr, others), c = document.createElement('canvas'); drawPaper(c, sheet, k); drawPicture(c, sheet, shot, k, lang, tr); sign(c.getContext('2d')!, sheet, name || tr('title')); return c;
 }
 
-export interface LostPage { lost: Lost; lang: Lang; tr: Translate; keep(): void; tell(text: string): void; send(c: HTMLCanvasElement, text: string): Promise<void> }
+export interface LostPage { lost: Lost; lang: Lang; tr: Translate; keep(): void; tell(text: string): void; send(c: HTMLCanvasElement, text: string): Promise<unknown> }
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); e.className = className; return e; };
 /** An old phone has little room for pictures this big, so there are only ever these two: the paper, and the name on top of it. */

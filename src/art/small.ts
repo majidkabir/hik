@@ -11,7 +11,7 @@ export function tape(p: Pen, x: number, y: number, r: number, k = 1): void { p.c
 /** Where it hangs, in CSS pixels: above the roof of the house that will come and stand beside him, and clear of her slip, his excuse and "again". The app lays a button over it. */
 export function posterSpot(v: GameView, o: { w: number; h: number; safeTop: number }, ground: number): { x: number; y: number; w: number; h: number } | undefined {
   if (!v.poster || !v.hik.fall || v.hik.fall.t < COMES || v.thumb) return undefined;
-  const u = Math.min(o.w / 390, o.h / 700), w = 112 * u, h = w * TALL, x = 34 * u, y = Math.max(o.safeTop + 58 * u, ground - 4.1 * o.w / v.streetW - h);
+  const u = Math.min(o.w / 390, o.h / 700), w = 86 * u, h = w * TALL, x = 34 * u, y = Math.max(o.safeTop + 58 * u, ground - 4.1 * o.w / v.streetW - h);
   return { x: v.tonight === 'turned' ? o.w - x - w : x, y, w, h };
 }
 const made: { key: string; c?: HTMLCanvasElement } = { key: '' };

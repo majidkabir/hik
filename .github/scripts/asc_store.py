@@ -84,6 +84,7 @@ def files(kind, set_kind, type_key, loc, display, paths, extra=None):
 def main():
     versions = call('GET', f'/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=10')['data']
     version = next((v for v in versions if v['attributes']['appStoreState'] in EDITABLE), None)
+    for v in versions: print('Version', v['attributes']['versionString'], v['attributes']['appStoreState'])
     if not version: sys.exit('::error::No version is being prepared. Make one in App Store Connect first.')
     print('Version', version['attributes']['versionString'], version['attributes']['appStoreState'])
     first = len(versions) == 1

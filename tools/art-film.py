@@ -2,7 +2,7 @@
 import sys, io
 from playwright.sync_api import sync_playwright
 from PIL import Image
-import subprocess; PORT = subprocess.run(['bash', '-c', 'for p in 5299 5199; do curl -s -o /dev/null --max-time 3 http://localhost:$p/art.html && echo $p && break; done'], capture_output=True, text=True).stdout.strip() or '5199'
+import subprocess; PORT = subprocess.run(['bash', '-c', 'for p in ${PORT:-5299 5199}; do curl -s -o /dev/null --max-time 3 http://localhost:$p/art.html && echo $p && break; done'], capture_output=True, text=True).stdout.strip() or '5199'
 name, strips = sys.argv[1], sys.argv[2:]; out = []
 with sync_playwright() as p:
     b = p.chromium.launch()

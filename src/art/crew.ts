@@ -28,10 +28,12 @@ export interface CrewOptions {
   n: number; lang: Lang; x: number; y: number; h: number; mood: Mood; t: number; seed?: number; hold?: number;
   phase?: number; at?: readonly [number, number]; unit?: boolean; small?: number;
   each?: (i: number, figure: string) => Mood | undefined;
+  /** Everybody gets a place as wide as this, in hundredths of h, so that nobody moves when a figure changes. */
+  slot?: number; unitDx?: number;
   /** Moves one of them, in hundredths of h: for the walk, where they come and go. */
   shift?: (i: number, figure: string) => Shift | undefined;
 }
-export interface Shift { dx?: number; dy?: number; rot?: number; sx?: number; sy?: number; legs?: number; run?: boolean; eyes?: Eyes; hide?: boolean }
+export interface Shift { dx?: number; dy?: number; rot?: number; sx?: number; sy?: number; legs?: number; run?: boolean; still?: boolean; eyes?: Eyes; hide?: boolean }
 export interface Member { figure: string; x: number; w: number; foot: [number, number]; head: [number, number]; handL: [number, number]; handR: [number, number]; turn: number }
 type Eyes = 'open' | 'pop' | 'shut' | 'proud' | 'tired' | 'cross' | 'peek' | 'squeeze' | 'happy';
 type Mouth = '' | 'smile' | 'flat' | 'o' | 'pant' | 'wavy' | 'grin' | 'zip';
@@ -107,8 +109,8 @@ function actOf(f: string, i: number, all: number, o: CrewOptions): Act {
     case 'stand': a.feet = 'stand'; gaze([0.5, 0.2]); if (rolls(f)) a.spin = 0; break;
     case 'look': strut(); gaze([0.35, 0.95]); a.eyes = 'pop'; a.mouth = 'o'; if (i % 2 === 0) a.R = [k.w + 9, k.eye[1] + 12]; else a.L = [-9, k.eye[1] + 6]; break;
     case 'jump': {
-      const q = o.hold ?? (t * 1.6 + own * 0.25) % 1, up = Math.sin(clamp(q) * Math.PI);
-      a.feet = 'air'; a.dy = up * (26 + 12 * own); a.sy = 1 + 0.14 * Math.sin(clamp(q) * Math.PI * 2 + 0.6) * (q < 1 ? 1 : 0); a.sx = 2 - a.sy; a.rot += (own - 0.5) * 0.36 * up; a.eyes = 'pop'; a.mouth = 'o'; gaze([0.2, 0.95]);
+      const q = o.hold !== undefined ? clamp(o.hold * 1.35 - (all - 1 - i) * 0.35 / Math.max(1, all - 1)) : (t * 1.6 + own * 0.25) % 1, up = Math.sin(clamp(q) * Math.PI);
+      a.feet = 'air'; a.dy = up * (19 + 9 * own); a.sy = 1 + 0.14 * Math.sin(clamp(q) * Math.PI * 2 + 0.6) * (q < 1 ? 1 : 0); a.sx = 2 - a.sy; a.rot += (own - 0.5) * 0.36 * up; a.eyes = 'pop'; a.mouth = 'o'; gaze([0.2, 0.95]);
       a.L = [k.arms[0] - 15, k.arms[1] + 24]; a.R = [k.arms[2] + 15, k.arms[3] + 24]; break;
     }
     case 'scared': {
@@ -118,7 +120,7 @@ function actOf(f: string, i: number, all: number, o: CrewOptions): Act {
     }
     case 'heap': {
       const q = clamp((o.hold ?? 1) * 1.5 - (all - 1 - i) * 0.5 / Math.max(1, all - 1)), fall = q * q * (3 - 2 * q), bump = Math.sin(clamp((q - 0.75) * 4) * Math.PI) * 6; // the first one stops, and everybody behind him does not
-      const lean = (legless(f) ? 0.2 : last ? 0.34 : i % 2 ? 0.16 : 0.27) + (hash(seed, 8) - 0.5) * 0.06; /* all the same way, like dominoes, or two of them become one letter */ a.feet = 'sit'; a.rot = lean * fall; a.dy = -(legless(f) ? 0 : LEG * 0.86) * fall + bump + (i % 2 && !last ? 8 : 0) * fall; a.dx = (i - (all - 1) / 2) * 5 * fall;
+      const lean = (legless(f) ? 0.2 : last ? 0.34 : i % 2 ? 0.16 : 0.27) + (hash(seed, 8) - 0.5) * 0.06; /* all the same way, like dominoes, or two of them become one letter */ a.feet = 'sit'; a.rot = lean * fall; a.dy = -(legless(f) ? 0 : LEG * 0.86) * fall + bump + (i % 2 && !last && !legless(f) ? 8 : 0) * fall; a.dx = (i - (all - 1) / 2) * 7 * fall;
       a.eyes = (['cross', 'pop', 'squeeze', 'tired'] as const)[Math.floor(hash(seed, 9) * 4)]!; a.look = [hash(seed, 1) * 2 - 1, -0.7]; a.mouth = i % 2 ? 'wavy' : 'o';
       a.L = [k.arms[0] - 17, k.arms[1] - 14]; a.R = [k.arms[2] + 13, k.arms[3] + 17]; if (fall < 0.35) { a.feet = 'air'; a.L = [k.arms[0] - 16, k.arms[1] + 22]; a.eyes = 'pop'; } break;
     }
@@ -131,7 +133,8 @@ function actOf(f: string, i: number, all: number, o: CrewOptions): Act {
       a.feet = 'kick'; a.kick = q * side * wrong; a.rot = -0.1 * side * wrong * q; a.dy = q * 8; a.eyes = wrong < 0 ? 'pop' : 'happy'; a.mouth = wrong < 0 ? 'wavy' : 'grin'; a.look = [i ? -1 : 1, -0.2]; a.L = [-GAP - 7, 50]; a.R = [k.w + GAP + 7, 50]; break;
     }
   }
-  const s = o.shift?.(i, f); if (s) { a.dx += s.dx ?? 0; a.dy += s.dy ?? 0; a.rot += s.rot ?? 0; a.sx *= s.sx ?? 1; a.sy *= s.sy ?? 1; a.legs = s.legs ?? 1; if (s.eyes) a.eyes = s.eyes; if (s.run) { a.feet = 'walk'; a.ph = t * 34; a.step = 1.7; a.L = [k.arms[0] - 18, k.arms[1] + 10]; a.R = [k.arms[2] + 15, k.arms[3] + 12]; a.mouth = 'pant'; a.sweat = 1; if (rolls(f)) a.spin = t * 16; } }
+  if (f === '2' || f === '3') a.mouth = ''; // one has a beak, the other is all tongue
+  const s = o.shift?.(i, f); if (s) { a.dx += s.dx ?? 0; a.dy += s.dy ?? 0; a.rot += s.rot ?? 0; a.sx *= s.sx ?? 1; a.sy *= s.sy ?? 1; a.legs = s.legs ?? 1; if (s.eyes) a.eyes = s.eyes; if (s.still) { a.feet = 'stand'; a.look = [0, 0]; a.rot = 0; a.dy = 0; } if (s.run) { a.feet = 'walk'; a.ph = t * 34; a.step = 1.7; a.L = [k.arms[0] - 18, k.arms[1] + 10]; a.R = [k.arms[2] + 15, k.arms[3] + 12]; a.mouth = 'pant'; a.sweat = 1; if (rolls(f)) a.spin = t * 16; } }
   return a;
 }
 
@@ -140,7 +143,7 @@ interface Spot { f: string; k: Who; a: Act; x: number; i: number }
 const widthOf = (fs: string[], tight = 1): number => fs.reduce((s, f) => s + whoIs(f).w, 0) + GAP * tight * (fs.length - 1);
 export const crewWidth = (n: number, lang: Lang, h: number, small = 1): number => widthOf(figuresOf(n, lang), small) * h / 100;
 function spots(o: CrewOptions): Spot[] {
-  const fs = figuresOf(o.n, o.lang), tight = o.small ?? 1; let x = -widthOf(fs, tight) / 2;
+  const fs = figuresOf(o.n, o.lang), tight = o.small ?? 1; if (o.slot) return fs.map((f, i) => ({ f, k: whoIs(f), a: actOf(f, i, fs.length, o), x: (i + 0.5 - fs.length / 2) * o.slot! - whoIs(f).w / 2, i })); let x = -widthOf(fs, tight) / 2;
   return fs.map((f, i) => { const s = { f, k: whoIs(f), a: actOf(f, i, fs.length, o), x, i }; x += s.k.w + GAP * tight; return s; });
 }
 /** From the figure's own hundredths to where it is: turned about its feet, stretched from its soles. */
@@ -243,14 +246,14 @@ function drops(p: Pen, k: Who, t: number): void { for (const i of [0, 1]) { cons
 export function drawCrew(p: Pen, o: CrewOptions): void {
   const c = p.ctx, { halo, amp, hx, hy, seed } = p, u = o.h / 100, all = spots(o); p.halo = 0; c.save(); c.translate(o.x, o.y); c.scale(u, u); p.amp = amp ? 0.6 : 0;
   for (const s of o.mood === 'heap' ? all : [...all].reverse()) if (!o.shift?.(s.i, s.f)?.hide) one(p, s, o.t, amp ? 1 : 0);
-  if (o.unit) unit(p, o, widthOf(figuresOf(o.n, o.lang), o.small) / 2);
+  if (o.unit) unit(p, o, (o.slot ? o.slot * all.length - 6 : widthOf(all.map((s) => s.f), o.small)) / 2);
   c.restore(); Object.assign(p, { halo, amp, hx, hy, seed });
 }
 function one(p: Pen, s: Spot, t: number, boil: number): void {
   const { a, k, f } = s, c = p.ctx, mx = (k.hips[0] + k.hips[1]) / 2, step = boil ? Math.floor(t * 8) % 3 : 0, fa = f in PERSIAN; c.save();
   c.translate(s.x + mx + a.dx, -a.dy); c.rotate(a.rot); c.scale(a.sx, a.sy); c.translate(-mx, -LEG * a.legs);
   p.begin(s.i * 31 + step * 5 + 3); hands(p, s, false); legs(p, f, k, a);
-  c.save(); if (rolls(f)) { c.translate(0, LEG - 2); c.translate(k.w / 2, -39); c.rotate(a.spin); c.translate(-k.w / 2, 39); }
+  c.save(); if (rolls(f)) { if (a.feet !== 'kick') c.translate(0, LEG - 2); c.translate(k.w / 2, -39); c.rotate(a.spin); c.translate(-k.w / 2, 39); }
   figure(p, f, k, s.i, t); legs(p, f, k, a, true); p.begin(s.i * 17 + step * 3 + 1);
   if (rolls(f) && (a.mouth === 'o' && a.eyes === 'pop')) { p.fill(circle(32, -38, 21, 26), '#5c0a2c'); p.fill(circle(33, -23, 14, 10), '#ff4b6e'); }
   wears(p, f, k, a, t); if (!rolls(f)) mouth(p, k, a, t); eyes(p, k, a, boil > 0 && hash(Math.floor(t * 5), s.i, 9) < 0.05); c.restore();
@@ -261,8 +264,8 @@ function one(p: Pen, s: Spot, t: number, boil: number): void {
 const EM = '3,40 7,1|7,27 20,41 31,30 31,1|31,28 44,41 56,29 57,1';
 function unit(p: Pen, o: CrewOptions, at: number): void {
   const c = p.ctx, walking = o.mood === 'walk' || o.mood === 'look' || o.mood === 'point' || o.mood === 'lift', ph = (o.phase ?? o.t * 12) * 1.4, hop = o.mood === 'jump' ? Math.sin(clamp(o.hold ?? (o.t * 1.6) % 1) * Math.PI) * 20 : walking ? Math.abs(Math.sin(ph)) * 2 : 0, down = o.mood === 'heap' || o.mood === 'asleep'; c.save(); p.begin(91);
-  if (o.lang === 'fa') { const w = measureText('متر', 46, { weight: 0.17 }).width; c.translate(-at - 14 - w, -hop); drawText(c, 'متر', 0, -14, 46, { weight: 0.17, color: p.mono || p.ink, halo: p.paper, seed: 3 }); c.restore(); return; }
-  c.translate(at + 13 + (o.mood === 'heap' ? 16 : 0), -hop); const q = strokesOf(EM), lift = [0, 1, 2].map((i) => (walking ? Math.max(0, Math.sin(ph + i * 2.1)) * 4 : 0)); c.translate(0, down ? 2 : -5);
+  if (o.lang === 'fa') { const w = measureText('متر', 46, { weight: 0.17 }).width; c.translate(-at - 14 - w + (o.unitDx ?? 0), -hop); drawText(c, 'متر', 0, -14, 46, { weight: 0.17, color: p.mono || p.ink, halo: p.paper, seed: 3 }); c.restore(); return; }
+  c.translate(at + 13 + (o.mood === 'heap' ? 24 : 0), -hop); const q = strokesOf(EM), lift = [0, 1, 2].map((i) => (walking ? Math.max(0, Math.sin(ph + i * 2.1)) * 4 : 0)); c.translate(0, down ? 2 : -5);
   p.line({ closed: false, p: [4, -38, -4, -46 + Math.sin(o.t * 20) * 3, -3, -56] }, 5); for (const l of q) { c.fillStyle = p.paper; ribbon(c, l, false, 17, 3, 0, 0.9); } for (const l of q) { c.fillStyle = p.mono || p.ink; ribbon(c, l, false, 11.5, 3, p.amp, 0.85); }
   [7, 31, 57].forEach((x, i) => { p.shape(moved(S('-6,-5! 2,-6! 6,-3 10,0 10,4! -6,4! z'), x, 1 - lift[i]!, 0), SHOE.white, 2.2); });
   const k: Who = { ...LATIN['1']!, eye: [47, 37, 6, 6.4] }; eyes(p, k, { eyes: o.mood === 'asleep' ? 'shut' : o.mood === 'heap' ? 'cross' : o.mood === 'scared' ? 'squeeze' : 'open', look: [0.6, o.mood === 'look' || o.mood === 'jump' ? 1 : 0] } as unknown as Act, false); c.restore();

@@ -1,0 +1,85 @@
+// The metres come along (docs/V12.md A): the crew of crew.ts under the street, on the low edge of the pavement. Everything is read off the view, nothing is remembered; the rules do not know that they exist.
+import type { GameView, Lang } from '../contract';
+import { drawCrew, type Mood, type Shift } from './crew';
+import type { Cam } from './ground';
+import { drawText, fromRight, layout, script, type TextOpts, turned, unturn } from './lettering';
+import { back, clamp, type Ctx, type Pen, smooth } from './pen';
+
+const STAMP = 0.1, SETTLES = 0.22, LATE = 0.62, TRICK = 0.85, JOY = 2.1, JUMP = 0.5, FALLS = 0.5; // seconds: the last one is stamped flat, the next one has landed; the new one at the left runs in; every 100; the record; a hic; all of them are down
+export const TRICKS = 6, slotOf = (lang: Lang): number => (lang === 'fa' ? 75 : 70);                    // each stands in a place of his own, in hundredths of the height, so that nobody moves when the last one changes
+/** The number: the same one that is written after a fall. */
+export const metresOf = (v: GameView): number => Math.floor(v.dist);
+/** Are they there? From the first whole metre on, or as soon as there is a number to be sorry about. Not at home: nothing is too far there. */
+export const crewIsOut = (v: GameView): boolean => !v.home && (v.dist >= 1 || !!v.hik.fall);
+
+export interface CrewPlan { n: number; mood: Mood; hold?: number; since: number[]; trick?: { id: number; k: number }; joy?: number; mind: 'him' | 'us' | '' }
+/** What they are doing. since: for each figure from the left, how many seconds ago it came. */
+export function crewPlan(v: GameView, calm: boolean): CrewPlan {
+  const h = v.hik, n = metresOf(v), speed = Math.max(0.5, h.speed), digits = String(n).length, since = Array.from({ length: digits }, (_, i) => { const each = 10 ** (digits - 1 - i); return i === digits - 1 && n < 1 ? 9 : (v.dist - Math.floor(v.dist / each) * each) / speed; }), plan: CrewPlan = { n, mood: 'walk', since, mind: '' };
+  const past = v.best === undefined ? -1 : (v.dist - v.best) / speed, first = 1 / speed; if (past > 0 && past < first + JOY) plan.joy = past - first; // he is over the line; at the next whole metre it is a new record, and that is the number that will be written
+  if (h.fall) return h.mode === 'asleep' ? { ...plan, mood: 'asleep', joy: undefined } : { ...plan, mood: 'heap', hold: calm ? 1 : clamp(h.fall.t / FALLS), joy: undefined };
+  if (calm || v.paused !== undefined) return { ...plan, mood: plan.joy !== undefined && plan.joy >= 0 ? 'proud' : 'stand' };
+  const afraid = (h.nearly && (h.nearly.after ?? 0) < 0.5) || (h.over ?? 0) > 0 || (v.nears ?? []).some((q) => q.t < 0.6) || (h.stumble ?? 0) > 0;
+  if (h.mode === 'air' && h.sinceHic < JUMP && !v.thumb) return { ...plan, mood: 'jump', hold: h.sinceHic / JUMP };
+  if (afraid) return { ...plan, mood: 'scared', mind: 'him' };
+  if (plan.joy !== undefined) return { ...plan, mood: plan.joy < 0 ? 'stand' : 'dance', mind: 'us' };
+  const cents = (v.dist % 100) / speed; if (n >= 200 && cents < TRICK) plan.trick = { id: (Math.floor(n / 100) + v.seed) % TRICKS, k: cents / TRICK };
+  if (h.mode === 'air') return { ...plan, mood: 'look', mind: 'him' };
+  if (h.big) return { ...plan, mood: 'stand', mind: 'him' }; // nobody breathes
+  return { ...plan, mind: h.holding && h.hold > 0.2 ? 'him' : '' };
+}
+/** Something small, every 100 metres, each time something else. */
+function turn(id: number, k: number, i: number, all: number, f: string): Shift {
+  const up = Math.sin(k * Math.PI), own = clamp(k * 1.6 - (all - 1 - i) * 0.6 / Math.max(1, all - 1)), hop = Math.sin(own * Math.PI);
+  switch (id) {
+    case 0: return { dy: hop * 30, sy: 1 + hop * 0.08, eyes: 'happy' };                                  // a wave goes through them
+    case 1: return { sx: Math.cos(smooth(own) * Math.PI * 2) || 0.05, dy: hop * 9 };                      // a pirouette, one after the other
+    case 2: return f === '0' || f === '4' || f === '۷' || f === '۸' ? { dy: up * 24, eyes: 'pop' } : { legs: 1 + 1.15 * Math.min(1, up * 1.6), eyes: 'pop' }; // long legs
+    case 3: return { rot: 0.5 * up, eyes: 'proud' };                                                      // a bow
+    case 4: return { sy: 1 - 0.42 * hop, sx: 1 + 0.12 * hop, eyes: 'squeeze' };                           // something low, that only they can see
+    default: return { eyes: 'pop', still: true };                                                         // they have noticed that somebody is looking
+  }
+}
+
+export interface CrewSpot { right: number; y: number; h: number; top: number }
+/** Where they are, on every screen: their soles on the kerb and clear of the home bar, their hats below what is written up there. right: where the number ends; it grows to the left. */
+export function crewSpot(c: { w: number; h: number; ground: number; bottom: number }, lang: Lang, digits: number): CrewSpot {
+  const D = c.h - c.ground, y = Math.min(c.ground + D * 0.91, c.h - c.bottom - 9), right = c.w * (lang === 'fa' ? 0.93 : 0.5), room = right - 7, h = Math.min(80 * c.w / 390, y - c.ground - D * 0.53, (room * 100) / (slotOf(lang) * digits));
+  return { right, y, h, top: y - h };
+}
+
+export function walkCrew(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (k: string, vars?: Record<string, string | number>) => string): { x: number; y: number; w: number; h: number } | undefined {
+  if (!crewIsOut(v)) return undefined;
+  let box: { x: number; y: number; w: number; h: number } | undefined, rtl = fromRight(); if (turned.on) him = [c.w - him[0], him[1]];
+  unturn(ctx, 0, c.w, () => { rtl = script.lang === 'fa'; box = put(ctx, p, c, v, him, tr, rtl); }); return box;
+}
+function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (k: string, vars?: Record<string, string | number>) => string, rtl: boolean): { x: number; y: number; w: number; h: number } {
+  const lang = script.lang, SLOT = slotOf(lang), plan = crewPlan(v, c.calm), digits = plan.since.length, at = crewSpot(c, lang, digits), fell = v.hik.fall ? (c.calm ? 1 : smooth((v.hik.fall.t - 0.12) / 0.4)) : 0,
+    beside = v.thumb ? 74 * c.w / 390 : 0, words = fell ? tr('score', { n: '' }).replace(/^\s*(m|متر)\s+/, '').trim() : '', O: TextOpts = { weight: 0.142, seed: 9 }, least = 24 * c.w / 390, unitW = lang === 'fa' ? 62 : 104, wants = (SLOT * digits + unitW) * at.h / 100;
+  if (fell) at.h *= 1 - fell * (1 - Math.min(1, (c.w - 40 - beside - layout(words, least, O).width) / wants)); // room for the words
+  const u = at.h / 100, W = SLOT * digits * u, still = c.calm, was = { amp: p.amp, halo: p.halo };
+  if (fell) at.right += (rtl ? c.w - 20 - 16 * u - at.right : 20 + W - at.right) * fell; // to the margin where the rest is written
+  const newest = plan.since[0]!, comes = !still && !v.hik.fall && newest < LATE && String(plan.n)[0] === '1' ? newest / LATE : 1; // another figure is needed, and it is late
+  const x = at.right - W / 2, common = { lang, y: at.y, h: at.h, t: still ? 0 : v.t, seed: v.seed % 997, phase: v.dist * 3.5, slot: SLOT, at: plan.mind === 'him' ? him : plan.mind === 'us' ? [c.w * 0.5, at.y - at.h * 0.7] as const : undefined };
+  p.amp = still ? 0 : 0.6; p.halo = 0;
+  const breath = v.hik.holding && plan.mood === 'walk' ? 1 - 0.1 * clamp(v.hik.hold) : 1;
+  const shift = (i: number, f: string): Shift | undefined => {
+    const s: Shift = plan.trick ? turn(plan.trick.id, plan.trick.k, i, digits, f) : {}, q = plan.since[i]!; if (breath < 1) { s.sy = (s.sy ?? 1) * breath; s.eyes ??= 'pop'; }
+    if (still || v.hik.fall) return s;
+    if (i === 0 && comes < 1) { const k = 1 - (1 - comes) ** 1.5; return { dx: -(1 - k) * (at.right - W + 70) / u, run: true, eyes: 'pop' }; }
+    if (i > 0 && comes >= 1 && newest < LATE + 0.18 && newest >= LATE && plan.n < 2 * 10 ** (digits - 1) ) { const b = Math.sin(((newest - LATE) / 0.18) * Math.PI); s.dx = 9 * b; s.rot = (s.rot ?? 0) + 0.16 * b; } // and does not stop in time
+    if (q < SETTLES) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 30 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.2 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
+    return s;
+  };
+  if (!still && !v.hik.fall && comes >= 1 && plan.n > 1) { // whoever was the last metre is stamped flat by the next one
+    const before = String(plan.n - 1).padStart(digits, ' '); drawCrew(p, { ...common, x, n: plan.n - 1, mood: 'stand', shift: (j) => { const i = j + digits - before.trim().length, q = plan.since[i]!; if (q >= STAMP || before[i] === String(plan.n)[i]) return { hide: true }; const k = q / STAMP; return { dx: (digits - before.trim().length) * SLOT / 2, sy: Math.max(0.08, 1 - k * 1.05), sx: 1 + 0.4 * k, eyes: 'squeeze' }; } });
+  }
+  const squeeze = comes < 1 && lang === 'fa' ? (1 - back(clamp(comes * 1.6))) * SLOT : 0; // in Persian the unit stands where the new one has to go, and makes room
+  drawCrew(p, { ...common, x, n: plan.n, mood: plan.mood, hold: plan.mood === 'dance' ? undefined : plan.hold, unit: true, unitDx: squeeze, shift });
+  let left = at.right - W, right = at.right; const m = (lang === 'fa' ? 62 : 78) * u + (v.hik.fall && lang !== 'fa' ? 26 * u : 0); if (rtl) left -= m; else right += m;
+  const said = v.texts.find((t) => t.key === 'score'); if (v.hik.fall && said) { // they are the number and the m; he writes the rest
+    const room = rtl ? left - 16 - beside : c.w - right - 16 - beside, o: TextOpts = { ...O, color: p.mono || p.ink }, full = 40 * c.w / 390, size = Math.min(full, full * room / layout(words, full, o).width), wide = layout(words, size, o).width, rev = c.calm ? 1 : clamp((said.t - 0.25) / 0.25);
+    if (rev > 0 && size > 0) drawText(ctx, words, rtl ? left - wide - 4 : right + 4, at.y - 2 * u, size, { ...o, reveal: rev }); if (rtl) left -= wide + 4; else right += wide + 4;
+  }
+  Object.assign(p, was); return { x: left, y: at.top, w: right - left, h: at.y - at.top };
+}

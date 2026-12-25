@@ -22,6 +22,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
   return {
     tonight: run.tonight, nextDoor: run.tonight === 'none' && camX < WRONG.door + HOUSE.width ? run.visit?.wrong ?? -1 : undefined,
     sights: run.sights.map(({ id, x: from, t, hic }) => ({ id, x: from, t, hic })), rare: run.rare && { ...run.rare },
+    best: run.touched && run.bestWas > run.from ? run.bestWas : undefined,
     t: run.t, dist: Math.max(0, x), night: spot.night, place: spot.place,
     placeBlend: clamp((right - spot.door) / streetW, 0, 1 + TORN),
     tricks: run.tricks, camX, streetW,

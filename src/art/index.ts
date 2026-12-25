@@ -21,6 +21,8 @@ import { drawHouse, dimension, follow, houseBehind, houseBody, visitPose } from 
 import { drawSticker } from './stickers';
 import { hangSmall } from './small';
 import { Words } from './words';
+import { clearCrew } from './crew';
+import { crewIsOut, crewSpot, metresOf, walkCrew } from './crew-walk';
 import { HAT_SIZE, hatFace, Hats, hit, isBig, numbers, punch, rideOf, scraps } from './juice';
 
 const CHALK = '#ffe9c4', SOOT = '#14102a'; // the power cut: white pencil on black paper
@@ -80,9 +82,10 @@ export function createArt(): Art {
     let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { let d = 1e9; for (const q of v.obstacles) if (q.id === h.fall.by && q.ghost === undefined) { const e = Math.abs(clamp(h.x, q.x, q.x + q.w) - h.x); if (e < d) { d = e; culprit = q; } } if (culprit && culprit.id !== 'jogger' && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const left = culprit.x - 0.62, right = culprit.x + culprit.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) fallDx = want * smooth(h.fall.t / 0.3); } } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
     const hx = sx(cam, h.x + fallDx);
     if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.16, 0.4, 1));
-    let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0);
+    const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length) : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
+    let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0, crew?.top);
     if (v.boo < 0.5 && !h.fall && v.paused === undefined) notes = () => houseNotes(ctx, p, cam, v.texts, lookAt(o.w * 0.5), h.sandwich && h.mode !== 'visit' && !v.obstacles.some((q) => q.lo > 0.05 && q.x + q.w > h.x - 0.6 && q.x < h.x + 4) ? [hx - 0.42 * ppm, hg - (h.y + 0.84) * ppm] : undefined, o.tr);
-    p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x));
+    if (v.rare?.id !== 'late') metres(); p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x));
 
     const houseAt = (hs: NonNullable<GameView['house']>, look: Look, layer: 'back' | 'front'): void => { if (v.nextDoor !== undefined) { if (layer === 'back') nextDoor(p, v.nextDoor, env(look)); } else if (home) { if (layer === 'back') { const q = herPose(v, still), at = there; if (at?.inside && at.pose) q.inside = () => { const c = p.ctx, mono = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(at.x * 100, 0); c.scale(at.scale, at.scale); drawHik(p, at.pose!, lw); c.restore(); p.mono = mono; p.ink = ink; }; houseBody(p, q, env(look)); } } else if (eve !== 'swapped') { drawHouse(p, hs, v, env(look), layer); if (layer === 'back') { hatsOnHouse(p, v, lw, still); if (p.halo <= 0) visitorIn(p, v); } } else if (layer === 'back') hikStands(p, hs, v, env(look)); };
     if (v.poster && !home) hangSmall(ctx, p, cam, v, o.safeTop, 'pole');
@@ -187,7 +190,7 @@ export function createArt(): Art {
       if (seen) comingUp(ctx, p, cam, seen.id, clamp((seen.of - seen.in + 0.02) / 0.12), o.tr); else if (inside) comingUp(ctx, p, cam, inside.id, still ? 1 : clamp((0.8 - (edge - inside.x)) / 0.25), o.tr);
     }
     if (rare?.id === 'horse') { const lk = lookAt(sx(cam, rare.x)); atM(rare.x, 0, () => twice(lk, false, 71 + step, () => drawHorse(p, v, pose, lw, still, lk, env(lk)), 0.5)); }
-    if (rare?.id === 'gust') gust(ctx, p, cam, rare.t, lw, hx, hl); if (rare?.id === 'late' && !h.fall) late(ctx, p, cam, rare.t, hx, env(hl), !!h.shoes); if (rare?.id === 'hand' && rare.phase === 'rub') artist(ctx, p, cam, v, hl);
+    if (rare?.id === 'gust') gust(ctx, p, cam, rare.t, lw, hx, hl); if (rare?.id === 'late') { if (!h.fall) late(ctx, p, cam, rare.t, hx, env(hl), !!h.shoes); metres(); } if (rare?.id === 'hand' && rare.phase === 'rub') artist(ctx, p, cam, v, hl);
     // 5. the red pencil
     if (v.hitStop >= 0 && h.fall && (h.mode === 'fall' || h.mode === 'sit' || h.mode === 'asleep')) {
       const best = culprit;
@@ -201,7 +204,7 @@ export function createArt(): Art {
     ctx.restore();
   }
   const nearest = (v: GameView): number => { for (const q of v.obstacles) if (q.id === 'cone' && Math.abs(q.x - v.hik.x) < 3) return q.x > v.hik.x ? 1 : -1; return Math.sin(v.camX * 0.8) > 0 ? 0.9 : -0.9; };
-  function resize(w: number, h: number, d: number): void { W = w; H = h; dpr = d; back.reset(d, w, h); clearTexts(); sprites.clear(); said.clear(); }
+  function resize(w: number, h: number, d: number): void { W = w; H = h; dpr = d; back.reset(d, w, h); clearTexts(); clearCrew(); sprites.clear(); said.clear(); }
   return { render, resize, sticker: (ctx, id, size) => drawSticker(ctx, id, size) };
 }
 

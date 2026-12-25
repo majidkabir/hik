@@ -17,7 +17,7 @@ const n = num('n', 12), cols = num('cols', 6), lang = (q.get('lang') ?? 'en') as
 const pictures: HTMLCanvasElement[] = [], born = document.createElement.bind(document); let most = 0; // every canvas the art makes, to add up what they weigh
 if (q.has('bench')) (document as unknown as { createElement: (t: string) => HTMLElement }).createElement = (t: string) => { const e = born(t); if (t === 'canvas') pictures.push(e as HTMLCanvasElement); return e; };
 const weigh = (): number => { const b = pictures.reduce((a, x) => a + (x.width > 0 ? x.width * x.height * 4 : 0), 0) / 1e6; most = Math.max(most, b); return b; };
-const save = createProgress(); const game = createGame({ seed: num('seed', 7), dist: q.has('dist') ? num('dist', 0) : undefined, firstRun: q.has('first'), trick: (q.get('trick') ?? undefined) as TrickId | undefined, save, rows: q.has('rows') || undefined });
+const save = createProgress(); if (q.has('best')) save.best = num('best', 0); const game = createGame({ seed: num('seed', 7), dist: q.has('dist') ? num('dist', 0) : undefined, firstRun: q.has('first'), trick: (q.get('trick') ?? undefined) as TrickId | undefined, save, rows: q.has('rows') || undefined });
 if (q.has('put')) { // put=bin@4,cone@6: only these, metres from where he starts
   for (const x of [game.run.body.x, game.run.body.x + 120]) { const s = game.run.street.at(x); s.things.length = 0; s.treats.length = 0; }
   game.run.live = q.get('put')!.split(',').map((s, i) => { const [id, d] = s.split('@') as ['bin', string]; return wake({ key: 900 + i, id, x: game.run.body.x + Number(d), ...sizeOf(id, game.view(1).place) }); });

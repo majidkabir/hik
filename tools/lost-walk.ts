@@ -18,7 +18,7 @@ export function walk(seed: number, ask: Asked = {}): Walk | undefined {
   save.wishes = WISHES.map(w => w.id).filter(() => r() < 0.4).slice(0, 15);
   const left = WISHES.map(w => w.id).filter(id => !save.wishes.includes(id)), list = ask.list ?? [0, 1, 2].map(() => pickOne(r, left)); save.list = [...new Set(list)].map((id): [WishId, number] => [id, 0]);
   const tonight = ask.tonight ?? (r() < 0.25 ? undefined : pickOne(r, TONIGHT).id), rares: RareId[] = ['late', 'gust', 'lampWalk', 'horse', 'friend', 'hand'], rare = ask.rare ?? (r() < 0.3 ? pickOne(r, rares) : undefined);
-  const who: Player = ask.good || r() < 0.4 ? { reaction: 0.2, shaky: 0.03, lapse: 0.03, lapseBy: 0.28, brave: true, showy: r() < 0.6 ? 0.7 : 0 } : { reaction: 0.25, shaky: 0.065, lapse: 0.06, lapseBy: 0.28, brave: true, showy: r() < 0.3 ? 0.5 : 0 };
+  const who: Player = ask.pic === 'belly' || ask.pic === 'waltz' ? { reaction: 0.32, shaky: 0.09, lapse: 0.1, lapseBy: 0.28, brave: true, showy: 0 } : ask.good || r() < 0.4 ? { reaction: 0.2, shaky: 0.03, lapse: 0.03, lapseBy: 0.28, brave: true, showy: r() < 0.6 ? 0.7 : 0 } : { reaction: 0.25, shaky: 0.065, lapse: 0.06, lapseBy: 0.28, brave: true, showy: r() < 0.3 ? 0.5 : 0 };
   const game = createGame({ seed: seed * 31 + 5, save, dist: ask.dist, tonight, rare: ask.dist === undefined && tonight !== 'swapped' && tonight !== 'none' ? rare : undefined, later: true, rows: true }), bot = createBot(game, who, seed, r() < 0.5 ? wisher(0.03, r) : undefined), album = createAlbum();
   game.press(); game.release();
   for (let i = 0; i < 200 / STEP; i++) {

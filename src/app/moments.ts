@@ -20,8 +20,8 @@ const MOMENTS: readonly Moment[] = [
   { id: 'horse', worth: 7, is: v => v.rare?.id === 'horse' && v.rare.phase === 'ride' && v.rare.t > 0.6, box: v => [v.hik.x - 1, 0.75, v.hik.x + 1.2, 2.4] },
   { id: 'bed', worth: 6, is: v => (v.hik.inBed ?? 0) > 0.4 && v.tonight !== 'swapped', box: v => { const q = at(v, 'hammock'), x = q ? q.x + q.w / 2 : v.hik.x; return [x - 1.3, 0.55, x + 1.3, 1.95]; } },
   { id: 'friend', worth: 6, is: v => v.rare?.id === 'friend' && Math.abs(v.rare.x - v.hik.x) < 1.3 && v.hik.mode === 'walk' && !v.hik.holding && v.house?.phase !== 'tag' && v.house?.phase !== 'done', box: v => [Math.min(v.rare!.x, v.hik.x) - 0.6, WALL - 0.1, Math.max(v.rare!.x, v.hik.x) + 0.7, WALL + 1.6], him: { y: WALL } },
-  { id: 'belly', worth: 7, is: v => v.hik.nearly?.id === 'belly' && v.hik.nearly.p > 0.3 && v.hik.nearly.p < 0.55, box: v => { const n = v.hik.nearly!, x = n.x + n.w / 2; return [x - 1.15, Math.max(-0.1, n.top - 1.1), x + 1.15, n.top + 0.85]; } },
-  { id: 'waltz', worth: 7, is: v => v.hik.nearly?.id === 'waltz' && v.hik.nearly.p > 0.3 && v.hik.nearly.p < 0.7, box: v => [v.hik.x - 1.2, -0.1, v.hik.x + 1.2, 1.95] },
+  { id: 'belly', worth: 7, is: v => v.hik.nearly?.id === 'belly' && v.hik.nearly.p > 0.3 && v.hik.nearly.p < 0.55, box: v => { const n = v.hik.nearly!, x = n.x + n.w / 2; return [x - 1.15, Math.max(-0.1, n.top - 1.1), x + 1.15, n.top + 0.95]; }, him: { sinceHic: 9 } },
+  { id: 'waltz', worth: 7, is: v => v.hik.nearly?.id === 'waltz' && v.hik.nearly.p > 0.3 && v.hik.nearly.p < 0.7, box: v => [v.hik.x - 1.3, -0.1, v.hik.x + 1.3, 2.05 + 0.17 * (v.hik.hats ?? 0)], him: { sinceHic: 9 } },
   { id: 'hats', worth: 5, is: v => v.hik.hats === 3 && up(v) && v.hik.y > 0.5 && Math.abs(v.hik.vy) < 3 && !v.hik.holding, box: v => him(v, 0.1, 1.5) },
   { id: 'moon', worth: 6, is: v => v.tonight === 'moon' && up(v) && v.hik.y > 1.5 && v.dist > 8, box: v => [v.hik.x - 0.7, v.hik.y - 0.1, v.hik.x + 1.6, v.hik.y + 2.1], him: { sinceHic: 9 } }, // no big word in front of the moon
   { id: 'lids', worth: 4, is: v => up(v) && !!v.lids?.some(l => l.n >= 3 && l.t > 0.1 && l.t < 0.2), box: v => him(v, -0.6) },

@@ -66,7 +66,7 @@ Height is a straight line from 0.10 s to 0.90 s. Gravity 24 m/s². Up-speed at r
 - Nothing touched: 0.8 m above the lid. That is heard like any hic, except by cones: they would go up just where he comes down.
 - Let go in the air: that hic comes out on the lid, as if it were the pavement.
 - Still holding: he bobs 0.5 m and goes on holding. No hic, and nobody hears it.
-- Never on people, ducks, mistakes, words or a false copy. The thing is harmless from then on. His own clock starts at the next pavement.
+- Never on people, ducks, mistakes or a false copy. BIN is a bin. The thing is harmless from then on. His own clock starts at the next pavement.
 - The red pencil writes 1, 2, 3 on each lid until his feet touch the pavement. Then `noPavement`, for 3 or more, or 2 if that is the best in this go. The best ever is on the fridge (`bestChain`).
 
 **Hats.** A cone he comes down on comes along on top of his hat, three at most, through doors too. Something he would bonk into (`lamp`, `washing`, a cone in the air) takes the top one instead of him, before the sandwich does. They do not count for his hit box.
@@ -199,12 +199,12 @@ Twelve. "From" is the place it first appears. The windows are for the slowest sp
 | `cone` | Traffic cone, a relative of the hat | 0.5 × 0.7 | Catches hiccups (trick 3) | Late: hold 0.3 s or more, over it. Early: under it. | 3 | 0.52 s | It and the hat greet each other. |
 | `barrier` | Roadworks barrier with a lamp | 0.3 × 1.6 | Lamp blinks once a second | Hold 0.65 s or more | 3 | 0.35 s | Sign shows a man digging. Behind it, no digging. |
 | `crossout` | A mistake the artist scribbled out | 0.9 × 1.5 | Scribble redraws itself in place | Hold 0.85 s or more | 4 | 0.21 s | You can just see it was a horse. |
-| `ducks` | A duck and four ducklings, in a row | 2.0 × 0.35 | They stop and look at him. They are never hurt: if he fails, he sits down and they walk round him. | Hold 0.9 s, for length not height | 5 | 0.18 s | The last one has a small cone on. While he walks slower than 4.0 m/s only two of the children are out: 1.4 wide, 0.29 s. |
+| `ducks` | A duck and four ducklings, in a row | 2.0 × 0.35 | They stop and look at him. They are never hurt: if he fails, he sits down and they walk round him. | Hold 0.9 s, for length not height | 5 | 0.18 s | The last one has a small cone on. While he walks slower than 4.3 m/s only two of the children are out: 1.4 wide, 0.29 s. |
 | `jogger` | Someone out running | 0.5 × 1.25 | Sets off 8.6 m ahead, off the screen, and comes in from the right edge at 1.0 m/s. The gap is measured where they meet, so nobody runs through another obstacle. | Hold 0.5 s or more | 5 | 0.45 s | Says "Morning!" whatever happens. |
 
 After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that takes him over it also wakes it, so hold 0.65 s or more (best window 0.30 s).
 
-`barrier`, `crossout` and `jogger` need an early touch. They are announced at the right edge 0.25 s before they can be seen, so that there is always 0.45 s or more to decide.
+`barrier`, `crossout` and `jogger` need an early touch. They are announced at the right edge before they can be seen (section 18), so that there is always 0.45 s or more to decide.
 
 `lamp`, `hammock` and `washing` hang from above and are solid as high as he can go. They cannot be jumped.
 
@@ -706,3 +706,43 @@ Once, for those who want it. Times in `HOME` (`tuning.ts`), rules in `src/core/h
 ## 17. The street remembers
 
 One drawing each and not a word. Counted in the save (`memory.ts`), looked up when a go begins: Preben woken 5 times, 25 lids, 10 lamp posts startled, gag `lace` seen, three hats at once, 25 km in all, having been home. And three falls running over the same kind of thing: for the next go it wears a cushion.
+
+## 18. Nearly is funny
+
+**A clear mistake ends the walk. A near mistake is a gag, and he walks on.** It costs him his dignity and nothing else. No second input, no explanation. Rules: `src/core/nearly.ts`, numbers: `NEARLY` in `tuning.ts`.
+
+| Gag | When | What happens | Else |
+|---|---|---|---|
+| `belly` | He meets a `barrier` or `crossout` in the air, feet no more than 0.6 m under the top (`bin`: 0.45 m) | He lies across it on his stomach, tips over, stands on his head, looks at us, rolls, and his hat was there first. 1.3 s. The red pencil writes how much was missing: "-34 cm" | From lower down, or on his feet, he walks into it |
+| `waltz` | He meets the `jogger` in the air, feet 0.15 m up or more | She catches him, goes round with him and puts him down behind her. 1.35 s | On his feet he walks into her |
+| `look` | He walks into, or comes down in, a hole | He walks on over nothing at 0.45 of his speed, for 0.4 s, with silent feet. Any hic in that time takes him away. So does the other side, if it is near enough | He looks down, he looks at us, and after 0.8 s he goes. The pencil and his excuse wait for that |
+| `duckling` | He comes down on the last 1.1 m of the `ducks` | The last two duck, he keeps his feet up, lands behind them, and their mother says what she thinks. 0.85 s | On their mother, or on his feet: the ducks have right of way |
+| `ear` | He hics under a `lamp` with less than 0.45 m of himself still under it | It has never been so frightened. It is upright and not solid until he has gone | In the middle of it he hits his head |
+
+- **While it lasts** nothing else can happen to him. A hic that was waiting for his feet is knocked out of him; a finger that is down stays down, and a touch counts as in the air. Whoever else is out running waits her turn on the spot. The street waits a little, so that whoever did it stays in the picture (`CAMERA.waits`).
+- **What he carries** comes over too, and the sandwich is not used up. His hats fly off in the waltz and land in another order. Preben sits up to watch it.
+- **Patience.** The help is 1.4 times as much at his own gate, once at 300 m, and 0.35 of it from 700 m on. In his own street they know him. Further out it is still hard.
+- **Never the same twice running:** three or four drawings of each. He has something to say about the first of each kind and about one in three after that. The first of each kind goes on the fridge, in her words. `dance` and `nothing` on her list ask for one.
+- **Nobody good needs one.** The generator knows nothing about them, and `npm run test:long` fails if its way through, or the perfect player, ever meets one.
+
+**Smaller kindnesses, because they were measured**
+- BIN is a bin, also from above: a written one throws him like a drawn one. Before, it ended a walk four times as often as a drawn one.
+- In a row the lid counts from 0.45 m under it, because there is no way out of a row.
+- A lamp post sees that his knees are bending, and counts him as down from the touch.
+- The ducks bring all the children from 4.3 m/s on, not from 4.0.
+
+**Being warned.** `barrier` and `crossout` are announced 0.5 s before they can be seen, on a larger sign that says how high; the `ducks` 0.4 s, on one that says how long; the `jogger` 0.55 s, and that is when she says good morning.
+
+**Kinder.** The first `barrier`, `crossout`, hole, row of ducks and jogger that a save ever meets stand alone: 0.9 s of street more before and after, outside every sentence and trick, and announced 0.3 s sooner. So does the next one of whatever has stopped him twice running. The house has had a word with it, and says so on the fridge until he has got past (`twice.<thing>`). Nobody calls it anything.
+
+**Is it hard in the right way?** `node tools/hard-check.mjs`, under two minutes on two free processors. Three players with human thumbs; falls for every 100 of a thing met, how far they get, how often a gag took them past something.
+
+| | newcomer | ordinary |
+|---|---|---|
+| Falls per 100 met, any thing | 12 or less | 6 or less |
+| Middle walk | 130 to 190 m | 240 to 380 m |
+| 95th percentile | | at most 80 % over version 1.0 (729 m) |
+
+Also moved: the clumsy player of the long tests, from 110 s on any evening to 200, and from 300 m to 450.
+
+The brief said 170 and 330 m and a third. The product owner moved them: they could only be kept by making the street harder elsewhere, and nobody had asked for that.

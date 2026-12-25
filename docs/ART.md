@@ -39,6 +39,12 @@
 - Look at them with `?tonight=snow`, `?sight=cat@4.7@0.5` (metres since it was born, seconds since it answered), `?rare=horse@1.1@ride@0.5`, `?play=bed`, `?play=door&gag=spoon`, `?tonight=none&nd=2`; in the film tool `&tonight=`, `&sight=1`.
 - The next page is drawn while he lies there (`view.after`). Without it a restart costs one frame of 50 to 90 ms.
 
+## Nearly (`nearly.ts`)
+- **The face is the joke.** Whatever is done to him, there is one picture in it where he looks straight at us: on his head behind the barrier, over the hole before he goes. Hold that one.
+- Poses are read off `p`, 0 to 1, and `after`. `belly`: he walks on, swims, see-saws, or has a lie-down. `waltz`: a turn with his hat on her head, a dip, overhead, or his feet no longer take part; they are one drawing, so she is left out of the things. `duckling`: splits, both feet pulled up, running on the spot, over children who lie flat, hide under the hat, or put their heads down as on a lake. `look`: ways of having got away with it, and three of saying goodbye. `ear`: upright, a spring, out of its shade.
+- On the evening `swapped` she carries the house.
+- Look at them with `?nearly=waltz` in the game (again and again; `waltz.2` for one drawing, `down` for the hole), and `tools/art-film.py x "nearly=belly.1&dist=175&when=nearly&n=8&gap=0.18&near=250,250"`. `thing=2`: the second thing it happens with (mistake), 3 the bin.
+
 ## Home, wishes, and what the street remembers
 - **The end** (`home.ts`) is quiet and exact. While there is a `view.home` the drawing directs everything: camera (`staged`), who is at the windows (`panes`), night (`veil`: blue first, then dark, or a yellow sky turns to mud), what still gives light, on top of the night (`lights`), and the words. The clock is `T`, in seconds. The porch light goes last. No joke before the *hik*.
 - Lines stop boiling from the moment he cannot slip any more until he lets go.

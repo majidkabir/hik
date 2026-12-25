@@ -10,7 +10,7 @@ function evening(who, seed) {
   const save = { ...c.createProgress(), firstDone: true, walks: 3 }, g = c.createGame({ seed, save }), bot = c.createBot(g, who, seed + 1, c.wisher(who.shaky, c.createRandom(seed + 2)));
   const at = {}, hung = {}, let_go = {}; let twenty = Infinity, home = Infinity, all = Infinity, t = 0, i = 0;
   g.press(); g.release();
-  for (; i < MOST && save.wishes.length < 24; i++) {
+  for (; i < MOST && save.wishes.length < c.WISHES.length; i++) {
     const { run } = g; for (const id of run.errand.list) hung[id] = (hung[id] ?? 0) + 1;
     while (!run.fallen && run.t < LONGEST && g.run === run) {
       bot.play(); g.step(); g.drainEvents();
@@ -25,14 +25,14 @@ function evening(who, seed) {
     if (save.wishes.length >= 20) twenty = Math.min(twenty, i + 1);
     if (g.run === run) g.restart(); g.drainEvents();
   }
-  if (save.wishes.length >= 24) all = i;
+  if (save.wishes.length >= c.WISHES.length) all = i;
   return { at, hung, twenty, home, all, t, goes: i, letGo: let_go.n ?? 0 };
 }
 
 let bad = false;
 for (const [name, who] of Object.entries(WHO)) {
   const list = Array.from({ length: N }, (_, i) => evening(who, 100 + i * 37)), of = k => list.map(e => e[k]).sort((a, b) => a - b);
-  console.log(`\n${name}, ${N} evenings: 20 wishes after ${f(middle(of('twenty')))} goes (${f(of('twenty')[0])} to ${f(of('twenty').at(-1))}), home after ${f(middle(of('home')))}, all 24 after ${f(middle(of('all')))} (${f(of('all')[0])} to ${f(of('all').at(-1))}); let go ${(list.reduce((a, e) => a + e.letGo, 0) / N).toFixed(1)} times; ${(middle(list.map(e => e.t / 60))).toFixed(0)} minutes`);
+  console.log(`\n${name}, ${N} evenings: 20 wishes after ${f(middle(of('twenty')))} goes (${f(of('twenty')[0])} to ${f(of('twenty').at(-1))}), home after ${f(middle(of('home')))}, all of them after ${f(middle(of('all')))} (${f(of('all')[0])} to ${f(of('all').at(-1))}); let go ${(list.reduce((a, e) => a + e.letGo, 0) / N).toFixed(1)} times; ${(middle(list.map(e => e.t / 60))).toFixed(0)} minutes`);
   console.log('   goes on the list until it came true, on average:', c.WISHES.map(({ id }) => { const done = list.filter(e => e.at[id]).length; return `${id} ${(list.reduce((a, e) => a + (e.hung[id] ?? 0), 0) / Math.max(1, done)).toFixed(1)}${done < N ? ` (${done} of ${N})` : ''}`; }).join(', '));
   if (!(middle(of('home')) >= 30 && middle(of('home')) <= 90) || middle(list.map(e => e.t / 60)) < 60) bad = true;
 }

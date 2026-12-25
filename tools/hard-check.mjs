@@ -59,7 +59,7 @@ console.log('falls per 100 met');
 for (const id of Object.keys(c.SIZE).filter(id => id !== 'kerb').sort((a, b) => (seen.newcomer.falls[b] ?? 0) - (seen.newcomer.falls[a] ?? 0))) console.log(`  ${id.padEnd(20)}${names.map(n => f(seen[n].falls[id])).join('')}   met ${names.map(n => seen[n].met[id] ?? 0).join(' / ')}`);
 console.log(`${'gags in a walk'.padEnd(22)}${names.map(n => f(seen[n].gags, 2)).join('')}`);
 console.log(`${'thrown on by a lid that he did not aim for'.slice(0, 22).padEnd(22)}${names.map(n => f(seen[n].lids, 2)).join('')}   (not aimed for, and not in a row)`);
-for (const n of names) console.log(`${n}: ${Object.entries(seen[n].saves).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'no gags'}; walks with none, one, two, more: ${[0, 1, 2].map(k => Math.round(100 * seen[n].perWalk.filter(g => g === k).length / seen[n].perWalk.length)).join(', ')}, ${Math.round(100 * seen[n].perWalk.filter(g => g > 2).length / seen[n].perWalk.length)} %`);
+for (const n of names) console.log(`${n}: ${Object.entries(seen[n].saves).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(100 * v / seen[n].perWalk.length).toFixed(0)}`).join(', ') || 'no gags'} in 100 walks; walks with none, one, two, more: ${[0, 1, 2].map(k => Math.round(100 * seen[n].perWalk.filter(g => g === k).length / seen[n].perWalk.length)).join(', ')}, ${Math.round(100 * seen[n].perWalk.filter(g => g > 2).length / seen[n].perWalk.length)} %`);
 for (const n of names) console.log(`${n}, falls per 100 things of a sentence: ${Object.entries(seen[n].phrases).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`);
 
 // ---------- the limits. docs/V11.md, and docs/STORY.md section 18 for what was moved and why

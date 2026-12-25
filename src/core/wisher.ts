@@ -6,6 +6,7 @@ import { airTime, hicHeight, ownEvery } from './physics';
 import type { Run } from './run';
 import { BODY, HIC, HOUSE, STEP } from './tuning';
 import { keyMetres } from './visit';
+import { meet } from './way';
 
 /** Seconds until he is so high, on his way up with nearly all he has. */
 const rise = (y: number, hold = 0.88): number => { const h = hicHeight(hold); return airTime(h) / 2 - airTime(Math.max(0, h - y)) / 2; };
@@ -49,6 +50,8 @@ export function wisher(shaky: number, r: () => number): Tries {
       if (next.id === 'cone' && next.phrase === 'family' && is('wave')) return plan(run, key, when(next.x - BODY.half - 3.4), 0.12);
       if (['bin', 'barrier', 'crossout'].includes(next.id) && !next.asleep && !next.row && is('near')) return plan(run, key, at - rise(next.hi + 0.07), 0.88); // his trousers
       if (next.id === 'hammock' && is('hammock')) return plan(run, key, at - 0.6, 0.88);
+      if (next.id === 'jogger' && is('dance')) return plan(run, key, meet(pace, next).from - 0.45, 0.5); // so that she has something to catch
+      if (next.id === 'undrawn' && is('nothing')) return plan(run, key, when(next.x) + 0.15, 0.5);
       return undefined;
     },
     door(run) {

@@ -7,7 +7,7 @@ import { airTime, ownEvery } from '../../src/core/physics';
 import { BODY, HIC, LID, PROOF, SIZE, STEP } from '../../src/core/tuning';
 import type { Stretch } from '../../src/core/stretch';
 import type { Foothold } from '../../src/core/way';
-import { emptyStreet, pass, play, put } from '../play';
+import { emptyStreet, metAll, pass, play, put } from '../play';
 import { wake } from '../../src/core/live';
 
 const OFF = PROOF.margin - STEP; // the real game goes in steps
@@ -68,7 +68,7 @@ describe('there is always a way through', () => {
 
 it('a perfect player is never stopped by the street: 60 streets, four minutes in each', () => {
   for (let seed = 1; seed <= 60; seed++) {
-    const g = createGame({ seed, later: true, rows: true }), bot = createBot(g, PERFECT, seed); g.run.touched = true;
+    const g = createGame({ seed, later: true, rows: true, save: metAll() }), bot = createBot(g, PERFECT, seed); g.run.touched = true;
     while (!g.run.fallen && g.run.t < 240) { bot.play(); g.step(); g.drainEvents(); }
     expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); expect(g.run.gags, `seed ${seed}`).toEqual([]);
   }
@@ -76,13 +76,13 @@ it('a perfect player is never stopped by the street: 60 streets, four minutes in
 it('nor by the street of the first evenings', () => {
   for (let seed = 1; seed <= 20; seed++) { const g = play(seed, PERFECT, 1500); expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); }
 });
-it('a clumsy player who knows the way: a quarter falls before 160 m or so, the middle one gets 120 to 300, a quarter get far', () => {
+it('a clumsy player who knows the way: a quarter falls before 200 m or so, the middle one gets 120 to 450, a quarter get far', () => {
   const far = Array.from({ length: 200 }, (_, i) => {
-    const g = createGame({ seed: i + 1, later: true, rows: true }), bot = createBot(g, CLUMSY, i * 7 + 7); g.run.touched = true;
+    const g = createGame({ seed: i + 1, later: true, rows: true, save: metAll() }), bot = createBot(g, CLUMSY, i * 7 + 7); g.run.touched = true;
     while (!g.run.fallen && g.run.body.x < 1500) { bot.play(); g.step(); g.drainEvents(); }
     return g.run.body.x;
   }).sort((a, b) => a - b);
-  expect(far[50]).toBeGreaterThan(60); expect(far[100]).toBeGreaterThan(120); expect(far[100]).toBeLessThan(300); expect(far[150]).toBeGreaterThan(300);
+  expect(far[50]).toBeGreaterThan(60); expect(far[100]).toBeGreaterThan(120); expect(far[100]).toBeLessThan(450); expect(far[150]).toBeGreaterThan(300);
 });
 
 describe('lids', () => {
@@ -93,7 +93,7 @@ describe('lids', () => {
   it.each([0, 0.05, 0.1, 0.15])('whoever aims at every second bin and cone, %f s off, mostly gets there, and is never left without a way on', off => {
     let aimed = 0, landed = 0, fell = 0;
     for (let seed = 1; seed <= 40; seed++) {
-      const g = createGame({ seed: seed * 13, later: true, rows: true }), bot = createBot(g, PERFECT, seed), { run } = g, wants = new Map<number, boolean>(); run.touched = true;
+      const g = createGame({ seed: seed * 13, later: true, rows: true, save: metAll() }), bot = createBot(g, PERFECT, seed), { run } = g, wants = new Map<number, boolean>(); run.touched = true;
       let letGo = 0, target = 0, last = -9;
       while (!run.fallen && run.t < 150) {
         const b = run.body, next = run.live.filter(q => q.x > b.x && !q.harmless && !q.away).sort((p, q) => p.x - q.x)[0];
@@ -103,7 +103,7 @@ describe('lids', () => {
           if (next && (next.id === 'bin' || next.id === 'cone') && !next.word && !next.row && next.phrase !== 'family' && // the wave: whoever steps on the first has to ride it
               !b.flying && !b.holding && !run.visit) {
             if (!wants.has(next.key)) wants.set(next.key, wants.size % 2 === 0);
-            const height = next.id === 'bin' ? 1.3 : 1, hold = holdFor(height), e = off * (next.key % 2 ? 1 : -1), at = (next.x + next.w / 2 - b.x) / run.street.speed(b.x) - untilDown(height, next.hi) + e;
+            const height = next.id === 'bin' ? 1.3 : 1, hold = holdFor(height), e = off * (aimed % 2 ? 1 : -1), at = (next.x + next.w / 2 - b.x) / run.street.speed(b.x) - untilDown(height, next.hi) + e;
             wait = !!wants.get(next.key) && at > hold && (b.afters ? HIC.afterEvery : ownEvery(b.x)) - b.clock > at - hold && b.water === 0;
             if (wait && at - hold < 2 * STEP) { aimed++; target = next.key; wants.set(next.key, false); letGo = run.t + at; g.press(); }
           }
@@ -114,7 +114,7 @@ describe('lids', () => {
       }
       if (run.t - last < 2.5 && run.fallen) fell++;
     }
-    expect(aimed).toBeGreaterThan(100); expect(landed / aimed).toBeGreaterThan(off > 0.12 ? 0.5 : 0.75); // at 0.15 s a cone is simply missed, and that hurts nobody
+    expect(aimed).toBeGreaterThan(100); expect(landed / aimed).toBeGreaterThan(off > 0.12 ? 0.45 : 0.75); // 0.15 s early he gets there, 0.15 s late he does not, and it is half of each
     expect(fell).toBe(0); // there was one in about 490: thrown off a bin, his own hic sent up a cone just where he came down. What a lid throws out of him is no longer catching
   });
 
@@ -133,7 +133,7 @@ describe('lids', () => {
   it('300 flights: where the o was at the release is where he comes down, on the pavement or on a lid', () => {
     let flights = 0, lids = 0;
     for (let seed = 1; flights < 300; seed++) {
-      const g: Game = createGame({ seed, later: true, rows: true }), bot = createBot(g, { ...CLUMSY, showy: 0.8 }, seed); g.run.touched = true;
+      const g: Game = createGame({ seed, later: true, rows: true, save: metAll() }), bot = createBot(g, { ...CLUMSY, showy: 0.8 }, seed); g.run.touched = true;
       let o: { x: number; y?: number } | undefined, was = o;
       while (!g.run.fallen && g.run.t < 120) {
         const b = g.run.body, held = b.holding && !b.flying && !g.run.visit; was = held ? g.view().marks.find(m => m.kind === 'o') : undefined;

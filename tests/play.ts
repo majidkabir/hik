@@ -5,7 +5,8 @@ import { createGame, type Game, type GameOptions } from '../src/core/game';
 import { wake, type Live } from '../src/core/live';
 import { sizeOf } from '../src/core/sizes';
 import { spotAt } from '../src/core/physics';
-import { STEP } from '../src/core/tuning';
+import { KINDER, STEP } from '../src/core/tuning';
+import { createProgress, type Progress } from '../src/core/run';
 
 /** A game in which he has just landed at `dist`, with nothing on the street. */
 export function emptyStreet(dist = 0, options: Partial<GameOptions> = {}): Game {
@@ -15,6 +16,8 @@ export function emptyStreet(dist = 0, options: Partial<GameOptions> = {}): Game 
   g.drainEvents();
   return g;
 }
+/** Somebody who has met all the hard things. For anybody else the first of each stands alone, and that street is easier. */
+export const metAll = (): Progress => ({ ...createProgress(), met: [...KINDER.first] });
 /** Nothing that the generator planned will ever come to life. */
 export function clear(g: Game): void {
   for (const x of [g.run.body.x, g.run.body.x + 120]) {

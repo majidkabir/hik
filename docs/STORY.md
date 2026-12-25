@@ -738,4 +738,6 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 | Middle walk | 130 to 190 m | 240 to 380 m |
 | 95th percentile | | at most 80 % over version 1.0 (729 m) |
 
+Also moved: the clumsy player of the long tests, from 110 s on any evening to 200, and from 300 m to 450.
+
 The brief said 170 and 330 m and a third. The product owner moved them: they could only be kept by making the street harder elsewhere, and nobody had asked for that.

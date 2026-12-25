@@ -84,7 +84,7 @@ export function createArt(): Art {
     const hx = sx(cam, h.x + fallDx);
     if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.16, 0.4, 1));
     const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length) : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
-    let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0, crew?.top);
+    let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0, crew && crew.top - (h.fall ? 0.06 * crew.h : 0));
     if (v.boo < 0.5 && !h.fall && v.paused === undefined) notes = () => houseNotes(ctx, p, cam, v.texts, lookAt(o.w * 0.5), h.sandwich && h.mode !== 'visit' && !v.obstacles.some((q) => q.lo > 0.05 && q.x + q.w > h.x - 0.6 && q.x < h.x + 4) ? [hx - 0.42 * ppm, hg - (h.y + 0.84) * ppm] : undefined, o.tr);
     if (v.rare?.id !== 'late') metres(); p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x));
 
@@ -199,7 +199,7 @@ export function createArt(): Art {
       if (best) { // round all of it, with air
         const u = o.w / 390, out = best.id === 'crossout' ? [11, 10] : best.id === 'barrier' ? [0, 6] : best.id === 'bin' ? [0, 4] : [0, 0], x0 = sx(cam, best.x) - (out[0] / 100) * ppm, w = Math.min(best.w * ppm + (out[0] / 100) * ppm, o.w * 0.5), lift = (best.y ?? 0) * ppm, hangs = best.lo > 0.05;
         const lo = best.id === 'undrawn' ? -holeDepth(cam) * 0.6 + 18 * u : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : 58 * u) : lift + (best.hi + out[1] / 100) * ppm, wide = best.w * ppm > o.w * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
-        redPencil(p, cam, v.hitStop, cx, gy(best.x) - (lo + hi) / 2, w / 2 + 18 * u, (hi - lo) / 2 + 18 * u);
+        p.mono = ''; redPencil(p, cam, v.hitStop, cx, gy(best.x) - (lo + hi) / 2, w / 2 + 18 * u, (hi - lo) / 2 + 18 * u);
       }
     }
     if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));

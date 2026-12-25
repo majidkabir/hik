@@ -254,6 +254,8 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 
 **Score.** One number: metres past his first landing. It is written on the pavement as "212 m too far". A second record is kept: closest to the door, in centimetres. One is for nerve, one is for stamina.
 
+**The metres come along.** From the first whole metre on the number walks under him on the low edge of the pavement, as figures with legs (`src/art/crew-walk.ts`). It is always exactly the number that is written after a fall: whole metres, rounded down. They jump when he hiccups, look up while he flies, hide their eyes at a near miss, fall when he falls, and sleep when he does. When he passes his record they notice, and at the next whole metre, from which on it is one, they dance, once in a go. They only look at the view (`best` was added to it); the rules do not know them. Not there at home. One very small sound every 100 m, none for a metre.
+
 **The fridge.** The only thing kept between runs, and it is not a currency.
 - Every way of falling gives an **excuse**, a note from Hik to the house. There are 29.
 - Every gag gives a **note**, from the house to Hik. There are 12. He has already had it on a slip of paper; the fridge is where they are kept.
@@ -280,7 +282,7 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 | Time (s) | |
 |---|---|
 | 0.00 | Freeze. The artist's red pencil circles the thing that hit him and draws an arrow. The takeoff x stays visible. So: what, and where it went wrong. |
-| 0.50 | Touch is live. An earlier one is remembered. The excuse is written on the pavement: "Sorry I'm late." and one line. Under it: "212 m too far", and "Home was 68 m away". |
+| 0.50 | Touch is live. An earlier one is remembered. The excuse is written on the pavement: "Sorry I'm late." and one line. Under it "Home was 68 m away", and at the bottom the crew, fallen over: "212 m", with "too far" written beside it. |
 | 1.20 | Only after the first fall ever: "Again". |
 | 1.00 | Her list hangs beside the score for as long as he sits there, once he knows where she lives (section 15). "Best" is only written within a fifth of it. |
 | tap | He drops in from above, as if over the roof, and is walking 0.5 s later. If the finger stays down, he already holds. |

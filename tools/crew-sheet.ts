@@ -14,4 +14,5 @@ let y = 0; for (const mood of moods) for (const n of ns) for (let i = 0; i < fil
   const o = { n, lang, x: W / 2 - (q.has('unit') ? 24 : 0), y: y + row - 8, h, mood, t: num('t', 0.4) + i * gap, seed: num('seed', 7), hold: q.has('hold') ? num('hold', 1) : film > 1 && (mood === 'heap' || mood === 'dance' || mood === 'jump') ? i / (film - 1) : undefined, unit: q.has('unit') };
   drawCrew(p, o); if (q.has('spots')) for (const m of crewAt(o)) { c.fillStyle = '#f0f'; for (const [a, b] of [m.head, m.handL, m.handR, m.foot]) c.fillRect(a - 1.5, b - 1.5, 3, 3); } y += row;
 }
+if (q.has('bench')) { const p = new Pen(c); p.amp = 0.5; const o = (i: number) => ({ n: 397, lang, x: 200, y: 200, h, mood: moods[0]!, t: i / 60, seed: 7, unit: true, slot: 70 }), ms: number[] = []; for (let r = 0; r < 12; r++) { const a = performance.now(); for (let i = 0; i < 300; i++) drawCrew(p, o(i)); ms.push((performance.now() - a) / 300); c.getImageData(0, 0, 1, 1); } console.log(`${moods[0]}: ${ms.sort((a, b) => a - b)[6]!.toFixed(3)} ms for one drawing of 397 m`); }
 (window as unknown as { ready: boolean }).ready = true;

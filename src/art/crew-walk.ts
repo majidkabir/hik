@@ -1,6 +1,6 @@
 // The metres come along (docs/V12.md A): the crew of crew.ts under the street, on the low edge of the pavement. Everything is read off the view, nothing is remembered; the rules do not know that they exist.
 import type { GameView, Lang } from '../contract';
-import { drawCrew, type Mood, type Shift } from './crew';
+import { drawCrew, unitWidth, type Mood, type Shift } from './crew';
 import type { Cam } from './ground';
 import { drawText, fromRight, layout, script, type TextOpts, turned, unturn } from './lettering';
 import { back, clamp, type Ctx, type Pen, smooth } from './pen';
@@ -56,7 +56,7 @@ export function walkCrew(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, nu
 }
 function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (k: string, vars?: Record<string, string | number>) => string, rtl: boolean): { x: number; y: number; w: number; h: number } {
   const lang = script.lang, SLOT = slotOf(lang), plan = crewPlan(v, c.calm), digits = plan.since.length, at = crewSpot(c, lang, digits), fell = v.hik.fall ? (c.calm ? 1 : smooth((v.hik.fall.t - 0.12) / 0.4)) : 0,
-    beside = v.thumb ? 74 * c.w / 390 : 0, words = fell ? tr('score', { n: '' }).replace(/^\s*(m|متر)\s+/, '').trim() : '', O: TextOpts = { weight: 0.142, seed: 9 }, least = 24 * c.w / 390, unitW = lang === 'fa' ? 62 : 104, wants = (SLOT * digits + unitW) * at.h / 100;
+    beside = v.thumb ? 74 * c.w / 390 * smooth(((v.hik.fall?.t ?? 9) - 1.2) / 0.25) : 0, words = fell ? tr('score', { n: '' }).replace(/^\s*(m|متر)\s+/, '').trim() : '', O: TextOpts = { weight: 0.142, seed: 9 }, least = 24 * c.w / 390, unitW = unitWidth(lang) + (fell ? 26 : 0), wants = (SLOT * digits + unitW) * at.h / 100;
   if (fell) at.h *= 1 - fell * (1 - Math.min(1, (c.w - 40 - beside - layout(words, least, O).width) / wants)); // room for the words
   const u = at.h / 100, W = SLOT * digits * u, still = c.calm, was = { amp: p.amp, halo: p.halo };
   if (fell) at.right += (rtl ? c.w - 20 - 16 * u - at.right : 20 + W - at.right) * fell; // to the margin where the rest is written
@@ -69,7 +69,7 @@ function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (
     if (still || v.hik.fall) return s;
     if (i === 0 && comes < 1) { const k = 1 - (1 - comes) ** 1.5; return { dx: -(1 - k) * (at.right - W + 70) / u, run: true, eyes: 'pop' }; }
     if (i > 0 && comes >= 1 && newest < LATE + 0.18 && newest >= LATE && plan.n < 2 * 10 ** (digits - 1) ) { const b = Math.sin(((newest - LATE) / 0.18) * Math.PI); s.dx = 9 * b; s.rot = (s.rot ?? 0) + 0.16 * b; } // and does not stop in time
-    if (q < SETTLES) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 30 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.2 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
+    if (q < SETTLES) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 22 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.2 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
     return s;
   };
   if (!still && !v.hik.fall && comes >= 1 && plan.n > 1) { // whoever was the last metre is stamped flat by the next one
@@ -77,7 +77,7 @@ function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (
   }
   const squeeze = comes < 1 && lang === 'fa' ? (1 - back(clamp(comes * 1.6))) * SLOT : 0; // in Persian the unit stands where the new one has to go, and makes room
   drawCrew(p, { ...common, x, n: plan.n, mood: plan.mood, hold: plan.mood === 'dance' ? undefined : plan.hold, unit: true, unitDx: squeeze, shift });
-  let left = at.right - W, right = at.right; const m = (lang === 'fa' ? 62 : 78) * u + (v.hik.fall && lang !== 'fa' ? 26 * u : 0); if (rtl) left -= m; else right += m;
+  let left = at.right - W, right = at.right; const m = unitW * u; if (rtl) left -= m; else right += m;
   const said = v.texts.find((t) => t.key === 'score'); if (v.hik.fall && said) { // they are the number and the m; he writes the rest
     const room = rtl ? left - 16 - beside : c.w - right - 16 - beside, o: TextOpts = { ...O, color: p.mono || p.ink }, full = 40 * c.w / 390, size = Math.min(full, full * room / layout(words, full, o).width), wide = layout(words, size, o).width, rev = c.calm ? 1 : clamp((said.t - 0.25) / 0.25);
     if (rev > 0 && size > 0) drawText(ctx, words, rtl ? left - wide - 4 : right + 4, at.y - 2 * u, size, { ...o, reveal: rev }); if (rtl) left -= wide + 4; else right += wide + 4;

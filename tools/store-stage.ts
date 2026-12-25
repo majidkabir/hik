@@ -29,7 +29,7 @@ export class Stage {
     const art = createArt(), off = canvas(w * k, tall * k), g = off.getContext('2d')!, opt = { w, h: tall, safeTop: 0, safeBottom: 0, calm: true, lang: 'en' as const, tr: () => '' }; // no writing in the street: it would have to be in ten languages
     art.resize(w, tall, k); for (const _ of [0, 1]) { g.setTransform(k, 0, 0, k, 0, 0); art.render(g, v, opt); }
     const y = this.ground - Math.round(tall * PAVEMENT); this.ctx.fillStyle = PAL[o.place].sky; this.ctx.fillRect(0, 0, W, H); this.ctx.drawImage(off, 0, y, w, tall);
-    if (y > 0) this.ctx.fillRect(0, 0, W, y + 1);
+    if (y > 0) this.ctx.fillRect(0, 0, W, y + 1); if (o.place === 2) { this.ctx.fillStyle = PAL[2].fence; this.ctx.fillRect(0, this.ground - 8, W, 7); }
   }
   him(x: number, y: number, k: number, pose: Partial<Pose>, turn = 0, rim = 3.2, seed = 31): void {
     const { ctx, p } = this, o = { ...stand(), noMug: true, ...pose }; ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(k, k); const was = p.amp; p.amp = 0.5; p.fine = 2;
@@ -47,9 +47,9 @@ export class Stage {
   crew(o: Omit<CrewOptions, 'lang'>): Member[] { this.p.begin(21); drawCrew(this.p, { lang: 'en', ...o }); return crewAt({ lang: 'en', ...o }); }
   /** What the picture says, where the game writes too: on the pavement. As large as it can be: when it is long it is broken where that makes it largest. */
   caption(text: string, o: TextOpts & { top?: number; room?: number; wide?: number; x?: number; most?: number } = {}): number {
-    const { ctx } = this, top = o.top ?? this.ground + 14, room = o.room ?? H - top - 22, wide = o.wide ?? W - 34, t: TextOpts = { weight: 0.17, align: 'center', color: INK, drunk: 0.7, lineHeight: 0.98, seed: 4, ...o };
+    const { ctx } = this, top = o.top ?? this.ground + 14, room = o.room ?? H - top - 22, wide = o.wide ?? W - 34, t: TextOpts = { weight: 0.138, align: 'center', color: INK, drunk: 0.6, lineHeight: 0.98, seed: 4, ...o };
     let best = { size: 0, text }; for (const q of breaks(text)) { const lines = q.split('\n'), w = Math.max(...lines.map(l => layout(l, 100, t).width)), size = Math.min(o.most ?? 96, (wide / w) * 100, room / (0.98 * (lines.length - 1) + 0.98)); if (size * (q !== text && lines.some(l => l.length < 4) ? 0.7 : 1) > best.size * (lines.length > best.text.split('\n').length ? 1.06 : 1)) best = { size, text: q }; }
-    const n = best.text.split('\n').length, tall = best.size * ((n - 1) * 0.98 + 0.78), y = top + (room - tall) / 2 + best.size * 0.77; drawText(ctx, best.text, o.x ?? W / 2, y, best.size, t); return best.size;
+    const n = best.text.split('\n').length, tall = best.size * ((n - 1) * 0.98 + 0.78), y = top + (room - tall) / 2 + best.size * 0.77; write(ctx, best.text, o.x ?? W / 2, y, best.size, t); return best.size;
   }
   hat(x: number, y: number, k: number, turn: number): void { const { ctx, p } = this; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (const halo of [3.2, 0]) { p.halo = halo / k; p.begin(77); drawHat(p, 0, 0, turn, 2.9 / Math.pow(k, 0.55) * 1.35); } p.halo = 0; ctx.restore(); }
   /** Short lines that fly off: a creak, a bump. a: where to, in radians. */
@@ -59,9 +59,14 @@ export class Stage {
   png(): string { return this.c.toDataURL('image/png').split(',')[1]!; }
 }
 
-/** All the ways to break a caption into at most three lines. Where it is broken already it stays broken. */
+/** The hand of the game, with a marker that has been used before: its corners are round. So it stays clean when it is as large as a hand. */
+function write(ctx: Ctx, text: string, x: number, y: number, size: number, o: TextOpts): void {
+  const fill = ctx.fill.bind(ctx) as () => void; ctx.save(); ctx.lineJoin = ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = o.color ?? INK;
+  ctx.fill = (() => { fill(); ctx.stroke(); }) as typeof ctx.fill; try { drawText(ctx, text, x, y, size, o); } finally { ctx.fill = fill as typeof ctx.fill; ctx.restore(); }
+}
+/** The ways to break a caption into at most three lines. Where gallery.json has broken it, it is only broken again after a full stop. */
 function breaks(text: string): string[] {
-  const words = text.split(/( |\n)/), at = words.flatMap((w, i) => (w === ' ' ? [i] : [])), have = text.split('\n').length, out = [text];
+  const words = text.split(/( |\n)/), have = text.split('\n').length, at = words.flatMap((w, i) => (w === ' ' && (have === 1 || words[i - 1]!.endsWith('.')) ? [i] : [])), out = [text];
   const put = (is: number[]): string => words.map((w, i) => (is.includes(i) ? '\n' : w)).join('');
   if (have < 3) for (const i of at) out.push(put([i])); if (have < 2) for (const i of at) for (const j of at) if (j > i) out.push(put([i, j])); return out;
 }

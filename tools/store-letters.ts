@@ -65,7 +65,7 @@ function band(ch: Giant, o: GiantOptions, s: Stroke, i: number, more: number): S
 }
 export function drawGiant(p: Pen, ch: Giant, o: GiantOptions): void {
   const c: Ctx = p.ctx, all = strokes(ch, o), lw = o.lw ?? o.h * 0.016, deep = (o.deep ?? 0.035) * o.h, face = o.face ?? GIANT.face, paint = (s: Shape, col: string, dx = 0, dy = 0): void => { trace(c, s, 0, 0, dx, dy); c.fillStyle = col; c.fill(); };
-  const edges = all.map((s, i) => band(ch, o, s, i, lw)), fronts = all.map((s, i) => band(ch, o, s, i, 0)), N = Math.max(1, Math.ceil(deep / 3));
+  const edges = all.map((s, i) => band(ch, o, s, i, lw)), fronts = all.map((s, i) => band(ch, o, s, i, 0)), N = Math.max(1, Math.ceil(deep / 0.8));
   if (deep > 0) { for (let k = N; k > 0; k--) for (const e of edges) paint(e, o.edge ?? GIANT.edge, (deep * k) / N, (deep * 0.55 * k) / N); for (let k = N; k > 0; k--) for (const e of fronts) paint(e, o.side ?? GIANT.side, (deep * k) / N, (deep * 0.55 * k) / N); }
   for (const e of edges) paint(e, o.edge ?? GIANT.edge); for (const e of fronts) paint(e, face);
   c.save(); c.globalAlpha = 0.5; c.strokeStyle = o.mark ?? GIANT.mark; c.lineWidth = o.h * 0.011; c.lineCap = c.lineJoin = 'round'; // coloured in with one zigzag, like everything here

@@ -13,6 +13,7 @@ import { directionOf, wantedBy } from './language';
 import { hangUp, LEAST, type Kept } from './kept';
 import { createLoop } from './loop';
 import { createAlbum } from './moments';
+import { createBeat, readBeat } from './beat';
 import { keep, load } from './saves';
 import { createScreens } from './screens';
 import { createSession } from './session';
@@ -25,7 +26,7 @@ const inApp = (globalThis as { Capacitor?: { isNativePlatform?(): boolean } }).C
 const phone = inApp ? await import('./phone') : undefined;
 await phone?.restoreSave(() => { // the copy came when he was already walking: from now on it is this one
   const old = load();
-  Object.assign(save.progress, old.progress); Object.assign(settings, old.settings); if (old.lost) save.lost = old.lost; applySettings();
+  Object.assign(save.progress, old.progress); Object.assign(settings, old.settings); if (old.lost) save.lost = old.lost; save.beat ??= old.beat; applySettings();
 });
 
 const test = testOptions(new URLSearchParams(location.search));
@@ -48,7 +49,7 @@ const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
 if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
 
-const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters });
+const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => session.carryOn(now()), changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
@@ -71,8 +72,24 @@ function withPoster(view: GameView): GameView {
   album.look(view);
   if (!view.hik.fall) hung = undefined;
   else if (!hung && view.told && view.told.far >= LEAST && game.run.touched) { const shots = album.shots(); if (shots.length) { hung = hangUp(save.lost!, view.told, shots); remember(); void import('./lost'); } }
-  return hung ? { ...view, poster: { title: tr('lost'), name: save.lost!.name } } : view;
+  return hung && save.progress.best <= game.run.bestWas ? { ...view, poster: { title: tr('lost'), name: save.lost!.name } } : view;
 }
+
+// The record (docs/V12.md B). The button sends the best ever, after every walk that somebody has walked, and from the fridge.
+function fillRecord(page: HTMLElement): void {
+  const n = save.progress.best, name = `hik-${n}`;
+  void import('./record').then(m => { if (page.dataset.screen === 'record') m.openRecord(page, { n, lang: lang(), tr, tell: screens.tell, plane: stage.plane, send: (c, text) => (phone?.send(pngOf(c), text, 'hik') ?? sendFromBrowser(pngOf(c), text, name)) }); });
+}
+function boast(view: GameView): void {
+  const { fallen, touched, bestWas } = game.run, n = save.progress.best, fresh = n > bestWas;
+  if (!fallen || !touched || !n) { screens.boast(undefined); return; }
+  if (fallen.t > 0.6) void import('./record'); // so that it is there when somebody taps
+  screens.boast(stage.boast(view, n, fresh));
+}
+// What somebody else got: the number in the link. It is kept until it has been passed, and then it is gone.
+const params = new URLSearchParams(location.search), sent = readBeat(params.get('beat'));
+if (sent) { save.beat = sent; if (!test.leavesNoTrace) { params.delete('beat'); history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}`); } }
+const beat = createBeat(save, () => { audio.events([{ type: 'record' }]); if (settings.vibration) motor.firm(); remember(); });
 
 /** A test walk leaves no trace in the real save. */
 function remember(): void {
@@ -108,8 +125,9 @@ function draw(at: number): void {
   requestAnimationFrame(draw);
   if (!stage.due(at, session.resting)) return;
   session.tick(at);
-  const seen = session.view(at), view = seen && withPoster(seen);
+  const seen = session.view(at), view = seen && beat.look(withPoster(seen), game.run.touched);
   if (view) stage.draw(view, { calm: calm(), lang: lang(), tr });
+  if (view) boast(view); else screens.boast(undefined);
   screens.spot(view && stage.poster(view), () => { chosen = hung; screens.show('lost'); });
 }
 stage.surface.setAttribute('role', 'button'); stage.surface.tabIndex = 0;

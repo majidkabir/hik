@@ -2,6 +2,7 @@
 import type { GameView, Mark, ObstacleView, PavementText } from '../contract';
 import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, poly, S, seg, type Shape, Shelf, smooth, spline, stroke } from './pen';
 import { drawText, fromRight, layout, measureText, script, strokesOf, type TextOpts, turned, unturn } from './lettering';
+import { crewIsOut } from './crew-walk';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
 
 const WORD = '#a80a1c'; // red for words: x, o and the ring are brighter
@@ -53,7 +54,7 @@ export function drawPavement(ctx: Ctx, p: Pen, c: Cam, look: Look, x0: number, x
     ctx.stroke();
     if (lean && view.slopeAt(i * 1.4) - view.slopeAt(i * 1.4 + 0.4) > 0.012) { ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(X + 10, y + 22); ctx.lineTo(X + 36, hill(X + 26) + 24); ctx.moveTo(X + 27, hill(X + 26) + 16); ctx.lineTo(X + 37, hill(X + 26) + 24); ctx.lineTo(X + 26, hill(X + 26) + 31); ctx.stroke(); }
   }
-  if (view.paused !== undefined) { if (D > 200 && !proper) { p.halo = 0; p.mono = ''; p.amp = 0; const z = c.w * 0.15; hopscotch(ctx, p, c.w * 0.12, c.ground + D * 0.88 - z - 24, z, PAL[look].shadow, 3); } } // somebody has to pass the time
+  if (view.paused !== undefined) { if (D > 200 && !proper && !crewIsOut(view)) { p.halo = 0; p.mono = ''; p.amp = 0; const z = c.w * 0.15; hopscotch(ctx, p, c.w * 0.12, c.ground + D * 0.88 - z - 24, z, PAL[look].shadow, 3); } } // somebody has to pass the time
   else if (!proper && !written) litter(ctx, p, c, look, m0, m1, D, free);
   if (look === 4) { ctx.globalAlpha = 0.55; ctx.lineWidth = 1.1; ctx.strokeStyle = BIRO; ctx.beginPath(); const J = (9 * c.ppm) / 62, g0 = Math.floor(c.camX * c.ppm / J), g1 = g0 + c.w / J + 3; for (let i = g0; i < g1; i++) { const X = i * J - c.camX * c.ppm; if (X < x0 - 12 || X > x1 || pits.some(([a, b]) => X > a - 10 && X < b + 2)) continue; const y = hill(X); ctx.moveTo(X + 8, y + 3); ctx.lineTo(X + 2 + hash(i, 1) * 3, y + 17 + 5 * hash(i, 2)); } ctx.stroke(); ctx.globalAlpha = 1; }
   p.halo = 0; p.mono = ''; for (const [a, b] of pits) if (b > x0 - 20 && a < x1 + 20) hole(ctx, p, a, b, hill(a), hill(b), holeDepth(c), look === 4 ? BIRO : INK, c.w / 390);
@@ -144,7 +145,7 @@ export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
 
 // ---------- writing ----------
 const STYLE: Record<PavementText['style'], { size: number; weight: number; color: string; top: number; stick: boolean; double?: boolean; max: number }> = {
-  title: { size: 148, weight: 0.19, color: INK, top: 0.24, stick: false, max: 9 }, place: { size: 43, weight: 0.17, color: INK, top: 0.33, stick: false, max: 9 }, note: { size: 24, weight: 0.12, color: INK, top: 0.15, stick: false, max: 0.9 },
+  title: { size: 148, weight: 0.19, color: INK, top: 0.24, stick: false, max: 9 }, place: { size: 43, weight: 0.17, color: INK, top: 0.2, stick: false, max: 9 }, note: { size: 24, weight: 0.12, color: INK, top: 0.15, stick: false, max: 0.9 },
   excuse: { size: 29, weight: 0.13, color: INK, top: 0.2, stick: true, max: 0.92 }, score: { size: 54, weight: 0.142, color: INK, top: 0.3, stick: true, max: 0.94 },
   record: { size: 20, weight: 0.13, color: INK, top: 0.42, stick: false, max: 0.5 }, measure: { size: 31, weight: 0.14, color: WORD, top: 0.17, stick: false, double: true, max: 0.92 },
 };
@@ -153,24 +154,24 @@ const cache = new Shelf<{ c: HTMLCanvasElement }>(5e6);
 interface Row { t: PavementText; text: string; x: number; y: number; w: number; h: number; size: number; st: (typeof STYLE)['title']; opts: TextOpts }
 export interface Box { key: string; x: number; y: number; w: number; h: number; base: number }
 // Room is made by leaving out, first how far home was, then the old record; only then by writing smaller. Nothing on the page goes under 18 px if it can be helped.
-const FITS: [number, string[]][] = [[1, []], [0.94, []], [0.88, []], [1, ['homeWas']], [0.88, ['homeWas']], [0.88, ['homeWas', 'best']], [0.78, ['homeWas', 'best']], [0.68, ['homeWas', 'best']]];
-export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string, low = 0): Box[] { // low: how far down a sloping street the ring reaches
-  const u = Math.min(c.w / 390, (c.h - c.ground) / 255), D = c.h - c.ground, m = 16, floor = Math.min(c.h - c.bottom - 2, c.ground + D * 0.885); let rows: Row[] = []; if (texts.some((t) => t.style === 'excuse')) texts = texts.filter((t) => t.style === 'excuse' || t.style === 'score'); // he has the page to himself
+const FITS: [number, string[]][] = [[1, []], [0.94, []], [0.88, []], [0.8, []], [1, ['homeWas']], [0.88, ['homeWas']], [0.88, ['homeWas', 'best']], [0.78, ['homeWas', 'best']], [0.68, ['homeWas', 'best']]];
+export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string, low = 0, crew?: number): Box[] { // low: how far down a sloping street the ring reaches. crew: where the hats of the number begin (crew-walk.ts); it is the score, and nothing is written over it
+  const u = Math.min(c.w / 390, (c.h - c.ground) / 255), D = c.h - c.ground, m = 16, floor = crew ?? Math.min(c.h - c.bottom - 2, c.ground + D * 0.885); let rows: Row[] = []; if (texts.some((t) => t.style === 'excuse')) texts = texts.filter((t) => t.style === 'excuse' || t.style === 'score'); // he has the page to himself
   for (const [shrink, without] of FITS) { // the longest excuse, in Danish, on the shortest phone, still fits
-    rows = [];
+    if (shrink === 0.8 && u < 0.86) continue; rows = []; // on a small telephone that would be too small
     const hole = holes.some(([a, b]) => b > -10 && a < c.w + 10), measured = texts.some((t) => t.style === 'measure' && t.key !== 'sandwich' && sx(c, t.x) > -c.w * 0.5 && sx(c, t.x) < c.w * 0.9);
     for (const t of texts) {
-      if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || without.includes(t.key) || (lesson && t.style !== 'record')) continue; // on paper: houseNotes()
+      if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || (crew !== undefined && t.key === 'score') || without.includes(t.key) || (lesson && t.style !== 'record')) continue; // on paper: houseNotes()
       if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
-      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: STYLE.place.top } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style], size = st.size * (t.style === 'title' && script.lang === 'fa' ? 0.8 : 1) * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1), opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
+      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: 0.2 } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style]; let size = st.size * (t.style === 'title' && script.lang === 'fa' ? 0.8 : 1) * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1); const opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
       if (t.style === 'note') { text = sentences(text, size, opts); opts.maxWidth = even(text, size, opts); }
       if (t.style === 'excuse' && script.lang === 'fa') text = sentences(text, size, opts); // short sentences, and tall lines: one under the other
-      const L = layout(text, size, opts); let x = sx(c, t.x);
+      let L = layout(text, size, opts), x = sx(c, t.x); if (t.style === 'place' && L.width > c.w - 2 * m) { size *= (c.w - 2 * m) / L.width; L = layout(text, size, opts); } // the longest name of a place, in Persian
       const right = Math.max(m, c.w - L.width - m), edge = KEEPS * c.ppm;
       if (fromRight()) x = t.style === 'record' ? x - L.width - 28 : x > right ? (t.t > 0.02 && !st.stick && x > c.w * 0.75 ? x : right) : x >= edge - 1 || (st.stick && x + L.width > -60) ? right : right + x - edge; // the first word is the one at the right: whole on the page from the first moment, it stands at that side for as long as others stand at the left, and leaves with the street
       else if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, right); // what matters stays on the page
       if (x > c.w + 10 || x + L.width < -20) continue;
-      rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * st.top + (st.stick ? low : 0)) + (hole && t.style === 'place' ? 0.4 * c.ppm : 0), w: L.width, h: L.height, size, st, opts });
+      rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * (crew !== undefined && t.style === 'excuse' ? 0.16 : st.top) + (st.stick ? low : 0)) + (hole && t.style === 'place' ? Math.max(0, Math.min(0.4 * c.ppm, floor - c.ground - D * st.top - size)) : 0), w: L.width, h: L.height, size, st, opts });
     }
     const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); if (!fromRight()) for (const r of stuck) r.x = x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
@@ -286,9 +287,10 @@ export function nearMisses(ctx: Ctx, p: Pen, c: Cam, list: { x: number; y: numbe
 // after the first fall ever: a thumb that taps, and the word
 export function again(ctx: Ctx, p: Pen, c: Cam, t: number, text: string, boxes: Box[]): void { // on the last row, beside how far home was. The word only where there is room for it
   const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, rtl = fromRight(), x = rtl ? 48 * u : c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
-  const base = Math.min(Math.max(last ? last.base : 0, under), c.h - 26 * u), tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2, left = rtl ? x + 26 * u : x - 24 * u - w;
-  if (boxes.every((b) => (rtl ? b.x - 16 * u > left + w : b.x + b.w + 16 * u < left) || b.y > base + 6 * u || b.y + b.h < base - size * 0.8)) drawText(ctx, text, left, base, size, { weight: 0.15, color: INK, seed: 3 });
-  p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.6; p.begin(3); ctx.save(); ctx.translate(x, base + (2 + tap * 7) * u); ctx.scale(u, u); drawThumb(p, tap > 0.55); ctx.restore();
+  const crew = boxes.find((b) => b.key === 'crew'), base = crew ? crew.base + 4 * u : Math.min(Math.max(last ? last.base : 0, under), c.h - 26 * u), tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2, left = rtl ? x + 26 * u : x - 24 * u - w;
+  if (crew) { const y = base - 76 * u, X = rtl ? 14 * u : c.w - 14 * u - w; if (boxes.every((b) => b.key === 'crew' || b.y + b.h < y || (rtl ? b.x > X + w + 6 : b.x + b.w < X - 6))) drawText(ctx, text, X, y + size * 0.8, size, { weight: 0.15, color: pens.ink, seed: 3 }); }
+  else if (boxes.every((b) => (rtl ? b.x - 16 * u > left + w : b.x + b.w + 16 * u < left) || b.y > base + 6 * u || b.y + b.h < base - size * 0.8)) drawText(ctx, text, left, base, size, { weight: 0.15, color: INK, seed: 3 });
+  p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.6; p.begin(3); ctx.save(); ctx.translate(x, base + ((crew ? -46 : 2) + tap * 7) * u); ctx.scale(crew ? u * 0.85 : u, crew ? u * 0.85 : u); drawThumb(p, tap > 0.55); ctx.restore();
 }
 function drawThumb(p: Pen, pressed: boolean): void {
   const g = '#3b3f52'; p.shape({ ...S('-15,64! -17,22 -16,2 0,-12 16,2 17,24 30,34 34,64!'), closed: true }, '#fff', 4, g, 0, 0); p.line(S('-8,2 0,-6 9,2 8,14 -7,14 z'), 2.6, g); p.line(S('-9,30 0,33 9,30'), 2.4, g); p.line(S('-8,38 0,41 8,38'), 2.4, g);
@@ -296,9 +298,9 @@ function drawThumb(p: Pen, pressed: boolean): void {
 }
 // the artist helps, once: a pencil thumb, pressing for as long as is needed
 export function thumb(ctx: Ctx, p: Pen, c: Cam, q: { x: number; xEnd: number; down: boolean }, t: number): void {
-  const a = sx(c, q.x), b = sx(c, q.xEnd), y = c.ground + 74, u = c.w / 390, g = '#3b3f52', dip = q.down ? 5 : c.calm ? 0 : Math.abs(Math.sin(t * 3)) * -9; p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.6;
+  const a = sx(c, q.x), b = sx(c, q.xEnd), u = Math.min(c.w / 390, (c.h - c.ground) / 255), y = c.ground + 63 * u, g = '#3b3f52', dip = q.down ? 5 : c.calm ? 0 : Math.abs(Math.sin(t * 3)) * -9; p.halo = 0; p.mono = ''; p.amp = c.calm ? 0 : 0.6;
   p.begin(3); ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([9, 9]); ctx.beginPath(); ctx.moveTo(a, y - 6); ctx.lineTo(b, y - 6); ctx.stroke(); ctx.setLineDash([]);
-  p.line({ closed: false, p: [b, y - 4, b + 1, y - 20, b, y - 38] }, 4, g, 1); p.line({ closed: false, p: [b - 10, y - 26, b - 4, y - 33, b, y - 39] }, 4, g); p.line({ closed: false, p: [b + 10, y - 26, b + 4, y - 33, b, y - 39] }, 4, g); // and let go here
+  p.line({ closed: false, p: [b, y - 4 * u, b + 1, y - 16 * u, b, y - 29 * u] }, 4, g, 1); p.line({ closed: false, p: [b - 9 * u, y - 19 * u, b - 4 * u, y - 25 * u, b, y - 30 * u] }, 4, g); p.line({ closed: false, p: [b + 9 * u, y - 19 * u, b + 4 * u, y - 25 * u, b, y - 30 * u] }, 4, g); // and let go here
   const X = q.down ? clamp(c.w * 0.2, a, b) : a; ctx.save(); ctx.translate(X, y + dip); ctx.scale(u, u);
   drawThumb(p, q.down); ctx.restore();
 }

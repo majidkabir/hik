@@ -31,6 +31,14 @@
 - **Hats** are `HAT_SIZE`, each half a beat later than the one below. The newest comes up behind his back. The top one has a face. When he takes his hat off there is another one under it. When he falls they fly on over the thing and wait on the other side, biggest first, asleep.
 - Calm: same poses and numbers, half the squash, no star, no scraps, no jump of the page.
 
+## The crew: the metres walk along (`crew.ts`, `crew-walk.ts`)
+- **The handwriting has got legs.** Solid ink like everything he writes, white eyes, one coloured thing each. The shape of the figure is never touched; the joke is in legs, faces and timing. 0 rolls, 1 is stiff in a bow tie, 2 is a swan that swims backwards, 3 is all tongue, 4 hops on its one leg, 5 wears a cap, 6 is 9 on a bad night, 7 leans, 8 is out of breath, 9 carries its hat high. The m is a dog. Persian ones are others: ۰ is very small and runs, ۵ is a heart upside down, ۷ is ۸ walking on its hands. Persian figures are drawn thinner, or ۲ ۳ ۴ close up.
+- How to call them is written at the top of `crew.ts`. Their pen is the pen of the place: ballpoint in The margin, chalk in the power cut.
+- **In the walk** they stand on the kerb, above the home bar, each in a place of the same width, so that nobody moves when the last one changes. **The eye belongs on the street**, so a metre only changes: the new one is there, and one small thing of his is late (`comes` in `crew.ts`: a hat that lands, a tie still turning, a foot, a blink). Every tenth metre, and only when nothing is coming, the next one jumps on the last one and stamps it flat (0.1 s, `stamps()`). A new figure at 10, 100 and 1000 runs in 0.6 s late and does not stop in time. Every full 100 m from 200 on: one of six small things (`turn()`), under a second. A new record: a chorus line, and one of them always kicks the wrong way.
+- **After a fall they are the score.** They fall like dominoes, all the same way, or two of them become one letter, and slide to the margin; he only writes "too far" beside them. `drawTexts()` keeps clear of their hats. The names of the places stand higher than before for the same reason.
+- Shoes, hands, eyes and bodies are kept as small pictures. Calm: they stand, and only change.
+- Look at them: `PORT=5311 python3 tools/crew-sheet.py out.png "lang=fa&moods=walk,heap&ns=397&h=60"` (`film=8`, `eve=dark`, `look=4`, `bench=1`), and in the film tool `dist=97`, `dist=100&best=101`.
+
 ## Tonight, sights and rare things
 - **Every evening is another page of the same book.** Colours in `eve-colours.ts` (`keep`: how much of the place stays; the hat's family has a night for each), sky, props and windows in `eves.ts`, pavement and things in `eve-ground.ts`. Recognisable within a second, or it is not an evening.
 - dark: white pencil on black, candles in the windows, colour only while a hiccup gives light; when he falls the power comes back. snow: paper left bare, prints stay. turned: one mirrored page, `drawText` turns itself back (`turned`, `unturn` in `lettering.ts`). bed: pencil lines, colour stops halfway. glasses: printed twice. hush: one hic wakes one window. other: the blue one does everything 0.4 s later and simply goes in. swapped, none: `swap.ts`.
@@ -111,6 +119,15 @@ In a slip, the first canvas is `sticker('magnet', 22)`, the second `sticker(gag 
 - **On the page** the paper is there at once, then the words, then the picture. Two canvases, for ever the same two: the paper, and the name on top of it.
 - **The small one** in the street hangs above her roof, in front of the smoke, and clear of her slip; `posterSpot()` also tells the app where the button goes.
 - Look at them: `python3 tools/lost-posters.py` (`--rare`, `--each`, `--small`), and read them: `node tools/lost-check.mjs en`.
+
+## The record, to send (`record.ts`, `boast.ts`, `flag.ts`)
+- 360 x 450 units, sent as 1080 x 1350. **The number is read first**, also at 300 px: the crew as big as fits (`crewWidth`), black with a rim of paper, on one loud flat sky. Under it, on the pavement: a caption that goes on from the number, one dry line, the dare in red, and at the bottom the name and majidkabir.github.io/hik (`signature()`), from the left in Persian too: some chats keep only the picture. No number is written again.
+- **Twelve scenes** in `SCENES`, each from and to so many metres: they carry him, he hiccups and they jump, they sleep against him, he shakes hands, he walks away from home while they point, a chorus line, a team photo, he balances and they cannot look, he only leaned on the first one, he looks over the top, he walks over their heads, he holds them up. 
+- The same number begins with the same scene; a tap on the picture gives the next.
+- **The whole number is on the paper**, hands and shoes too: `fit` makes them smaller and pushes them aside, and Hik is drawn before them, so nothing of his is over a figure. For the team photo they stand on a bench.
+- **The button** has the number on its feet, the word and a paper plane. It goes beside the red ring or above it (`ringOf` in `ring.ts`), never over it, as a card or, where there is little room, as a row; her slip ends 3.2 m up to make room. 0.9 s after a fall; for 0.65 s more it lets fingers through to "again". Bigger and pink after a new record, and they dance. The small LOST poster is smaller than it, comes at 3 s, and not at all after a new record (then it is on the fridge).
+- **The flag** (`?beat=397`) is his sock: white, two green stripes. On the garden wall, never on the pavement, so that it is not taken for something in the way. A small sign at 7 m says how far. Passed, it pulls itself up, hops along for 2.7 s, turns round and says "Fine."
+- Look at them: `npx vite --port 5199`, then `python3 tools/record-pictures.py x.png --scenes 397` or `--lang fa --n 7,48,1204`.
 
 ## Stickers
 Ids: the 12 gags, the 12 obstacles, `oneEye dejaVu words lean slipped`, `water sandwich`, `gear fridge pause play back`, `hik house x o magnet` (eight different ones, in turn), `icon` (square, full bleed) and `icon-source` (see-through).

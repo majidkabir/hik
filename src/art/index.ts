@@ -19,8 +19,12 @@ import { changed, remembered, wished, wishSlip } from './wishes';
 import { hikStands, houseWalks, nextDoor } from './swap';
 import { drawHouse, dimension, follow, houseBehind, houseBody, visitPose } from './house';
 import { drawSticker } from './stickers';
+import { drawFlag } from './flag';
 import { hangSmall } from './small';
+import { culpritOf, ringOf } from './ring';
 import { Words } from './words';
+import { clearCrew } from './crew';
+import { crewIsOut, crewSpot, metresOf, walkCrew } from './crew-walk';
 import { HAT_SIZE, hatFace, Hats, hit, isBig, numbers, punch, rideOf, scraps } from './juice';
 
 const CHALK = '#ffe9c4', SOOT = '#14102a'; // the power cut: white pencil on black paper
@@ -77,14 +81,16 @@ export function createArt(): Art {
     for (const ob of v.obstacles) { if (ob.id === 'undrawn' && !ob.word && !ob.plank && v.hitStop < 0.3) undrawnNote(ctx, cam, ob, o.tr('noteUndrawn'), lookAt(sx(cam, ob.x + ob.w / 2)), eve === 'bed' || eve === 'glasses'); if (ob.ghost !== undefined || ob.id === 'undrawn' || ob.word || ob.gone) continue; const x = sx(cam, ob.x), w = ob.w * ppm; if (x > o.w + 60 || x + w < -60) continue; const air = ob.y ?? 0; shade(lookAt(x), x, w, gy(ob.x), air ? 0.7 : ob.lo > 0.4 && ob.id !== 'lamp' ? 0.9 : 1); }
     const h = v.hik, hg = gy(h.x), hl = lookAt(sx(cam, h.x));
     // what he fell over, and he falls to the left of it, so that both can be seen
-    let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { let d = 1e9; for (const q of v.obstacles) if (q.id === h.fall.by && q.ghost === undefined) { const e = Math.abs(clamp(h.x, q.x, q.x + q.w) - h.x); if (e < d) { d = e; culprit = q; } } if (culprit && culprit.id !== 'jogger' && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const left = culprit.x - 0.62, right = culprit.x + culprit.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) fallDx = want * smooth(h.fall.t / 0.3); } } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
+    let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { culprit = culpritOf(v); if (culprit && culprit.id !== 'jogger' && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const left = culprit.x - 0.62, right = culprit.x + culprit.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) fallDx = want * smooth(h.fall.t / 0.3); } } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
     const hx = sx(cam, h.x + fallDx);
     if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.16, 0.4, 1));
-    let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0);
+    const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length) : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
+    let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0, crew && crew.top - (h.fall ? (/[59]/.test(String(metresOf(v))) ? 0.26 : 0.08) * crew.h : 0));
     if (v.boo < 0.5 && !h.fall && v.paused === undefined) notes = () => houseNotes(ctx, p, cam, v.texts, lookAt(o.w * 0.5), h.sandwich && h.mode !== 'visit' && !v.obstacles.some((q) => q.lo > 0.05 && q.x + q.w > h.x - 0.6 && q.x < h.x + 4) ? [hx - 0.42 * ppm, hg - (h.y + 0.84) * ppm] : undefined, o.tr);
-    p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x));
+    if (v.rare?.id !== 'late') metres(); p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x));
 
     const houseAt = (hs: NonNullable<GameView['house']>, look: Look, layer: 'back' | 'front'): void => { if (v.nextDoor !== undefined) { if (layer === 'back') nextDoor(p, v.nextDoor, env(look)); } else if (home) { if (layer === 'back') { const q = herPose(v, still), at = there; if (at?.inside && at.pose) q.inside = () => { const c = p.ctx, mono = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(at.x * 100, 0); c.scale(at.scale, at.scale); drawHik(p, at.pose!, lw); c.restore(); p.mono = mono; p.ink = ink; }; houseBody(p, q, env(look)); } } else if (eve !== 'swapped') { drawHouse(p, hs, v, env(look), layer); if (layer === 'back') { hatsOnHouse(p, v, lw, still); if (p.halo <= 0) visitorIn(p, v); } } else if (layer === 'back') hikStands(p, hs, v, env(look)); };
+    if (v.beat && !home && v.boo < 0.5) drawFlag(ctx, p, cam, v, o, lookAt);
     if (v.poster && !home) hangSmall(ctx, p, cam, v, o.safeTop, 'pole');
     // 3. what is in the way. When he sleeps she stands behind all of it, and leans over
     const asleep = v.house && v.house.phase === 'waiting' && h.mode === 'asleep';
@@ -187,21 +193,18 @@ export function createArt(): Art {
       if (seen) comingUp(ctx, p, cam, seen.id, clamp((seen.of - seen.in + 0.02) / 0.12), o.tr); else if (inside) comingUp(ctx, p, cam, inside.id, still ? 1 : clamp((0.8 - (edge - inside.x)) / 0.25), o.tr);
     }
     if (rare?.id === 'horse') { const lk = lookAt(sx(cam, rare.x)); atM(rare.x, 0, () => twice(lk, false, 71 + step, () => drawHorse(p, v, pose, lw, still, lk, env(lk)), 0.5)); }
-    if (rare?.id === 'gust') gust(ctx, p, cam, rare.t, lw, hx, hl); if (rare?.id === 'late' && !h.fall) late(ctx, p, cam, rare.t, hx, env(hl), !!h.shoes); if (rare?.id === 'hand' && rare.phase === 'rub') artist(ctx, p, cam, v, hl);
+    if (rare?.id === 'gust') gust(ctx, p, cam, rare.t, lw, hx, hl); if (rare?.id === 'late') { if (!h.fall) late(ctx, p, cam, rare.t, hx, env(hl), !!h.shoes); metres(); } if (rare?.id === 'hand' && rare.phase === 'rub') artist(ctx, p, cam, v, hl);
     // 5. the red pencil
     if (v.hitStop >= 0 && h.fall && (h.mode === 'fall' || h.mode === 'sit' || h.mode === 'asleep')) {
       const best = culprit;
-      if (best) { // round all of it, with air
-        const u = o.w / 390, out = best.id === 'crossout' ? [11, 10] : best.id === 'barrier' ? [0, 6] : best.id === 'bin' ? [0, 4] : [0, 0], x0 = sx(cam, best.x) - (out[0] / 100) * ppm, w = Math.min(best.w * ppm + (out[0] / 100) * ppm, o.w * 0.5), lift = (best.y ?? 0) * ppm, hangs = best.lo > 0.05;
-        const lo = best.id === 'undrawn' ? -holeDepth(cam) * 0.6 + 18 * u : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : 58 * u) : lift + (best.hi + out[1] / 100) * ppm, wide = best.w * ppm > o.w * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
-        redPencil(p, cam, v.hitStop, cx, gy(best.x) - (lo + hi) / 2, w / 2 + 18 * u, (hi - lo) / 2 + 18 * u);
+      if (best) { const q = ringOf(best, cam, hx); p.mono = ''; redPencil(p, cam, v.hitStop, q.x, gy(best.x) - cam.ground + q.y, q.rx, q.ry);
       }
     }
     if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));
     ctx.restore();
   }
   const nearest = (v: GameView): number => { for (const q of v.obstacles) if (q.id === 'cone' && Math.abs(q.x - v.hik.x) < 3) return q.x > v.hik.x ? 1 : -1; return Math.sin(v.camX * 0.8) > 0 ? 0.9 : -0.9; };
-  function resize(w: number, h: number, d: number): void { W = w; H = h; dpr = d; back.reset(d, w, h); clearTexts(); sprites.clear(); said.clear(); }
+  function resize(w: number, h: number, d: number): void { W = w; H = h; dpr = d; back.reset(d, w, h); clearTexts(); clearCrew(); sprites.clear(); said.clear(); }
   return { render, resize, sticker: (ctx, id, size) => drawSticker(ctx, id, size) };
 }
 

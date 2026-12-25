@@ -132,6 +132,7 @@ export interface PavementText { key: string; vars?: Record<string, string | numb
 
 export interface GameView {
   told?: Told;             // from the fall on
+  beat?: { n: number; since?: number }; // somebody else got so many metres (?beat=397, src/app/beat.ts): a flag stands there. since: seconds since he passed it, once
   poster?: { title: string; name: string }; // the small LOST poster that hangs there after a fall; name: '' if the hand has nothing to write there
   home?: HomeView; remembers?: Remembered;
   wished?: { id: WishId; t: number };              // one has come true: on the pavement, crossed out, 1.6 s
@@ -144,6 +145,7 @@ export interface GameView {
   doorAt?: number;       // where the next door is
   placeFrom?: number; placeTo?: number; // where `place` begins and ends; doors are not at the same metres in every run, and places come in any order
   nextNight?: number;    // the night that `nextPlace` belongs to
+  best?: number;           // the record when this go began, if there is one to pass: from the next whole metre on it is a new one
   t: number; dist: number; night: number; place: PlaceId;
   placeBlend: number;    // 0..1 how far the next place has taken over at the right edge
   tricks: TrickId[];

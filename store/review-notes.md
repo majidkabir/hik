@@ -1,6 +1,6 @@
 # Notes for App Review
 
-> **Changed 24 December 2026, paste again:** the whole Notes field. New: what a reviewer may meet, the wish list, and that he can get home.
+> **Changed 25 December 2026, paste again:** the whole Notes field. New: how the best distance is shared (1.2).
 
 Paste into App Store Connect → the version → App Review Information → Notes (limit 4000). Sign-in required: no.
 
@@ -25,6 +25,8 @@ What you may meet, all of it on purpose:
 He can get home. When most of the wishes have come true (at least an hour of play), the list only says "Nothing else. Just you." At the next door, touch just before the key is a metre from the lock and keep holding. This time the hiccup does not come. When the key is in, let go. He goes in, the street goes dark, and there is no button: this is an ending, not a freeze. After about 15 seconds, touch the screen and the game goes on.
 
 New in 1.1: after a walk the house may put up a LOST poster about it. The player can write a name on it (typed by the player, kept only on the phone) and send the picture with the system share sheet. The game does not read contacts or photos and sends nothing by itself.
+
+New in 1.2: after a walk the button "Show off" opens a picture of the player's best distance. "Send it" opens the system share sheet with that picture, one line of text and a link to the web version. The link has the distance in it (?beat=397) and nothing else; in the web version a flag then stands at that distance. Nothing is uploaded, and there is no leaderboard.
 
 The whole game is inside the app and runs without a connection. It uses the phone's haptics and storage.
 There is no account, no ads and no purchases, and it collects no data. The privacy text is under Settings, Privacy.

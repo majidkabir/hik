@@ -7,8 +7,9 @@ import type { Progress } from '../core/run';
 import { wanted } from '../core/wishes';
 import { LANGUAGES } from './language';
 import type { Save, Settings } from './saves';
+import type { Spot } from '../art/boast';
 
-export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge' | 'lost';
+export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge' | 'lost' | 'record';
 export interface Actions {
   pause(): void;
   carryOn(): void;
@@ -16,7 +17,10 @@ export interface Actions {
   learn(lang: Lang): Promise<void>;                   // the letters of a language, before anything is written in it
   sticker(id: string, size: number): HTMLElement;
   calm(): boolean; lang(): Lang;
+  plane(size: number): HTMLElement;                   // a paper plane: this goes to somebody
+  crew(at: Boast): HTMLElement;                       // the record, on its feet, for that button
   poster(page: HTMLElement): void;                    // fills the page with the poster that was asked for last (src/app/lost.ts)
+  record(page: HTMLElement): void;                    // fills the page with the best ever, ready to be sent (src/app/record.ts)
   posters(open: () => void): HTMLElement[];           // the ones on the fridge
 }
 export interface Screens {
@@ -27,10 +31,15 @@ export interface Screens {
   tell(text: string): void;                           // for screen readers
   /** The small poster in the street, for a finger: where it is on the screen, or nothing. */
   spot(at: { x: number; y: number; w: number; h: number } | undefined, onTap: () => void): void;
+  /** "Show off": the button after a fall. Where it is, the record that it sends, and whether it is a new one; or nothing. */
+  boast(at: Boast | undefined): void;
   readonly open: boolean;
   readonly pausing: boolean;                          // the street can be seen behind it
   readonly deep: boolean;                             // a page behind which there is another
 }
+
+/** touch: it has been there long enough to be meant. Until then a finger goes through it, to "again". */
+export type Boast = Spot;
 
 type Child = Node | string;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...children: Child[]): HTMLElementTagNameMap[K] {
@@ -40,11 +49,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', ...ch
 }
 
 export function createScreens(root: HTMLElement, save: Save, act: Actions): Screens {
-  const bar = el('nav', 'top'), small = el('button', 'small-poster'), page = el('section', 'page'), live = el('p', 'unseen');
+  const bar = el('nav', 'top'), small = el('button', 'small-poster'), boast = el('button', 'boast'), page = el('section', 'page'), live = el('p', 'unseen');
   live.setAttribute('aria-live', 'polite'); page.hidden = true;
-  small.type = 'button'; small.hidden = true;
-  root.append(bar, small, page, live);
-  let current: Screen | undefined, trail: Screen[] = [], barFor = '';
+  small.type = boast.type = 'button'; small.hidden = boast.hidden = true; boast.addEventListener('click', () => go('record'));
+  root.append(bar, small, boast, page, live);
+  let current: Screen | undefined, trail: Screen[] = [], barFor = '', boastFor = '';
   const tr = (key: TextKey, vars?: Vars): string => translate(act.lang(), key, vars);
 
   function button(label: string, onTap: () => void, className = '', icon?: string): HTMLButtonElement {
@@ -58,8 +67,9 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
 
   function draw(screen: Screen): void {
     current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0;
-    page.replaceChildren(...{ pause, settings, privacy, fridge, lost }[screen]());
+    page.replaceChildren(...{ pause, settings, privacy, fridge, lost, record }[screen]());
     if (screen === 'lost') act.poster(page);
+    if (screen === 'record') act.record(page);
     page.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   }
   function show(screen: Screen | undefined): void {
@@ -101,6 +111,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       button(tr('privacy'), () => go('privacy'), 'row'))];
   }
   const lost = (): Child[] => [el('header', '', button(tr('back'), back, 'icon', 'back'), el('h1', 'unseen', tr('makePoster')))];
+  const record = (): Child[] => [el('header', '', button(tr('back'), back, 'icon', 'back'), el('h1', 'unseen', tr('recordPicture')))];
   /** The public privacy page, as plain text: nothing in the game opens the network. */
   const address = el('p', 'address', 'majidkabir.github.io/hik/privacy.html');
   address.dir = 'ltr';
@@ -123,7 +134,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     slips.sort((a, b) => Number(a.classList.contains('empty')) - Number(b.classList.contains('empty')));
     const found = p.notes.length + p.excuses.length + p.nearly.length, { falls } = p.memory, twice = falls && falls.n >= KINDER.twice && `twice.${falls.by}`;
     if (twice && isTextKey(twice)) { slip('house', falls.by, twice, true); slips.unshift(slips.pop()!); } // she has had a word with it. It does not count, and is gone when he has got past
-    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => el('p', '', t))), ...wants(p), ...act.posters(() => go('lost')), el('ul', 'door', ...slips)];
+    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => (p.best && t === tr('best', { n: p.best }) ? el('p', 'record', t, showOff()) : el('p', '', t)))), ...wants(p), ...act.posters(() => go('lost')), el('ul', 'door', ...slips)];
   }
   /** What she would like. Not before he knows where she lives. */
   function wants(p: Progress): HTMLElement[] {
@@ -131,6 +142,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     if (!list.length) return [];
     return [el('ul', list[0] === 'justYou' ? 'wants just' : 'wants', act.sticker('magnet', 22), act.sticker('magnet', 22), ...list.map(id => el('li', p.wishes.includes(id) ? 'done' : '', tr(`wish.${id}`))))];
   }
+  const showOff = (): HTMLElement => { const b = button(tr('showOff'), () => go('record'), 'show'); b.append(act.plane(28)); return b; };
   function facts(p: Progress, found: number): string[] {
     return [
       found ? tr('fridgeCount', { n: found }) : tr('fridgeEmpty'),
@@ -156,6 +168,13 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       small.hidden = !at || !!current; if (!at) return;
       small.setAttribute('aria-label', tr('makePoster')); small.onclick = onTap;
       small.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`;
+    },
+    boast(at) {
+      const shown = !!at && !current; boast.hidden = !shown; if (!shown) { boastFor = ''; return; }
+      boast.classList.toggle('early', !at.touch);
+      const wanted = `${at.n}${at.fresh}${act.lang()}${Math.round(at.x)},${Math.round(at.y)},${Math.round(at.w)}`; if (wanted === boastFor) return; boastFor = wanted;
+      boast.className = `boast${at.fresh ? ' fresh' : ''}${at.row ? ' row' : ''}${at.touch ? '' : ' early'}`; boast.style.cssText = `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px;--h:${at.h}px`;
+      boast.replaceChildren(act.crew(at), el('span', '', tr('showOff'), act.plane(at.h * (at.row ? 0.38 : 0.26)))); boast.setAttribute('aria-label', `${tr('showOff')}. ${tr('best', { n: at.n })}`);
     },
     tell(text) { live.textContent = text; },
     get open() { return !!current; },

@@ -37,7 +37,7 @@ it('is not written over before it has been read, and still counts when it comes 
 });
 
 it('the poster goes through the cache to the share sheet, and closing that is no error', async () => {
-  const { send } = await import('../src/app/phone'); await send('AAAA', 'LOST'); sheet.closed = true; await expect(send('BBBB', 'LOST')).resolves.toBeUndefined();
+  const { send } = await import('../src/app/phone'); await send('AAAA', 'LOST'); sheet.closed = true; await expect(send('BBBB', 'LOST')).resolves.toBe('closed');
   expect(sheet.files).toEqual(['AAAA', 'BBBB'].map(data => ({ path: 'poster/lost.png', data, directory: 'CACHE', recursive: true }))); expect(sheet.shared[0]).toEqual({ text: 'LOST', files: ['file:///cache/lost.png'], dialogTitle: 'LOST' });
   sheet.full = true; await send('CCCC', 'LOST'); expect(sheet.shared.at(-1)).toMatchObject({ text: 'LOST', files: [] }); // a full disk
 });

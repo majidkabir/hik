@@ -28,7 +28,7 @@ const CUES: Record<NearlyId, readonly (readonly Say[])[]> = {
     [[0, 'flutter', 1], [0.06, 'peep', 1, 1.1], [0.14, 'tock', 0, 1.7], [0.4, 'quack', 3, 0.95], [0.58, 'quack', 2, 0.95], [0.78, 'quack', 3, 0.82]],
     [[0, 'flutter', 1], [0.06, 'peep', 1], [0.12, 'blub', -2, 1.3], [0.18, 'blub', -3, 1.6], [0.45, 'quack', 3, 0.9], [1.1, 'mmHm', -2, 0.9]],
   ],
-  ear: [[[0.5, 'filament', 1]], [[0.03, 'boing', 4], [0.75, 'creak', -5, 1.3]], [[0.03, 'pop', 2, 0.8], [0.12, 'bulb', 0], [0.55, 'tock', -1, 1.3]]],
+  ear: [[[0.04, 'gasp', 0, 0.7], [0.5, 'tock', 2, 0.7], [0.75, 'tock', -4, 0.8], [0.95, 'filament', 1]], [[0.03, 'boing', 4], [0.75, 'creak', -5, 1.3]], [[0.03, 'pop', 2, 0.8], [0.12, 'bulb', 0], [0.55, 'tock', -1, 1.3]]],
 };
 export const cuesOf = (n: NearlyView, by: ObstacleId): readonly Say[] => [...(n.id === 'belly' ? UNDER[by] ?? [] : []), ...(CUES[n.id][n.way] ?? [])];
 /** Oom pah pah, oom pah pah: [seconds, instrument, note, dB]. The home note is not in it, as ever. */

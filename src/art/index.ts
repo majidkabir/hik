@@ -122,7 +122,7 @@ export function createArt(): Art {
         if (ob.wet) drips(p, ob, e);
         ctx.globalAlpha = 1;
       });
-      if (ob.nearly?.id === 'duckling' && (ob.nearly.after ?? ob.nearly.p - 1) > -0.6 && (ob.nearly.after ?? 0) < 0.8) say(ctx, o.tr('duckSays'), x + 0.35 * ppm, gy(ob.x) - 0.86 * ppm, 23 * (o.w / 390), o.w);
+      if (ob.nearly?.id === 'duckling' && (ob.nearly.after ?? ob.nearly.p - 1) > -0.6 && (ob.nearly.after ?? 0) < 0.8) say(ctx, o.tr('duckSays'), Math.min(x + 0.35 * ppm, sx(cam, h.x) - 0.92 * ppm), gy(ob.x) - 0.86 * ppm, 23 * (o.w / 390), o.w);
       if (ob.id === 'jogger' && ob.ghost === undefined && Math.abs(ob.x - h.x) < 3.4 && v.boo < 0.5) say(ctx, o.tr('joggerSays'), x + w / 2, gy(ob.x) - 1.62 * ppm, 21 * (o.w / 390), o.w);
     };
     if (v.rare?.id === 'friend' && !(v.house && (v.house.phase === 'tag' || v.house.phase === 'done'))) atM(v.rare.x, 0, () => { const f = (): void => sleepwalker(p, v, lw, still); twice(lookAt(sx(cam, v.rare!.x)), true, 61 + step, f); });
@@ -160,8 +160,9 @@ export function createArt(): Art {
       if (h.fall?.kind === 'out') { fallOut(h.fall.t); return; }
       if (h.safe > 0 && !still && Math.floor(v.t * 9) % 2) ctx.globalAlpha = 0.55;
       ctx.save(); if (cut !== undefined) { ctx.beginPath(); ctx.rect(0, 0, sx(cam, cut), o.h); ctx.clip(); }
+      const inHerPen = (f: () => void): void => { const { ink, mono, paper } = p; if (p.halo <= 0 && (chalk || isBiro(hl))) { p.ink = p.mono = chalk ? CHALK : BIRO; if (chalk) p.paper = SOOT; } f(); p.ink = ink; p.mono = mono; p.paper = paper; }; // only he has any colour there, also when she has got hold of him
       const ahead = eve === 'swapped' ? undefined : hatAhead(h), partner = dance && v.obstacles.find((q) => q.id === 'jogger' && q.nearly);
-      if (dance && partner) atM(dance.x + dance.w / 2 + (h.x - dance.x - dance.w / 2) * smooth(dance.p), 0, () => twice(hl, true, 501 + step * 29, () => waltz(p, dance, pose, lw, still, (turned, arms) => { const c = p.ctx; c.save(); if (turned) c.scale(-1, 1); c.translate(-25, 0); jogger(p, partner, { ...env(hl), t: partner.t }, arms); c.restore(); })));
+      if (dance && partner) atM(dance.x + dance.w / 2 + (h.x - dance.x - dance.w / 2) * smooth(dance.p), 0, () => twice(hl, true, 501 + step * 29, () => waltz(p, dance, pose, lw, still, (turned, arms) => { const c = p.ctx; c.save(); if (turned) c.scale(-1, 1); c.translate(-25, 0); inHerPen(() => jogger(p, partner, { ...env(hl), t: partner.t }, arms)); c.restore(); }, inHerPen)));
       else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => self(), h.big ? 3.2 : 0));
       if (ahead) atM(h.x + ahead.x, hikY + ahead.y, () => twice(hl, true, 77, () => { ctx.save(); ctx.rotate(ahead.turn); hatOn(p, lw, h.hats); ctx.restore(); })); ctx.globalAlpha = 1; ctx.restore();
       if (h.sinceHic < 0.4 && h.mode === 'air' && !still && !(ride && Math.abs(ride.t - h.sinceHic) < 0.06)) burst(p, sx(cam, h.x - h.speed * h.sinceHic), hg, h.sinceHic, isBig(h) ? 1.45 : powerOf(h), ppm, lw * (isBig(h) ? 0.7 : 1) * ppm / 100, h.spin !== 0 ? RED : hl === 3 ? '#fff8ea' : INK);

@@ -7,7 +7,7 @@ import { fetchPlace } from './wishes';
 import { drawHat, drawSandwich, HC, mix } from './hik';
 import { drawText, glyph, measureText, script, strokesOf, unturn } from './lettering';
 import { claps, pressed, ringing } from './juice';
-import { duckling, earOf, motherDuck, shock } from './nearly';
+import { duckling, earOf, leap, motherDuck, shock } from './nearly';
 
 export interface Env { lw: number; t: number; step: number; calm: boolean; night: number; look?: Look; guest?: () => void; hikDx: number; tr: (k: string) => string; ink: string; biro: boolean; pal?: Palette; paused?: number }
 const L = (p: Pen, spec: string, w: number, c?: string, dx = 0, dy = 0, r = 0, k = 1): void => p.line(dx || dy || r || k !== 1 ? moved(S(spec), dx, dy, r, k) : S(spec), w, c);
@@ -83,17 +83,18 @@ function lamp(p: Pen, o: ObstacleView, e: Env): void {
 }
 // Somebody shouted. Bolt upright, both feet together, and it was not looking at anything
 function startledLamp(p: Pen, o: ObstacleView, e: Env, iron: string): void {
-  const w = e.lw, c = p.ctx, z = (1 - (o.startled ?? 0)) * 1.4, way = earOf(o), out = way ? shock(z) * (e.calm ? 0.5 : 1) : 0, sh = e.calm ? 0 : Math.sin(z * 60) * 5 * Math.exp(-z * 7), X = 110 + sh, top = -300 - (way === 1 ? 46 : 0) * out;
+  const w = e.lw, c = p.ctx, z = (1 - (o.startled ?? 0)) * 1.4, way = earOf(o), leaps = o.nearly?.id !== 'ear' || way === 1 ? 0 : leap(z) * (e.calm ? 0.4 : 1), out = way === 1 ? shock(z) * (e.calm ? 0.5 : 1) : 0, sh = e.calm ? 0 : Math.sin(z * 60) * 5 * Math.exp(-z * 7), X = 110 + sh, top = -300 - 46 * out; c.save(); if (way === 0) c.translate(0, -38 * leaps);
   if (way === 1) { const q: number[][] = [[108, 0, 1], [108, -110], [108, -190]]; for (let i = 0; i < 7; i++) q.push([108 + (i % 2 ? 15 : -15) * Math.min(1, out * 1.6 + 0.12), lerp(-200, top + 22, i / 6)]); q.push([X, top + 14, 1]); p.tube(spline(q, false), 5.5, iron, w * 0.9); }
   else p.tube(spline([[108, 0, 1], [108, -110], [109 + sh * 0.3, -210], [X, top + 14, 1]], false), 7, iron, w * 0.95); F(p, '96,0! 98,-18! 119,-18! 121,0! z', iron, w);
   L(p, '-14,-6 -20,-20 -13,-31', w * 1.1, undefined, 107 + sh * 0.2, -196); L(p, '14,-6 20,-20 13,-31', w * 1.1, undefined, 109 + sh * 0.2, -196); // still trembling
   c.save(); c.translate(X + 2, top); c.rotate(-0.1);
-  if (way === 2 && out > 0.03) { p.tube({ closed: false, p: [0, 16, 0, -20 * out, 0, -52 * out] }, 4, '#c9ccd6', w * 0.8); p.shape(circle(0, 8 - 6 * out, 13, 15), '#fff3cf', w * 0.9); c.translate(0, -58 * out); c.rotate(0.3 * out); } // so that is what is in there
+  if (way === 2 && leaps > 0.03) { p.tube(poly([0, 24, 0, 14], false), 6, '#c9ccd6', w * 0.8); p.shape(circle(0, 0, 14, 16), '#fff3cf', w * 0.9); if (p.halo <= 0) p.line(S('-5,2 -2,-5 1,2 5,-5'), w * 0.8); c.translate(-6 * leaps, -84 * leaps); c.rotate(-0.4 * leaps); } // so that is what is in there
   F(p, '-30,24! -25,2 -12,-13 12,-13 25,2 30,24! z', iron, w * 1.1); F(p, '-26,20 0,16 26,20 20,27 -20,27 z', '#fff3cf', w * 0.9); // and the light is off
   if (p.halo <= 0) for (const x of [-15, 19]) p.fill(circle(x, 12, 5.4, 3.6), p.mono ? p.paper : '#ff8a9c');
   const look = 3.4 + (e.calm ? 0 : Math.sin(z * 5) * 0.6); for (const [x, r] of [[-5, 7.4], [12, 6.8]]) { p.shape(circle(x, 0, r), '#fff', w * 0.7, p.ink, 0, 0); p.fill(circle(x + look, -2.6, 2.5), p.ink); }
   L(p, '-14,-9 -6,-13', w * 0.8); L(p, '7,-12 15,-10', w * 0.8); c.restore();
   if (z < 0.35 && p.halo <= 0) for (const [x, y, d] of [[-42, -8, -1], [-40, 12, -1], [46, -8, 1], [44, 12, 1]]) p.line({ closed: false, p: [X + x, top + y, X + x + 6 * d, top + y - 1, X + x + 13 * d, top + y - 3] }, w);
+  c.restore();
 }
 function washing(p: Pen, o: ObstacleView, e: Env): void {
   const w = e.lw, u = -o.lo * 100, W = o.w * 100, top = u - 118, sw = e.calm ? 0 : Math.sin(e.t * 1.9) * 5;

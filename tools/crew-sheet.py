@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image
 out, sheets, ims = sys.argv[1], sys.argv[2:], []
 with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(); pg.on('pageerror', lambda e: print('ERR', e))
+    b = p.chromium.launch(); pg = b.new_page(); pg.on('pageerror', lambda e: print('ERR', e)); pg.on('console', lambda m: print(m.text) if m.type == 'log' else None)
     for s in sheets:
         pg.goto(f"http://127.0.0.1:{os.environ.get('PORT', '5199')}/tools/crew-sheet.html?{s}"); pg.wait_for_function('window.ready', timeout=60000)
         import base64; ims.append(Image.open(BytesIO(base64.b64decode(pg.evaluate("document.querySelector('canvas').toDataURL()").split(',')[1]))).convert('RGB'))

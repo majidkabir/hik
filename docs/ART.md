@@ -31,6 +31,14 @@
 - **Hats** are `HAT_SIZE`, each half a beat later than the one below. The newest comes up behind his back. The top one has a face. When he takes his hat off there is another one under it. When he falls they fly on over the thing and wait on the other side, biggest first, asleep.
 - Calm: same poses and numbers, half the squash, no star, no scraps, no jump of the page.
 
+## The crew: the metres walk along (`crew.ts`, `crew-walk.ts`)
+- **The handwriting has got legs.** Solid ink like everything he writes, white eyes, one coloured thing each. The shape of the figure is never touched; the joke is in legs, faces and timing. 0 rolls, 1 is stiff in a bow tie, 2 is a swan that swims backwards, 3 is all tongue, 4 hops on its one leg, 5 wears a cap, 6 is 9 on a bad night, 7 leans, 8 is out of breath, 9 carries its hat high. The m is a dog. Persian ones are others: ۰ is very small and runs, ۵ is a heart upside down, ۷ is ۸ walking on its hands. Persian figures are drawn thinner, or ۲ ۳ ۴ close up.
+- How to call them is written at the top of `crew.ts`. Their pen is the pen of the place: ballpoint in The margin, chalk in the power cut.
+- **In the walk** they stand on the kerb, above the home bar, each in a place of the same width, so that nobody moves when the last one changes. The next metre jumps on the last one and stamps it flat (0.1 s). A new figure at 10, 100 and 1000 runs in 0.6 s late and does not stop in time. Every full 100 m from 200 on: one of six small things (`turn()`), under a second. A new record: a chorus line, and one of them always kicks the wrong way.
+- **After a fall they are the score.** They fall like dominoes, all the same way, or two of them become one letter, and slide to the margin; he only writes "too far" beside them. `drawTexts()` keeps clear of their hats. The names of the places stand higher than before for the same reason.
+- Shoes, hands, eyes and bodies are kept as small pictures. Calm: they stand, and only change.
+- Look at them: `PORT=5311 python3 tools/crew-sheet.py out.png "lang=fa&moods=walk,heap&ns=397&h=60"` (`film=8`, `eve=dark`, `look=4`, `bench=1`), and in the film tool `dist=97`, `dist=100&best=101`.
+
 ## Tonight, sights and rare things
 - **Every evening is another page of the same book.** Colours in `eve-colours.ts` (`keep`: how much of the place stays; the hat's family has a night for each), sky, props and windows in `eves.ts`, pavement and things in `eve-ground.ts`. Recognisable within a second, or it is not an evening.
 - dark: white pencil on black, candles in the windows, colour only while a hiccup gives light; when he falls the power comes back. snow: paper left bare, prints stay. turned: one mirrored page, `drawText` turns itself back (`turned`, `unturn` in `lettering.ts`). bed: pencil lines, colour stops halfway. glasses: printed twice. hush: one hic wakes one window. other: the blue one does everything 0.4 s later and simply goes in. swapped, none: `swap.ts`.

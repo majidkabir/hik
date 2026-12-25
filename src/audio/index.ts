@@ -85,7 +85,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   desk.want('hic:plain'); desk.want('hic:double'); kinds.run();
   let giants: number[] = [], giant = 0; // the biggest ones, all of them before any comes back
   const nextGiant = (): void => { if (!giants.length) { giants = Array.from({ length: HUGE }, (_, i) => i).sort(() => rnd() - 0.5); if (giants[0] === giant) giants.reverse(); } giant = giants.shift()!; desk.want(`hic:huge${giant}`); };
-  let ready: PlaceId | 0 = 0, gagReady = '', carries = false, onPaper = false, chalked = false, material = 0, key = 0;
+  let ready: PlaceId | 0 = 0, gagReady = '', carries = false, onPaper = false, chalked = false, hundreds = 0, material = 0, key = 0;
   const met = new Set<number>();
   const wantNotes = (list: [Inst, number, number][]): void => { for (const [i, a, z] of list) for (let m = a; m <= z; m += 3) { desk.keep([`inst:${i}:${m}`]); desk.want(`inst:${i}:${m}`); } };
   /** What a list of cues needs. */
@@ -320,6 +320,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       if (!q.came && d > 2.2) { q.came = true; const n = COMES[s.id]; if (n && s.hic === undefined && !v.hik.holding) hit(n, MIX.sight - 3, { pan }); }
       if (!q.said && s.hic !== undefined) { q.said = true; if (s.hic < 0.3) for (const [t, n, db = 0, rate = 1] of ANSWERS[s.id]) hit(n, MIX.sight + db, { t: Math.max(0, t - s.hic) + 0.04, rate, pan }); }
     }
+    const full = Math.floor(v.dist / 100); if (full > hundreds && v.dist % 100 < 1 && !v.hik.fall && !v.home) hit('hatBye', MIX.thing - 12, { t: 0.05, rate: 1.35, pan: -0.3 }); hundreds = full; // every 100 m the crew does something. It is hardly heard
     const r = v.rare;
     if (r) { const key = r.phase ? `${r.id} ${r.phase}` : r.id, list = RARES[key]; if (list) say(aside, key, r.t, list, MIX.thing - 1, r.id === 'late' ? -0.1 : 0);
       if (r.id === 'friend') { const far = clamp((r.x - v.hik.x) / 6, -0.9, 0.9); if (budget.fair('friend', 2.1)) hit(rnd() < 0.7 ? 'slippers' : 'presleep', MIX.thing - 4, { pan: far }); if (past.door && v.house?.phase === 'turn') hit('politely', MIX.thing - 2, { t: 2.0 }); } }

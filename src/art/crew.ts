@@ -125,7 +125,7 @@ function actOf(f: string, i: number, all: number, o: CrewOptions): Act {
       a.L = [k.arms[0] - 17, k.arms[1] - 14]; a.R = [k.arms[2] + 13, k.arms[3] + 17]; if (fall < 0.35) { a.feet = 'air'; a.L = [k.arms[0] - 16, k.arms[1] + 22]; a.eyes = 'pop'; } break;
     }
     case 'proud': a.front = true; a.feet = 'stand'; a.eyes = 'proud'; a.mouth = 'smile'; a.rot = -0.06; a.sy = 1.05 + 0.015 * Math.sin(t * 3 + i); a.L = [k.arms[0] - 6, k.arms[1] - 15]; a.R = [k.arms[2] + 6, k.arms[3] - 15]; break;
-    case 'asleep': a.feet = 'sit'; a.dy = legless(f) ? 0 : -LEG * 0.86; a.rot = (i % 2 ? -0.12 : 0.15); a.sy = 0.97 + 0.025 * Math.sin(t * 2 + i); a.eyes = 'shut'; a.mouth = i % 2 ? 'o' : ''; a.z = last || all > 2 && i === 0; a.L = [k.arms[0] - 7, k.arms[1] - 24]; a.R = [k.arms[2] + 7, k.arms[3] - 24]; break;
+    case 'asleep': a.feet = 'sit'; a.dx = (i - (all - 1) / 2) * 7; a.dy = legless(f) ? 0 : -LEG * 0.86; a.rot = (i % 2 ? -0.12 : 0.15); a.sy = 0.97 + 0.025 * Math.sin(t * 2 + i); a.eyes = 'shut'; a.mouth = i % 2 ? 'o' : ''; a.z = last || all > 2 && i === 0; a.L = [k.arms[0] - 7, k.arms[1] - 24]; a.R = [k.arms[2] + 7, k.arms[3] - 24]; break;
     case 'lift': { const q = clamp(o.hold ?? 1); strut(); a.rot *= 0.3; if (!rolls(f)) a.dy *= 0.4; else a.spin = 0; a.eyes = i % 3 === 1 ? 'pop' : 'squeeze'; a.mouth = 'zip'; a.look = [0, 1]; a.sweat = 1; const top = 92 / a.sy; a.L = [lerp(k.arms[0] - 9, -8, q), lerp(k.arms[1], top, q)]; a.R = [lerp(k.arms[2] + 9, k.w + 8, q), lerp(k.arms[3], top, q)]; break; }
     case 'point': { strut(); gaze([1, 0.25]); a.eyes = 'pop'; a.mouth = 'grin'; const l = Math.hypot(a.look[0], a.look[1]) || 1; a.R = [k.arms[2] + 27 * a.look[0] / l, k.arms[3] + 6 + 27 * a.look[1] / l]; if (a.look[0] < -0.2) { a.L = [k.arms[0] + 27 * a.look[0] / l, k.arms[1] + 6 + 27 * a.look[1] / l]; a.R = undefined; } break; }
     case 'dance': { // a chorus line. One of them always kicks the other way
@@ -160,12 +160,21 @@ const bodies = new Shelf<{ c: HTMLCanvasElement }>(4e6), BOX = { l: 16, r: 24, t
 export const clearCrew = (): void => bodies.clear();
 /** The figure itself, without face and legs. Small ones are made once and kept as pictures. */
 function figure(p: Pen, f: string, k: Who, i: number, t: number): void {
-  const c = p.ctx, m = c.getTransform(), px = Math.hypot(m.a, m.b), v = p.amp ? (Math.floor(t * 6) + i) % 3 : 0;
+  const c = p.ctx, px = scale, v = p.amp ? (Math.floor(t * 6) + i) % 3 : 0;
   if (px > 2.6 || p.fine > 1) { body(p, k, f, v); return; }
   const z = Math.ceil(px * 16) / 16, key = `${f}|${v}|${z}|${p.ink}|${p.mono}|${p.paper}`; let img = bodies.get(key)?.c;
   if (!img) { img = canvas((k.w + BOX.l + BOX.r) * z, (78 + BOX.t + BOX.b) * z); const g = img.getContext('2d')!; g.scale(z, z); g.translate(BOX.l, 78 + BOX.t); p.ctx = g; body(p, k, f, v); p.ctx = c; bodies.put(key, { c: img }); }
   c.drawImage(img, -BOX.l, -78 - BOX.t, img.width / z, img.height / z);
 }
+/** Shoes, hands and eyes are the same few pictures again and again: made once, and put where they belong. */
+function stamp(p: Pen, name: string, x: number, y: number, rot: number, draw: () => void, half = 22): void {
+  const c = p.ctx, put = (): void => { c.save(); c.translate(x, y); if (rot) c.rotate(rot); };
+  if (scale > 2.6 || p.fine > 1) { put(); draw(); c.restore(); return; }
+  const z = Math.ceil(scale * 16) / 16, key = `${name}|${z}|${p.ink}|${p.mono}|${p.paper}`; let img = bodies.get(key)?.c;
+  if (!img) { img = canvas(half * 2 * z, half * 2 * z); const g = img.getContext('2d')!; g.scale(z, z); g.translate(half, half); p.ctx = g; const { amp } = p; p.amp = 0; draw(); p.amp = amp; p.ctx = c; bodies.put(key, { c: img }); }
+  put(); c.drawImage(img, -half, -half, img.width / z, img.height / z); c.restore();
+}
+let scale = 1; // pixels of the picture for one hundredth of h, in the drawing that is being made
 const flipped = new Map<string, number[][]>();
 const strokesOf = (s: string): number[][] => { let q = flipped.get(s); if (!q) { q = s.split('|').map((l) => S(l).p.map((v, i) => (i % 2 ? -v : v))); flipped.set(s, q); } return q; };
 function body(p: Pen, k: Who, f: string, v: number): void {
@@ -176,8 +185,8 @@ const dot = (p: Pen, x: number, y: number, r: number, col: string): void => p.fi
 function eyes(p: Pen, k: Who, a: Act, blink: boolean): void {
   const [ex, ey, r, g] = k.eye, kind = blink && a.eyes === 'open' ? 'shut' : a.eyes;
   for (const s of [-1, 1]) {
-    const x = ex + s * g, y = -ey + (s > 0 ? -1 : 0), R = (kind === 'pop' ? 1.22 : 1) * r * (s > 0 ? 1.06 : 0.96), ring = circle(x, y, R, R * 1.06);
-    p.shape(ring, '#fff', 2.6, p.ink, 0, 0); if (p.halo > 0) continue;
+    const x = ex + s * g, y = -ey + (s > 0 ? -1 : 0), R = (kind === 'pop' ? 1.22 : 1) * r * (s > 0 ? 1.06 : 0.96), ring = R.toFixed(1);
+    stamp(p, `eye${ring}`, x, y, 0, () => p.shape(circle(0, 0, R, R * 1.06), '#fff', 2.6, p.ink, 0, 0));
     const lx = clamp(a.look[0], -1, 1), ly = -clamp(a.look[1], -1, 1);
     if (kind === 'shut') p.line({ closed: false, p: [x - R * 0.7, y, x, y + R * 0.4, x + R * 0.7, y] }, 2.8);
     else if (kind === 'proud' || kind === 'happy') p.line({ closed: false, p: [x - R * 0.7, y + 2, x, y - R * 0.45, x + R * 0.7, y + 2] }, 2.8);
@@ -218,7 +227,7 @@ function wears(p: Pen, f: string, k: Who, a: Act, t: number): void {
   }
   void k;
 }
-function shoe(p: Pen, x: number, y: number, col: string, rot = 0): void { p.shape(moved(S('-7,-6! 2,-7! 6,-3 13,-1 14,5! -7,5! z'), x, y - 5, rot), col, 2.4); }
+function shoe(p: Pen, x: number, y: number, col: string, rot = 0): void { stamp(p, `shoe${col}`, x, y - 5, rot, () => p.shape(S('-7,-6! 2,-7! 6,-3 13,-1 14,5! -7,5! z'), col, 2.4)); }
 function legs(p: Pen, f: string, k: Who, a: Act, own = false): void { // from the hips down to the line; the figure is drawn over them
   if ((rolls(f) && a.feet !== 'kick') || ownLegs(f) !== own) return;
   const [l, r, hy] = k.hips, floor = LEG * a.legs, reach = k.step ?? 10, up = k.lift ?? 6;
@@ -239,12 +248,12 @@ function legs(p: Pen, f: string, k: Who, a: Act, own = false): void { // from th
 }
 function hands(p: Pen, s: Spot, front: boolean): void {
   const { a, k, f } = s; if (onHands(f) || front !== a.front) return; const [L, R] = handsOf(s);
-  for (const [[x, y], sx, sy, b] of [[L, k.arms[0], k.arms[1], 4], [R, k.arms[2], k.arms[3], -4]] as const) { if (y === -999) continue; const hold = noodle(sx, -sy, x, -y, b); p.tube(hold, 3.6, '#fff', 2.2); p.shape(circle(x, -y, 5.2), '#fff', 2.4, p.ink, 0, 0); }
+  for (const [[x, y], sx, sy, b] of [[L, k.arms[0], k.arms[1], 4], [R, k.arms[2], k.arms[3], -4]] as const) { if (y === -999) continue; const hold = noodle(sx, -sy, x, -y, b); p.tube(hold, 3.6, '#fff', 2.2); stamp(p, 'hand', x, -y, 0, () => p.shape(circle(0, 0, 5.2), '#fff', 2.4, p.ink, 0, 0)); }
 }
 function drops(p: Pen, k: Who, t: number): void { for (const i of [0, 1]) { const q = (t * 1.7 + i * 0.5) % 1, x = k.eye[0] - 14 - q * 17, y = -k.eye[1] - 12 - Math.sin(q * 3) * 9; p.shape(moved(S('0,-5 3.4,1 0,4.4 -3.4,1 z'), x, y, 0.5), SHOE.sky, 1.5); } }
 
 export function drawCrew(p: Pen, o: CrewOptions): void {
-  const c = p.ctx, { halo, amp, hx, hy, seed } = p, u = o.h / 100, all = spots(o); p.halo = 0; c.save(); c.translate(o.x, o.y); c.scale(u, u); p.amp = amp ? 0.6 : 0;
+  const c = p.ctx, m = c.getTransform(), { halo, amp, hx, hy, seed } = p, u = o.h / 100, all = spots(o); p.halo = 0; scale = Math.hypot(m.a, m.b) * u; c.save(); c.translate(o.x, o.y); c.scale(u, u); p.amp = amp ? 0.6 : 0;
   for (const s of o.mood === 'heap' ? all : [...all].reverse()) if (!o.shift?.(s.i, s.f)?.hide) one(p, s, o.t, amp ? 1 : 0);
   if (o.unit) unit(p, o, (o.slot ? o.slot * all.length - 6 : widthOf(all.map((s) => s.f), o.small)) / 2);
   c.restore(); Object.assign(p, { halo, amp, hx, hy, seed });
@@ -261,12 +270,14 @@ function one(p: Pen, s: Spot, t: number, boil: number): void {
   if (a.z) for (const i of fa ? [0] : [0, 1, 2]) { const q = boil ? (t * 0.4 + i * 0.33) % 1 : 0.3 + i * 0.25, e = place(s, k.eye[0] + 14, 86); c.globalAlpha = Math.min(1, 3 * (1 - q)); drawText(c, 'z', e[0] + q * 16, -e[1] - q * 24, (fa ? 27 : 16) + q * 12, { color: p.mono || p.ink, weight: 0.17, halo: p.paper, seed: fa ? Math.floor(t * 0.4) : i }); c.globalAlpha = 1; }
 }
 /** The m is small, has three legs of its own, and would like to go home. */
+/** How much room the unit takes, in hundredths of h. */
+export const unitWidth = (lang: Lang): number => (lang === 'fa' ? measureText('متر', 46, { weight: 0.17 }).width + 16 : 74);
 const EM = '3,40 7,1|7,27 20,41 31,30 31,1|31,28 44,41 56,29 57,1';
 function unit(p: Pen, o: CrewOptions, at: number): void {
   const c = p.ctx, walking = o.mood === 'walk' || o.mood === 'look' || o.mood === 'point' || o.mood === 'lift', ph = (o.phase ?? o.t * 12) * 1.4, hop = o.mood === 'jump' ? Math.sin(clamp(o.hold ?? (o.t * 1.6) % 1) * Math.PI) * 20 : walking ? Math.abs(Math.sin(ph)) * 2 : 0, down = o.mood === 'heap' || o.mood === 'asleep'; c.save(); p.begin(91);
-  if (o.lang === 'fa') { const w = measureText('متر', 46, { weight: 0.17 }).width; c.translate(-at - 14 - w + (o.unitDx ?? 0), -hop); drawText(c, 'متر', 0, -14, 46, { weight: 0.17, color: p.mono || p.ink, halo: p.paper, seed: 3 }); c.restore(); return; }
-  c.translate(at + 13 + (o.mood === 'heap' ? 24 : 0), -hop); const q = strokesOf(EM), lift = [0, 1, 2].map((i) => (walking ? Math.max(0, Math.sin(ph + i * 2.1)) * 4 : 0)); c.translate(0, down ? 2 : -5);
-  p.line({ closed: false, p: [4, -38, -4, -46 + Math.sin(o.t * 20) * 3, -3, -56] }, 5); for (const l of q) { c.fillStyle = p.paper; ribbon(c, l, false, 17, 3, 0, 0.9); } for (const l of q) { c.fillStyle = p.mono || p.ink; ribbon(c, l, false, 11.5, 3, p.amp, 0.85); }
+  if (o.lang === 'fa') { const w = measureText('متر', 46, { weight: 0.17 }).width; c.translate(-at - 14 - w + (o.unitDx ?? 0) - (down ? 26 : 0), -hop); stamp(p, 'metre', w / 2, -28, 0, () => drawText(p.ctx, 'متر', -w / 2, 14, 46, { weight: 0.17, color: p.mono || p.ink, halo: p.paper, seed: 3 }), 56); c.restore(); return; }
+  c.translate(at + 13 + (down ? 24 : 0), -hop); const q = strokesOf(EM), lift = [0, 1, 2].map((i) => (walking ? Math.max(0, Math.sin(ph + i * 2.1)) * 4 : 0)); c.translate(0, down ? 2 : -5);
+  p.line({ closed: false, p: [4, -38, -4, -46 + Math.sin(o.t * 20) * 3, -3, -56] }, 5); stamp(p, 'm', 30, -20, 0, () => { const g = p.ctx; g.translate(-30, 20); for (const l of q) { g.fillStyle = p.paper; ribbon(g, l, false, 17, 3, 0, 0.9); } for (const l of q) { g.fillStyle = p.mono || p.ink; ribbon(g, l, false, 11.5, 3, 0.5, 0.85); } g.translate(30, -20); }, 48);
   [7, 31, 57].forEach((x, i) => { p.shape(moved(S('-6,-5! 2,-6! 6,-3 10,0 10,4! -6,4! z'), x, 1 - lift[i]!, 0), SHOE.white, 2.2); });
   const k: Who = { ...LATIN['1']!, eye: [47, 37, 6, 6.4] }; eyes(p, k, { eyes: o.mood === 'asleep' ? 'shut' : o.mood === 'heap' ? 'cross' : o.mood === 'scared' ? 'squeeze' : 'open', look: [0.6, o.mood === 'look' || o.mood === 'jump' ? 1 : 0] } as unknown as Act, false); c.restore();
 }

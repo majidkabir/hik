@@ -54,6 +54,12 @@ def main():
         print('  sent to beta review:', state())
     g = call('GET', f"/v1/betaGroups/{group['id']}")['data']['attributes']
     print('LINK', g.get('publicLink'), 'enabled' if g.get('publicLinkEnabled') else 'off')
+    for b in call('GET', f'/v1/builds?filter[app]={APP}&limit=10&sort=-uploadedDate&include=buildBetaDetail,preReleaseVersion')['data']:
+        d = call('GET', f"/v1/builds/{b['id']}/buildBetaDetail")['data']['attributes']; v = call('GET', f"/v1/builds/{b['id']}/preReleaseVersion")['data']['attributes']['version']
+        print(f"  {v} ({b['attributes']['version']}): inside {d['internalBuildState']}, outside {d['externalBuildState']}")
+    for g in call('GET', f'/v1/betaGroups?filter[app]={APP}')['data']:
+        a = g['attributes']; t = call('GET', f"/v1/betaGroups/{g['id']}/betaTesters?limit=200")['data']; n = [b['attributes']['version'] for b in call('GET', f"/v1/betaGroups/{g['id']}/builds?limit=20")['data']]
+        print(f"  group {a['name']}: {'inside' if a['isInternalGroup'] else 'outside'}, {len(t)} testers {sorted(x['attributes'].get('state') or '-' for x in t)}, every build: {a.get('hasAccessToAllBuilds')}, builds {n}")
 
 
 if __name__ == '__main__': main()

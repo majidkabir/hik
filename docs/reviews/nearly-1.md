@@ -74,4 +74,4 @@ Yes. An ordinary test player, 156 to 160 walks each:
 - `npm run test:long`, `fun-check`, `story-check` and `wish-check` on this branch.
 - Not every way on every evening: all 17 were looked at, on 1 to 4 evenings or places each.
 
-Checked: `tsc`, `npm test` 448 of 448, `hard-check`, build. Pictures: /home/claude/shots/nearly-review/.
+Checked: `tsc`, `npm test` 448 of 448, `hard-check`, `lost-check` in three languages, build. After the last change (one Persian poster line) only `lost-check`, two test files and the build again. Pictures: /home/claude/shots/nearly-review/.

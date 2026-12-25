@@ -12,6 +12,10 @@ on:
         description: "Take the waiting version out of the queue first"
         type: boolean
         default: false
+      nominate:
+        description: "Tell the App Store's editors about the launch"
+        type: boolean
+        default: false
       submit:
         description: "Send it to review afterwards"
         type: boolean
@@ -42,3 +46,4 @@ jobs:
           trap 'rm -f "$ASC_KEY_PATH"' EXIT
           echo "$ASC_KEY_P8" | base64 --decode > "$ASC_KEY_PATH"
           python3 .github/scripts/asc_store.py $LOOK
+          if [ "${{ inputs.nominate }}" = true ]; then python3 .github/scripts/asc_nominate.py $LOOK; fi

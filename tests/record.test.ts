@@ -8,9 +8,9 @@ import { culpritOf, ringOf } from '../src/art/ring';
 import type { Cam } from '../src/art/ground';
 import { SIZE } from '../src/core/tuning';
 import { layout, learnPersian } from '../src/art/lettering';
-import { drawRecord, RECORD_SIZE, scenesFor, sceneOf } from '../src/art/record';
+import { drawRecord, RECORD_SIZE, scenesFor, sceneOf, signature, WHERE } from '../src/art/record';
 import type { Ctx } from '../src/art/pen';
-import { fillIn, lineOf, linesFor, MOST, RECORD, shareText } from '../src/content/record';
+import { fillIn, LINK, lineOf, linesFor, MOST, RECORD, shareText } from '../src/content/record';
 import { persianDigits } from '../src/content/strings';
 import { emptyStreet, hold, pass, put, until } from './play';
 
@@ -90,6 +90,9 @@ describe('the picture', () => {
     expect(new Set(NUMBERS.flatMap(scenesFor)).size).toBeGreaterThanOrEqual(8);
     for (const n of NUMBERS) { const list = scenesFor(n); expect(list.length, String(n)).toBeGreaterThanOrEqual(4); expect(new Set(list.map((_, i) => sceneOf(n, i)))).toEqual(new Set(list)); expect(sceneOf(n)).toBe(sceneOf(n)); }
     expect(new Set(Array.from({ length: 200 }, (_, i) => sceneOf(300 + i))).size).toBeGreaterThanOrEqual(8);
+  });
+  it('says where to play, for chats that keep only the picture: beside the name, whole, from the left in every language', () => {
+    expect(LINK).toContain(WHERE); for (const title of ['Hik', 'هیک']) { const [a, b] = signature({ title }), at = a!.text === WHERE ? a! : b!; expect([a!.text, b!.text].sort()).toEqual([title, WHERE].sort()); expect(a!.x).toBeGreaterThan(8); expect(b!.x).toBeGreaterThan(a!.x + a!.w + 6); expect(b!.x + b!.w).toBeLessThan(RECORD_SIZE.w - 8); expect(at.size * 3).toBeGreaterThanOrEqual(40); }
   });
   it('has the whole number on the paper, with hands and feet, for 1 to 5 figures, in every scene and language', () => {
     let fills = 0; const ctx = new Proxy({} as Record<string, unknown>, { get: (o, k) => (k === 'getTransform' ? () => ({ a: 9, b: 0, c: 0, d: 9, e: 0, f: 0 }) : k === 'fill' ? () => { fills++; } : k in o ? o[k as string] : () => ({})), set: (o, k, v) => { o[k as string] = v; return true; } }) as unknown as Ctx;

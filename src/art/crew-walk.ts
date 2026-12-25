@@ -9,7 +9,7 @@ const STAMP = 0.1, SETTLES = 0.22, SOON = 4.5, LATE = 0.62, TRICK = 0.85, JOY = 
 export const TRICKS = 6, slotOf = (lang: Lang): number => (lang === 'fa' ? 75 : 70);                    // each stands in a place of his own, in hundredths of the height, so that nobody moves when the last one changes
 /** The number: the same one that is written after a fall. */
 export const metresOf = (v: GameView): number => Math.floor(v.dist);
-/** The joke with the stamp is there when there is time for it: every ten metres, and never while something is coming. Every other metre only changes. The eye belongs up there, on the street. */
+/** The joke with the stamp is there when there is time for it: every ten metres, and never while something is coming. Every other metre only changes, and has one small thing of its own that is late (crew.ts, `comes`). The eye belongs up there, on the street. */
 export const stamps = (v: GameView): boolean => metresOf(v) % 10 === 0 && !v.obstacles.some((q) => q.ghost === undefined && q.x + q.w > v.hik.x && q.x < v.hik.x + SOON);
 /** Are they there? From the first whole metre on, or as soon as there is a number to be sorry about. Not at home: nothing is too far there. */
 export const crewIsOut = (v: GameView): boolean => !v.home && (v.dist >= 1 || !!v.hik.fall);
@@ -71,7 +71,8 @@ function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (
     if (still || v.hik.fall) return s;
     if (i === 0 && comes < 1) { const k = 1 - (1 - comes) ** 1.5; return { dx: -(1 - k) * (at.right - W + 70) / u, run: true, eyes: 'pop' }; }
     if (i > 0 && comes >= 1 && newest < LATE + 0.18 && newest >= LATE && plan.n < 2 * 10 ** (digits - 1) ) { const b = Math.sin(((newest - LATE) / 0.18) * Math.PI); s.dx = 9 * b; s.rot = (s.rot ?? 0) + 0.16 * b; } // and does not stop in time
-    if (q < SETTLES && !full) s.sy = (s.sy ?? 1) * (1 - 0.05 * Math.sin((q / SETTLES) * Math.PI)); else if (q < SETTLES) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 12 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.12 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
+    if (q < SETTLES) s.comes = 1 - smooth(q / SETTLES); // something of his own is a moment late: a hat, a foot, an eye
+    if (q < SETTLES && full) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 12 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.12 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
     return s;
   };
   if (full && !still && !v.hik.fall && comes >= 1 && plan.n > 1) { // whoever was the last metre is stamped flat by the next one

@@ -33,7 +33,7 @@ export interface CrewOptions {
   /** Moves one of them, in hundredths of h: for the walk, where they come and go. */
   shift?: (i: number, figure: string) => Shift | undefined;
 }
-export interface Shift { dx?: number; dy?: number; rot?: number; sx?: number; sy?: number; legs?: number; run?: boolean; still?: boolean; eyes?: Eyes; hide?: boolean }
+export interface Shift { dx?: number; dy?: number; rot?: number; sx?: number; sy?: number; legs?: number; run?: boolean; still?: boolean; eyes?: Eyes; hide?: boolean; /** 1: he has only just come, 0: he has been here for a while. Each has one small thing that is late. */ comes?: number }
 export interface Member { figure: string; x: number; w: number; foot: [number, number]; head: [number, number]; handL: [number, number]; handR: [number, number]; turn: number }
 type Eyes = 'open' | 'pop' | 'shut' | 'proud' | 'tired' | 'cross' | 'peek' | 'squeeze' | 'happy';
 type Mouth = '' | 'smile' | 'flat' | 'o' | 'pant' | 'wavy' | 'grin' | 'zip';
@@ -81,13 +81,13 @@ interface Act {
   dx: number; dy: number; rot: number; sx: number; sy: number; spin: number; // dy up. spin: only the figure, about its middle
   feet: 'walk' | 'stand' | 'air' | 'sit' | 'kick'; ph: number; kick: number; step: number; legs: number;
   L?: [number, number]; R?: [number, number];                                  // hands, in the figure's own hundredths. Without: they swing
-  eyes: Eyes; mouth: Mouth; look: [number, number]; z: boolean; sweat: number; front: boolean; // front: his arms are in front of him
+  eyes: Eyes; mouth: Mouth; look: [number, number]; z: boolean; sweat: number; comes: number; front: boolean; // front: his arms are in front of him
 }
 const rolls = (f: string): boolean => f === '0', onHands = (f: string): boolean => f === '۷', ownLegs = (f: string): boolean => f === '۸' || f === '4', legless = (f: string): boolean => rolls(f) || onHands(f) || ownLegs(f);
 
 function actOf(f: string, i: number, all: number, o: CrewOptions): Act {
   const k = whoIs(f), mood = o.each?.(i, f) ?? o.mood, seed = (o.seed ?? 1) * 7 + i, own = hash(seed, 3), t = o.t, ph = (o.phase ?? t * 12) * (k.pace ?? 1) + own * 6.28, last = i === all - 1;
-  const a: Act = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, spin: 0, feet: 'walk', ph, kick: 0, step: 1, legs: 1, eyes: k.face ?? 'open', mouth: k.says ?? '', look: [0.6, 0], z: false, sweat: 0, front: false };
+  const a: Act = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, spin: 0, feet: 'walk', ph, kick: 0, step: 1, legs: 1, eyes: k.face ?? 'open', mouth: k.says ?? '', look: [0.6, 0], z: false, sweat: 0, comes: 0, front: false };
   if (f === '7') a.rot = 0.13; if (f === '6' || f === '۶') a.rot = 0.07;
   const strut = (): void => { // everybody his own way
     const s = Math.sin(ph), b = Math.abs(Math.cos(ph));
@@ -134,7 +134,7 @@ function actOf(f: string, i: number, all: number, o: CrewOptions): Act {
     }
   }
   if (f === '2' || f === '3') a.mouth = ''; // one has a beak, the other is all tongue
-  const s = o.shift?.(i, f); if (s) { a.dx += s.dx ?? 0; a.dy += s.dy ?? 0; a.rot += s.rot ?? 0; a.sx *= s.sx ?? 1; a.sy *= s.sy ?? 1; a.legs = s.legs ?? 1; if (s.eyes) a.eyes = s.eyes; if (s.still) { a.feet = 'stand'; a.look = [0, 0]; a.rot = 0; a.dy = 0; } if (s.run) { a.feet = 'walk'; a.ph = t * 34; a.step = 1.7; a.L = [k.arms[0] - 18, k.arms[1] + 10]; a.R = [k.arms[2] + 15, k.arms[3] + 12]; a.mouth = 'pant'; a.sweat = 1; if (rolls(f)) a.spin = t * 16; } }
+  const s = o.shift?.(i, f); if (s) { a.dx += s.dx ?? 0; a.dy += s.dy ?? 0; a.rot += s.rot ?? 0; a.sx *= s.sx ?? 1; a.sy *= s.sy ?? 1; a.legs = s.legs ?? 1; if (s.comes) { a.comes = s.comes; if ('06۰۳'.includes(f) && s.comes > 0.35) a.eyes = 'shut'; } if (s.eyes) a.eyes = s.eyes; if (s.still) { a.feet = 'stand'; a.look = [0, 0]; a.rot = 0; a.dy = 0; } if (s.run) { a.feet = 'walk'; a.ph = t * 34; a.step = 1.7; a.L = [k.arms[0] - 18, k.arms[1] + 10]; a.R = [k.arms[2] + 15, k.arms[3] + 12]; a.mouth = 'pant'; a.sweat = 1; if (rolls(f)) a.spin = t * 16; } }
   return a;
 }
 
@@ -210,19 +210,19 @@ function mouth(p: Pen, k: Who, a: Act, t: number): void {
   }
 }
 /** The one thing that each of them has on. */
-function wears(p: Pen, f: string, k: Who, a: Act, t: number): void {
-  const lw = 2.4;
+function wears(p: Pen, f: string, k: Who, a: Act, t: number): void { // and when he has just come, it comes a moment after him: a hat that lands, a tie that is still turning, a tongue that is not out yet
+  const lw = 2.4, d = a.comes, tie = (s: string, x: number, y: number): void => p.shape(moved(moved(S(s), -x, -y), x, y, d * 2.2), SHOE.blue, lw), hat = (s: string): void => { p.shape(moved(S(s), 0, -11 * d), SHOE.green, lw); p.shape(moved(S('4,-83 24,-86 44,-86 44,-90 24,-90 4,-88 z'), 0, -11 * d), SHOE.green, lw * 0.8); };
   switch (f) {
-    case '1': p.shape(S('21,-34 10,-40! 10,-28! 21,-34! 32,-40! 32,-28! 21,-34 z'), SHOE.blue, lw); break;
-    case '2': { const g = Math.max(0, Math.sin(t * 9)) * 3; p.shape(S('9,-66! -13,-55! 7,-52! z'), SHOE.orange, lw); p.shape(moved(S('7,-54! -9,-50! 8,-46! z'), 0, g), SHOE.orange, lw); break; }
-    case '3': { const g = a.eyes === 'shut' ? 0 : Math.sin(t * 17) * 4; p.shape(moved(S('27,-45 16,-47 6,-43 5,-39 14,-36.5 27,-38 z'), -3, g * 0.5, g * 0.03), '#ff4b6e', lw); break; }
-    case '5': p.shape(S('12,-80! 14,-91 26,-97 37,-90 39,-80! z'), SHOE.blue, lw); p.shape(circle(26, -98, 4), '#fff', lw * 0.8); break;
+    case '1': tie('21,-34 10,-40! 10,-28! 21,-34! 32,-40! 32,-28! 21,-34 z', 21, -34); break;
+    case '2': { const g = Math.max(0, Math.sin(t * 9)) * 3 + d * 7; p.shape(S('9,-66! -13,-55! 7,-52! z'), SHOE.orange, lw); p.shape(moved(S('7,-54! -9,-50! 8,-46! z'), 0, g), SHOE.orange, lw); break; }
+    case '3': { const g = a.eyes === 'shut' ? 0 : Math.sin(t * 17) * 4; const out = S('27,-45 16,-47 6,-43 5,-39 14,-36.5 27,-38 z'); p.shape(moved({ ...out, p: out.p.map((v, i) => (i % 2 ? v : 27 - (27 - v) * (1 - 0.75 * d))) }, -3, g * 0.5, g * 0.03), '#ff4b6e', lw); break; }
+    case '5': p.shape(moved(S('12,-80! 14,-91 26,-97 37,-90 39,-80! z'), 0, -10 * d), SHOE.blue, lw); p.shape(circle(26, -98 - 14 * d, 4), '#fff', lw * 0.8); break;
     case '6': p.shape(moved(S('-8,-4! 8,-4! 8,4! -8,4! z'), 24, -62, -0.9), '#ffc2a0', 1.8); p.line(moved(S('-2,-1 2,1'), 24, -62, -0.9), 1.4); break;
-    case '8': if (p.mono) break; dot(p, 13, -55, 4.6, '#f5222d'); dot(p, 46, -55, 4.6, '#f5222d'); break;
-    case '9': p.shape(S('12,-86! 14,-103! 34,-105! 36,-88! z'), SHOE.green, lw); p.shape(S('4,-83 24,-86 44,-86 44,-90 24,-90 4,-88 z'), SHOE.green, lw * 0.8); break;
-    case '۹': p.shape(S('12,-86! 15,-103! 35,-105! 36,-88! z'), SHOE.green, lw); p.shape(S('4,-83 24,-86 44,-86 44,-90 24,-90 4,-88 z'), SHOE.green, lw * 0.8); break;
-    case '۱': p.shape(S('17,-32 6,-38! 6,-26! 17,-32! 28,-38! 28,-26! 17,-32 z'), SHOE.blue, lw); break;
-    case '۵': if (p.mono) break; dot(p, 17, -54, 4.4, '#f5222d'); dot(p, 51, -54, 4.4, '#f5222d'); break;
+    case '8': if (p.mono) break; dot(p, 13, -55, 4.6 + 3 * d, '#f5222d'); dot(p, 46, -55, 4.6 + 3 * d, '#f5222d'); break;
+    case '9': hat('12,-86! 14,-103! 34,-105! 36,-88! z'); break;
+    case '۹': hat('12,-86! 15,-103! 35,-105! 36,-88! z'); break;
+    case '۱': tie('17,-32 6,-38! 6,-26! 17,-32! 28,-38! 28,-26! 17,-32 z', 17, -32); break;
+    case '۵': if (p.mono) break; dot(p, 17, -54, 4.4 + 3 * d, '#f5222d'); dot(p, 51, -54, 4.4 + 3 * d, '#f5222d'); break;
     default:
   }
   void k;
@@ -232,13 +232,13 @@ function legs(p: Pen, f: string, k: Who, a: Act, own = false): void { // from th
   if ((rolls(f) && a.feet !== 'kick') || ownLegs(f) !== own) return;
   const [l, r, hy] = k.hips, floor = LEG * a.legs, reach = k.step ?? 10, up = k.lift ?? 6;
   if (onHands(f)) { // he walks on his hands, and his feet have never had it so good
-    for (const [x, s] of [[l, -1], [r, 1]] as const) { const y = -hy - 14 + Math.sin(a.ph * 0.5 + s) * 2, X = x + s * 3; p.line(noodle(x, -hy, X, y, s * 2), 5.8); shoe(p, X, y + 6, k.shoe, -0.25); }
+    for (const [x, s] of [[l, -1], [r, 1]] as const) { const y = -hy - 14 + Math.sin(a.ph * 0.5 + s) * 2, X = x + s * 3 - (s < 0 ? 9 * a.comes : 0); p.line(noodle(x, -hy, X, y, s * 2), 5.8); shoe(p, X, y + 6, k.shoe, -0.25); }
     for (const s of [-1, 1]) { const q = a.feet === 'walk' ? a.ph + (s > 0 ? Math.PI : 0) : 1.57, x = 29 + s * 7 + Math.cos(q) * 6, y = floor - (a.feet === 'air' ? 6 : Math.max(0, Math.sin(q)) * 5 * (a.feet === 'walk' ? 1 : 0)); p.line(noodle(29 + s * 4, -4, x, y - 4, s * 3), 5.4); p.shape(circle(x, y - 4, 5.4, 4), '#fff', 2.2, p.ink, 0, 0); } return;
   }
-  if (ownLegs(f)) { if (f === '4') { shoe(p, 46, floor, k.shoe, a.feet === 'air' ? 0.5 : 0); if (a.feet === 'kick') { p.line(noodle(45, -8, 45 + a.kick * 22, 6, 4), 5.2); shoe(p, 45 + a.kick * 24, 8, k.shoe, -a.kick * 0.7); } } else for (const x of [l, r]) shoe(p, x + 1, floor, k.shoe, a.feet === 'air' ? 0.5 : 0); return; }
+  if (ownLegs(f)) { if (f === '4') { shoe(p, 46 - 13 * a.comes, floor, k.shoe, a.feet === 'air' ? 0.5 : 0); if (a.feet === 'kick') { p.line(noodle(45, -8, 45 + a.kick * 22, 6, 4), 5.2); shoe(p, 45 + a.kick * 24, 8, k.shoe, -a.kick * 0.7); } } else for (const x of [l, r]) shoe(p, x + 1 - (x === l ? 13 * a.comes : 0), floor, k.shoe, a.feet === 'air' ? 0.5 : 0); return; }
   for (const s of [-1, 1]) {
     const hx = s < 0 ? l : r; let x = hx, y = floor, rot = 0, bend = -3;
-    if (a.feet === 'walk') { const q = a.ph + (s > 0 ? Math.PI : 0); x += Math.cos(q) * reach * a.step; y -= Math.max(0, -Math.sin(q)) * up * a.step; rot = Math.max(0, -Math.sin(q)) * 0.5; }
+    if (a.feet === 'walk') { const q = a.ph + (s > 0 ? Math.PI : 0); x += Math.cos(q) * reach * a.step - (s < 0 ? 11 * a.comes : 0); y -= Math.max(0, -Math.sin(q)) * up * a.step; rot = Math.max(0, -Math.sin(q)) * 0.5; }
     else if (a.feet === 'air') { x += s * 7 - 3; y -= 5; rot = 0.6; bend = s * 5; }
     else if (a.feet === 'sit') { x += s < 0 ? -15 : 20; y = 4 - a.dy * 0.2; rot = s < 0 ? -1.2 : -0.9; bend = 4; }
     else if (a.feet === 'kick' && a.kick * s > 0) { const q = Math.abs(a.kick); x += s * 26 * q; y -= 24 * q; rot = -s * 0.9 * q; bend = 0; }

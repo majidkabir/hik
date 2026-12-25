@@ -102,14 +102,21 @@ const zzz = (s: Stage, x: number, y: number): void => { for (const i of [0, 1, 2
 /** The red pencil counts, as it does with bins. */
 const puff = (p: Pen, x: number, y: number, n: number): void => { drawText(p.ctx, String(n), x, y, 26, { weight: 0.16, color: RED, align: 'center', halo: PAPER, seed: n }); };
 
+const DARE = 419, SIGNED = 441;
+export const WHERE = 'majidkabir.github.io/hik';
+/** The name, and where he can be found: some chats keep the picture and throw the words away. The address reads from the left in every language. */
+export function signature(s: Pick<RecordSheet, 'title'>): { text: string; x: number; size: number; o: TextOpts; w: number }[] {
+  const name = { text: s.title, size: 20, o: { weight: 0.15, seed: 3 } as TextOpts }, at = { text: WHERE, size: 15, o: { weight: 0.125, seed: 6, drunk: 0.3 } as TextOpts }, two = (needsPersian(s.title) ? [at, name] : [name, at]).map(q => ({ ...q, w: layout(q.text, q.size, q.o).width }));
+  let x = MID - (two[0]!.w + 10 + two[1]!.w) / 2; return two.map(q => { const r = { ...q, x }; x += q.w + 10; return r; });
+}
 function words(ctx: Ctx, s: RecordSheet): void {
-  const fa = needsPersian(s.caption), row = (text: string, y: number, size: number, o: TextOpts, wide = 324, x = MID): number => { const q = size * Math.min(1, wide / layout(text, size, o).width); drawText(ctx, text, x, y, q, { align: 'center', drunk: 0.6, color: INK, ...o }); return q; };
+  const fa = needsPersian(s.caption), row = (text: string, y: number, size: number, o: TextOpts, wide = 324): number => { const q = size * Math.min(1, wide / layout(text, size, o).width); drawText(ctx, text, MID, y, q, { align: 'center', drunk: 0.6, color: INK, ...o }); return q; };
   row(s.caption, 341, fa ? 24 : 25, { weight: 0.15, seed: 2 });
   let size = fa ? 22 : 22.5, o: TextOpts = { weight: 0.115, seed: 5, maxWidth: 316, lineHeight: 1.02 }, L = layout(s.line, size, o); while (L.lines.length > 2 && size > 15) { size -= 0.5; L = layout(s.line, size, o); }
   if (L.lines.length > 1) { let wide = 316; while (layout(s.line, size, { ...o, maxWidth: wide - 6 }).lines.length === L.lines.length) wide -= 6; o = { ...o, maxWidth: wide }; } // no lonely last word
-  drawText(ctx, s.line, MID, (L.lines.length > 1 ? 369 : 377), size, { ...o, align: 'center', drunk: 0.6, color: INK });
-  row(s.dare, 432, fa ? 25 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 }, fa ? 218 : 226, fa ? MID + 26 : MID);
-  ctx.save(); ctx.translate(fa ? 36 : 326, 433); ctx.rotate(-0.05); drawText(ctx, s.title, 0, 0, 20, { weight: 0.15, align: 'center', color: INK, seed: 3 }); ctx.restore();
+  drawText(ctx, s.line, MID, (L.lines.length > 1 ? (fa ? 364 : 366) : 377), size, { ...o, align: 'center', drunk: 0.6, color: INK });
+  row(s.dare, DARE, fa ? 23.5 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 });
+  signature(s).forEach(q => drawText(ctx, q.text, q.x, SIGNED, q.size, { ...q.o, color: INK }));
 }
 
 /** How far each of them reaches, with hands, shoes, beak and tongue. */

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameView } from '../src/contract';
 import { crewAt, crewWidth, FIGURES, figuresOf, type Mood } from '../src/art/crew';
-import { crewIsOut, crewPlan, crewSpot, metresOf } from '../src/art/crew-walk';
+import { crewIsOut, crewPlan, crewSpot, metresOf, stamps } from '../src/art/crew-walk';
 import { PAVEMENT } from '../src/art/sheet';
 import { createBot, PERFECT } from '../src/core/bot';
 import { createGame } from '../src/core/game';
@@ -12,6 +12,13 @@ import { emptyStreet, hold, pass, put, until } from './play';
 
 const MOODS: Mood[] = ['walk', 'stand', 'jump', 'look', 'scared', 'heap', 'proud', 'asleep', 'lift', 'point', 'dance'];
 const said = (v: GameView): unknown => v.texts.find(t => t.key === 'score')?.vars?.n;
+
+describe('what pulls the eye', () => {
+  it('is only every tenth metre, and never while something is coming', () => {
+    const view = (dist: number, x?: number): GameView => ({ dist, hik: { x: dist }, obstacles: x === undefined ? [] : [{ x: dist + x, w: 0.6 }] }) as unknown as GameView;
+    expect(Array.from({ length: 40 }, (_, i) => stamps(view(i + 1.05))).filter(Boolean)).toHaveLength(4); expect(stamps(view(50.05, 3))).toBe(false); expect(stamps(view(50.05, 9))).toBe(true); expect(stamps(view(50.05, -2))).toBe(true);
+  });
+});
 
 describe('the number', () => {
   it('is exactly the one that is written after a fall, however far he came', () => {

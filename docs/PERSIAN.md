@@ -114,4 +114,5 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 `src/content/record.ts`. The button is **پز بده**, the dare **تو بیشتر رد شو، ببینم.** ("let me see you"), and the back of the flag **باشه.** The number goes before «متر از در خونه‌ش رد شده», so the lines are what somebody at home says next.
 
 - Only in Persian: تعارف کردیم بیاد تو. گفت مزاحم نمی‌شم / گفت سر کوچه‌م. ته کوچه بود / در هنوز بازه. سوز میاد / این دیگه پیاده‌روی نیست. اسباب‌کشیه / این همه راه رفته، یه سوغاتی هم نگرفته.
+- خونه‌ش پلاک ۷ بود, with the figure: پلاکش هفته can be read as a week.
 - Unsure: پز بده on a button (or یه پُزی بده), and کد پستیش هم عوض شده. No Iranian but the owner has read them.

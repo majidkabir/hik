@@ -45,7 +45,7 @@ On the iPhone this tests Safari, which draws the same way as the app. Once Hik i
 ## The LOST poster (version 1.1), five minutes, once on an iPhone and once on Android
 
 1. Fall. A small poster comes up on the left. Tap anywhere else: a new walk begins, as before.
-2. Fall again, tap the poster, tap the name. The keyboard comes; the name stays above it, a red caret blinks, and every letter is written on the poster as you type. Try a Persian name on an English poster, and an emoji.
+2. Fall again, tap the poster, tap the name. The keyboard comes; the name stays above it, a red caret blinks, and every letter is written on the poster as you type. The first letter takes the place of the last name. Try a Persian name on an English poster, and an emoji.
 3. **Send it**: the share sheet, with the picture. Send it to yourself in WhatsApp and in Messages. Is the text with the link there too? (Some apps take only the picture.)
 4. Close the share sheet without sending: nothing happens, and nothing is lost.
 5. iPhone: **Save Image** in the share sheet. It asks once, in the language of the phone, and does not crash.

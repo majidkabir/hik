@@ -95,8 +95,16 @@ describe('choosing', () => {
       expect(own).toContain(one[0]); expect(own).toContain(two[0]); expect(two[0]).not.toBe(one[0]);
     }
   });
-  it('talks about what stopped him only if that is said or seen', () => {
-    for (const t of walks) if (t.by === 'bin') { const said = choose('en', t, 'big'); if (/the bin stays there/.test(said[3])) expect(said[1] + said[2]).toMatch(/bin/); }
+  it('talks about what is in the picture, and not about a bin that nobody can see', () => {
+    for (const lang of LANGS) for (const pic of ['big', 'door', 'hats', 'ducks'] as const) for (const t of walks) {
+      const said = choose(lang, t, pic), all = [...linesOf(LOST[lang].middle).filter(l => l.text === `${said[1]} / ${said[2]}`), ...linesOf(LOST[lang].found).filter(l => l.text === said[3])];
+      for (const l of all) expect(l.needs.filter(q => /^=?(by:|word)/.test(q)), l.text).toEqual([]);
+    }
+  });
+  it('asks for the milk when he was sent out for milk: that line is what it is all about', () => {
+    for (const [lang, line] of [['en', 'keep them. Bring the milk.'], ['da', 'behold endelig. Kom med mælken.'], ['fa', 'خودش مال شما. شیر رو بیارین.']] as const) {
+      const milk = walks.map(t => ({ ...t, sent: undefined, has: undefined })), often = milk.filter(t => choose(lang, t, 'fall')[3] === line).length; expect(often / milk.length, lang).toBeGreaterThan(0.04);
+    }
   });
 });
 

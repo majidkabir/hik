@@ -102,8 +102,9 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 
 `src/content/lost.fa.ts`. Here the house says من, not ما: one patient person who has kept the tea warm. Most of it exists only in Persian.
 
-- **پیداش کردین؟** and not اگه پیداش کردین: the same, shorter, and the answer comes as in a conversation: قابل نداره. مال خودتون.
-- Built on what people really say: گفت سر کوچه‌م. نگفت کدوم کوچه / گفت تو راهم. راست هم می‌گفت / تعارف کردم، نموند / گفتن خودمونیه.
-- Two meanings: یکی بهش گفت صبح بخیر. بهش برخورد (he ran into her, and took offence). از ۴۳۴ متر زیادی سر در آورد (a door that somebody drew). یه زنگ بزنین (beside six bicycles).
+- **اگه پیداش کردین:** is what the owner laughed at, so it is there wherever the line can still be read; the few that are too long get **پیداش کردین؟**, which is the same as in a conversation (`redLine()` in `src/app/lost.ts`).
+- Built on what people really say: گفت سر کوچه‌م. نگفت کدوم کوچه / گفت تو راهم. راست هم می‌گفت / تعارف کردم، نموند / گفتن خودمونیه / رفته شیر بخره. تا الان ماست شده.
+- Not {n} متر زیادی in every line: that is the score in the game, and somebody who gets this in WhatsApp has never seen it. {n} متر اون‌ورتر, {n} متر خونه رو رد کرده, or no number.
+- Two meanings: یکی بهش گفت صبح بخیر. بهش برخورد (he ran into her, and took offence). از ۴۳۴ متر اون‌ورتر سر در آورد (a door that somebody drew). سر مردم کلاه نمی‌ذاره. سر خودش می‌ذاره. ۴ تا (hats; and he cheats nobody). یه زنگ بزنین (beside six bicycles).
 - Left out on purpose: بکنین for digging, and a poster that breaks off at زنـ.
-- For the owner: is خود گاو زودتر می‌رسید too much about a friend? It is meant for the milk.
+- Taken out: خود گاو زودتر می‌رسید and بار اولش نیست. Both can be read as something about the friend.

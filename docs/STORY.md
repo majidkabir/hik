@@ -714,14 +714,14 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 | Gag | When | What happens | Else |
 |---|---|---|---|
 | `belly` | He meets a `barrier` or `crossout` in the air, feet no more than 0.6 m under the top (`bin`: 0.45 m) | He lies across it on his stomach, tips over, stands on his head, looks at us, rolls, and his hat was there first. 1.3 s. The red pencil writes how much was missing: "-34 cm" | From lower down, or on his feet, he walks into it |
-| `waltz` | He meets the `jogger` in the air, feet 0.15 m up or more | She catches him, goes round with him and puts him down behind her. 1.35 s | On his feet he walks into her |
+| `waltz` | He meets the `jogger` in the air, feet 0.3 m up or more | She catches him, goes round with him and puts him down behind her. 1.35 s | On his feet he walks into her |
 | `look` | He walks into, or comes down in, a hole | He walks on over nothing at 0.45 of his speed, for 0.4 s, with silent feet. Any hic in that time takes him away. So does the other side, if it is near enough | He looks down, he looks at us, and after 0.8 s he goes. The pencil and his excuse wait for that |
 | `duckling` | He comes down on the last 1.1 m of the `ducks` | The last two duck, he keeps his feet up, lands behind them, and their mother says what she thinks. 0.85 s | On their mother, or on his feet: the ducks have right of way |
 | `ear` | He hics under a `lamp` with less than 0.45 m of himself still under it | It has never been so frightened. It is upright and not solid until he has gone | In the middle of it he hits his head |
 
 - **While it lasts** nothing else can happen to him. A hic that was waiting for his feet is knocked out of him; a finger that is down stays down, and a touch counts as in the air. Whoever else is out running waits her turn on the spot. The street waits a little, so that whoever did it stays in the picture (`CAMERA.waits`).
 - **What he carries** comes over too, and the sandwich is not used up. His hats fly off in the waltz and land in another order. Preben sits up to watch it.
-- **Patience.** The help is 1.4 times as much at his own gate, once at 300 m, and 0.35 of it from 700 m on. In his own street they know him. Further out it is still hard.
+- **Patience.** The help is 1.4 times as much at his own gate, once at 300 m, and 0.35 of it from 600 m on. In his own street they know him. Further out it is still hard.
 - **Never the same twice running:** three or four drawings of each. He has something to say about the first of each kind and about one in three after that. The first of each kind goes on the fridge, in her words. `dance` and `nothing` on her list ask for one.
 - **Nobody good needs one.** The generator knows nothing about them, and `npm run test:long` fails if its way through, or the perfect player, ever meets one.
 

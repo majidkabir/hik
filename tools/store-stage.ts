@@ -3,7 +3,7 @@ import type { GameView, HikView, ObstacleId, ObstacleView, PlaceId, TonightId } 
 import { createArt } from '../src/art';
 import { drawHat, drawHik, type Pose, stand } from '../src/art/hik';
 import { houseBody, type HousePose, restPose } from '../src/art/house';
-import { drawText, layout, type TextOpts } from '../src/art/lettering';
+import { drawText, glyph, layout, type TextOpts } from '../src/art/lettering';
 import { canvas, type Ctx, Pen, poly } from '../src/art/pen';
 import { drawObstacle, type Env } from '../src/art/things';
 import { crewAt, type CrewOptions, drawCrew, type Member } from '../src/art/crew';
@@ -48,8 +48,12 @@ export class Stage {
   /** What the picture says, where the game writes too: on the pavement. As large as it can be: when it is long it is broken where that makes it largest. */
   caption(text: string, o: TextOpts & { top?: number; room?: number; wide?: number; x?: number; most?: number } = {}): number {
     const { ctx } = this, top = o.top ?? this.ground + 14, room = o.room ?? H - top - 22, wide = o.wide ?? W - 34, t: TextOpts = { weight: 0.138, align: 'center', color: INK, drunk: 0.6, lineHeight: 0.98, seed: 4, ...o };
-    let best = { size: 0, text }; for (const q of breaks(text)) { const lines = q.split('\n'), w = Math.max(...lines.map(l => layout(l, 100, t).width)), size = Math.min(o.most ?? 96, (wide / w) * 100, room / (0.98 * (lines.length - 1) + 0.98)); if (size * (q !== text && lines.some(l => l.length < 4) ? 0.7 : 1) > best.size * (lines.length > best.text.split('\n').length ? 1.06 : 1)) best = { size, text: q }; }
-    const n = best.text.split('\n').length, tall = best.size * ((n - 1) * 0.98 + 0.78), y = top + (room - tall) / 2 + best.size * 0.77; write(ctx, best.text, o.x ?? W / 2, y, best.size, t); return best.size;
+    const wideOf = (l: string): number => (wide / layout(l, 100, t).width) * 100, given = text.split('\n').length; let best: { fit: number; sizes: number[]; lines: string[] } = { fit: 0, sizes: [], lines: [] };
+    for (const q of breaks(text)) {
+      const lines = q.split('\n'), least = Math.min(...lines.map(wideOf)), all = lines.map(l => Math.min(o.most ?? 96, wideOf(l), least * 1.3)), sum = all.reduce((n, z) => n + z, 0) * 1.03, k = Math.min(1, room / sum), sizes = all.map(z => z * k), small = Math.min(...sizes);
+      if (small > best.fit * (lines.length > given && best.fit ? (given < 2 ? 1.06 : /[.] [^ ]/.test(text) ? (lines.every(l => l.endsWith('.')) ? 0.9 : 1.06) : 1.25) : 1)) best = { fit: small, sizes, lines };
+    }
+    const tall = best.sizes.reduce((n, z, i) => n + z * (i ? 1.04 : 0.78), 0); let y = top + (room - tall) / 2; best.lines.forEach((l, i) => { y += best.sizes[i]! * (i ? 1.04 : 0.78); write(ctx, l, o.x ?? W / 2, y, best.sizes[i]!, { ...t, seed: (t.seed ?? 4) + i }); }); return best.fit;
   }
   hat(x: number, y: number, k: number, turn: number): void { const { ctx, p } = this; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); for (const halo of [3.2, 0]) { p.halo = halo / k; p.begin(77); drawHat(p, 0, 0, turn, 2.9 / Math.pow(k, 0.55) * 1.35); } p.halo = 0; ctx.restore(); }
   /** Short lines that fly off: a creak, a bump. a: where to, in radians. */
@@ -64,9 +68,13 @@ function write(ctx: Ctx, text: string, x: number, y: number, size: number, o: Te
   const fill = ctx.fill.bind(ctx) as () => void; ctx.save(); ctx.lineJoin = ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = o.color ?? INK;
   ctx.fill = (() => { fill(); ctx.stroke(); }) as typeof ctx.fill; try { drawText(ctx, text, x, y, size, o); } finally { ctx.fill = fill as typeof ctx.fill; ctx.restore(); }
 }
-/** The ways to break a caption into at most three lines. Where gallery.json has broken it, it is only broken again after a full stop. */
+/** The ways to break a caption into at most three lines. Where gallery.json has broken it already, only after a full stop, or a long line in the middle; never so that a short word stands alone. */
 function breaks(text: string): string[] {
-  const words = text.split(/( |\n)/), have = text.split('\n').length, at = words.flatMap((w, i) => (w === ' ' && (have === 1 || words[i - 1]!.endsWith('.')) ? [i] : [])), out = [text];
-  const put = (is: number[]): string => words.map((w, i) => (is.includes(i) ? '\n' : w)).join('');
-  if (have < 3) for (const i of at) out.push(put([i])); if (have < 2) for (const i of at) for (const j of at) if (j > i) out.push(put([i, j])); return out;
+  const words = text.split(/( |\n)/), have = text.split('\n').length, out = [text], put = (is: number[]): string => words.map((w, i) => (is.includes(i) ? '\n' : w)).join(''), at = words.flatMap((w, i) => (w === ' ' ? [i] : []));
+  const fits = (q: string): boolean => have === 1 || q.split('\n').every(l => l.length >= 9 || text.split('\n').includes(l) || l.endsWith('.'));
+  if (have < 3) for (const i of at) out.push(put([i])); if (have < 2) for (const i of at) for (const j of at) if (j > i) out.push(put([i, j])); return out.filter(fits);
 }
+// A stop and an apostrophe need more room here than in small writing, or they grow together with the letter beside them. Only in this tool: the game has its own.
+for (const [c, l, w] of [['.', 5, 6], [',', 4, 5], ["'", 3, 9]] as const) { const g = glyph(c)!; g.x0 -= l; g.w += w; }
+// And what stands above a letter stands a little higher, or two dots become a hat.
+for (const c of 'àáâãäåèéêëìíîïñòóôõöùúûüÀÁÂÃÄÈÉÊËÌÍÒÓÔÕÖÙÚÜ') { const g = glyph(c), n = glyph(c.normalize('NFD')[0]! === 'i' ? 'ı' : c.normalize('NFD')[0]!)!.strokes.length, two = 'äëïöüÄËÖÜ'.includes(c); g?.strokes.slice(n).forEach((q, i) => { q.p = q.p.map((v, k) => (k % 2 ? v - 8 : two ? v + (i ? 5 : -5) : v)); }); }

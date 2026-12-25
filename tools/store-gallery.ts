@@ -14,6 +14,8 @@ const FAR = { tall: 2.1 }; // only the near side of the street
 const BOARD = { face: '#fffdf4', mark: '#f1e3c4' };
 const on = (o: StreetOptions, scale: number): Stage => new Stage(o, scale);
 
+const FIRST = { top: 798, room: 136 }; // clear of the feet of the letters
+
 const HOLDS: Partial<Pose> = { held: 1, mouth: 'puff', eyes: 'squeeze', body: 47, legs: 14, wide: 1.32, cheekL: 15, cheekR: 14, red: 0.8, hat: [1, 14, 0.12], handL: [-14, 6], handR: [18, 6] };
 
 // ---------- what reaches over from one picture to the next. x is that of the picture where it begins; dx: how far that one is to the left ----------
@@ -76,11 +78,11 @@ const PICTURES: Picture[] = [
   (k, t) => { const s = on({ place: 1, ...FAR }, k); poster(s, t, k); plane(s, -STEP); return s; },
   // 10. Home, and past it, out of the picture and into the first one
   (k, t) => { const s = on({ place: 5, tall: 1.75 }, k), first = PICTURES[0]!(k, t), { ctx, p } = s; s.house(138, 772, 0.94, { lookX: 1, lookY: -0.7, lid: 0, door: 1, hop: 0.03 });
-    first.caption(t.captions[0]!); const z = 0.72, x = 318, y = 44, card = (g: number): void => { ctx.beginPath(); ctx.roundRect(x - g, y - g, W * z + 2 * g, H * z + 2 * g, 26 + g); }; ctx.save(); ctx.translate(0, 0); ctx.fillStyle = '#fff'; card(12); ctx.fill(); card(0); ctx.save(); ctx.clip(); ctx.drawImage(first.c, x, y, W * z, H * z); ctx.restore(); ctx.strokeStyle = INK; ctx.lineWidth = 6; card(0); ctx.stroke(); ctx.restore(); // the first picture, as it lies in the shop
+    first.caption(t.captions[0]!, FIRST); const z = 0.72, x = 318, y = 44, card = (g: number): void => { ctx.beginPath(); ctx.roundRect(x - g, y - g, W * z + 2 * g, H * z + 2 * g, 26 + g); }; ctx.save(); ctx.translate(0, 0); ctx.fillStyle = '#fff'; card(12); ctx.fill(); card(0); ctx.save(); ctx.clip(); ctx.drawImage(first.c, x, y, W * z, H * z); ctx.restore(); ctx.strokeStyle = INK; ctx.lineWidth = 6; card(0); ctx.stroke(); ctx.restore(); // the first picture, as it lies in the shop
     p.begin(90); p.line(spline([[40, 440], [44, 250], [104, 82], [206, 30], [308, 104]], false), 10, RED, 0.8); p.line(spline([[250, 104], [311, 108, 1], [316, 42]], false), 10, RED, 0.8);
     s.him(262, 560, 2.7, { eyes: 'pop', mouth: 'grin', lookX: -0.6, footL: [-26, 10, 0.9], footR: [16, 2, 0.5], handL: [-32, 26], handR: [30, 26], hat: [-4, 12, -0.2], lean: 0.05 }, 0.5); return s; },
 ];
 
-const shoot = (o: { n: number; scale: number } & Told): string => { const s = PICTURES[o.n - 1]!(o.scale, o); if (o.n !== 9) s.caption(o.captions[o.n - 1]!); return s.png(); };
+const shoot = (o: { n: number; scale: number } & Told): string => { const s = PICTURES[o.n - 1]!(o.scale, o); if (o.n !== 9) s.caption(o.captions[o.n - 1]!, o.n < 4 ? FIRST : {}); return s.png(); };
 
 Object.assign(window, { shoot, count: PICTURES.length, ready: true });

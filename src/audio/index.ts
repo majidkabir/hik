@@ -263,7 +263,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
         hit('quack', T - 1, { pan: 0.2 }); hit('tock', T - 9, a(0.62, { rate: 1.9, pan: 0.5 }));
         for (let i = 0; i < 4; i++) hit('peep', T - 4 - i, a(0.2 + i * 0.11, { rate: 0.94 + i * 0.07, pan: 0.2 + i * 0.08 }));
         break;
-      case 'nearly': talk.hush(); if (e.id === 'waltz' && music) { world.hush(1.6); for (const [t, inst, m, db] of WALTZ) out.note(inst, m, desk.now + t, 0.17, MIX.lid - 6 + db, 0.1); } break; // the rest is read off the view, see passes()
+      case 'nearly': talk.hush(); if (e.id === 'waltz' && music) { world.hush(1.6); for (const [t, inst, m, db] of WALTZ) out.note(inst, m, desk.now + t, 0.17, MIX.lid - 2 + db, 0.1); } break; // the rest is read off the view, see passes()
       case 'pickup':
         if (e.id === 'water') { if (!view?.pickups.some((q) => q.fetch && !q.taken && Math.abs(q.x - view!.hik.x) < 1.2)) hit('glug', T + 2); } // hers have sounds of their own, see frame()
         else if (e.id === 'sandwich') climbs([[0, 'sash', -1], [0.3, 'paper'], [0.42, 'splat', -6, 1.3], [0.6, 'mmYes', 1]], T);

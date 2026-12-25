@@ -543,11 +543,11 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `waltz.1` | Same time tomorrow? | Samme tid i morgen? |
 | `waltz.2` | She led. | Hun førte. |
 | `waltz.3` | I don't even run. | Jeg løber ellers aldrig. |
-| `look.1` | Don't tell me. | Sig det ikke til mig. |
+| `look.1` | Don't tell me. | Nej, sig det ikke. |
 | `look.2` | It is quicker without a pavement. | Det går hurtigere uden fortov. |
 | `look.3` | Was that a draught? | Trak det ikke lidt dernede? |
-| `duckling.1` | They ducked. They are good at that. | De dukkede sig. Som ænder gør. |
-| `duckling.2` | I counted them. All five. | Jeg har talt dem. Alle fem. |
+| `duckling.1` | They ducked. It runs in the family. | De dukkede sig. Det ligger til familien. |
+| `duckling.2` | Counted them twice. Got two numbers. | Jeg talte dem to gange. Det gav to tal. |
 | `duckling.3` | She didn't mean me. | Hun mente ikke mig. |
 | `ear.1` | Bless you, said the lamp post. | Prosit, sagde lygtepælen. |
 | `ear.2` | It is hard of hearing now. | Nu hører den dårligt på det øre. |
@@ -558,10 +558,10 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | Key | English | Danish |
 |---|---|---|
 | `belly` | I hear you go over things on your stomach now. Mind the buttons. | Jeg hører, du går over ting på maven nu. Pas på knapperne. |
-| `waltz` | You have been dancing. The whole street has been to tell me. | Du har danset. Hele vejen har været her og fortalt det. |
-| `look` | There was no pavement there. I didn't like to say. | Der var ikke noget fortov der. Jeg ville ikke sige noget. |
+| `waltz` | You have been dancing. The whole street has been round to tell me. | Du har danset. Hele vejen har været forbi for at fortælle det. |
+| `look` | There was no pavement there. I didn't like to say. | Der var ikke noget fortov der. Jeg nænnede ikke at sige det. |
 | `duckling` | The duck has been here. She would like a word. | Anden har været her. Hun vil gerne tale med dig. |
-| `ear` | The lamp post says you could have just waved. | Lygtepælen siger, at du bare kunne have vinket. |
+| `ear` | The lamp post says you could just have waved. | Lygtepælen siger, at du bare kunne have vinket. |
 
 **Twice** by the same thing: she has had a word with it (key `twice.<thing>`)
 
@@ -571,7 +571,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `lamp` | I have asked the lamp post to stand by itself for a while. | Jeg har bedt lygtepælen om at stå lidt for sig selv. |
 | `washing` | They have hung the washing where one can see it. | De har hængt vasketøjet, så man kan se det. |
 | `bikes` | The bicycles have been told to expect you. | Cyklerne har fået besked om, at du kommer. |
-| `hammock` | Preben has moved a little further down. He likes the quiet. | Preben er flyttet lidt længere ned. Han kan godt lide ro. |
+| `hammock` | Preben has moved a little further down. He likes the quiet. | Preben er rykket lidt længere ned ad vejen. Han kan godt lide ro. |
 | `undrawn` | I have written to the artist about the hole. He says he knows. | Jeg har skrevet til tegneren om hullet. Han siger, at han ved det. |
 | `cone` | The cones have been asked not to stand in a crowd. | Keglerne er blevet bedt om ikke at stå i klynge. |
 | `barrier` | They have put the sign up earlier. Somebody complained. | De har sat skiltet op tidligere. Der var en, der klagede. |

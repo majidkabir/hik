@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Renders the sound board offline in headless Chromium, writes WAVs and spectrograms, and measures them.
-   python3 tools/audio-render.py [events|walks|games|voices|visits|neighbours|bands|lids|later|all|<name>...] [--out DIR] [--seed N] [--no-png]"""
+   python3 tools/audio-render.py [events|walks|games|voices|visits|nearly|neighbours|bands|lids|later|all|<name>...] [--out DIR] [--seed N] [--no-png]"""
 import argparse, base64, json, os, subprocess
 import numpy as np
 from scipy import signal

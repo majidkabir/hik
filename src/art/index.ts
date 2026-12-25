@@ -123,7 +123,7 @@ export function createArt(): Art {
         ctx.globalAlpha = 1;
       });
       if (ob.nearly?.id === 'duckling' && (ob.nearly.after ?? ob.nearly.p - 1) > -0.6 && (ob.nearly.after ?? 0) < 0.8) say(ctx, o.tr('duckSays'), Math.min(x + 0.35 * ppm, sx(cam, h.x) - 0.92 * ppm), gy(ob.x) - 0.86 * ppm, 23 * (o.w / 390), o.w);
-      if (ob.id === 'jogger' && ob.ghost === undefined && Math.abs(ob.x - h.x) < 3.4 && v.boo < 0.5) say(ctx, o.tr('joggerSays'), x + w / 2, gy(ob.x) - 1.62 * ppm, 21 * (o.w / 390), o.w);
+      if (ob.id === 'jogger' && ob.ghost === undefined && !(ob.nearly && ob.nearly.p < 1) && Math.abs(ob.x - h.x) < 3.4 && v.boo < 0.5) say(ctx, o.tr('joggerSays'), x + w / 2, gy(ob.x) - 1.62 * ppm, 21 * (o.w / 390), o.w);
     };
     if (v.rare?.id === 'friend' && !(v.house && (v.house.phase === 'tag' || v.house.phase === 'done'))) atM(v.rare.x, 0, () => { const f = (): void => sleepwalker(p, v, lw, still); twice(lookAt(sx(cam, v.rare!.x)), true, 61 + step, f); });
     if (v.rare?.id === 'hand' && v.rare.phase !== 'rub') artist(ctx, p, cam, v, lookAt(o.w * 0.5));

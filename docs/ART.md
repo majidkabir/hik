@@ -41,7 +41,9 @@
 
 ## Nearly (`nearly.ts`)
 - **The face is the joke.** Whatever is done to him, there is one picture in it where he looks straight at us: on his head behind the barrier, over the hole before he goes. Hold that one.
-- Poses are read off `p`, 0 to 1, and `after`. `belly`: he walks on, swims, see-saws, or has a lie-down. `waltz`: a turn with his hat on her head, a dip, overhead, or his feet no longer take part; they are one drawing, so she is left out of the things. `duckling`: splits, both feet pulled up, running on the spot, over children who lie flat, hide under the hat, or put their heads down as on a lake. `look`: ways of having got away with it, and three of saying goodbye. `ear`: upright, a spring, out of its shade.
+- Poses are read off `p`, 0 to 1, and `after`. `belly`: he walks on, swims, see-saws, or has a lie-down, and goes on with it the other way up (`onHisHead`). `waltz`: a turn with his hat on her head, a dip, overhead, or his feet no longer take part; they are one drawing, so she is left out of the things. `duckling`: splits, both feet pulled up, running on the spot, over children who lie flat, hide under the hat, or put their heads down as on a lake. `look`: three ways of being over a hole that one does not want to know about (hat over his eyes, lying down in the air, hat in hand), and three of saying goodbye. `ear`: it leaves the pavement foot and all, a spring, its shade goes up without it.
+- **In The margin and in the power cut she is drawn in the pen of the place** (`inHerPen`), only he has any colour. Whoever is drawn together with him has to be told.
+- What is in his hand stays between them, not in front of a face.
 - On the evening `swapped` she carries the house.
 - Look at them with `?nearly=waltz` in the game (again and again; `waltz.2` for one drawing, `down` for the hole), and `tools/art-film.py x "nearly=belly.1&dist=175&when=nearly&n=8&gap=0.18&near=250,250"`. `thing=2`: the second thing it happens with (mistake), 3 the bin.
 

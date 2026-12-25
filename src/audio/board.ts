@@ -16,13 +16,15 @@ import { createGame } from '../core/game';
 import { CLUMSY, createBot } from '../core/bot';
 import { createProgress } from '../core/run';
 import { STEP } from '../core/tuning';
+import { NEARLY_IDS, WAYS } from '../core/nearly';
+import { createStagehand } from '../app/stagehand';
 import { evening, SOFA } from './evening';
 import { ANSWERS } from './sights';
 import { EVES } from './tonight';
 import type { FetchId, RareId, SightId, TonightId } from '../contract';
 
 type Timed = [number, GameEvent];
-interface Scene { d: number; sound?: string; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number; gag?: GagId; sofa?: boolean; walks?: number };
+interface Scene { d: number; sound?: string; events?: Timed[]; walk?: Parameters<typeof createWalk>[0]; game?: { dist: number; first?: boolean; seed?: number; gag?: GagId; nearly?: string; sofa?: boolean; walks?: number };
   /** This cue of the gag is left out, so that the rest can be measured. */ without?: number; press?: [number, number][]; each?: (v: GameView, t: number) => void; seed?: number }
 const PLACES: Record<PlaceId, string> = { 1: 'Our street', 2: 'Nearly our street', 3: "The hat's family", 4: 'The margin', 5: 'Tomorrow' };
 const TRICKS: TrickId[] = ['oneEye', 'dejaVu', 'catching', 'words', 'lean'];
@@ -92,7 +94,7 @@ const GAMES: Record<string, Scene> = {
   ...Object.fromEntries([60, 170, 280, 390, 560].map((dist) => [`game from ${dist}`, { d: 30, game: { dist } } satisfies Scene])),
 };
 function real(o: NonNullable<Scene['game']>): Walk {
-  const game = createGame({ seed: o.seed ?? 5, ...(o.sofa ? { save: { ...createProgress(), firstDone: true, walks: o.walks ?? 5, lids: 9 } } : { dist: o.dist }), firstRun: o.first ?? false }), bot = createBot(game, o.sofa ? SOFA : CLUMSY, 3);
+  const game = createGame({ seed: o.seed ?? 5, ...(o.sofa ? { save: { ...createProgress(), firstDone: true, walks: o.walks ?? 5, lids: 9 } } : { dist: o.dist }), firstRun: o.first ?? false }), bot = createBot(game, o.sofa ? SOFA : CLUMSY, 3), hand = o.nearly ? createStagehand(game, o.nearly) : undefined;
   let left = 0, down = false;
   const door = (): void => { // a steady thumb: down just before the doormat, up at 11 cm, so that there is a measurement
     const v = game.run.visit, cm = v ? game.view().house?.keyCm : undefined;
@@ -102,7 +104,7 @@ function real(o: NonNullable<Scene['game']>): Walk {
   };
   const w: Walk = { view: game.view(), tick(dt) {
     left += dt;
-    for (; left >= STEP; left -= STEP) { if (o.gag) door(); else bot.play(); game.step(); if (!o.gag && game.over && game.run.fallen!.t > 2) game.press(); }
+    for (; left >= STEP; left -= STEP) { if (o.gag) door(); else if (hand) hand.play(); else bot.play(); game.step(); if (!o.gag && game.over && game.run.fallen!.t > 2) game.press(); }
     w.view = game.view(); return game.drainEvents();
   } };
   return w;
@@ -110,6 +112,8 @@ function real(o: NonNullable<Scene['game']>): Walk {
 /** Every gag as it really happens, at the first door and at the one before the hat's family, whose band is the loudest thing to land in. */
 const DOORS: Record<string, Scene> = Object.fromEntries((Object.keys(GAGS) as GagId[]).flatMap((gag) =>
   ([[1, 51], [3, 161]] as const).map(([p, dist]) => [`visit ${gag} ${p}`, { d: 8, game: { dist, gag } } satisfies Scene])));
+/** Every way of nearly going wrong, twice in each. */
+const NEAR: Record<string, Scene> = Object.fromEntries(NEARLY_IDS.flatMap((id) => Array.from({ length: WAYS[id] }, (_, way) => [`nearly ${id}.${way}`, { d: 10, game: { dist: 62, nearly: `${id}.${way}` } } satisfies Scene])));
 /** Only the hiccup at the door, to compare the gags with. */
 const BARE: Record<string, Scene> = { 'door hic': { d: 4, events: [[0.1, { type: 'hic', how: 'house', power: 1 }], [1.3, { type: 'land', power: 1 }]] } };
 /** Anything that bake.ts can make, on its own. */
@@ -149,7 +153,7 @@ const NEIGHBOURS = (Object.keys(TUNES) as Player[]).flatMap((w) => [`neighbour $
 const spoken = (c: BaseAudioContext, what: string): void => {
   const { data, sr } = bake(what), b = c.createBuffer(1, data.length, sr), s = c.createBufferSource(); b.getChannelData(0).set(data); s.buffer = b; s.connect(c.destination); s.start(c.currentTime + 0.1);
 };
-const ALL: Record<string, Scene> = { ...LATER, ...LID_SCENES, ...BARE, ...DOORS, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
+const ALL: Record<string, Scene> = { ...LATER, ...LID_SCENES, ...BARE, ...DOORS, ...NEAR, ...SPEECH, ...EVENTS, ...WALKS, ...GAMES };
 const idle = (): Walk => { const w = createWalk({ place: 1 }); w.view.hik.mode = 'sit'; return w; };
 
 function play(scene: Scene, walk: Walk, from: number, to: number, fire: (e: GameEvent[]) => void, wander: boolean): void {
@@ -207,7 +211,7 @@ async function neighbour(who: Player, tune: number, seed: number, company = 0): 
   const b = await ctx.startRendering(); return { sr, ch: [b64(b.getChannelData(0)), b64(b.getChannelData(1))], log: [], ms: 0, worst: 0 };
 }
 const b64 = (f: Float32Array): string => { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let o = ''; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(o); };
-Object.assign(window, { hikEvening: evening, hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikBake: bake, hikKinds: { common: COMMON, rare: RARE }, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES).filter((n) => !n.startsWith('hour')), hour: Object.keys(GAMES).filter((n) => n.startsWith('hour')), visits: Object.keys(DOORS), voices: Object.keys(SPEECH), neighbours: NEIGHBOURS, bands: BANDS, later: Object.keys(LATER), lids: Object.keys(LID_SCENES) } });
+Object.assign(window, { hikEvening: evening, hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikBake: bake, hikKinds: { common: COMMON, rare: RARE }, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES).filter((n) => !n.startsWith('hour')), hour: Object.keys(GAMES).filter((n) => n.startsWith('hour')), visits: Object.keys(DOORS), nearly: Object.keys(NEAR), voices: Object.keys(SPEECH), neighbours: NEIGHBOURS, bands: BANDS, later: Object.keys(LATER), lids: Object.keys(LID_SCENES) } });
 
 // ---------- the board
 const audio = createAudio();

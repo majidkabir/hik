@@ -29,7 +29,7 @@ const TEXT = {
   on: ['On', 'Til', 'روشن'],
   off: ['Off', 'Fra', 'خاموش'],
   privacy: ['Privacy', 'Privatliv', 'حریم خصوصی'],
-  privacyText: ['Hik collects nothing about you. Your records stay on this phone.', 'Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen.', 'هیک هیچ اطلاعاتی ازت جمع نمی‌کنه. رکوردهات توی همین گوشی می‌مونه.'],
+  privacyText: ['Hik collects nothing about you. Your records stay on this phone, unless you send one yourself.', 'Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen, medmindre du selv sender en.', 'هیک هیچ اطلاعاتی ازت جمع نمی‌کنه. رکوردهات توی همین گوشی می‌مونه، مگه این‌که خودت بفرستیش.'],
   back: ['Back', 'Tilbage', 'برگشت'],
   fridge: ['The fridge', 'Køleskabet', 'یخچال'],
   fridgeCount: ['{n} of 46', '{n} af 46', '{n} از ۴۶'],

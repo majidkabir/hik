@@ -30,8 +30,10 @@ hiccup,endless,runner,one thumb,doodle,funny,offline,cartoon,jump,arcade,silly,h
 
 **What's new** (4000)
 ```
-He has found new ways to nearly make it.
+He has gone further than ever, and now everybody can know.
 
+- Show off. Send your high score as a picture. A friend who opens the link finds a flag where you fell.
+- The metres have legs now. They walk under him and jump on each other's heads.
 - A near miss no longer ends the walk. He goes over on his stomach, gets waltzed round by a jogger, or stands on nothing until he looks down. A clear mistake is still a clear mistake.
 - The hard parts can be seen coming, and they are kinder the first time.
 - LOST. The house has started putting up posters. Write a friend's name on one and send it.
@@ -54,8 +56,10 @@ He has the hiccups, and his house has gone out to look for him.
 
 **Release notes** (500)
 ```
-He has found new ways to nearly make it.
+He has gone further than ever, and now everybody can know.
 
+- Show off. Send your high score as a picture. A friend who opens the link finds a flag where you fell.
+- The metres have legs now. They walk under him and jump on each other's heads.
 - A near miss no longer ends the walk. He goes over on his stomach, gets waltzed round by a jogger, or stands on nothing until he looks down. A clear mistake is still a clear mistake.
 - The hard parts can be seen coming, and they are kinder the first time.
 - LOST. The house has started putting up posters. Write a friend's name on one and send it.

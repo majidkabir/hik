@@ -30,8 +30,10 @@ hikke,sjov,endeløst,løbespil,tegning,uden net,offline,hop,humor,hus,tommelfing
 
 **Nyheder** (4000)
 ```
-Han har fundet nye måder at næsten klare den på.
+Han er kommet længere væk end nogensinde, og nu kan alle få det at vide.
 
+- Pral lidt. Send din rekord som et billede. En ven, der åbner linket, finder et flag, hvor du faldt.
+- Meterne har fået ben. De går med under ham og hopper på hovedet af hinanden.
 - En smutter er ikke længere slutningen. Han ryger over på maven, får en svingom med en motionist eller står på ingenting, indtil han kigger ned. En rigtig fejl er stadig en rigtig fejl.
 - De svære steder kan ses i god tid, og de er venligere første gang.
 - SAVNET. Huset er begyndt at hænge opslag op. Skriv en vens navn på et, og send det.
@@ -54,8 +56,10 @@ Han har hikke, og hans hus er gået ud for at lede efter ham.
 
 **Udgivelsesnoter** (500)
 ```
-Han har fundet nye måder at næsten klare den på.
+Han er kommet længere væk end nogensinde, og nu kan alle få det at vide.
 
+- Pral lidt. Send din rekord som et billede. En ven, der åbner linket, finder et flag, hvor du faldt.
+- Meterne har fået ben. De går med under ham og hopper på hovedet af hinanden.
 - En smutter er ikke længere slutningen. Han ryger over på maven, får en svingom med en motionist eller står på ingenting, indtil han kigger ned. En rigtig fejl er stadig en rigtig fejl.
 - De svære steder kan ses i god tid, og de er venligere første gang.
 - SAVNET. Huset er begyndt at hænge opslag op. Skriv en vens navn på et, og send det.

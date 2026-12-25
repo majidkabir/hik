@@ -87,6 +87,9 @@ One line each: a stroke when it is written on the pavement (at most every 100 s)
 - If a neighbour is playing, the chain is in his key, and he stops to look. With the music switched off only the lid itself is heard.
 - **Back on the pavement:** his shoe, and the red pencil runs up the same stairs again, dry and quick. From 3 it underlines, from 5 somebody claps.
 
+## Nearly (`nearly.ts`)
+Each gag is a list of cues against its own clock, made of what is on the street anyway. New are a lamp post with a spring in its neck (`boing`) and two bars of a waltz in a hurry, oom pah pah, without the home note. Over a hole his feet are silent: that is the warning. She says good morning when she is announced, not when she is there, and once more when she lets go of him.
+
 ## The really big one
 At `big` everything is gone within 30 ms, echo and all, until he lets go (with water the street comes back after 0.2 s, very faintly). Then one of seven, dealt like cards: over the roofs, a tenor, a ball, a slide, from mountain to mountain, a ship, and getting it back for a moment. Lights go on. After 1.4 s up to four of the neighbourhood: shutter, window, dog, cough, shh, cat, clapping, cutlery, a knock. None of them again within 65 s, so after the third in a row they have gone to bed. Not at the door: there he needs the hum.
 

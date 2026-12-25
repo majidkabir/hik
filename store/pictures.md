@@ -37,21 +37,25 @@ Nothing here gives away that he can get home. Keep it so.
 
 iPad: not in version 1. The game is one thumb and an upright phone. Google wants a caption to fill at most a fifth of the picture; ours is exactly the strip at the top.
 
-**Header and search picture.** 5244 × 2950, `store/app-store/en/header.png` and `search.png`.
+**Header and search:** films now, see the end of this page.
 
-## App preview, 24 seconds
+## Films for 1.2
 
-886 × 1920, 30 frames a second, H.264, stereo sound. Only what the game itself shows: no voice, no hand, no zoom. The game's own sound; most people see it muted, so every joke must work silent. The words are the game's own or stand in the strip at the top, as in the pictures.
+No mug in any of them. The game is not changed for it: `store-film.py` leaves the mug out of its own build only.
 
-| Seconds | Picture | Text (English / dansk) |
-|---|---|---|
-| 0 to 4 | Tiptoe to the door, key out. *Hic.* Over the roof; the house looks up | the house's own note |
-| 4 to 8 | Hold, let go, and along a row of bins: 1, 2, 3, 4 | Hold it in. Let go. / Hold den inde. Slip. |
-| 8 to 12 | The hat's family. One cone after the other comes along on his head | the game's own |
-| 12 to 16.5 | Power cut. *Hic*: the whole street for a moment. Black | Hik |
-| 16.5 to 20 | Under Preben, holding it. *Hic* on the other side | Not now. / Ikke nu. |
-| 20 to 25 | In at the front, out at the back. "11 cm from the bed" | "You were home. For 0.8 seconds." |
+| Film | Size | Command | Best single frame |
+|---|---|---|---|
+| `all/search.mp4`, `search.png` | 2880 x 1920, 15 s, silent, loop | `python3 tools/store-loops.py search` | 2.6 s |
+| `all/header.mp4`, `header.png` | 3840 x 1646, 15 s, silent, loop | `python3 tools/store-loops.py header` | 2.95 s |
+| `en/preview.mp4`, `da/preview.mp4` | 886 x 1920, 22.6 s, the game's sound | `python3 tools/store-film.py` | 2.0 s |
 
-Poster frame: 14.4 s, the moment the hiccup lights up the street, with the word Hik.
-Not in the film: rare evenings, going home.
-Google Play takes a YouTube link instead. Same film, or leave it out.
+Look first: `--sheet out.jpg --every 0.5 --wide 360` for a loop, `--safe` for only the part that is seen on every phone; `--sheet` for the preview. A change in a loop: `--from 3 --to 5` draws only those seconds again. Movement is in `tools/store-loops.ts`, the clock and the street in `tools/store-clock.ts`, the letters in `tools/store-letters.ts` (the same ones as in the pictures).
+
+**Search: the search result has the hiccups.** One at a time.
+0 he sits on the bar of the H. 0.4 it comes, he holds it, the H gives way. 1.55 everything stops. 2 to 3.1 one huge mouth, the I stands in it. 3.1 out at the top. 4 his hat comes down on the I. 4.8 to 9 the house looks for him, left, right, up at the hat, and goes. 9 in at the bottom, 10 back on the H. 10.6 the I throws him his hat. 11.8 the I has the hiccups, 12.7 the K, 13.6 the H with him on it. 15 nothing has happened.
+
+**Header: they keep missing each other.**
+0 the house tiptoes after him. 2.5 it opens the other door. 3.2 *hic*, she jumps to where he was. 4 door shut, she has got him. 5 she looks inside. 6 off after him, he is behind her. 8 back from the left. 9.4 now she holds it in. 10.6 she goes over him. 12 to 13 she looks everywhere but behind, and goes; he looks behind him, too late.
+
+**Preview.** 0 to 4.2 over the roof. 8.4 hold it in, let go, five bins. 12.8 the metres walk along; 100 is late. 17 nearly: on his head on a bin. 22.6 further than ever, they dance, and then the bin.
+Only for the special pages: on the main page it would push the K out of the search result.

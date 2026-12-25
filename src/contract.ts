@@ -41,7 +41,7 @@ export type NearlyId = 'belly' | 'waltz' | 'look' | 'duckling' | 'ear';
 export interface NearlyView { id: NearlyId; way: number; p: number; t: number; after?: number; x: number; w: number; top: number }
 
 /** What happened on a walk, for whoever tells about it afterwards: the LOST poster. Counted in src/core/told.ts, one line for each kind of event. */
-export type Deed = 'hic' | 'slip' | 'big' | 'lid' | 'bed' | 'startle' | 'hatLost' | 'stumble' | 'bikes' | 'cones' | 'ducks' | 'hello' | 'near' | 'saved' | PickupId | RareId;
+export type Deed = 'hic' | 'slip' | 'big' | 'lid' | 'bed' | 'startle' | 'hatLost' | 'stumble' | 'bikes' | 'cones' | 'ducks' | 'hello' | 'near' | 'saved' | NearlyId | PickupId | RareId;
 export interface Told {
   seed: number; t: number; far: number; left: number; // seconds, metres, and metres that were left to the next door
   place: PlaceId; night: number; tonight?: TonightId;

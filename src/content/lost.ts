@@ -4,7 +4,7 @@
 //
 // In brackets is what must be true: names from factsOf(), `!` for what must not be. `=x`: another line on this poster has already talked about x, so this one may answer it.
 // `#x`: two lines with the same tag never meet; neither do two with the same number in them. A middle has two lines, a whole poster four, with ` / ` between them.
-import type { FallKind, GagId, Lang, ObstacleId, PlaceId, Told, TonightId } from '../contract';
+import type { FallKind, GagId, Lang, NearlyId, ObstacleId, PlaceId, Told, TonightId } from '../contract';
 import type { MomentId } from '../app/moments';
 import { createRandom, type Random } from '../core/random';
 import { EN } from './lost.en';
@@ -17,7 +17,7 @@ export interface Lines { title: string; if: string; strip: string; share: string
 export const LOST: Record<Lang, Lines> = { en: EN, da: DA, fa: FA };
 
 type Fact = `by:${ObstacleId}` | `kind:${FallKind}` | `tonight:${TonightId}` | `place:${PlaceId}` | `gag:${GagId}` | `pic:${MomentId}` | `sent:${string}` | `has:${string}` | `gave:${string}`
-  | 'word' | 'has' | 'gave' | 'empty' | 'door' | 'doors2' | 'doors3' | 'near' | 'soon' | 'long' | 'far' | 'left' | 'night2' | 'hats3' | 'big' | 'startle' | 'bikes' | 'cones' | 'saved' | 'water' | 'boo' | 'hic20' | 'woken' | 'shoes' | 'record' | 'slip' | 'evening';
+  | 'word' | 'has' | 'gave' | 'empty' | 'door' | 'doors2' | 'doors3' | 'near' | 'soon' | 'long' | 'far' | 'left' | 'night2' | 'hats3' | 'big' | 'startle' | 'bikes' | 'cones' | 'saved' | 'water' | 'boo' | 'hic20' | 'woken' | 'shoes' | 'record' | 'slip' | 'evening' | NearlyId;
 export type Facts = ReadonlySet<string>;
 
 /** Everything that can be said about this walk. `pic`: what is in the picture. */
@@ -28,7 +28,7 @@ export function factsOf(t: Told, pic: MomentId): Facts {
     t.doors > 0 && 'door', t.doors > 1 && 'doors2', t.doors > 2 && 'doors3', (t.cm ?? 999) <= 40 && 'near', ...t.gags.map((g): Fact => `gag:${g}`),
     t.t < 20 && 'soon', t.t > 60 && 'long', t.far >= 250 && 'far', t.left <= 15 && 'left', t.night > 1 && 'night2',
     t.hats > 2 && 'hats3', (did.hic ?? 0) >= 20 && 'hic20', t.woken > 1 && 'woken', t.shoes && 'shoes', t.record && 'record',
-    ...(['big', 'startle', 'bikes', 'cones', 'saved', 'water', 'boo', 'slip'] as const).filter(d => did[d]),
+    ...(['big', 'startle', 'bikes', 'cones', 'saved', 'water', 'boo', 'slip', 'belly', 'waltz', 'look', 'duckling', 'ear'] as const).filter(d => did[d]),
   ];
   return new Set(yes.filter(f => !!f));
 }

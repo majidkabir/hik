@@ -100,6 +100,13 @@ export const EN: Lines = {
 [by:ducks] Joined a row of ducks. / Is not very good at it.
 [by:ducks] Gave way to some ducks at {n} m. / They are still going by.
 [by:ducks] Sat down {n} m past the front door. / The ducks are walking round.
+[pic:belly belly] Crossed something tall, stomach first. / Says that was the plan.
+[belly] Got over the hard part. / Mainly with the buttons.
+[pic:waltz waltz] Last seen dancing with a jogger. / The jogger was only trying to get past.
+[waltz] Had one waltz on the pavement. / There was no music.
+[look] Walked straight over a hole. / Nobody has mentioned it.
+[duckling] Jumped a whole family of ducks. / They ducked.
+[ear] Hiccuped in the ear of a lamp post. / It says it is fine. Very loudly.
 [by:jogger] Met somebody out running, {n} m too far. / Only one of them meant to be there.
 [by:jogger] Somebody said good morning. / It was a bit early for that.
 [by:jogger] Came into contact with exercise. / It was over quickly.
@@ -194,6 +201,11 @@ export const EN: Lines = {
 [=by:crossout] the horse is not ours.
 [=pic:horse] we'd like to meet the horse.
 [=by:ducks] count the ducks first.
+[=belly] this side up.
+[=waltz] the next dance is ours.
+[=look] do not say "hole".
+[=duckling] the ducks want a word.
+[=ear] the lamp post wants a word.
 [=by:jogger] walk. Don't run.
 [=word] read it aloud.
 [=pic:hats] one hat is enough.

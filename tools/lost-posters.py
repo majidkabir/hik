@@ -15,7 +15,7 @@ const [input, outDir] = process.argv.slice(-2);
 await build({ configFile: false, logLevel: 'error', base: './', publicDir: false, build: { target: 'es2022', outDir, emptyOutDir: false, rollupOptions: { input } } });"""
 NAMES = {'en': ['Majid', 'Sophie', 'Zoë', 'Tom', 'Priya', 'Christopher'], 'da': ['Mads', 'Sofie', 'Jørgen', 'Åse', 'Anna-Karin', 'Bo'], 'fa': ['مجید', 'سارا', 'نیلوفر', 'علی', 'فاطمه', 'رضا']}
 RARE = [dict(tonight=t) for t in ('moon', 'other', 'dark', 'snow', 'turned', 'swapped', 'none', 'bed', 'glasses', 'tidy', 'hush', 'birthday', 'laundry', 'digging', 'bins', 'hurry', 'ducks')] + [dict(rare=r, good=True) for r in ('horse', 'friend', 'hand')]
-EACH = [dict(by=b, pic='fall') for b in ('bin', 'lamp', 'washing', 'bikes', 'hammock', 'undrawn', 'cone', 'barrier', 'crossout', 'ducks', 'jogger')] + [dict(pic=p, good=True) for p in ('bed', 'hats', 'door', 'lids', 'big', 'ducks', 'friend', 'horse', 'hand')]
+EACH = [dict(by=b, pic='fall') for b in ('bin', 'lamp', 'washing', 'bikes', 'hammock', 'undrawn', 'cone', 'barrier', 'crossout', 'ducks', 'jogger')] + [dict(pic=p, good=True) for p in ('bed', 'hats', 'door', 'lids', 'big', 'ducks', 'friend', 'horse', 'hand', 'belly', 'waltz')]
 
 
 def main():

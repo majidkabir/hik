@@ -105,6 +105,13 @@ export const DA: Lines = {
 [by:ducks] Går bagerst i en række ænder. / Men ikke i takt.
 [by:ducks] Holdt tilbage for nogle ænder {n} m henne. / De er ikke færdige endnu.
 [by:ducks] Satte sig {n} m forbi hoveddøren. / Ænderne går udenom.
+[pic:belly belly] Kom over noget højt. På maven. / Siger, at det var meningen.
+[belly] Tog det sidste høje med knapperne først. / Vi mangler to knapper.
+[pic:waltz waltz] Sidst set i vals med en motionist. / Motionisten ville egentlig bare forbi.
+[waltz] Fik en enkelt vals på fortovet. / Der var ingen musik.
+[look] Gik lige hen over et hul. / Vi har ikke sagt noget.
+[duckling] Sprang over en hel andefamilie. / De dukkede sig.
+[ear] Hikkede en lygtepæl lige ind i øret. / Den siger, det er fint. Den råber det.
 [by:jogger] Mødte en motionist {n} m herfra. / Kun den ene var der frivilligt.
 [by:jogger] Nogen sagde godmorgen. / Det var der ikke stemning for.
 [by:jogger] Har været i kontakt med motion. / Det gik hurtigt over.
@@ -201,6 +208,11 @@ export const DA: Lines = {
 [=by:crossout] hesten er ikke vores.
 [=pic:horse] vi vil gerne hilse på hesten.
 [=by:ducks] tæl ænderne først.
+[=belly] denne side op.
+[=waltz] næste dans er vores.
+[=look] nævn ikke hullet.
+[=duckling] ænderne har et par spørgsmål.
+[=ear] lygtepælen har et par spørgsmål.
 [=by:jogger] gå. Bare gå.
 [=word] læs det højt.
 [=pic:hats] én hat er nok.

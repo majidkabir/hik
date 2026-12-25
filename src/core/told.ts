@@ -17,7 +17,7 @@ export function note(run: Run, e: GameEvent): void {
     case 'coneCaught': did('cones'); break;
     case 'joggerHi': did('hello'); break;
     case 'sandwichUsed': did('saved'); break;
-    case 'pickup': case 'rare': did(e.id); break;
+    case 'pickup': case 'rare': case 'nearly': did(e.id); break;
     case 'gag': if (e.phase === 'turn' && run.touched) { told.doors++; told.gags.push(e.id); } break;
     case 'measure': if (run.touched) told.cm = Math.min(told.cm ?? Infinity, e.cm); break;
     case 'fall': {

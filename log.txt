@@ -1,0 +1,848 @@
+--------- beginning of system
+12-26 14:29:11.718   504  1609 D CompatibilityChangeReporter: Compat change id reported: 161252188; UID 10141; state: DISABLED
+12-26 14:29:11.718   504  1609 W ActivityTaskManager: callingPackage for (uid=2000, pid=2397) has no WPC
+12-26 14:29:11.718   504  1609 D CompatibilityChangeReporter: Compat change id reported: 244637991; UID 2000; state: ENABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 265464455; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 265452344; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 266124927; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 265451093; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 265456536; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 255940284; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 236283604; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 263959004; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 264304459; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 264301586; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 254631730; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 273509367; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 263259275; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 174042980; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 174042936; UID 10141; state: DISABLED
+12-26 14:29:11.719   504  1609 D CompatibilityChangeReporter: Compat change id reported: 181136395; UID 10141; state: DISABLED
+12-26 14:29:11.720   504  1609 D CompatibilityChangeReporter: Compat change id reported: 194480991; UID 10141; state: ENABLED
+12-26 14:29:11.721   504  1609 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10141; state: DISABLED
+12-26 14:29:11.721   504  1609 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10141; state: DISABLED
+12-26 14:29:11.722   504  1609 D CompatibilityChangeReporter: Compat change id reported: 197654537; UID 10141; state: ENABLED
+12-26 14:29:11.722   504  1609 D CompatibilityChangeReporter: Compat change id reported: 205907456; UID 10141; state: ENABLED
+12-26 14:29:11.723   504  1609 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.majidkabir.hik/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-26 14:29:11.724   504   524 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10141; state: DISABLED
+12-26 14:29:11.724   504   524 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10141; state: DISABLED
+12-26 14:29:11.724   504   524 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10141; state: DISABLED
+12-26 14:29:11.724   504   524 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10141; state: ENABLED
+12-26 14:29:11.724   789   825 V WindowManagerShell: Transition requested: android.os.BinderProxy@a09387c TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.majidkabir.hik/.MainActivity } baseActivity=ComponentInfo{com.majidkabir.hik/com.majidkabir.hik.MainActivity} topActivity=ComponentInfo{com.majidkabir.hik/com.majidkabir.hik.MainActivity} origActivity=null realActivity=ComponentInfo{com.majidkabir.hik/com.majidkabir.hik.MainActivity} numActivities=1 lastActiveTime=56890 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@10b0505} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{416d95a com.majidkabir.hik.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-26 14:29:11.725   504   532 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10141; state: ENABLED
+--------- beginning of main
+12-26 14:29:11.734   326   326 D Zygote  : Forked child process 2400
+12-26 14:29:11.739   504   532 I ActivityManager: Start proc 2400:com.majidkabir.hik/u0a141 for next-top-activity {com.majidkabir.hik/com.majidkabir.hik.MainActivity}
+12-26 14:29:11.744   504   579 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10141; state: ENABLED
+12-26 14:29:11.745   389   389 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 14:29:11.760   789   869 D SplashScreenView: Build android.window.SplashScreenView{5d93126 V.E...... ......ID 0,0-0,0}
+12-26 14:29:11.760   789   869 D SplashScreenView: Icon: view: android.widget.ImageView{3d7b167 V.ED..... ......I. 0,0-0,0 #10204f0 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@78e1b14 size: 504
+12-26 14:29:11.760   789   869 D SplashScreenView: Branding: view: android.view.View{939cfbd G.ED..... ......I. 0,0-0,0 #10204ef android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-26 14:29:11.762   504  1547 D CoreBackPreview: Window{ffb98ab u0 Splash Screen com.majidkabir.hik}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@383acc6, mPriority=0, mIsAnimationCallback=false}
+12-26 14:29:11.775   504   586 D ActivityManager: freezing 1737 com.android.providers.calendar
+12-26 14:29:11.776   504   586 D ActivityManager: freezing 1891 com.android.calendar
+12-26 14:29:11.778  2400  2400 I .majidkabir.hik: Late-enabling -Xcheck:jni
+12-26 14:29:11.897  2400  2400 I .majidkabir.hik: Using CollectorTypeCC GC.
+12-26 14:29:11.898  2400  2400 W .majidkabir.hik: Unexpected CPU variant for x86: x86_64.
+12-26 14:29:11.898  2400  2400 W .majidkabir.hik: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-26 14:29:11.902   402   417 I adbd    : jdwp connection from 2400
+12-26 14:29:11.927  2400  2400 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10141; state: ENABLED
+12-26 14:29:11.927  2400  2400 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10141; state: ENABLED
+12-26 14:29:11.931   504   522 V GameManagerService: Game power mode ON (process state was changed to foreground)
+12-26 14:29:11.931   381   381 I android.hardware.power-service.example: Power isModeSupported: 15
+12-26 14:29:11.943   504  1547 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10141; state: ENABLED
+12-26 14:29:11.949  2400  2400 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-26 14:29:11.949  2400  2400 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-26 14:29:11.949  2400  2400 W ziparchive: Unable to open '/data/app/~~mbp0M0W2IhraTlpnvHST7Q==/com.majidkabir.hik-ThdemY8lD6NRMgIjvHlI6Q==/base.dm': No such file or directory
+12-26 14:29:11.949  2400  2400 W ziparchive: Unable to open '/data/app/~~mbp0M0W2IhraTlpnvHST7Q==/com.majidkabir.hik-ThdemY8lD6NRMgIjvHlI6Q==/base.dm': No such file or directory
+12-26 14:29:12.008  1038  1556 D EGL_emulation: app_time_stats: avg=6560.80ms min=162.62ms max=25332.54ms count=4
+12-26 14:29:12.023   789   825 V WindowManagerShell: onTransitionReady android.os.BinderProxy@a09387c: {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@c084d0a} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xe5f665f sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@6be097b} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xc49b8ac sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-26 14:29:12.029   789   825 V WindowManagerShell: Playing animation for (#8)android.os.BinderProxy@a09387c@0
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@6b42c1a
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@642e34b
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@2bdd128
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@d7c6e41
+12-26 14:29:12.029   789   825 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@ed8efe6
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@d5a6927
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@6b2d7d4
+12-26 14:29:12.029   789   825 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@c084d0a} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xe5f665f sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@6be097b} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xc49b8ac sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-26 14:29:12.029   789   825 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@5efb398, appThread = android.app.IApplicationThread$Stub$Proxy@f57f7f1, debugName = QuickstepLaunchHome }}
+12-26 14:29:12.029   789   825 V WindowManagerShell:  Delegate animation for #8 to null
+12-26 14:29:12.029   789   825 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@c7a70c3
+12-26 14:29:12.029   789   825 V WindowManagerShell: start default transition animation, info = {id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@c084d0a} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xe5f665f sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{android.window.IWindowContainerToken$Stub$Proxy@6be097b} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xc49b8ac sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-26 14:29:12.029   789   825 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@299c257 animAttr=0x13 type=OPEN isEntrance=false
+12-26 14:29:12.030   789   825 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@a0e2cf3 animAttr=0x12 type=OPEN isEntrance=true
+12-26 14:29:12.030   789   825 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@c7a70c3
+12-26 14:29:12.031   504   521 V WindowManager: Sent Transition #8 createdAt=12-26 14:29:11.720 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.majidkabir.hik/.MainActivity } baseActivity=ComponentInfo{com.majidkabir.hik/com.majidkabir.hik.MainActivity} topActivity=ComponentInfo{com.majidkabir.hik/com.majidkabir.hik.MainActivity} origActivity=null realActivity=ComponentInfo{com.majidkabir.hik/com.majidkabir.hik.MainActivity} numActivities=1 lastActiveTime=56890 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{7860d7f Task{9f0993e #8 type=standard A=10141:com.majidkabir.hik}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{b6aa14c com.majidkabir.hik.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-26 14:29:12.031   504   521 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-26 14:29:12.031   504   521 V WindowManager:     info={id=8 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{7860d7f Task{9f0993e #8 type=standard A=10141:com.majidkabir.hik}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x841f4d9 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{6540595 Task{594945f #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x118a4eb sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-26 14:29:12.055   789   825 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#8)android.os.BinderProxy@a09387c@0
+12-26 14:29:12.055   504   521 V WindowManager: Finish Transition #8: created at 12-26 14:29:11.720 collect-started=0.065ms request-sent=2.958ms started=4.657ms ready=187.65ms sent=299.259ms finished=335.026ms
+12-26 14:29:12.057   789   825 V WindowManagerShell: Track 0 became idle
+12-26 14:29:12.057   789   825 V WindowManagerShell: All active transition animations finished
+12-26 14:29:12.118  2400  2400 D nativeloader: Configuring clns-6 for other apk /data/app/~~mbp0M0W2IhraTlpnvHST7Q==/com.majidkabir.hik-ThdemY8lD6NRMgIjvHlI6Q==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~mbp0M0W2IhraTlpnvHST7Q==/com.majidkabir.hik-ThdemY8lD6NRMgIjvHlI6Q==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.majidkabir.hik
+12-26 14:29:12.124  2400  2400 V GraphicsEnvironment: Currently set values for:
+12-26 14:29:12.124  2400  2400 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-26 14:29:12.124  2400  2400 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-26 14:29:12.124  2400  2400 V GraphicsEnvironment: ANGLE GameManagerService for com.majidkabir.hik: false
+12-26 14:29:12.124  2400  2400 V GraphicsEnvironment: com.majidkabir.hik is not listed in per-application setting
+12-26 14:29:12.124  2400  2400 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-26 14:29:12.139   504  1547 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10141. pid: 2400
+12-26 14:29:12.168  2400  2400 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-26 14:29:12.182  2400  2420 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-26 14:29:12.194  2400  2420 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-26 14:29:12.194  2400  2400 W .majidkabir.hik: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+12-26 14:29:12.207  2400  2420 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-26 14:29:12.252  2400  2400 I WebViewFactory: Loading com.android.webview version 113.0.5672.136 (code 567263606)
+12-26 14:29:12.255   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{db4e com.android.cts.priv.ctsshim/10139} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{f83546f com.android.uwb.resources/10122} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{b7ef57c com.android.internal.display.cutout.emulation.corner/10035} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{dc27e05 com.android.internal.display.cutout.emulation.double/10010} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{b135e5a com.android.healthconnect.controller/10136} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{19ac88b com.android.health.connect.backuprestore/10137} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{e83ed68 com.android.internal.systemui.navbar.gestural_wide_back/10045} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{6f1f581 com.android.virtualmachine.res/10121} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{990626 com.android.carrierconfig.auto_generated_rro_vendor__/10052} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{86b6267 com.android.systemui.emulation.pixel_3_xl/10018} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{5e7814 com.android.systemui.emulation.pixel_4_xl/10039} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{44768bd com.android.systemui.emulation.pixel_fold/10016} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{37f5eb2 com.android.htmlviewer/10091} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{bc1be03 com.android.quicksearchbox/10106} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{2b50180 com.android.federatedcompute.services/10126} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{686d3b9 com.android.networkstack.tethering.emulator/10031} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{600b3fe com.android.internal.emulation.pixel_3a_xl/10006} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{998375f com.android.internal.emulation.pixel_6_pro/10013} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{928b5ac com.android.internal.emulation.pixel_7_pro/10040} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{cb7f275 com.android.internal.emulation.pixel_8_pro/10029} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{1b0120a com.android.internal.emulation.pixel_3a/10047} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{b32ea7b com.android.internal.emulation.pixel_4a/10000} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{e418098 com.android.internal.emulation.pixel_6a/10044} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{4a240f1 com.android.internal.emulation.pixel_7a/10025} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{44544d6 com.android.safetycenter.resources/10120} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{ffbb357 com.android.simappdialog/10079} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{b1a0e44 com.android.connectivity.resources/10128} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{708fb2d com.android.internal.display.cutout.emulation.hole/10019} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{d28d862 com.android.internal.display.cutout.emulation.tall/10038} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{a1e2df3 com.android.modulemetadata/10097} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{dcbcab0 com.android.internal.systemui.navbar.threebutton/10037} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{ba71d29 com.android.wifi.dialog/10133} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{7c018ae com.android.contacts/10095} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{8e3b64f com.android.camera2/10104} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{a9ae1dc com.android.launcher3/10112} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{eb62e5 com.android.systemui.auto_generated_rro_vendor__/10056} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{e7911ba com.android.internal.systemui.navbar.twobutton/10030} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{ccf686b com.android.settings.intelligence/10093} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{3e23fc8 com.android.calendar/10099} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{3744861 com.android.internal.systemui.navbar.gestural_extra_wide_back/10012} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{2968f86 com.android.systemui.emulation.pixel_3/10048} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{17a2047 com.android.systemui.emulation.pixel_4/10049} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{4bf9074 com.android.systemui.emulation.pixel_5/10046} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{14c099d com.android.systemui.emulation.pixel_6/10008} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{4bc1e12 com.android.systemui.emulation.pixel_7/10036} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{92e79e3 com.android.systemui.emulation.pixel_8/10043} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{a7f3fe0 com.android.printspooler/10077} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{4e4a299 com.android.dreams.basic/10086} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{b5a7514 com.android.rkpdapp/10135} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{a3a095e com.android.internal.emulation.pixel_3/10011} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{644d13f com.android.internal.emulation.pixel_4/10022} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{8c87a0c com.android.internal.emulation.pixel_5/10009} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{3d3cf55 com.android.internal.emulation.pixel_6/10017} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{b195d6a com.android.internal.emulation.pixel_7/10003} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{e3f425b com.android.internal.emulation.pixel_8/10001} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{4892af8 com.android.musicfx/10075} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{d4f0bd1 com.android.providers.settings.auto_generated_rro_vendor__/10051} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{4e7e636 com.android.printservice.recommendation/10080} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{2a5a937 com.android.dialer/10096} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{1a1fea4 com.android.gallery3d/10107} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{467940d com.android.wifi.resources/10131} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{e442fc2 com.android.theme.font.notoserifsource/10034} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{ba1a1d3 com.android.internal.display.cutout.emulation.waterfall/10042} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{f526110 com.android.nearby.halfsheet/10129} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{2066409 com.android.inputmethod.latin/10109} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{729860e com.android.internal.systemui.navbar.transparent/10033} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{5a882f org.chromium.webview_shell/10101} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{f647e3c com.android.systemui.emulation.pixel_3a_xl/10028} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{aa837c5 com.android.systemui.emulation.pixel_6_pro/10050} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{1fbf51a com.android.systemui.emulation.pixel_7_pro/10020} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{911784b com.android.systemui.emulation.pixel_8_pro/10023} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{4194228 com.android.dreams.phototable/10098} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{3d98b41 com.android.providers.partnerbookmarks/10085} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{15448e6 com.android.wallpaper.livepicker/10068} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{6fd4e27 com.android.cellbroadcastreceiver.module/10127} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{d458d4 com.android.phone.auto_generated_rro_vendor__/10054} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{5729a7d com.android.apps.tag/10072} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{68c0d72 com.android.imsserviceentitlement/10094} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{de6a5c3 com.android.internal.emulation.pixel_2_xl/10041} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{9882e40 com.android.internal.emulation.pixel_3_xl/10007} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{2936179 com.android.internal.emulation.pixel_4_xl/10002} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{d098ebe com.android.internal.emulation.pixel_fold/10032} BLOCKED
+12-26 14:29:12.256   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{b83db1f com.android.bookmarkprovider/10090} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{ce1ee6c com.android.systemui.emulation.pixel_3a/10024} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{65f9c35 com.android.systemui.emulation.pixel_4a/10021} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{e4bd8ca com.android.systemui.emulation.pixel_6a/10027} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{8950a3b com.android.systemui.emulation.pixel_7a/10015} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{a949be7 com.android.cts.ctsshim/10140} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{5358558 com.android.connectivity.resources.goldfish.overlay/10055} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{7ac6b1 com.android.music/10102} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{ab6b796 com.android.hotspot2.osulogin/10132} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{fc00f17 com.android.internal.systemui.navbar.gestural/10014} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{c299f04 com.android.deskclock/10105} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{d441ced com.android.bluetoothmidiservice/10088} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{31eb722 com.android.wallpaperpicker/10100} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{62c85b3 com.android.captiveportallogin/10078} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{d23a770 com.android.internal.systemui.navbar.gestural_narrow_back/10005} BLOCKED
+12-26 14:29:12.257   504  1547 I AppsFilter: interaction: PackageSetting{57cc649 com.majidkabir.hik/10141} -> PackageSetting{5d29ae9 android.auto_generated_rro_vendor__/10053} BLOCKED
+12-26 14:29:12.261  2400  2400 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-26 14:29:12.261  2400  2400 D nativeloader: Configuring product-clns-7 for unbundled product apk /product/app/webview/webview.apk. target_sdk_version=34, uses_libraries=, library_path=/product/app/webview/lib/x86_64:/product/app/webview/webview.apk!/lib/x86_64:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/product/lib64:/system/product/lib64
+12-26 14:29:12.261  2400  2400 D nativeloader: InitVndkspLibrariesProduct: android.hardware.common-V2-ndk.so:android.hardware.common.fmq-V1-ndk.so:android.hardware.graphics.allocator-V2-ndk.so:android.hardware.graphics.common-V4-ndk.so:android.hardware.graphics.common@1.0.so:android.hardware.graphics.common@1.1.so:android.hardware.graphics.common@1.2.so:android.hardware.graphics.composer3-V1-ndk.so:android.hardware.graphics.mapper@2.0.so:android.hardware.graphics.mapper@2.1.so:android.hardware.graphics.mapper@3.0.so:android.hardware.graphics.mapper@4.0.so:android.hardware.renderscript@1.0.so:android.hidl.memory.token@1.0.so:android.hidl.memory@1.0-impl.so:android.hidl.memory@1.0.so:android.hidl.safe_union@1.0.so:libRSCpuRef.so:libRSDriver.so:libRS_internal.so:libbase.so:libbcinfo.so:libblas.so:libc++.so:libcompiler_rt.so:libcutils.so:libdmabufheap.so:libgralloctypes.so:libhardware.so:libhidlbase.so:libhidlmemory.so:libion.so:libjsoncpp.so:liblzma.so:libprocessgroup.so:libunwindstack.so:libutils.so:libutilscallstack.so:libz.so
+12-26 14:29:12.271  2400  2400 W .majidkabir.hik: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-26 14:29:12.271  2400  2400 W .majidkabir.hik: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-26 14:29:12.271  2400  2400 W .majidkabir.hik: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-26 14:29:12.271  2400  2400 W .majidkabir.hik: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-26 14:29:12.271  2400  2400 W .majidkabir.hik: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-26 14:29:12.274  2400  2400 I cr_WVCFactoryProvider: Loaded version=113.0.5672.136 minSdkVersion=1 isBundle=false multiprocess=true packageId=2
+12-26 14:29:12.280   789   877 D EGL_emulation: app_time_stats: avg=12259.54ms min=12259.54ms max=12259.54ms count=1
+12-26 14:29:12.282   789   877 D EGL_emulation: app_time_stats: avg=13374.83ms min=498.26ms max=26251.40ms count=2
+12-26 14:29:12.287  2400  2426 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.majidkabir.hik/app_webview/variations_seed_new"
+12-26 14:29:12.287  2400  2426 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.majidkabir.hik/app_webview/variations_seed"
+12-26 14:29:12.287  2400  2426 I cr_VariationsUtils: Requesting new seed from IVariationsSeedServer
+12-26 14:29:12.289   504   532 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10103; state: ENABLED
+12-26 14:29:12.292  2400  2400 I cr_LibraryLoader: Successfully loaded native library
+12-26 14:29:12.293  2400  2400 I cr_CachingUmaRecorder: Flushed 8 samples from 8 histograms.
+12-26 14:29:12.294   326   326 D Zygote  : Forked child process 2427
+12-26 14:29:12.295   504   532 I ActivityManager: Start proc 2427:com.android.webview:webview_service/u0a103 for service {com.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-26 14:29:12.297   504  1547 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 10141; state: ENABLED
+12-26 14:29:12.304  2400  2400 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10141; state: ENABLED
+12-26 14:29:12.316   504  1547 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 99000; state: DISABLED
+12-26 14:29:12.316   504   532 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10141; state: ENABLED
+12-26 14:29:12.317   930   930 I Zygote  : Entering forkRepeatedly native zygote loop
+12-26 14:29:12.321  2400  2430 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-26 14:29:12.323   930   930 D Zygote  : Forked child process 2440
+12-26 14:29:12.332  2400  2400 D CompatibilityChangeReporter: Compat change id reported: 214741472; UID 10141; state: ENABLED
+12-26 14:29:12.333  2440  2440 I ocessService0:0: Using CollectorTypeCC GC.
+12-26 14:29:12.336  2427  2427 I webview_service: Using CollectorTypeCC GC.
+12-26 14:29:12.337  2427  2427 W webview_service: Unexpected CPU variant for x86: x86_64.
+12-26 14:29:12.337  2427  2427 W webview_service: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-26 14:29:12.337  2440  2440 W ocessService0:0: Unexpected CPU variant for x86: x86_64.
+12-26 14:29:12.337  2440  2440 W ocessService0:0: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-26 14:29:12.338   504   532 I ActivityManager: Start proc 2440:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.majidkabir.hik/org.chromium.content.app.SandboxedProcessService0:0}
+12-26 14:29:12.339  2400  2400 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10141; state: ENABLED
+12-26 14:29:12.339  2427  2427 E webview_service: Not starting debugger since process cannot load the jdwp agent.
+12-26 14:29:12.340  2440  2440 E ocessService0:0: Not starting debugger since process cannot load the jdwp agent.
+12-26 14:29:12.348   504   861 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10141; state: ENABLED
+12-26 14:29:12.349  2440  2440 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 99000; state: ENABLED
+12-26 14:29:12.349  2440  2440 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 99000; state: ENABLED
+12-26 14:29:12.352   504  2325 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10103; state: DISABLED
+12-26 14:29:12.352   504  2325 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10103; state: DISABLED
+12-26 14:29:12.354  2427  2427 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10103; state: ENABLED
+12-26 14:29:12.354  2427  2427 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10103; state: ENABLED
+12-26 14:29:12.355   504  2325 D CompatibilityChangeReporter: Compat change id reported: 170503758; UID 10103; state: ENABLED
+12-26 14:29:12.356  2427  2427 D CompatibilityChangeReporter: Compat change id reported: 3400644; UID 10103; state: ENABLED
+12-26 14:29:12.357  2427  2427 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-26 14:29:12.357  2427  2427 D nativeloader: Configuring product-clns-6 for unbundled product apk /product/app/webview/webview.apk. target_sdk_version=34, uses_libraries=, library_path=/product/app/webview/lib/x86_64:/product/app/webview/webview.apk!/lib/x86_64:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.android.webview:/product/lib64:/system/product/lib64
+12-26 14:29:12.357  2427  2427 D nativeloader: InitVndkspLibrariesProduct: android.hardware.common-V2-ndk.so:android.hardware.common.fmq-V1-ndk.so:android.hardware.graphics.allocator-V2-ndk.so:android.hardware.graphics.common-V4-ndk.so:android.hardware.graphics.common@1.0.so:android.hardware.graphics.common@1.1.so:android.hardware.graphics.common@1.2.so:android.hardware.graphics.composer3-V1-ndk.so:android.hardware.graphics.mapper@2.0.so:android.hardware.graphics.mapper@2.1.so:android.hardware.graphics.mapper@3.0.so:android.hardware.graphics.mapper@4.0.so:android.hardware.renderscript@1.0.so:android.hidl.memory.token@1.0.so:android.hidl.memory@1.0-impl.so:android.hidl.memory@1.0.so:android.hidl.safe_union@1.0.so:libRSCpuRef.so:libRSDriver.so:libRS_internal.so:libbase.so:libbcinfo.so:libblas.so:libc++.so:libcompiler_rt.so:libcutils.so:libdmabufheap.so:libgralloctypes.so:libhardware.so:libhidlbase.so:libhidlmemory.so:libion.so:libjsoncpp.so:liblzma.so:libprocessgroup.so:libunwindstack.so:libutils.so:libutilscallstack.so:libz.so
+12-26 14:29:12.358   504   579 D CompatibilityChangeReporter: Compat change id reported: 265195908; UID 10103; state: ENABLED
+12-26 14:29:12.361  2427  2427 V GraphicsEnvironment: Currently set values for:
+12-26 14:29:12.361  2427  2427 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-26 14:29:12.361  2427  2427 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-26 14:29:12.362  2427  2427 V GraphicsEnvironment: ANGLE GameManagerService for com.android.webview: false
+12-26 14:29:12.362  2427  2427 V GraphicsEnvironment: com.android.webview is not listed in per-application setting
+12-26 14:29:12.363  2440  2440 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=1 isBundle=false processName=com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-26 14:29:12.363   504  1547 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 99000. pid: 2440
+12-26 14:29:12.363  2400  2400 D AutofillManager: Fill dialog is enabled:false, hints=[]
+12-26 14:29:12.363  2427  2427 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-26 14:29:12.365   504   522 D AutofillUI: destroySaveUiUiThread(): already destroyed
+12-26 14:29:12.365   504  1547 D AutofillManagerServiceImpl: Reset component for user 0:null
+12-26 14:29:12.367  2440  2440 W SystemServiceRegistry: No service published for: virtualdevice
+12-26 14:29:12.368  2440  2440 I cr_ChildProcessService: Creating new ChildProcessService pid=2440
+12-26 14:29:12.368  2427  2427 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=1 isBundle=false processName=com.android.webview:webview_service
+12-26 14:29:12.371   504   861 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10103. pid: 2427
+12-26 14:29:12.376  2400  2400 D Capacitor: Starting BridgeActivity
+--------- beginning of kernel
+12-26 14:29:12.541     0     0 E SELinux : avc:  denied  { find } for pid=2440 uid=99000 name=content_capture scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:object_r:content_capture_service:s0 tclass=service_manager permissive=0
+12-26 14:29:12.393  2400  2400 D Capacitor: Registering plugin instance: CapacitorCookies
+12-26 14:29:12.393  2400  2400 D Capacitor: Not registering disabled plugin: CapacitorCookies
+12-26 14:29:12.393  2400  2400 D Capacitor: Registering plugin instance: WebView
+12-26 14:29:12.396  2400  2400 D Capacitor: Registering plugin instance: CapacitorHttp
+12-26 14:29:12.396  2400  2400 D Capacitor: Not registering disabled plugin: CapacitorHttp
+12-26 14:29:12.396  2400  2400 D Capacitor: Registering plugin instance: SystemBars
+12-26 14:29:12.398  2400  2400 D Capacitor: Registering plugin instance: App
+12-26 14:29:12.400  2400  2400 D Capacitor: Registering plugin instance: Filesystem
+12-26 14:29:12.401  2400  2400 D Capacitor: Registering plugin instance: Haptics
+12-26 14:29:12.403   504   861 D CompatibilityChangeReporter: Compat change id reported: 261072174; UID 10103; state: ENABLED
+12-26 14:29:12.404  2400  2400 D Capacitor: Registering plugin instance: Preferences
+12-26 14:29:12.404  2427  2427 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10103; state: ENABLED
+12-26 14:29:12.404  2427  2427 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10103; state: ENABLED
+12-26 14:29:12.404   504   861 D CompatibilityChangeReporter: Compat change id reported: 271850009; UID 10103; state: ENABLED
+12-26 14:29:12.405   504   861 D CompatibilityChangeReporter: Compat change id reported: 253665015; UID 10103; state: ENABLED
+12-26 14:29:12.405   504   861 D CompatibilityChangeReporter: Compat change id reported: 194532703; UID 10103; state: ENABLED
+12-26 14:29:12.405   504   861 D ConnectivityService: requestNetwork for uid/pid:1000/504 asUid: 10103 activeRequest: null callbackRequest: 51 [NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10103 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-26 14:29:12.406   504   714 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10103 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-26 14:29:12.406   504   714 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10103 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-26 14:29:12.406   504   714 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10103 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-26 14:29:12.407   504   714 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10103 RequestorUid: 1000 RequestorPkg: android UnderlyingNetworks: Null] ]
+12-26 14:29:12.407   504   721 D ConnectivityService: NetReassign [52 : null → 100] [c 0] [a 0] [i 1]
+12-26 14:29:12.407   504   579 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10103; state: DISABLED
+12-26 14:29:12.408  2400  2400 D Capacitor: Registering plugin instance: Share
+12-26 14:29:12.408   504   532 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10103; state: ENABLED
+12-26 14:29:12.413   326   326 D Zygote  : Forked child process 2482
+12-26 14:29:12.413   504   532 I ActivityManager: Start proc 2482:com.android.webview:webview_apk/u0a103 for service {com.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-26 14:29:12.429  2400  2400 W Capacitor: Unable to read file at path public/plugins
+12-26 14:29:12.435  2482  2482 I iew:webview_apk: Using CollectorTypeCC GC.
+12-26 14:29:12.436  2482  2482 W iew:webview_apk: Unexpected CPU variant for x86: x86_64.
+12-26 14:29:12.436  2482  2482 W iew:webview_apk: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-26 14:29:12.437  2482  2482 E iew:webview_apk: Not starting debugger since process cannot load the jdwp agent.
+12-26 14:29:12.440  2400  2400 D Capacitor: Loading app at https://localhost
+12-26 14:29:12.440  2482  2482 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10103; state: ENABLED
+12-26 14:29:12.441  2482  2482 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10103; state: ENABLED
+12-26 14:29:12.442  2482  2482 D CompatibilityChangeReporter: Compat change id reported: 3400644; UID 10103; state: ENABLED
+12-26 14:29:12.443  2482  2482 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-26 14:29:12.443  2482  2482 D nativeloader: Configuring product-clns-6 for unbundled product apk /product/app/webview/webview.apk. target_sdk_version=34, uses_libraries=, library_path=/product/app/webview/lib/x86_64:/product/app/webview/webview.apk!/lib/x86_64:/product/lib64:/system/product/lib64, permitted_path=/data:/mnt/expand:/data/user/0/com.android.webview:/product/lib64:/system/product/lib64
+12-26 14:29:12.446  2482  2482 D nativeloader: InitVndkspLibrariesProduct: android.hardware.common-V2-ndk.so:android.hardware.common.fmq-V1-ndk.so:android.hardware.graphics.allocator-V2-ndk.so:android.hardware.graphics.common-V4-ndk.so:android.hardware.graphics.common@1.0.so:android.hardware.graphics.common@1.1.so:android.hardware.graphics.common@1.2.so:android.hardware.graphics.composer3-V1-ndk.so:android.hardware.graphics.mapper@2.0.so:android.hardware.graphics.mapper@2.1.so:android.hardware.graphics.mapper@3.0.so:android.hardware.graphics.mapper@4.0.so:android.hardware.renderscript@1.0.so:android.hidl.memory.token@1.0.so:android.hidl.memory@1.0-impl.so:android.hidl.memory@1.0.so:android.hidl.safe_union@1.0.so:libRSCpuRef.so:libRSDriver.so:libRS_internal.so:libbase.so:libbcinfo.so:libblas.so:libc++.so:libcompiler_rt.so:libcutils.so:libdmabufheap.so:libgralloctypes.so:libhardware.so:libhidlbase.so:libhidlmemory.so:libion.so:libjsoncpp.so:liblzma.so:libprocessgroup.so:libunwindstack.so:libutils.so:libutilscallstack.so:libz.so
+12-26 14:29:12.449  2482  2482 V GraphicsEnvironment: Currently set values for:
+12-26 14:29:12.449  2482  2482 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-26 14:29:12.449  2482  2482 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-26 14:29:12.449  2482  2482 V GraphicsEnvironment: ANGLE GameManagerService for com.android.webview: false
+12-26 14:29:12.450  2482  2482 V GraphicsEnvironment: com.android.webview is not listed in per-application setting
+12-26 14:29:12.450  2482  2482 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-26 14:29:12.450  2400  2436 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-26 14:29:12.451  2482  2482 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=1 isBundle=false processName=com.android.webview:webview_apk
+12-26 14:29:12.453   504   861 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10103. pid: 2482
+12-26 14:29:12.455  2400  2436 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-26 14:29:12.467  2400  2400 D Capacitor: App started
+12-26 14:29:12.467  2440  2475 I cr_LibraryLoader: Successfully loaded native library
+12-26 14:29:12.468  2440  2475 I cr_CachingUmaRecorder: Flushed 2 samples from 2 histograms.
+12-26 14:29:12.469  2440  2475 W SystemServiceRegistry: No service published for: uimode
+12-26 14:29:12.469  2400  2400 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-26 14:29:12.469  2400  2400 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-26 14:29:12.471  2400  2400 D Capacitor/AppPlugin: Firing change: true
+12-26 14:29:12.471  2400  2400 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+12-26 14:29:12.471  2400  2400 D Capacitor/AppPlugin: No listeners found for event appStateChange
+12-26 14:29:12.471  2400  2400 D Capacitor: App resumed
+12-26 14:29:12.477  2482  2482 I cr_LibraryLoader: Successfully loaded native library
+12-26 14:29:12.478  2400  2400 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10141; state: DISABLED
+12-26 14:29:12.479  2400  2400 W OpenGLRenderer: Unknown dataspace 0
+12-26 14:29:12.484  2400  2431 D Capacitor: Handling local request: https://localhost/
+12-26 14:29:12.498   325  2516 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10103 0}
+12-26 14:29:12.498   325  2518 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-26 14:29:12.509   325  2517 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-26 14:29:12.520   325  2517 I resolv  : res_nsend: used send_dg 67 terrno: 0
+12-26 14:29:12.520   325  2517 I resolv  : doQuery: rcode=0, ancount=1, return value=67
+12-26 14:29:12.522   325  2518 I resolv  : res_nsend: used send_dg 55 terrno: 0
+12-26 14:29:12.522   325  2518 I resolv  : doQuery: rcode=0, ancount=1, return value=55
+12-26 14:29:12.523  2482  2512 D TrafficStats: tagSocket(76) with statsTag=0xffffffff, statsUid=-1
+12-26 14:29:12.525   504   523 I DropBoxManagerService: add tag=system_app_strictmode isTagEnabled=true flags=0x2
+12-26 14:29:12.533  2400  2400 D CompatibilityChangeReporter: Compat change id reported: 193247900; UID 10141; state: ENABLED
+12-26 14:29:12.548   504   572 D CoreBackPreview: Window{38d57ab u0 com.majidkabir.hik/com.majidkabir.hik.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@74a844c, mPriority=0, mIsAnimationCallback=false}
+12-26 14:29:12.554   389   551 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10141 pid=0
+12-26 14:29:12.554   389   551 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10141 => denied (109 us)
+12-26 14:29:12.554   389   551 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10141 pid=0
+12-26 14:29:12.554   389   551 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10141 => denied (242 us)
+12-26 14:29:12.554   389   551 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10141 pid=0
+12-26 14:29:12.554   389   551 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10141 => denied (52 us)
+12-26 14:29:12.557  2400  2418 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-26 14:29:12.573   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:29:12.573  2400  2418 I Gralloc4: mapper 4.x is not supported
+12-26 14:29:12.740     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:29:12.574  2427  2526 I cr_VariationsUtils: Scheduling seed download job
+12-26 14:29:12.577  2427  2476 I cr_VariationsUtils: Downloading new seed
+12-26 14:29:12.582   325  2527 I resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10103 0}
+12-26 14:29:12.586   325  2529 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-26 14:29:12.587   325  2528 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-26 14:29:12.598   325  2529 I resolv  : res_nsend: used send_dg 63 terrno: 0
+12-26 14:29:12.598   325  2529 I resolv  : doQuery: rcode=0, ancount=1, return value=63
+12-26 14:29:12.613  2400  2430 D Capacitor: Handling local request: https://localhost/assets/index-B6S3CSWg.js
+12-26 14:29:12.620  2400  2431 D Capacitor: Handling local request: https://localhost/assets/tonight-9Ned4dlF.js
+12-26 14:29:12.622  2400  2432 D Capacitor: Handling local request: https://localhost/assets/pen-Dk2S0Hdz.js
+12-26 14:29:12.633   325  2528 I resolv  : res_nsend: used send_dg 75 terrno: 0
+12-26 14:29:12.633   325  2528 I resolv  : doQuery: rcode=0, ancount=1, return value=75
+12-26 14:29:12.636  2427  2476 D TrafficStats: tagSocket(64) with statsTag=0xffffffff, statsUid=-1
+12-26 14:29:12.639   504   523 I DropBoxManagerService: add tag=system_app_strictmode isTagEnabled=true flags=0x2
+12-26 14:29:12.645  2400  2433 D Capacitor: Handling local request: https://localhost/assets/random-BBDqmncn.js
+12-26 14:29:12.657  2400  2439 D Capacitor: Handling local request: https://localhost/assets/strings-CMSEXgsY.js
+12-26 14:29:12.657  2400  2438 D Capacitor: Handling local request: https://localhost/assets/ground-Cdlq9tmP.js
+12-26 14:29:12.706  2400  2433 D Capacitor: Handling local request: https://localhost/assets/camera-BpsKi0F0.js
+12-26 14:29:12.706  2400  2432 D Capacitor: Handling local request: https://localhost/assets/kept-B-W4V350.js
+12-26 14:29:12.707  2400  2433 D Capacitor: Handling local request: https://localhost/assets/saves-Cc8YjX1d.js
+12-26 14:29:12.707  2400  2432 D Capacitor: Handling local request: https://localhost/assets/art-CJhxLBwx.js
+12-26 14:29:12.707  2400  2433 D Capacitor: Handling local request: https://localhost/assets/index-DFW24i4x.css
+12-26 14:29:12.708  2400  2430 D Capacitor: Handling local request: https://localhost/assets/sizes-CPvBMx7S.js
+12-26 14:29:12.708  2400  2431 D Capacitor: Handling local request: https://localhost/assets/pace-BHoUzyzi.js
+12-26 14:29:12.740  2400  2430 D Capacitor: Handling local request: https://localhost/assets/phone-BGbLJPBT.js
+12-26 14:29:12.740  2400  2430 D Capacitor: Handling local request: https://localhost/assets/dist-B1JK2BgV.js
+12-26 14:29:12.741  2400  2431 D Capacitor: Handling local request: https://localhost/assets/definitions-CEWMPoWI.js
+12-26 14:29:12.744  2400  2430 D Capacitor: Handling local request: https://localhost/assets/definitions-SkoswUOv.js
+12-26 14:29:12.749  2400  2430 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-26 14:29:12.753  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:12.755  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477110, pluginId: Preferences, methodName: get
+12-26 14:29:12.755  2400  2400 V Capacitor: callback: 87477110, pluginId: Preferences, methodName: get, methodData: {"key":"hik"}
+12-26 14:29:12.757  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: {"value":null}
+12-26 14:29:12.790  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:12.791  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477111, pluginId: App, methodName: addListener
+12-26 14:29:12.791  2400  2400 V Capacitor: callback: 87477111, pluginId: App, methodName: addListener, methodData: {"eventName":"pause"}
+12-26 14:29:12.792  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:12.792  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477112, pluginId: App, methodName: addListener
+12-26 14:29:12.792  2400  2400 V Capacitor: callback: 87477112, pluginId: App, methodName: addListener, methodData: {"eventName":"backButton"}
+12-26 14:29:12.793  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:12.794  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477113, pluginId: Preferences, methodName: set
+12-26 14:29:12.795  2400  2400 V Capacitor: callback: 87477113, pluginId: Preferences, methodName: set, methodData: {"key":"hik","value":"{\"version\":1,\"best\":0,\"missed\":0,\"excuses\":[],\"notes\":[],\"firstDone\":false,\"chain\":0,\"lids\":0,\"walks\":0,\"evenings\":{\"left\":[],\"recent\":[],\"onceAt\":0,\"onces\":0},\"sights\":[],\"wishes\":[],\"list\":[[\"lid\",0],[\"closer\",0],[\"milk\",0]],\"thought\":0,\"home\":0,\"street\":{\"woken\":0,\"startled\":0,\"metres\":0,\"threeHats\":false},\"settings\":{\"sound\":true,\"music\":true,\"vibration\":true},\"lost\":{\"name\":\"\",\"walks\":[]},\"nearly\":[],\"met\":[]}"}
+12-26 14:29:12.800  2400  2430 D Capacitor: Handling local request: https://localhost/assets/worker-itq6G1S0.js
+12-26 14:29:12.867   504   586 D ActivityManager: freezing 1936 com.android.camera2
+12-26 14:29:12.870  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:12.871  2440  2508 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-26 14:29:12.886  2440  2508 E chromium: [ERROR:tile_manager.cc(835)] WARNING: tile memory limits exceeded, some content may not draw
+12-26 14:29:12.976   789   789 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-26 14:29:13.033   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:13.129  2400  2469 W chromium: [WARNING:display_webview.cc(32)] WebView overlays are enabled!
+12-26 14:29:13.188  2427  2476 I cr_VariationsSeedFetch: Fetched first run seed in 610 ms
+12-26 14:29:13.917  2400  2537 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#0) as ready
+12-26 14:29:13.919  2400  2537 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#1) as ready
+12-26 14:29:13.919   504  2325 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10141 pid=0
+12-26 14:29:13.919   504  2325 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10141 => denied (78 us)
+12-26 14:29:13.919   504  2325 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10141 pid=0
+12-26 14:29:13.919   504  2325 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10141 => denied (11 us)
+12-26 14:29:13.920   504  2325 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10141 pid=0
+12-26 14:29:13.920   504  2325 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10141 => denied (8 us)
+12-26 14:29:13.922   504   521 W ziparchive: Unable to open '/data/app/~~mbp0M0W2IhraTlpnvHST7Q==/com.majidkabir.hik-ThdemY8lD6NRMgIjvHlI6Q==/base.dm': No such file or directory
+12-26 14:29:13.922   504   521 I ActivityTaskManager: Displayed com.majidkabir.hik/.MainActivity for user 0: +2s203ms
+12-26 14:29:13.962   789   867 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@41739b2
+12-26 14:29:13.963   504  2325 D CoreBackPreview: Window{ffb98ab u0 Splash Screen com.majidkabir.hik EXITING}: Setting back callback null
+12-26 14:29:13.963   504  2325 W InputManager-JNI: Input channel object 'ffb98ab Splash Screen com.majidkabir.hik (client)' was disposed without first being removed with the input manager!
+12-26 14:29:13.974  1038  1086 I ImeTracker: com.android.launcher3:a253e166: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-26 14:29:13.974   504  2325 I ImeTracker: com.android.launcher3:a253e166: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 14:29:13.987   789   877 D EGL_emulation: app_time_stats: avg=853.50ms min=31.92ms max=1675.07ms count=2
+12-26 14:29:14.110   504   586 D ActivityManager: freezing 1976 com.android.contacts
+12-26 14:29:14.210   504   586 D ActivityManager: freezing 2106 com.android.dynsystem:dynsystem
+12-26 14:29:14.210   504   586 D ActivityManager: freezing 1963 com.android.localtransport
+12-26 14:29:14.210   504   586 D ActivityManager: freezing 2065 com.android.dynsystem
+12-26 14:29:14.210   504   586 D ActivityManager: freezing 996 com.android.settings
+12-26 14:29:14.210   504   586 D ActivityManager: freezing 1768 com.android.keychain
+12-26 14:29:14.257  2544  2544 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:29:14.257  2544  2544 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:29:14.286   389   551 W ServiceManagerCppClient: Permission failure: android.permission.CAPTURE_BLACKOUT_CONTENT from uid=2000 pid=2544
+12-26 14:29:14.286   389   551 D PermissionCache: checking android.permission.CAPTURE_BLACKOUT_CONTENT for uid=2000 => denied (441 us)
+12-26 14:29:14.294   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:29:14.295  2544  2545 I Gralloc4: mapper 4.x is not supported
+12-26 14:29:14.462     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:29:14.433   504   586 D ActivityManager: freezing 2101 com.android.imsserviceentitlement
+12-26 14:29:14.726   504  1849 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-26 14:29:14.834   504   531 D ActivityManager: sync unfroze 996 com.android.settings for 3
+12-26 14:29:14.836   996   996 D BatteryUsageBroadcastReceiver: onReceive:android.intent.action.BATTERY_LEVEL_CHANGED
+12-26 14:29:14.837   996   996 D BatteryUsageBroadcastReceiver: fetch data because of event: ACTION_BATTERY_LEVEL_CHANGED
+12-26 14:29:14.838   504  1609 D CompatibilityChangeReporter: Compat change id reported: 161145287; UID 1000; state: ENABLED
+12-26 14:29:14.838   996   996 D BatteryUsageBroadcastReceiver: cancel sendBroadcastToFetchUsageData when broadcastDelay is 2339994ms.
+12-26 14:29:15.326   504   586 D ActivityManager: freezing 2209 com.android.rkpdapp
+12-26 14:29:15.677   504   586 D ActivityManager: freezing 2246 com.android.statementservice
+12-26 14:29:16.559  2549  2549 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:29:16.559  2549  2549 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:29:17.010     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:29:16.842   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:29:16.842  2549  2550 I Gralloc4: mapper 4.x is not supported
+12-26 14:29:18.059   504   597 I InputDispatcher: 38d57ab com.majidkabir.hik/com.majidkabir.hik.MainActivity (server) spent 4129ms processing FocusEvent(hasFocus=true)
+12-26 14:29:18.059  2400  2400 I Choreographer: Skipped 307 frames!  The application may be doing too much work on its main thread.
+12-26 14:29:18.115  2400  2552 D ProfileInstaller: Installing profile for com.majidkabir.hik
+12-26 14:29:18.131   504  2325 D CompatibilityChangeReporter: Compat change id reported: 214016041; UID 10141; state: ENABLED
+12-26 14:29:18.131   504  2325 I ImeTracker: com.majidkabir.hik:331df324: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-26 14:29:18.131   504  2325 I ImeTracker: com.majidkabir.hik:331df324: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 14:29:18.349   504  2325 D WifiNl80211Manager: Scan result ready event
+12-26 14:29:18.349   504  2325 D WifiNative: Scan result ready event
+12-26 14:29:18.666  2400  2414 I OpenGLRenderer: Davey! duration=4961ms; Flags=1, FrameTimelineVsyncId=3546, IntendedVsync=58079380607, Vsync=58079380607, InputEventId=0, HandleInputStart=58079634334, AnimationStart=58079636948, PerformTraversalsStart=58079907159, DrawStart=58085753212, FrameDeadline=58096047273, FrameInterval=58079620864, FrameStartTime=16666666, SyncQueued=58087168409, SyncStart=58271020764, IssueDrawCommandsStart=58274337219, SwapBuffers=62996532338, FrameCompleted=63224443114, DequeueBufferDuration=4767, QueueBufferDuration=2959206, GpuCompleted=63224355975, SwapBuffersCompleted=63224443114, DisplayPresentTime=0, CommandSubmissionCompleted=62996532338, 
+12-26 14:29:18.681  2400  2400 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-26 14:29:18.718  2400  2413 I OpenGLRenderer: Davey! duration=5751ms; Flags=0, FrameTimelineVsyncId=3553, IntendedVsync=58096047273, Vsync=63212713735, InputEventId=0, HandleInputStart=63227417742, AnimationStart=63227420146, PerformTraversalsStart=63278097556, DrawStart=63279708934, FrameDeadline=63246047067, FrameInterval=63226829661, FrameStartTime=16666666, SyncQueued=63280015127, SyncStart=63280067014, IssueDrawCommandsStart=63281838910, SwapBuffers=63833858101, FrameCompleted=63847386148, DequeueBufferDuration=2664, QueueBufferDuration=300055, GpuCompleted=63847386148, SwapBuffersCompleted=63841132641, DisplayPresentTime=0, CommandSubmissionCompleted=63833858101, 
+12-26 14:29:18.722   504   524 D OomAdjuster: Not killing cached processes
+12-26 14:29:19.090  2400  2413 I OpenGLRenderer: Davey! duration=765ms; Flags=0, FrameTimelineVsyncId=3718, IntendedVsync=63312713731, Vsync=63846047043, InputEventId=0, HandleInputStart=63879800954, AnimationStart=63879805211, PerformTraversalsStart=63884541960, DrawStart=63884768115, FrameDeadline=63912713707, FrameInterval=63848598034, FrameStartTime=16666666, SyncQueued=63885117774, SyncStart=63886342938, IssueDrawCommandsStart=63886436497, SwapBuffers=64044847600, FrameCompleted=64079608975, DequeueBufferDuration=2734, QueueBufferDuration=180047, GpuCompleted=64079608975, SwapBuffersCompleted=64064210374, DisplayPresentTime=0, CommandSubmissionCompleted=64044847600, 
+12-26 14:29:19.250  2557  2557 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:29:19.251  2557  2557 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:29:19.307   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:29:19.307  2557  2558 I Gralloc4: mapper 4.x is not supported
+12-26 14:29:19.474     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:29:19.838  2400  2418 D EGL_emulation: app_time_stats: avg=254.48ms min=45.04ms max=616.69ms count=7
+12-26 14:29:20.032  2400  2400 W .majidkabir.hik: Accessing hidden method Landroid/view/MotionEvent;->getEventTimeNano()J (unsupported, reflection, allowed)
+12-26 14:29:20.244  2440  2475 I chromium: [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
+12-26 14:29:20.286  2400  2436 I AAudio  : AAudioStreamBuilder_openStream() called ----------------------------------------
+12-26 14:29:20.287  2400  2436 I AudioStreamBuilder: rate   =  48000, channels  = 2, channelMask = 0x80000003, format   = 5, sharing = SH, dir = OUTPUT
+12-26 14:29:20.287  2400  2436 I AudioStreamBuilder: device =      0, sessionId = -1, perfMode = 12, callback: ON with frames = 4360
+12-26 14:29:20.287  2400  2436 I AudioStreamBuilder: usage  =      1, contentType = 0, inputPreset = 0, allowedCapturePolicy = 0
+12-26 14:29:20.287  2400  2436 I AudioStreamBuilder: privacy sensitive = false, opPackageName = (null), attributionTag = (null)
+12-26 14:29:20.297  2400  2436 D .majidkabir.hik: PlayerBase::PlayerBase()
+12-26 14:29:20.299  2400  2436 D AudioStreamTrack: open(), request notificationFrames = -8, frameCount = 0
+12-26 14:29:20.301   386   399 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000104) and output flags (00000002)
+12-26 14:29:20.301   386   399 D AudioFlinger: Client defaulted notificationFrames to 960 for frameCount 4360
+12-26 14:29:20.302   386   399 D AF::TrackHandle: OpPlayAudio: track:55 usage:1 not muted
+12-26 14:29:20.311  2400  2436 D AudioStreamTrack: open() flags changed from 0x00000104 to 0x00000000
+12-26 14:29:20.311  2400  2436 D AudioStreamTrack: open() perfMode changed from 12 to 10
+12-26 14:29:20.311  2400  2436 D AAudioStream: setState(s#1) from 0 to 2
+12-26 14:29:20.312  2400  2436 I AAudio  : AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#1 ----------------
+12-26 14:29:20.313  2400  2436 D AAudio  : AAudioStream_requestStart(s#1) called --------------
+12-26 14:29:20.313  2400  2436 D AAudioStream: setState(s#1) from 2 to 3
+12-26 14:29:20.314   386   399 D audioserver: FGS Logger Transaction failed
+12-26 14:29:20.314   386   399 D audioserver: -129
+12-26 14:29:20.321  2400  2415 D AudioStreamLegacy: onAudioDeviceUpdate(deviceId = 2)
+12-26 14:29:20.321   504   732 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 1000; state: ENABLED
+12-26 14:29:20.321   504   732 D CompatibilityChangeReporter: Compat change id reported: 218533173; UID 1000; state: ENABLED
+12-26 14:29:20.322  2400  2436 D AAudio  : AAudioStream_requestStart(s#1) returned 0 ---------
+12-26 14:29:20.337  2400  2568 D AAudioStream: setState(s#1) from 3 to 4
+12-26 14:29:20.392   504   586 D ActivityManager: freezing 790 com.android.permissioncontroller
+12-26 14:29:20.418   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(13)
+12-26 14:29:20.593   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(23)
+12-26 14:29:20.876  2400  2418 D EGL_emulation: app_time_stats: avg=259.39ms min=191.77ms max=385.04ms count=4
+12-26 14:29:21.059   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:29:21.091  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:21.092  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477114, pluginId: Haptics, methodName: impact
+12-26 14:29:21.092  2400  2400 V Capacitor: callback: 87477114, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:21.093  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:21.095  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477115, pluginId: Preferences, methodName: set
+12-26 14:29:21.096  2400  2400 V Capacitor: callback: 87477115, pluginId: Preferences, methodName: set, methodData: {"key":"hik","value":"{\"version\":1,\"best\":0,\"missed\":1,\"excuses\":[],\"notes\":[\"overRoof\"],\"firstDone\":false,\"chain\":0,\"lids\":0,\"walks\":0,\"evenings\":{\"left\":[],\"recent\":[],\"onceAt\":0,\"onces\":0},\"sights\":[],\"wishes\":[],\"list\":[[\"lid\",0],[\"closer\",0],[\"milk\",0]],\"thought\":0,\"home\":0,\"street\":{\"woken\":0,\"startled\":0,\"metres\":0,\"threeHats\":false},\"settings\":{\"sound\":true,\"music\":true,\"vibration\":true},\"lost\":{\"name\":\"\",\"walks\":[]},\"nearly\":[],\"met\":[]}"}
+12-26 14:29:21.143   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(33)
+12-26 14:29:21.195   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(26)
+12-26 14:29:21.399   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(20)
+12-26 14:29:21.551  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:21.558  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:21.742   504   586 D ActivityManager: freezing 1456 android.process.acore
+12-26 14:29:21.745   504   586 D ActivityManager: freezing 1764 android.process.media
+12-26 14:29:21.932  2400  2418 D EGL_emulation: app_time_stats: avg=211.02ms min=181.32ms max=254.38ms count=5
+12-26 14:29:21.934   504   861 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10141; state: DISABLED
+12-26 14:29:21.934   504   861 D CompatibilityChangeReporter: Compat change id reported: 273564678; UID 10141; state: DISABLED
+12-26 14:29:21.935   504   861 D CompatibilityChangeReporter: Compat change id reported: 184838306; UID 10141; state: DISABLED
+12-26 14:29:21.935   504   861 D CompatibilityChangeReporter: Compat change id reported: 185004937; UID 10141; state: DISABLED
+12-26 14:29:21.977   504   714 E WifiHealthMonitor:  Hit PackageManager exception
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: android.content.pm.PackageManager$NameNotFoundException: No module info for package: com.android.wifi
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at android.app.ApplicationPackageManager.getModuleInfo(ApplicationPackageManager.java:1190)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.getWifiStackVersion(WifiHealthMonitor.java:367)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.extractCurrentSoftwareBuildInfo(WifiHealthMonitor.java:588)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootSwBuildCheck(WifiHealthMonitor.java:523)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.postBootDetectionHandler(WifiHealthMonitor.java:514)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor.-$$Nest$mpostBootDetectionHandler(WifiHealthMonitor.java:0)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at com.android.server.wifi.WifiHealthMonitor$2.onAlarm(WifiHealthMonitor.java:190)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at android.app.AlarmManager$ListenerWrapper.run(AlarmManager.java:375)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at android.os.Handler.handleCallback(Handler.java:958)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at com.android.server.wifi.RunnerHandler.dispatchMessage(RunnerHandler.java:122)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at android.os.Looper.loop(Looper.java:294)
+12-26 14:29:21.977   504   714 E WifiHealthMonitor: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-26 14:29:22.086   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:22.374   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(10)
+12-26 14:29:22.638   504   586 D ActivityManager: freezing 2482 com.android.webview:webview_apk
+12-26 14:29:22.980   789   789 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-26 14:29:23.049  2400  2418 D EGL_emulation: app_time_stats: avg=186.01ms min=179.79ms max=194.80ms count=6
+12-26 14:29:23.251  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:23.252  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477116, pluginId: Haptics, methodName: impact
+12-26 14:29:23.252  2400  2400 V Capacitor: callback: 87477116, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:23.674  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:24.074  2400  2418 D EGL_emulation: app_time_stats: avg=205.00ms min=185.53ms max=224.98ms count=5
+12-26 14:29:24.491     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+12-26 14:29:24.757   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(8)
+12-26 14:29:24.806   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(30)
+12-26 14:29:24.870   504   586 D ActivityManager: freezing 996 com.android.settings
+12-26 14:29:25.087   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:25.089  2400  2418 D EGL_emulation: app_time_stats: avg=169.10ms min=146.67ms max=196.48ms count=6
+12-26 14:29:25.093  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:25.093  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477117, pluginId: Haptics, methodName: impact
+12-26 14:29:25.093  2400  2400 V Capacitor: callback: 87477117, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:25.429  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:26.228  2400  2418 D EGL_emulation: app_time_stats: avg=162.64ms min=146.45ms max=175.33ms count=7
+12-26 14:29:26.528   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(26)
+12-26 14:29:26.797   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(1)
+12-26 14:29:27.047   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(38)
+12-26 14:29:27.228  2400  2418 D EGL_emulation: app_time_stats: avg=166.66ms min=155.94ms max=197.35ms count=6
+12-26 14:29:27.579  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:27.580  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477118, pluginId: Haptics, methodName: impact
+12-26 14:29:27.580  2400  2400 V Capacitor: callback: 87477118, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:27.897  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:28.091   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:28.365  2400  2418 D EGL_emulation: app_time_stats: avg=162.36ms min=50.24ms max=282.81ms count=7
+12-26 14:29:29.068  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:29.068  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477119, pluginId: Haptics, methodName: impact
+12-26 14:29:29.069  2400  2400 V Capacitor: callback: 87477119, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:29.351  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:29.510  2400  2418 D EGL_emulation: app_time_stats: avg=163.53ms min=147.63ms max=192.62ms count=7
+12-26 14:29:30.560   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(2)
+12-26 14:29:30.680  2400  2418 D EGL_emulation: app_time_stats: avg=167.15ms min=151.53ms max=182.21ms count=7
+12-26 14:29:30.840  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:30.841  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477120, pluginId: Haptics, methodName: impact
+12-26 14:29:30.841  2400  2400 V Capacitor: callback: 87477120, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:31.175  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:31.833  2400  2418 D EGL_emulation: app_time_stats: avg=164.57ms min=147.86ms max=185.91ms count=7
+12-26 14:29:32.011   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(50)
+12-26 14:29:32.124   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(5)
+12-26 14:29:32.306   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(2)
+12-26 14:29:32.464   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(6)
+12-26 14:29:32.921  2400  2418 D EGL_emulation: app_time_stats: avg=181.42ms min=165.53ms max=239.50ms count=6
+12-26 14:29:32.923  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:32.924  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477121, pluginId: Haptics, methodName: impact
+12-26 14:29:32.929  2400  2400 V Capacitor: callback: 87477121, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:32.975   789   789 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-26 14:29:33.067   789   877 D EGL_emulation: app_time_stats: avg=4732.60ms min=2.94ms max=18775.99ms count=4
+12-26 14:29:33.269  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:33.719   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(12)
+12-26 14:29:33.799   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:29:33.973  2400  2418 D EGL_emulation: app_time_stats: avg=175.29ms min=164.08ms max=185.61ms count=6
+12-26 14:29:34.546   504   773 D ActivityManager: sync unfroze 790 com.android.permissioncontroller for 6
+12-26 14:29:34.548   504   773 D OomAdjuster: Not killing cached processes
+12-26 14:29:34.552   790   921 I PermissionControllerServiceImpl: Updating user sensitive for user 0
+12-26 14:29:35.060  2400  2418 D EGL_emulation: app_time_stats: avg=155.23ms min=149.03ms max=160.26ms count=7
+12-26 14:29:35.062  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:35.063  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477122, pluginId: Haptics, methodName: impact
+12-26 14:29:35.072  2400  2400 V Capacitor: callback: 87477122, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:35.404  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:36.056  2643  2643 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:29:36.057  2643  2643 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:29:36.081   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:29:36.081  2643  2644 I Gralloc4: mapper 4.x is not supported
+12-26 14:29:36.249     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:29:36.108  2400  2418 D EGL_emulation: app_time_stats: avg=174.56ms min=165.18ms max=201.94ms count=6
+12-26 14:29:36.543   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(31)
+12-26 14:29:36.577   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:29:37.238  2400  2418 D EGL_emulation: app_time_stats: avg=188.27ms min=160.49ms max=197.04ms count=6
+12-26 14:29:37.721  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:37.722  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477123, pluginId: Haptics, methodName: impact
+12-26 14:29:37.725  2400  2400 V Capacitor: callback: 87477123, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:37.725  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:37.727  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477124, pluginId: Preferences, methodName: set
+12-26 14:29:37.806  2400  2400 V Capacitor: callback: 87477124, pluginId: Preferences, methodName: set, methodData: {"key":"hik","value":"{\"version\":1,\"best\":27,\"missed\":1,\"excuses\":[\"bin.2\"],\"notes\":[\"overRoof\"],\"firstDone\":false,\"chain\":0,\"lids\":0,\"walks\":0,\"evenings\":{\"left\":[],\"recent\":[],\"onceAt\":0,\"onces\":0},\"sights\":[],\"wishes\":[],\"list\":[[\"lid\",0],[\"closer\",0],[\"milk\",0]],\"thought\":0,\"home\":0,\"street\":{\"woken\":0,\"startled\":0,\"metres\":27,\"threeHats\":false,\"falls\":{\"by\":\"bin\",\"n\":1}},\"settings\":{\"sound\":true,\"music\":true,\"vibration\":true},\"lost\":{\"name\":\"\",\"walks\":[]},\"nearly\":[],\"met\":[]}"}
+12-26 14:29:37.875  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:37.876  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:37.936   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(42)
+12-26 14:29:38.279  2400  2418 D EGL_emulation: app_time_stats: avg=173.39ms min=148.49ms max=225.14ms count=6
+12-26 14:29:38.289  2400  2430 D Capacitor: Handling local request: https://localhost/assets/lost-B7hgfi0D.js
+12-26 14:29:38.578  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:38.598  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477125, pluginId: Preferences, methodName: set
+12-26 14:29:38.600  2400  2400 V Capacitor: callback: 87477125, pluginId: Preferences, methodName: set, methodData: {"key":"hik","value":"{\"version\":1,\"best\":27,\"missed\":1,\"excuses\":[\"bin.2\"],\"notes\":[\"overRoof\"],\"firstDone\":false,\"chain\":0,\"lids\":0,\"walks\":0,\"evenings\":{\"left\":[],\"recent\":[],\"onceAt\":0,\"onces\":0},\"sights\":[],\"wishes\":[],\"list\":[[\"lid\",0],[\"closer\",0],[\"milk\",0]],\"thought\":0,\"home\":0,\"street\":{\"woken\":0,\"startled\":0,\"metres\":27,\"threeHats\":false,\"falls\":{\"by\":\"bin\",\"n\":1}},\"settings\":{\"sound\":true,\"music\":true,\"vibration\":true},\"lost\":{\"name\":\"\",\"walks\":[{\"told\":{\"seed\":1437474297,\"t\":11.474999999999989,\"far\":27,\"left\":33,\"place\":1,\"night\":1,\"by\":\"bin\",\"kind\":\"trip\",\"doors\":1,\"gags\":[\"overRoof\"],\"hats\":0,\"chain\":0,\"woken\":0,\"shoes\":false,\"did\":{\"hic\":8,\"stumble\":1},\"cm\":185,\"sent\":\"milk\"},\"shots\":[{\"id\":\"fall\",\"box\":[26.56,-0.16,28.7,1.36],\"view\":{\"sights\":[],\"t\":11.883,\"dist\":27.557,\"night\":1,\"place\":1,\"placeBlend\":0,\"tricks\":[],\"camX\":26.737,\"streetW\":5.855,\"hik\":{\"x\":27.18,\"y\":0,\"vy\":0,\"speed\":3.129,\"mode\":\"asleep\",\"holding\":false,\"hold\":0,\"holdLimit\":1.35,\"strain\":0,\"hitH\":0.6,\"stride\":57.429,\"airT\":0,\"spin\":0,\"sinceHic\":9,\"sinceLand\":0.667,\"slope\":0,\"hatOff\":0,\"sandwich\":false,\"safe\":0,\"fall\":{\"kind\":\"trip\",\"t\":5,\"by\":\"bin\"},\"hats\":0},\"obstacles\":[{\"key\":2,\"id\":\"bin\",\"x\":27.8,\"w\":0.7,\"lo\":0,\"hi\":1,\"t\":8.733,\"act\":1,\"asleep\":false,\"shoved\":1}],\"pickups\":[],\"marks\":[],\"texts\":[],\"boo\":0,\"hitStop\":5,\"seed\":1437474297,\"missed\":1,\"lids\":[],\"nextPlace\":2,\"nextNight\":1,\"placeFrom\":0,\"placeTo\":60,\"doorAt\":60}}],\"turn\":0}]},\"nearly\":[],\"met\":[]}"}
+12-26 14:29:38.774  2400  2430 D Capacitor: Handling local request: https://localhost/assets/record-D0G9mML-.js
+12-26 14:29:38.964  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:39.049   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(44)
+12-26 14:29:39.085   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:29:39.140   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(8)
+12-26 14:29:39.358  2400  2418 D EGL_emulation: app_time_stats: avg=215.69ms min=181.80ms max=296.86ms count=5
+12-26 14:29:39.406   504  1609 W BatteryExternalStatsWorker: error reading Bluetooth stats: 11
+12-26 14:29:39.639   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(5)
+12-26 14:29:40.464  2400  2418 D EGL_emulation: app_time_stats: avg=184.33ms min=167.04ms max=203.52ms count=6
+12-26 14:29:40.888   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(26)
+12-26 14:29:41.247  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:41.254  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477126, pluginId: Haptics, methodName: impact
+12-26 14:29:41.254  2400  2400 V Capacitor: callback: 87477126, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:41.544  2400  2418 D EGL_emulation: app_time_stats: avg=154.19ms min=145.46ms max=161.36ms count=7
+12-26 14:29:41.545  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:41.912   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(38)
+12-26 14:29:42.158   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(40)
+12-26 14:29:42.550   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(49)
+12-26 14:29:42.660  2400  2418 D EGL_emulation: app_time_stats: avg=159.39ms min=137.45ms max=182.40ms count=7
+12-26 14:29:42.759   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(8)
+12-26 14:29:42.800   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(12)
+12-26 14:29:42.977   789   789 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-26 14:29:43.291  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:43.292  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477127, pluginId: Haptics, methodName: impact
+12-26 14:29:43.292  2400  2400 V Capacitor: callback: 87477127, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:43.344   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(3)
+12-26 14:29:43.571   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(23)
+12-26 14:29:43.603  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:43.748  2400  2418 D EGL_emulation: app_time_stats: avg=155.37ms min=140.72ms max=173.41ms count=7
+12-26 14:29:43.867   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(27)
+12-26 14:29:44.019   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(8)
+12-26 14:29:44.084   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(27)
+12-26 14:29:44.553  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:44.554  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477128, pluginId: Haptics, methodName: impact
+12-26 14:29:44.554  2400  2400 V Capacitor: callback: 87477128, pluginId: Haptics, methodName: impact, methodData: {"style":"LIGHT"}
+12-26 14:29:44.606   504   773 D OomAdjuster: Not killing cached processes
+12-26 14:29:44.716  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:44.717  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477129, pluginId: Haptics, methodName: impact
+12-26 14:29:44.717  2400  2400 V Capacitor: callback: 87477129, pluginId: Haptics, methodName: impact, methodData: {"style":"LIGHT"}
+12-26 14:29:44.876  2400  2418 D EGL_emulation: app_time_stats: avg=161.12ms min=147.16ms max=180.43ms count=7
+12-26 14:29:44.877  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:45.035  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:45.522  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:45.523  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477130, pluginId: Haptics, methodName: impact
+12-26 14:29:45.524  2400  2400 V Capacitor: callback: 87477130, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:45.845  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:46.005  2400  2418 D EGL_emulation: app_time_stats: avg=161.31ms min=155.02ms max=169.18ms count=7
+12-26 14:29:46.111   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:46.419   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(24)
+12-26 14:29:46.784   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(29)
+12-26 14:29:47.150  2400  2418 D EGL_emulation: app_time_stats: avg=163.42ms min=144.09ms max=180.00ms count=7
+12-26 14:29:47.847   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(7)
+12-26 14:29:48.145  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:48.163  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477131, pluginId: Haptics, methodName: impact
+12-26 14:29:48.164  2400  2400 V Capacitor: callback: 87477131, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:48.215   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(67)
+12-26 14:29:48.318  2400  2418 D EGL_emulation: app_time_stats: avg=166.76ms min=153.65ms max=181.85ms count=7
+12-26 14:29:48.377   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(2)
+12-26 14:29:48.506  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:49.116   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:49.332  2400  2418 D EGL_emulation: app_time_stats: avg=168.98ms min=154.08ms max=186.88ms count=6
+12-26 14:29:49.560  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:49.561  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477132, pluginId: Haptics, methodName: impact
+12-26 14:29:49.561  2400  2400 V Capacitor: callback: 87477132, pluginId: Haptics, methodName: impact, methodData: {"style":"LIGHT"}
+12-26 14:29:50.024  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:50.354  2400  2418 D EGL_emulation: app_time_stats: avg=204.36ms min=159.41ms max=265.59ms count=5
+12-26 14:29:50.385   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(27)
+12-26 14:29:50.683  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:50.684  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477133, pluginId: Haptics, methodName: impact
+12-26 14:29:50.684  2400  2400 V Capacitor: callback: 87477133, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:50.813   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(25)
+12-26 14:29:51.037  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:51.498  2400  2418 D EGL_emulation: app_time_stats: avg=163.37ms min=147.34ms max=179.54ms count=7
+12-26 14:29:51.663  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:51.666  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477134, pluginId: Haptics, methodName: impact
+12-26 14:29:51.666  2400  2400 V Capacitor: callback: 87477134, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:51.742   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(8)
+12-26 14:29:51.997  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:52.119   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:52.651  2722  2722 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:29:52.651  2722  2722 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:29:52.660  2400  2418 D EGL_emulation: app_time_stats: avg=166.00ms min=154.81ms max=180.80ms count=7
+12-26 14:29:52.835     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:29:52.672   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:29:52.672  2722  2723 I Gralloc4: mapper 4.x is not supported
+12-26 14:29:52.982   789   789 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-26 14:29:53.148   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(16)
+12-26 14:29:53.759  2400  2418 D EGL_emulation: app_time_stats: avg=180.40ms min=168.31ms max=197.87ms count=6
+12-26 14:29:53.862   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:29:53.900   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(8)
+12-26 14:29:54.605  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:54.606  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477135, pluginId: Haptics, methodName: impact
+12-26 14:29:54.607  2400  2400 V Capacitor: callback: 87477135, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:54.660   504   586 D ActivityManager: freezing 790 com.android.permissioncontroller
+12-26 14:29:54.779  2400  2418 D EGL_emulation: app_time_stats: avg=169.33ms min=158.97ms max=179.31ms count=6
+12-26 14:29:54.960  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:55.125   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:55.835  2400  2418 D EGL_emulation: app_time_stats: avg=176.04ms min=55.80ms max=306.64ms count=6
+12-26 14:29:56.174   325  1740 W resolv  : SSL_connect ssl error =5, mark 0xf0064: Connection refused
+12-26 14:29:56.174   325  1740 W resolv  : TLS Handshake failed
+12-26 14:29:56.174   325  1740 W resolv  : query failed
+12-26 14:29:56.174   325  1740 W resolv  : validateDnsTlsServer returned 0 for 10.0.2.3
+12-26 14:29:56.174   325  1740 W resolv  : Validation failed
+12-26 14:29:56.295   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:29:56.923  2400  2418 D EGL_emulation: app_time_stats: avg=181.34ms min=165.75ms max=191.69ms count=6
+12-26 14:29:57.096  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:29:57.097  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477136, pluginId: Haptics, methodName: impact
+12-26 14:29:57.100  2400  2400 V Capacitor: callback: 87477136, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:29:57.427  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:29:57.938  2400  2418 D EGL_emulation: app_time_stats: avg=169.09ms min=153.02ms max=178.58ms count=6
+12-26 14:29:58.129   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:29:58.345   504   572 D WifiNl80211Manager: Scan result ready event
+12-26 14:29:58.345   504   572 D WifiNative: Scan result ready event
+12-26 14:29:58.698   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(37)
+12-26 14:29:59.035  2400  2418 D EGL_emulation: app_time_stats: avg=156.62ms min=143.40ms max=166.95ms count=7
+12-26 14:29:59.622   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(1)
+12-26 14:29:59.667   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(22)
+12-26 14:30:00.027  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:00.029  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477137, pluginId: Haptics, methodName: impact
+12-26 14:30:00.029  2400  2400 V Capacitor: callback: 87477137, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:00.086   789   877 D EGL_emulation: app_time_stats: avg=27018.92ms min=27018.92ms max=27018.92ms count=1
+12-26 14:30:00.266  2400  2418 D EGL_emulation: app_time_stats: avg=246.10ms min=160.60ms max=302.13ms count=5
+12-26 14:30:00.311   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(52)
+12-26 14:30:00.452  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:01.133   789   789 D StatusBarIconController: ignoring old pipeline callback because the new wifi icon is enabled
+12-26 14:30:01.266  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:01.267  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477138, pluginId: Haptics, methodName: impact
+12-26 14:30:01.267  2400  2400 V Capacitor: callback: 87477138, pluginId: Haptics, methodName: impact, methodData: {"style":"LIGHT"}
+12-26 14:30:01.424  2400  2418 D EGL_emulation: app_time_stats: avg=165.44ms min=150.59ms max=185.06ms count=7
+12-26 14:30:01.583  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:01.898   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(49)
+12-26 14:30:02.161  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:02.175  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477139, pluginId: Haptics, methodName: impact
+12-26 14:30:02.175  2400  2400 V Capacitor: callback: 87477139, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:02.178   504   523 I DropBoxManagerService: add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-26 14:30:02.343  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:02.471  2400  2418 D EGL_emulation: app_time_stats: avg=174.49ms min=152.86ms max=222.25ms count=6
+12-26 14:30:03.003   789   789 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-26 14:30:03.102   789   877 D EGL_emulation: app_time_stats: avg=3015.82ms min=3015.82ms max=3015.82ms count=1
+12-26 14:30:03.135  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:03.136  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477140, pluginId: Haptics, methodName: impact
+12-26 14:30:03.136  2400  2400 V Capacitor: callback: 87477140, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:03.441  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:03.595  2400  2418 D EGL_emulation: app_time_stats: avg=160.42ms min=146.96ms max=202.94ms count=7
+12-26 14:30:04.746  2400  2418 D EGL_emulation: app_time_stats: avg=164.51ms min=151.29ms max=177.42ms count=7
+12-26 14:30:04.941  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:04.942  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477141, pluginId: Haptics, methodName: impact
+12-26 14:30:04.942  2400  2400 V Capacitor: callback: 87477141, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:05.094   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(42)
+12-26 14:30:05.456  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:05.751   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(39)
+12-26 14:30:05.896  2400  2418 D EGL_emulation: app_time_stats: avg=191.45ms min=85.70ms max=341.57ms count=6
+12-26 14:30:06.137   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(7)
+12-26 14:30:07.009  2400  2418 D EGL_emulation: app_time_stats: avg=185.48ms min=173.56ms max=201.42ms count=6
+12-26 14:30:07.053  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:07.057  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477142, pluginId: Haptics, methodName: impact
+12-26 14:30:07.057  2400  2400 V Capacitor: callback: 87477142, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:07.089   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(18)
+12-26 14:30:07.386  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:08.106  2400  2418 D EGL_emulation: app_time_stats: avg=175.57ms min=134.73ms max=197.27ms count=6
+12-26 14:30:09.197  2400  2418 D EGL_emulation: app_time_stats: avg=155.77ms min=46.81ms max=277.06ms count=7
+12-26 14:30:09.479  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:09.479  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477143, pluginId: Haptics, methodName: impact
+12-26 14:30:09.479  2400  2400 V Capacitor: callback: 87477143, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:09.480  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:09.482  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477144, pluginId: Preferences, methodName: set
+12-26 14:30:09.484  2400  2400 V Capacitor: callback: 87477144, pluginId: Preferences, methodName: set, methodData: {"key":"hik","value":"{\"version\":1,\"best\":27,\"missed\":2,\"excuses\":[\"bin.2\"],\"notes\":[\"overRoof\",\"spoon\"],\"firstDone\":true,\"chain\":1,\"lids\":2,\"walks\":0,\"evenings\":{\"left\":[],\"recent\":[],\"onceAt\":0,\"onces\":0},\"sights\":[],\"wishes\":[],\"list\":[[\"lid\",0],[\"closer\",0],[\"milk\",0]],\"thought\":0,\"home\":0,\"street\":{\"woken\":0,\"startled\":1,\"metres\":27,\"threeHats\":false,\"falls\":{\"by\":\"bin\",\"n\":1}},\"settings\":{\"sound\":true,\"music\":true,\"vibration\":true},\"lost\":{\"name\":\"\",\"walks\":[{\"told\":{\"seed\":1437474297,\"t\":11.474999999999989,\"far\":27,\"left\":33,\"place\":1,\"night\":1,\"by\":\"bin\",\"kind\":\"trip\",\"doors\":1,\"gags\":[\"overRoof\"],\"hats\":0,\"chain\":0,\"woken\":0,\"shoes\":false,\"did\":{\"hic\":8,\"stumble\":1},\"cm\":185,\"sent\":\"milk\"},\"shots\":[{\"id\":\"fall\",\"box\":[26.56,-0.16,28.7,1.36],\"view\":{\"sights\":[],\"t\":11.883,\"dist\":27.557,\"night\":1,\"place\":1,\"placeBlend\":0,\"tricks\":[],\"camX\":26.737,\"streetW\":5.855,\"hik\":{\"x\":27.18,\"y\":0,\"vy\":0,\"speed\":3.129,\"mode\":\"asleep\",\"holding\":false,\"hold\":0,\"holdLimit\":1.35,\"strain\":0,\"hitH\":0.6,\"stride\":57.429,\"airT\":0,\"spin\":0,\"sinceHic\":9,\"sinceLand\":0.667,\"slope\":0,\"hatOff\":0,\"sandwich\":false,\"safe\":0,\"fall\":{\"kind\":\"trip\",\"t\":5,\"by\":\"bin\"},\"hats\":0},\"obstacles\":[{\"key\":2,\"id\":\"bin\",\"x\":27.8,\"w\":0.7,\"lo\":0,\"hi\":1,\"t\":8.733,\"act\":1,\"asleep\":false,\"shoved\":1}],\"pickups\":[],\"marks\":[],\"texts\":[],\"boo\":0,\"hitStop\":5,\"seed\":1437474297,\"missed\":1,\"lids\":[],\"nextPlace\":2,\"nextNight\":1,\"placeFrom\":0,\"placeTo\":60,\"doorAt\":60}}],\"turn\":0}]},\"nearly\":[],\"met\":[]}"}
+12-26 14:30:09.696  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:09.697  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:10.333  2800  2800 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:30:10.333  2800  2800 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:30:10.403   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:30:10.403  2800  2801 I Gralloc4: mapper 4.x is not supported
+12-26 14:30:10.571     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:30:10.440  2400  2418 D EGL_emulation: app_time_stats: avg=207.03ms min=51.74ms max=321.37ms count=6
+12-26 14:30:11.479  2400  2418 D EGL_emulation: app_time_stats: avg=259.83ms min=52.80ms max=408.18ms count=4
+12-26 14:30:11.581   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:30:11.625   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(9)
+12-26 14:30:11.953  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:11.954  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477145, pluginId: Haptics, methodName: impact
+12-26 14:30:11.954  2400  2400 V Capacitor: callback: 87477145, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:12.596  2400  2418 D EGL_emulation: app_time_stats: avg=279.21ms min=199.70ms max=444.43ms count=4
+12-26 14:30:12.598  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:12.979   789   789 D StatusBarIconController: ignoring old pipeline callbacks, because the new mobile icons are enabled
+12-26 14:30:13.367   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(28)
+12-26 14:30:13.471  2400  2400 I Capacitor/Console: File:  - Line 339 - Msg: [object Object]
+12-26 14:30:13.472  2400  2400 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 87477146, pluginId: Haptics, methodName: impact
+12-26 14:30:13.472  2400  2400 V Capacitor: callback: 87477146, pluginId: Haptics, methodName: impact, methodData: {"style":"HEAVY"}
+12-26 14:30:13.635  2400  2418 D EGL_emulation: app_time_stats: avg=207.74ms min=165.20ms max=225.68ms count=5
+12-26 14:30:13.795  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: undefined
+12-26 14:30:14.116   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(41)
+12-26 14:30:14.411   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(11)
+12-26 14:30:14.444   504   522 D AutofillManagerService: onBackKeyPressed()
+12-26 14:30:14.479   386   490 D AudioFlinger: mixer(0x77440776d930) throttle end: throttle time(19)
+12-26 14:30:14.596  2400  2400 V Capacitor/AppPlugin: Notifying listeners for event backButton
+12-26 14:30:14.603  2400  2431 D Capacitor: Handling local request: https://localhost/assets/hik-hand-ZvfiZDOE.woff2
+12-26 14:30:14.615  2400  2430 D Capacitor: Handling local request: https://localhost/assets/hik-hand-bold-D6TgAPRw.woff2
+12-26 14:30:14.622  2400  2436 D AAudio  : AAudioStream_requestStop(s#1) called
+12-26 14:30:14.625  2400  2436 D AAudioStream: setState(s#1) from 4 to 9
+12-26 14:30:14.625  2400  2436 D AudioTrack: stop(15): called with 2580480 frames delivered
+12-26 14:30:14.626  2400  2436 D AAudioStream: setState(s#1) from 9 to 10
+12-26 14:30:14.754  2400  2418 D EGL_emulation: app_time_stats: avg=159.82ms min=143.85ms max=178.16ms count=7
+12-26 14:30:14.756  2400  2400 I Capacitor/Console: File:  - Line 323 - Msg: {"canGoBack":false}
+12-26 14:30:14.797   386   490 D audioserver: FGS Logger Transaction failed
+12-26 14:30:14.797   386   490 D audioserver: -129
+12-26 14:30:15.460  2400  2400 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-26 14:30:16.082  2400  2418 D EGL_emulation: app_time_stats: avg=331.72ms min=160.54ms max=543.88ms count=4
+12-26 14:30:16.214  2400  2414 I OpenGLRenderer: Davey! duration=991ms; Flags=0, FrameTimelineVsyncId=8694, IntendedVsync=120096044793, Vsync=120612711439, InputEventId=0, HandleInputStart=120628244919, AnimationStart=120628246822, PerformTraversalsStart=120630014552, DrawStart=120630136422, FrameDeadline=120846044763, FrameInterval=120627775704, FrameStartTime=16666666, SyncQueued=120630379582, SyncStart=120806378960, IssueDrawCommandsStart=120814297374, SwapBuffers=121218935988, FrameCompleted=121263365058, DequeueBufferDuration=3986, QueueBufferDuration=154369, GpuCompleted=121263365058, SwapBuffersCompleted=121251817135, DisplayPresentTime=0, CommandSubmissionCompleted=121218935988, 
+12-26 14:30:16.752  2827  2827 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:30:16.752  2827  2827 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:30:16.764   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:30:16.767  2827  2828 I Gralloc4: mapper 4.x is not supported
+12-26 14:30:16.931     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:30:17.171  2400  2418 D EGL_emulation: app_time_stats: avg=181.54ms min=153.60ms max=201.15ms count=6
+12-26 14:30:17.671   331  2570 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 2725440
+12-26 14:30:18.310  2400  2418 D EGL_emulation: app_time_stats: avg=162.45ms min=153.58ms max=168.61ms count=7
+12-26 14:30:19.359  2831  2831 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 14:30:19.359  2831  2831 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 14:30:19.425   134   134 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-26 14:30:19.425  2831  2832 I Gralloc4: mapper 4.x is not supported
+12-26 14:30:19.592     0     0 I servicemanager: Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest.
+12-26 14:30:19.471  2400  2418 D EGL_emulation: app_time_stats: avg=193.48ms min=162.26ms max=313.23ms count=6
+12-26 14:30:20.362   504   531 D OomAdjuster: Not killing cached processes
+12-26 14:30:20.363   504   531 D ActivityManager: sync unfroze 996 com.android.settings for 10
+12-26 14:30:20.363   504   531 D ActivityManager: sync unfroze 2106 com.android.dynsystem:dynsystem for 10
+12-26 14:30:20.363   504   531 D ActivityManager: sync unfroze 1963 com.android.localtransport for 10
+12-26 14:30:20.363   504   531 D ActivityManager: sync unfroze 2065 com.android.dynsystem for 10
+12-26 14:30:20.363   504   531 D ActivityManager: sync unfroze 1768 com.android.keychain for 10
+12-26 14:30:20.630  2400  2436 D AAudio  : AAudioStream_close(s#1) called ---------------
+12-26 14:30:20.630  2400  2436 D AAudioStream: setState(s#1) from 10 to 11
+12-26 14:30:20.631  2400  2436 D AAudioStream: setState(s#1) from 11 to 12
+12-26 14:30:20.632  2400  2436 D AAudioStream: ~AudioStream(s#1) mPlayerBase strongCount = 2
+12-26 14:30:20.632  2400  2436 D AAudio  : AAudioStream_close(s#1) returned 0 ---------
+12-26 14:30:20.633   386   399 D audioserver: FGS Logger Transaction failed
+12-26 14:30:20.633   386   399 D audioserver: -129
+12-26 14:30:20.930     0     0 I logd    : logdr: UID=2000 GID=2000 PID=2833 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

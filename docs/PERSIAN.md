@@ -116,3 +116,7 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 - Only in Persian: تعارف کردیم بیاد تو. گفت مزاحم نمی‌شم / گفت سر کوچه‌م. ته کوچه بود / در هنوز بازه. سوز میاد / این دیگه پیاده‌روی نیست. اسباب‌کشیه / این همه راه رفته، یه سوغاتی هم نگرفته.
 - خونه‌ش پلاک ۷ بود, with the figure: پلاکش هفته can be read as a week.
 - Unsure: پز بده on a button (or یه پُزی بده), and کد پستیش هم عوض شده. No Iranian but the owner has read them.
+
+## Dots that hang low (1.2.2)
+
+Majid read the button as «یز بده». The word was right, but the torn edge of the button cut off the third dot of پ. Every piece of paper with Persian on it needs about half a letter of room below the line; look at پ, چ and ی in a picture of the real button, not only in the text.

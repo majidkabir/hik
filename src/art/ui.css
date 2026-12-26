@@ -153,8 +153,12 @@
 .page[data-screen='record'] .feet { flex-direction: column; gap: 8px; } .page[data-screen='record'] .feet button.big { font-size: 38px; padding: 12px 44px 15px; }
 .said { margin: 0; font-size: 18px; text-align: center; white-space: normal; } .said:empty { display: none; }
 .facts .record { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; } .page button.show { font-weight: 700; font-size: 24px; padding: 6px 18px 9px; background: var(--strokes), var(--butter); clip-path: polygon(2% 9%, 38% 2%, 71% 8%, 100% 0, 97% 52%, 99% 95%, 60% 91%, 27% 100%, 0 93%, 3% 48%); }
-[dir='rtl'] .boast { font-family: 'Hik Hand Persian', 'Hik Hand', sans-serif; } [dir='rtl'] .boast span { padding-bottom: .12em; box-sizing: border-box; }
+[dir='rtl'] .boast { font-family: 'Hik Hand Persian', 'Hik Hand', sans-serif; } [dir='rtl'] .boast span { box-sizing: border-box; padding-bottom: .44em; } [dir='rtl'] .boast:not(.row) span, [dir='rtl'] .boast.fresh:not(.row) span { font-size: calc(var(--h) * .205); } /* the third dot of پ hangs low: cut off, پز reads یز */
 
 /* it is the best there is, and not this walk */
 .boast i { position: absolute; z-index: 2; left: -3%; top: -15%; padding: .14em .4em .2em; font-style: normal; font-size: calc(var(--h) * .15); line-height: 1; color: #fff; background: #a80a1c; transform: rotate(-6deg); clip-path: polygon(0 8%, 97% 0, 100% 90%, 4% 100%); }
 [dir='rtl'] .boast i { left: auto; right: -3%; transform: rotate(6deg); }
+
+/* Persian hangs lower than Latin: room for the dots of پز on the fridge, and for those of یه above the button */
+[dir='rtl'] .page button.show { padding: 4px 18px 15px; }
+[dir='rtl'] .page[data-screen='pause'] h1 { position: relative; top: -.16em; }

@@ -111,7 +111,7 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 
 ## Showing off (version 1.2)
 
-`src/content/record.ts`. The button is **پز بده**, the dare **تو بیشتر رد شو، ببینم.** ("let me see you"), and the back of the flag **باشه.** The number goes before «متر از در خونه‌ش رد شده», so the lines are what somebody at home says next.
+`src/content/record.ts`. The button is **پز بده**, the dare **تو بیشتر جلو بزن، ببینم.** ("let me see you"), and the back of the flag **باشه.** The number goes before «متر از خونه‌ی خودش جلو زده», so the lines are what somebody at home says next.
 
 - Only in Persian: تعارف کردیم بیاد تو. گفت مزاحم نمی‌شم / گفت سر کوچه‌م. ته کوچه بود / در هنوز بازه. سوز میاد / این دیگه پیاده‌روی نیست. اسباب‌کشیه / این همه راه رفته، یه سوغاتی هم نگرفته.
 - خونه‌ش پلاک ۷ بود, with the figure: پلاکش هفته can be read as a week.
@@ -120,3 +120,5 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 ## Dots that hang low (1.2.2)
 
 Majid read the button as «یز بده». The word was right, but the torn edge of the button cut off the third dot of پ. Every piece of paper with Persian on it needs about half a letter of room below the line; look at پ, چ and ی in a picture of the real button, not only in the text.
+
+The caption used to be «متر از در خونه‌ش رد شده». Majid stumbled over it: it can also mean that he went in through the door. «از خونه‌ش دور شده» is clear but loses the joke, that he was on his way home and overshot. **جلو زده** keeps both: he has overtaken his own house.

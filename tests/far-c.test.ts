@@ -5,7 +5,7 @@ import { createProgress } from '../src/core/run';
 import { topOf } from '../src/core/body';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { ALARM, BALL, BALLOONS, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE } from '../src/core/tuning';
+import { ALARM, BALL, BALLOONS, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE, UNDERPASS } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -13,7 +13,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline', 'balloons'] as const;
+export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline', 'balloons', 'underpass'] as const;
 /** A street with nothing on it and nothing drunk about it, somewhere in band C. */
 const street = (dist: number, save = createProgress()) => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.touched = true; return g; };
 const things = (events: GameEvent[], id: string): string[] => events.flatMap(e => (e.type === 'thing' && e.id === id ? [e.what] : []));
@@ -173,5 +173,35 @@ describe('the balloons', () => {
   });
   it('never stand before a hole until he has met them', () => {
     for (const seed of [2, 4, 6, 8]) { const st = createStreet(seed, { later: true, rows: true, kinder: ['balloons'], known: FRESH_IDS.filter(id => id !== 'balloons') }), all = [...stretches(st)].flatMap(s => s.things), i = all.findIndex(t => t.id === 'balloons'); if (i >= 0 && all[i + 1]) expect(all[i + 1]!.w).not.toBe(BALLOONS.hole); }
+  });
+});
+
+describe('Night 4: the underpass', () => {
+  const scene = (ahead = 1, dist = 1520) => { const save = createProgress(), g = street(dist, save), b = g.run.body, q = put(g, 'underpass', b.x + BODY.half + ahead); b.clock = -9; return { g, b, q, save }; };
+  const inside = (x = scene()) => { until(x.g, () => x.b.x > x.q.x + 1, 3); return x; };
+  it('every hiccup comes back: 0.8 s later a small one, by itself; and an echo has no echo', () => {
+    const { g, b, save } = inside(), let1 = hold(g, 0.15), t0 = g.run.t; expect(hics(let1)).toMatchObject([{ how: 'let' }]); expect(save.met).toContain('underpass');
+    const again = until(g, () => b.flying && b.v0 < 5.5, 2); expect(hics(again)).toMatchObject([{ how: 'echo' }]); expect(g.run.t - t0).toBeCloseTo(UNDERPASS.after, 1); expect(topOf(b)).toBeCloseTo(UNDERPASS.height, 2);
+    expect(hics(pass(g, 1.6))).toEqual([]);
+  });
+  it('one that is still in the air when it comes back has it as soon as his feet touch; a finger swallows it', () => {
+    const { g, b } = inside(); hold(g, 0.9); const top = topOf(b); expect(hics(pass(g, 0.9))).toEqual([]); expect(b.flying).toBe(true); expect(hics(until(g, () => topOf(b) < top / 2, 1))).toMatchObject([{ how: 'echo' }]);
+    const two = inside(); hold(two.g, 0.15); pass(two.g, 0.65); two.g.press(); expect(hics(pass(two.g, 0.5))).toEqual([]); two.g.release(); expect(hics(two.g.drainEvents())).toMatchObject([{ how: 'let' }]);
+  });
+  it('his own come back too; before it and behind it none does', () => {
+    const { g, b } = inside(); b.clock = 9; expect(hics(until(g, () => b.flying, 1))).toMatchObject([{ how: 'own' }]); expect(hics(pass(g, 0.9))).toMatchObject([{ how: 'echo' }]);
+    const out = scene(6); hold(out.g, 0.12); expect(hics(pass(out.g, 1.1))).toEqual([]);
+    const past = scene(); until(past.g, () => past.b.x > past.q.x + UNDERPASS.long, 6); expect(things(past.g.drainEvents(), 'underpass')).toEqual([]); pass(past.g, 0.02); expect(texts(past.g)).toContain('note.underpass'); hold(past.g, 0.12); expect(hics(pass(past.g, 1.1))).toEqual([]);
+  });
+  it('says at its mouth what it does, and shows the echo on its way; the x on the pavement knows where it will be', () => {
+    const { g, b, q } = inside(); expect(texts(g)).toContain('seen.underpass'); hold(g, 0.12); pass(g, 0.6); const v = g.view(); expect(v.obstacles[0]).toMatchObject({ id: 'underpass', w: UNDERPASS.long }); expect(v.obstacles[0]!.act).toBeCloseTo(0.75, 1); expect(v.obstacles[0]!.at).toBeGreaterThan(0);
+    const x = v.marks.find(m => m.kind === 'x')!; expect(x).toBeDefined(); until(g, () => b.flying, 1); expect(b.x).toBeCloseTo(x.x, 1); expect(q.gone).toBe(false);
+  });
+  it('is walked by a perfect player with a bin, a lamp and a bin in it, whenever his own hiccup is due', () => {
+    for (let k = 0; k < 8; k++) { const { g, b, q } = scene(5), bot = createBot(g, PERFECT, 3); put(g, 'bin', q.x + 3.5); put(g, 'lamp', q.x + 8.5); put(g, 'bin', q.x + 14); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + 20; }, 9); expect(g.run.fallen, `own hic ${k}`).toBeUndefined(); }
+  });
+  it('has only what everybody knows in it, nothing drunk, and ends before a gate', () => {
+    let n = 0; for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) { const st = seed % 2 ? known(seed) : createStreet(seed, { later: true, rows: true, kinder: ['underpass'], known: FRESH_IDS }); for (const s of stretches(st)) for (const t of s.things) if (t.id === 'underpass') { n++; const end = t.x + UNDERPASS.long; expect(end).toBeLessThan(s.door - 8); expect(s.zones.some(z => z.to > t.x && z.from < end)).toBe(false); for (const o of s.things) if (o !== t && o.x > t.x && o.x < end) expect(UNDERPASS.made).toContain(o.id); } }
+    expect(n).toBeGreaterThan(2);
   });
 });

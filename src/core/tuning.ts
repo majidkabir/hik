@@ -128,6 +128,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
   // band C sizes
+  underpass: { w: 1.5, lo: 0, hi: 2.6 }, // the mouth of it. How long it is: UNDERPASS. Nothing of it is in his way
   balloons: { w: 0.5, lo: 0, hi: 0.3 }, // the railing that they are tied to. It is beside the way
   trampoline: { w: 1.6, lo: 0, hi: 0.5 }, // the trampoline alone. Its garden shed is behind it (TRAMPOLINE)
   boom: { w: 2.65, lo: 0.74, hi: 0.88 }, // the boom of a level crossing when it is down. The post is beside the way
@@ -236,22 +237,29 @@ export const TRAMPOLINE = { throws: 4, shed: 2.6, ends: 4.3, wall: 1.66, roof: 2
  * When his feet touch they are off, in `away` seconds. Nothing of them is in his way. Once he knows them they also stand right in front of a hole `hole` metres wide: a small hop at the balloons carries him over it, and so does the longest hiccup there is without them.
  */
 export const BALLOONS = { knot: 0.12, y: 1.5, slower: 3, away: 1.1, hole: 3.2 };
+/**
+ * Night 4: the underpass, `long` metres of it. A hiccup that comes out down there (his own, or one that he lets go) comes back: `after` seconds later a second one comes by itself, `height` metres high; if he is still in the air then,
+ * as soon as his feet touch. A finger that comes down before that swallows it, and an echo has no echo. The way-finder plans both hops of each. What stands in there is only `made` of what everybody knows, one thing at a time, and at least `end` metres before a gate.
+ */
+export const UNDERPASS = { long: 16, after: 0.8, height: 0.5, end: 4, made: ['kerb', 'bin', 'lamp', 'cone'] as ObstacleId[] };
 /** Who comes towards him. */
 export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, beachball: BALL };
 PAIR_GAP['balloons+undrawn'] = 0.1;
 Object.assign(FRESH, {
   beachball: { from: 1630, first: 'beachball' },
   boom: { from: 1600, first: 'boom' },
+  underpass: { from: 1500, first: 'underpass' },
   balloons: { from: 1730, first: 'balloons', then: ['balloons+undrawn'] },
   trampoline: { from: 1540, first: 'trampoline' },
   alarm: { from: 1570, first: 'alarm' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
-HARMLESS.push('alarm', 'balloons'); SOFT.push('alarm', 'balloons'); WORDED.push('alarm', 'balloons', 'beachball', 'boom', 'trampoline');
+HARMLESS.push('alarm', 'balloons', 'underpass'); SOFT.push('alarm', 'balloons', 'underpass'); NOBODYS.push('underpass'); WORDED.push('alarm', 'balloons', 'underpass', 'beachball', 'boom', 'trampoline');
 COMING_FAR.beachball = 0.5;
 Object.assign(ROOM, {
   alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears
   beachball: { entry: 0.75, exit: 0.5 },
   balloons: { entry: 0.5, exit: 0.3, trail: 4 }, // behind them: where he comes down if he has taken them in a small hop
+  underpass: { entry: 0.2, exit: 0.3 },
   boom: { entry: 0.3, exit: 0.5 }, // no single hop is asked for
   trampoline: { entry: 0.7, exit: 1.35 }, // behind it: until he is down again
 } satisfies typeof ROOM);

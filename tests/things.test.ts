@@ -10,7 +10,7 @@ import { BIKES, BODY, GAP, HAT, HIC, COMING, LEAN, NEAR, PACE, SIZE, TRICK, WASH
 import { emptyStreet, hold, pass, put, until } from './play';
 
 const FAST = (PACE.slow + PACE.gain) * (1 + LEAN.part), SLOW = walkSpeed(TRICK.first.lean) * (1 - LEAN.part);
-const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390, cat: 570, sprinkler: 680, skateboard: 780, pigeons: 880, dog: 980, mattress: 800, football: 820, puddle: 840, cyclist: 870, yawn: 900, hose: 920, parrot: 950, cement: 970, newspaper: 1000, alarm: 1590, beachball: 1650, boom: 1620, trampoline: 1560, balloons: 1750 }; // not 550: a door stands at 560
+const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390, cat: 570, sprinkler: 680, skateboard: 780, pigeons: 880, dog: 980, mattress: 800, football: 820, puddle: 840, cyclist: 870, yawn: 900, hose: 920, parrot: 950, cement: 970, newspaper: 1000, alarm: 1590, beachball: 1650, boom: 1620, trampoline: 1560, balloons: 1750, underpass: 1520 }; // not 550: a door stands at 560
 const sizes = (Object.keys(SIZE) as ObstacleId[]).filter(id => !hangs(SIZE[id]) && id !== 'bikes' && !HARMLESS.includes(id) && !(id in ROOM)); // what never ends a walk has tests of its own (further.test.ts)
 
 describe('release windows in section 6', () => {

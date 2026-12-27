@@ -40,6 +40,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   boom: [[0, 'dingding']],
   trampoline: [[0, 'sproing']],
   balloons: [[0, 'squeeky']],
+  underpass: [[0, 'dripdrop']],
   // band C into
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
 };
@@ -70,6 +71,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   boom: ['dingding'],
   trampoline: ['sproing'],
   balloons: ['squeeky'],
+  underpass: ['dripdrop'],
   // band C things
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
 };
@@ -195,7 +197,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     }
     if (how === 'slip') { desk.play(desk.take('hic:slip#0'), { db: MIX.slip + here, to: desk.voice }); world.startle(); return; }
     if (big) { giantHic(); return; }
-    if (how !== 'let' || p < 0.3) { desk.play(desk.take(`hic:small#${(stock = (stock + 1) % 4)}`), { db: MIX.small + here + 3 * p - (lid ? 5 : 0), rate: 0.9 + 0.2 * rnd(), to: desk.voice }); return; }
+    if (how !== 'let' || p < 0.3) { desk.play(desk.take(`hic:small#${(stock = (stock + 1) % 4)}`), { db: MIX.small + here + 3 * p - (lid ? 5 : how === 'echo' ? 6 : 0), rate: 0.9 + 0.2 * rnd(), to: desk.voice }); return; }
     if (p < 0.55) { desk.play(desk.take(`hic:mid#${(stock = (stock + 1) % 4) % 2}`), { db: MIX.mid + here, to: desk.voice }); return; }
     desk.play(desk.take(`hic:${comes}`, false), { db: MIX.big + here + (KIND_LEVEL[comes] ?? 0) + (p - 1) * 4, rate: 0.9 + 0.14 * p, to: desk.voice });
     kinds.heard(comes, desk.now); comes = kinds.choose(desk.now + 6, false, atHome); desk.want(`hic:${comes}`); if (tonight === 'other') desk.want(`hic:~${comes}`);
@@ -312,6 +314,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'trampoline': if (what === 'throw') hit('sproing', T - 5, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
       // Balloons: a hand on rubber. They leave without a word
       case 'balloons': if (what === 'grab' && budget.fair('squeeky', 3)) hit('squeeky', T - 9, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
+      // The underpass: a drop from the ceiling, when he comes in
+      case 'underpass': if (what === 'in' && budget.fair('dripdrop', 5)) hit('dripdrop', T - 8, { pan: 0.3 }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
       default: break;
     }

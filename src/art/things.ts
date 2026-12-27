@@ -11,7 +11,7 @@ import { duckling, earOf, leap, motherDuck, shock } from './nearly';
 import { cat, dog, knocked, pigeons, skateboard, sprinkler } from './further';
 import { farThing } from './far-a';
 
-export interface Env { lw: number; t: number; step: number; calm: boolean; night: number; look?: Look; guest?: () => void; hikDx: number; tr: (k: string) => string; ink: string; biro: boolean; pal?: Palette; paused?: number }
+export interface Env { lw: number; t: number; step: number; calm: boolean; night: number; look?: Look; guest?: () => void; hikDx: number; seen?: [number, number]; /* metres from its front edge: what of it is in the picture */ tr: (k: string) => string; ink: string; biro: boolean; pal?: Palette; paused?: number }
 const L = (p: Pen, spec: string, w: number, c?: string, dx = 0, dy = 0, r = 0, k = 1): void => p.line(dx || dy || r || k !== 1 ? moved(S(spec), dx, dy, r, k) : S(spec), w, c);
 const F = (p: Pen, spec: string, col: string, w: number, dx = 0, dy = 0, r = 0, k = 1): void => p.shape(dx || dy || r || k !== 1 ? moved(S(spec), dx, dy, r, k) : S(spec), col, w);
 

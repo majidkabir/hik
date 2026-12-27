@@ -17,6 +17,7 @@ import { draw as boom } from './further/boom';
 import { draw as trampoline } from './further/trampoline';
 import { TRAMPOLINE } from '../core/tuning';
 import { draw as balloons } from './further/balloons';
+import { draw as underpass } from './further/underpass';
 import { draw as alarm } from './further/alarm';
 import { draw as cement } from './further/cement';
 import { draw as newspaper } from './further/newspaper';
@@ -43,6 +44,7 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
     case 'boom': boom(c, { ...b, up: o.act, warn: o.off ?? 0 }); break;
     case 'trampoline': trampoline(c, { ...b, shed: true, shedX: TRAMPOLINE.shed - TRAMPOLINE.drawn, squash: o.squash, pressX: o.at }); break;
     case 'balloons': balloons(c, { ...b, bare: !!o.gone }); break;
+    case 'underpass': underpass(c, { ...b, len: o.w, echo: o.act, echoX: o.at, from: e.seen?.[0], to: e.seen?.[1] }); break;
     case 'alarm': alarm(c, { ...b, alarm: o.act, shame: o.off ?? 0 }); break; // band C
     default: break;
   }

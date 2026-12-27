@@ -11,7 +11,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { ALARM, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SPRINKLER, TRAMPOLINE, YAWN } from './tuning';
+import { ALARM, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -127,6 +127,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     off: q.off, sat: q.sat, prints: q.prints, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
     ...(q.id === 'beachball' ? { squash: q.caught === undefined ? undefined : clamp(1 - q.caught / 0.18) || undefined, tall: q.tall, at: q.x - body.x - BODY.half } : {}),
     ...(q.id === 'trampoline' ? { squash: q.squash ? 1 - q.squash / TRAMPOLINE.rings : undefined, at: q.at } : {}),
+    ...(q.id === 'underpass' ? { w: UNDERPASS.long, act: run.rung ? run.rung.t / UNDERPASS.after : 0, at: run.rung && run.rung.x - q.x } : {}),
     ...(q.id === 'alarm' && q.caught !== undefined ? { off: clamp((q.caught - ALARM.lasts) / ALARM.shame) } : {}),
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),

@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { ALARM, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, TRAMPOLINE, WATER } from './tuning';
+import { ALARM, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
 
 /** Band C: how high one of his own comes out now. Twice as high while a car alarm is going. */
 const own = (b: Body, height: number): number => (b.loud ? height * ALARM.times : height);
@@ -22,6 +22,7 @@ export interface Body {
   lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
+  echo?: number;          // band C: seconds until his last hic comes back
   floats?: boolean;       // band C: he has balloons in his hand, and comes down so much slower
   loud?: number;          // band C: seconds for which a car alarm still doubles his own hiccups
   nearly?: Ride;          // something funny is being done to him
@@ -42,7 +43,7 @@ export const hitHeight = (b: Body): number => BODY.stand - (BODY.stand - BODY.he
 /** A finger comes down. A hic that was waiting to land, or an aftershock, is swallowed again. */
 export function press(b: Body): boolean {
   if (b.holding || b.cured > 0) return false;
-  b.holding = true; b.hold = 0; b.waiting = 0;
+  b.holding = true; b.hold = 0; b.waiting = 0; b.echo = undefined;
   b.limit = b.water > 0 ? HIC.limitWater : HIC.limit;
   if (b.afters > 0) b.afters--;
   return true;
@@ -159,7 +160,7 @@ export function untilDown(b: Body): number {
 export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
 
 /** Drops everything he was holding in or had waiting. */
-export function forget(b: Body): void { b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }
+export function forget(b: Body): void { b.echo = undefined; b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }
 
 /** One step. Returns the hic that wants out now, if there is one; the caller lets it out. */
 export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefined {
@@ -170,6 +171,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
   if (b.yawn) b.yawn = b.yawn > STEP * 1.5 ? b.yawn - STEP : undefined;
+  if (b.echo) b.echo = Math.max(1e-6, b.echo - STEP);
   if (b.loud) b.loud = b.loud > STEP * 1.5 ? b.loud - STEP : undefined;
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
   if (b.bed) { stepInBed(b); return undefined; }
@@ -189,6 +191,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
     return { how: 'own', height: HIC.low };
   }
   if (b.holding) return b.hold >= b.limit ? { how: 'slip', height: HIC.slip } : undefined;
+  if (b.echo !== undefined && b.echo < STEP / 2 && ownHics) { b.echo = undefined; return { how: 'echo', height: UNDERPASS.height }; }
   if (b.water > 0 || !ownHics || b.sinceLand === 0) return undefined;
   b.clock += STEP;
   if (b.clock < untilOwn(b)) return undefined;

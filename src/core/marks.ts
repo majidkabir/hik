@@ -6,9 +6,9 @@ import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from 
 import type { Run } from './run';
 import { boards, type Ride } from './skate';
 import { bedDown, beds, paceIn, splashes, yawns } from './far';
-import { grabs } from './far-c';
+import { echoes, grabs } from './far-c';
 import { hangs } from './things';
-import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEP } from './tuning';
+import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEP, UNDERPASS } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
 type Speed = (x: number) => number;
@@ -23,7 +23,7 @@ class Copy {
     if (ride) { this.ride = { left: SKATE.ride - ride.t, back: ride.back }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
   private comeOut(hic: Hic): void { this.ride = undefined; letOut(this.b, hic); this.heard(hic); }
-  private heard(hic: Hic, lid?: Live): void { for (const q of this.near) if (catches(q, lid, hic.plain)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
+  private heard(hic: Hic, lid?: Live): void { if (hic.how !== 'echo' && echoes(this.near, this.b.x)) this.b.echo = UNDERPASS.after; for (const q of this.near) if (catches(q, lid, hic.plain)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
   /** He lets go. True if it comes out now, false if it waits for his feet. */
   letGo(): boolean {
     const hic = release(this.b);

@@ -1,6 +1,6 @@
 // He never walks slower or faster because of the player, so where he is at any time is known in advance.
 import { smooth } from './physics';
-import { ALARM, HIC, LEAN, STEP } from './tuning';
+import { ALARM, HIC, LEAN, STEP, UNDERPASS } from './tuning';
 import type { Zone } from './things';
 
 export class Pace {
@@ -13,6 +13,9 @@ export class Pace {
     const { xs } = this;
     while (xs.length <= steps) { const x = xs[xs.length - 1]!; xs.push(x + this.speedAt(x) * STEP); }
   }
+  /** Where a hiccup comes back: underpasses, from their mouths. */
+  tunnels: number[] = [];
+  echoes(t: number): boolean { const x = this.tunnels.length ? this.xAt(t) : 0; return this.tunnels.some(m => x > m && x < m + UNDERPASS.long); }
   /** How high a hiccup of his own throws him, at t. */
   ownHeight(t: number): number { return HIC.low * (t < this.loud ? ALARM.times : 1); }
   xAt(t: number): number {

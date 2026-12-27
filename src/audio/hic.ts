@@ -10,7 +10,7 @@ function sing(sr: number, v: Parameters<typeof sung>[1]): Float32Array {
   const hz = v.f0.filter((_, i) => i % 2), turn = Math.min(...hz) * Math.max(...hz); return sung(sr, { ...v, f0: v.f0.map((x, i) => (i % 2 ? turn / x : x)) });
 }
 
-export type How = 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone';
+export type How = 'own' | 'let' | 'slip' | 'after' | 'echo' | 'house' | 'cone';
 
 interface Mouth { name: string; f1: Curve; f2: Curve; tail: 'k' | 'p' | 'n' }
 const MOUTHS: Mouth[] = [

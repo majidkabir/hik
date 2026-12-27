@@ -116,7 +116,7 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
 /** Where he stands now, whom he will meet, and `ways`: where he can stand behind the first n of them, if a release may be so much early or late. Times are seconds from now. */
 function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
   const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
-  pace.loud = b.loud ?? 0; // band C
+  pace.loud = b.loud ?? 0; pace.tunnels = run.live.filter(q => q.id === 'underpass' && !q.away).map(q => q.x); // band C
   const start: Foothold = {
     land: b.flying ? untilDown(b) : -b.sinceLand, own: true, press: 0, hics: [],
     hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g), ...(b.floats ? { slow: Math.max(0, b.v0 / b.g - b.airT) } : {}) } : { t: -9, hold: 0, height: 0 },
@@ -126,6 +126,7 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
   if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = SKATE.ride - run.ride.t + ownEvery(b.x); // on a board his hiccups rest
   if (b.yawn) start.ownAt = b.yawn + ownEvery(b.x); // yawning, he has none
   else if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
+  if (b.echo !== undefined && !b.holding) { start.ownAt = Math.max(start.land + (b.flying ? STEP : 0), b.echo); start.echo = true; }
   const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
   const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one
   return { start, list, ways(n, margin) {

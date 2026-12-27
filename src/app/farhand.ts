@@ -19,6 +19,7 @@ const SCENES: Record<string, Scene> = {
   cement: { id: 'cement', ahead: 4 }, 'cement.hop': { id: 'cement', ahead: 4, touches: [[0.55, 0.3]] },
   newspaper: { id: 'newspaper', ahead: 7 }, 'newspaper.hic': { id: 'newspaper', ahead: 7, touches: [[1.9, 0.1]] },
   // band C
+  underpass: { id: 'underpass', ahead: 6, touches: [[2.0, 0.35]] },
   balloons: { id: 'balloons', ahead: 5.5, touches: [[1.0, 0.12]] }, 'balloons.hole': { id: 'balloons', ahead: 5.5, touches: [[1.0, 0.2]], set: (q, game) => { game.run.live.push(wake({ key: q.key + 0.5, id: 'undrawn', x: q.x + 1, w: 3.2, lo: 0, hi: 0 })); } },
   trampoline: { id: 'trampoline', ahead: 5.5, touches: [[0.7, 0.2]] }, 'trampoline.walk': { id: 'trampoline', ahead: 5.5 }, 'trampoline.shed': { id: 'trampoline', ahead: 5.5, touches: [[0.2, 0.85]] },
   boom: { id: 'boom', ahead: 8, set: q => { q.beat = 1; }, touches: [[1.45, 1]] }, 'boom.up': { id: 'boom', ahead: 8, set: q => { q.beat = 2.5; } }, 'boom.hit': { id: 'boom', ahead: 8, set: q => { q.beat = 1; } },

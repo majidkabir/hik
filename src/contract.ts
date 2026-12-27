@@ -11,6 +11,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'boom'
   | 'trampoline'
   | 'balloons'
+  | 'underpass'
   ; // band C: 1500 to 1730 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -146,6 +147,7 @@ export interface ObstacleView {
   // boom: `act` 0 down, 1 up; `off` 0..1 its bell is going, it is about to come down
   // trampoline: `squash` 1..0 after it threw him, `at` where he came down in it. The garden shed behind it is part of it
   // balloons: `gone` he has them, and the railing stands there alone
+  // underpass: `w` all of it, `act` 0..1 while a hic is on its way back, `at` where it came out
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
   ball?: { x: number; y: number; spin: number; back?: boolean }; // the ball in the air: its middle, in metres from the front edge (minus is towards him) and above the pavement. back: he headed it, and it flies home
@@ -228,7 +230,7 @@ export interface GameView {
 export type GameEvent =
   | { type: 'step'; pitch: number }                       // pitch 0..1 climbs over the last four
   | { type: 'holdStart' } | { type: 'full' }
-  | { type: 'hic'; power: number; how: 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone'; big?: boolean; /* from the red zone: the biggest there is */ }
+  | { type: 'hic'; power: number; how: 'own' | 'let' | 'slip' | 'after' | 'echo' | 'house' | 'cone'; big?: boolean; /* from the red zone: the biggest there is */ }
   | { type: 'land'; power: number }
   | { type: 'bounce'; id: ObstacleId; n: number; power: number } | { type: 'big' } | { type: 'startle' }
   | { type: 'hatOn'; n: number } | { type: 'hatLost'; left: number } | { type: 'pavement'; n: number }
@@ -251,6 +253,7 @@ export type GameEvent =
    *  boom: 'bell' (it is about to come down).
    *  trampoline: 'throw'.
    *  balloons: 'grab', 'away' (his feet are on the pavement, and they are off).
+   *  underpass: 'in', 'out'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */
   | { type: 'thing'; id: ObstacleId; what: string }

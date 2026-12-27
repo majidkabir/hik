@@ -128,6 +128,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
   // band C sizes
+  boom: { w: 2.65, lo: 0.74, hi: 0.88 }, // the boom of a level crossing when it is down. The post is beside the way
   beachball: { w: 0.6, lo: 0, hi: 0.6 }, // the ball itself, on the pavement. How high it is where: far-c.ts
   alarm: { w: 2.3, lo: 0, hi: 1.2 }, // a parked car, asleep at the kerb. It stands beside the way: nothing of it is in his way
 };
@@ -216,13 +217,20 @@ export const ALARM = { hears: 4, lasts: 4, times: 2, shame: 0.6 };
  * so that nothing he does changes which it will be. `top`: what a hop over the low one has to clear. The first one that he ever meets is low.
  */
 export const BALL = { speed: 0.8, startsAt: 8.6, pace: 5.5, high: 1.75, low: 0.28, g: 9, top: 0.92 };
+/**
+ * The boom of a level crossing. It begins its round when his toes are `wakes` metres from the post: `up` seconds up, the last `warn` of them with its bell going, `moves` seconds on its way down, `down` seconds down, and up again.
+ * `beats`: where in that round it begins, so that it is either down for all the time that he is under it, or up. Down, he ducks (`thick`: a boom); up, he walks, and whoever jumps then may meet it on its way to the sky.
+ * `post`: metres from its front edge to where the boom begins; `clear`: so near the post nothing of it counts. `lean`: how far up it goes, radians.
+ */
+export const BOOM = { wakes: 7, up: 1.7, warn: 0.5, moves: 0.3, down: 1.4, beats: { down: 1.0, up: 2.5 }, post: 0.15, clear: 0.15, long: 2.5, thick: 0.14, lean: 1.36 };
 /** Who comes towards him. */
 export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, beachball: BALL };
 Object.assign(FRESH, {
   beachball: { from: 1630, first: 'beachball' },
+  boom: { from: 1600, first: 'boom' },
   alarm: { from: 1570, first: 'alarm' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
-HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm', 'beachball');
+HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm', 'beachball', 'boom');
 COMING_FAR.beachball = 0.5;
 Object.assign(ROOM, {
   alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears

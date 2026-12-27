@@ -4,8 +4,8 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { sitting, spraying } from './way';
-import { ballY } from './far-c';
-import { ALARM, BALL, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, YAWN } from './tuning';
+import { ballY, boomAt, boomHits } from './far-c';
+import { ALARM, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, YAWN } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -177,6 +177,13 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = up; q.y = y;
       break;
     }
+    case 'boom': { // band C: it goes its round from when he is so near
+      if (q.caught === undefined) { if (ahead > BOOM.wakes) { q.act = boomAt(q.beat ?? 0, 0).up; break; } q.caught = 0; } else q.caught += STEP;
+      const { up, warn } = boomAt(q.beat ?? 0, q.caught);
+      if (warn && !q.off) emit({ type: 'thing', id: q.id, what: 'bell' });
+      q.act = up; q.off = warn || undefined;
+      break;
+    }
     case 'alarm': if (q.caught !== undefined) { q.caught += STEP; q.act = clamp((ALARM.lasts - q.caught) / 0.3); } break; // band C: for as long as it goes on, and then it is sorry
     case 'puddle': if (q.caught !== undefined) { q.caught += STEP; q.act = Math.min(1, q.caught / PUDDLE.time); } break;
     default: break;
@@ -212,6 +219,7 @@ export function touch(q: Live, b: Body): Touch {
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
   if (b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w) return undefined;
+  if (q.id === 'boom') return boomHits(q, b) ? 'body' : undefined;
   if (q.id === 'bikes') {
     for (let i = 0; i < BIKES.n; i++) {
       const x = q.x + i * q.w / BIKES.n;

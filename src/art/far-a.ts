@@ -13,6 +13,7 @@ import { draw as hose } from './further/hose';
 import { draw as parrot } from './further/parrot';
 import { draw as beachball } from './further/beachball';
 import { ballY } from '../core/far-c';
+import { draw as boom } from './further/boom';
 import { draw as alarm } from './further/alarm';
 import { draw as cement } from './further/cement';
 import { draw as newspaper } from './further/newspaper';
@@ -36,6 +37,7 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
       const up = o.y ?? 0, at = o.at ?? 0; c.save(); c.translate(0, up * 100);
       beachball(c, { ...b, y: up, land: o.squash, spin: at * -1.4, trail: [1, 2, 3, 4].map(i => ({ x: 0.3 + i * 0.2, y: ballY(at + i * 0.2, !!o.tall) + 0.3 })) }); c.restore(); break;
     }
+    case 'boom': boom(c, { ...b, up: o.act, warn: o.off ?? 0 }); break;
     case 'alarm': alarm(c, { ...b, alarm: o.act, shame: o.off ?? 0 }); break; // band C
     default: break;
   }

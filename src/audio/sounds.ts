@@ -190,6 +190,8 @@ export const KIT = {
   // a bicycle bell, thumbed twice: bright, short, and tuned to nothing on this street
   // band C. A beach ball: thin plastic with a lot of air in it
   bop: () => M([hit(0.16, [[143, 1, 0.09], [298, 0.6, 0.05], [521, 0.25, 0.03]], 0.004), 0, 1], [air(0.07, [0, 0, 0.2, 1, 1, 0], [0, 900, 1, 500], 1.4), 0, 0.35]),
+  // band C. The bell of a level crossing: small, flat, three times
+  dingding: () => { const one = (): Buf => hit(0.2, [[1108, 1, 0.1], [1755, 0.45, 0.06], [2960, 0.2, 0.03]], 0.002); return M([one(), 0, 1], [one(), 0.2, 0.85], [one(), 0.4, 0.7]); },
   // band C. A car alarm, small and a long way off: two tones taking turns, six times, tuned to nothing on this street
   weeoo: () => { const one = (f: number): Buf => hit(0.16, [[f, 1, 0.11], [f * 2.01, 0.3, 0.06]], 0.006); return M(...[0, 1, 2, 3, 4, 5].map((i): [Buf, number, number] => [one(i % 2 ? 1130 : 905), i * 0.17, 0.9 - i * 0.08])); },
   brring: () => { const ding = (): Buf => hit(0.24, [[2217, 1, 0.1], [3350, 0.5, 0.07], [4630, 0.25, 0.04]], 0.001); return M([ding(), 0, 0.8], [ding(), 0.1, 1], [ding(), 0.3, 0.75], [ding(), 0.4, 0.95]); },

@@ -1,5 +1,8 @@
 // Band C (1500 to 1730 m, things-100.md 31 to 38): what the things there do, for the walk (step.ts, live.ts), for the copy that looks ahead (marks.ts) and for the way-finder (way.ts).
-import { BALL, BODY } from './tuning';
+import { hitHeight, type Body } from './body';
+import type { Live } from './live';
+import { clamp, smooth } from './physics';
+import { BALL, BODY, BOOM } from './tuning';
 
 /** Metres of air under a beach ball whose front is `ahead` metres in front of his toes. `tall`: it is at the top of a high bounce where they meet; otherwise of a low one. */
 export function ballY(ahead: number, tall: boolean): number {
@@ -7,4 +10,19 @@ export function ballY(ahead: number, tall: boolean): number {
   let t = Math.abs(ahead + (0.6 + 2 * BODY.half) / 2) / BALL.pace, high = tall;
   while (t > half(high)) { t -= half(high); high = !high; if (t <= half(high)) return top(high) - BALL.g * (half(high) - t) ** 2 / 2; t -= half(high); }
   return top(high) - BALL.g * t * t / 2;
+}
+
+/** A boom, so long after it began its round. up: 0 down across the pavement, 1 up. warn: 0..1, its bell is going. */
+export function boomAt(beat: number, since: number): { up: number; warn: number } {
+  const { up, warn, moves, down } = BOOM, t = (beat + Math.max(0, since)) % (up + down + 2 * moves);
+  if (t < up) return { up: 1, warn: clamp((t - up + warn) / warn) };
+  if (t < up + moves) return { up: 1 - (t - up) / moves, warn: 1 };
+  return { up: clamp((t - up - moves - down) / moves), warn: 0 };
+}
+/** Its underside, `d` metres from the post. Infinity where there is none of it. */
+const underside = (up: number, d: number): number => { const a = smooth(up) * BOOM.lean; return d < BOOM.clear || d > Math.cos(a) * BOOM.long ? Infinity : 0.74 + Math.tan(a) * d; };
+export function boomHits(q: Live, b: Body): boolean {
+  const thick = BOOM.thick / Math.cos(smooth(q.act) * BOOM.lean), head = b.y + hitHeight(b);
+  for (let i = 0; i <= 4; i++) { const lo = underside(q.act, b.x + BODY.half * (i / 2 - 1) - q.x - BOOM.post); if (head > lo && b.y < lo + thick) return true; }
+  return false;
 }

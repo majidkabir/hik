@@ -188,3 +188,12 @@ After the third strict review (26 December 2026). Every Persian line was read on
 5. «گفت تو ترافیکم. پیاده بود.»
 
 **Still to do, not words.** «یه لحظه» is also what a screen reader calls the pause button; it should say «مکث», and that needs a key of its own in `src/app/screens.ts`.
+
+## What round 3 taught (1.3)
+
+- **The walking ۲ was a Y.** Two strokes of the same height that meet halfway down are a ۷ on a stick, and «۲۲۷» read «۷۷۷» on the button he sends. A ۲ is a tall upright stem with a short, shallow hook that ends below the top of the stem (`crew.ts`; `tests/persian.test.ts` lays it on ۷, ۳ and ۴). Look at a new figure at 40 px beside its neighbours, in every mood.
+- **A line under Persian goes under its tails.** An underline 6 px down runs through ی, ص and ر and reads as crossed out, and the browser breaks it into dashes round them: `text-underline-offset: .52em; text-decoration-skip-ink: none` (the chosen language, Privacy).
+- **Bold lines and headings need a line and a half.** «یه لحظه» gets `padding-bottom: .2em` so that half a letter of paper lies under its dots, and never two lines: 50 px on a short or narrow phone, 60 px otherwise. The privacy text has `line-height: 1.62`.
+- **On the poster a Persian line is written smaller and further apart** (15.6 at a pitch of 20 for three lines, 17 for the red one), and begins 2.5 lower, so that hats do not reach the dashed line under the name and tails do not reach the next line. Fat letters in a row need air too: the Danish SAVNET gets `spread: 3` and staggers less, or N and E are one blob.
+- **The newcomer comes from the right.** The unit «متر» stands at the left of the number; a new tens figure that runs in from the left runs through it and stands on the wrong side of it for a moment. He runs in from the right edge and jumps over the others (`crew-walk.ts`).
+- **After a fall the score stands on the pavement, not on the kerb**, with room under the line for the tails of «زیادی» (`crewSpot(…, fell, words)`): on a phone without a home bar they ran into the torn edge.

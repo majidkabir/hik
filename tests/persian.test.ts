@@ -5,6 +5,9 @@ import { ALPHABET, isPersian, piece, pieces } from '../src/art/persian';
 import { keep, load } from '../src/app/saves';
 import { directionOf, wantedBy } from '../src/app/language';
 import { createProgress } from '../src/core/run';
+import { inkOf } from '../src/art/crew';
+// @ts-ignore node's own file reader: the test runner hands a style sheet over empty, and the project has no types for node
+import { readFileSync } from 'node:fs';
 import { TEXT_KEYS, translate } from '../src/content/strings';
 
 beforeAll(() => learn('fa'));
@@ -60,5 +63,33 @@ describe('the language', () => {
   it('is remembered', () => {
     let v: string | null = null; const store = { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage;
     keep({ progress: createProgress(), settings: { sound: true, music: true, vibration: true, language: 'fa' } }, store); expect(load(store).settings.language).toBe('fa');
+  });
+});
+
+describe('the walking figures', () => {
+  // Laid on each other wherever they fit best: how much of the bigger one's ink is shared. The first ۲ was a Y with two equal arms, and ۲۲۷ read ۷۷۷ (0.55 with ۷, 0.64 with ۳).
+  type Ink = ReturnType<typeof inkOf>;
+  const cells = ({ lines, fat }: Ink): Set<number> => { const on = new Set<number>(); for (let y = -10; y < 95; y++) for (let x = -10; x < 90; x++) for (const l of lines) for (let i = 2; i < l.length; i += 2) { const ax = l[i - 2]!, ay = l[i - 1]!, bx = l[i]!, by = l[i + 1]!, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1))); if (Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) <= fat / 2) on.add(y * 1000 + x + 200); } return on; };
+  const shared = (f: string, g: string): number => { const a = cells(inkOf(f)), b = cells(inkOf(g)); let best = 0; for (let dx = -40; dx <= 40; dx++) { let n = 0; for (const c of a) if (b.has(c + dx)) n++; best = Math.max(best, n / Math.max(a.size, b.size)); } return best; };
+  it('۲ is a tall stem with a short hook, and not a ۷, a ۳ or a ۴', () => {
+    expect(shared('۲', '۷')).toBeLessThan(0.48); expect(shared('۲', '۳')).toBeLessThan(0.56); expect(shared('۲', '۴')).toBeLessThan(0.52);
+    const [stem, hook] = inkOf('۲').lines as [number[], number[]], ys = (l: number[]): number[] => l.filter((_, i) => i % 2 === 1), xs = (l: number[]): number[] => l.filter((_, i) => i % 2 === 0);
+    expect(Math.max(...ys(hook))).toBeLessThan(Math.max(...ys(stem)) - 4); expect(Math.min(...ys(hook))).toBeGreaterThan(0.6 * Math.max(...ys(stem))); // the cup is shallow and ends below the top of the stem
+    expect(Math.max(...xs(stem)) - Math.min(...xs(stem))).toBeLessThan(9); // and the stem stands upright: a leaning one is the left arm of a Y
+  });
+});
+
+describe('Persian on the pages', () => {
+  const css = (readFileSync as (at: URL, how: string) => string)(new URL('../src/art/ui.css', import.meta.url), 'utf8');
+  const rules = (media: RegExp): string => [...css.matchAll(/@media ([^{]+)\{((?:[^{}]|\{[^{}]*\})*)\}/g)].filter(m => media.test(m[1]!)).map(m => m[2]).join(' ');
+  it('the pause heading is one line with room under its dots, and at most 50 px on a short or a narrow phone', () => {
+    const plain = css.replace(/@media [^{]+\{(?:[^{}]|\{[^{}]*\})*\}/g, ''), heading = /\[dir='rtl'\] \.carry-on h1 \{([^}]*)\}/.exec(plain)![1]!;
+    expect(heading).toMatch(/font-size: 60px/); expect(heading).toMatch(/white-space: nowrap/); expect(heading).toMatch(/padding-bottom: \.2em/);
+    for (const media of [/max-height: 700px/, /max-width: 345px/, /max-width: 370px/]) expect(rules(media), String(media)).toMatch(/\[dir='rtl'\] \.carry-on h1 \{ font-size: 50px; \}/);
+    expect(css.lastIndexOf("[dir='rtl'] .carry-on h1 { font-size: 50px")).toBeGreaterThan(css.indexOf("[dir='rtl'] .carry-on h1 { font-size: 60px")); // the small one is said last, or the big one wins
+  });
+  it('a line under Persian goes under its tails, and is not broken by them', () => {
+    const under = /\n\.page button\.row:not\(\[data-key\]\), \.page \.row > button\.chosen \{([^}]*)\}/.exec(css)![1]!;
+    expect(under).toMatch(/text-underline-offset: \.5\dem/); expect(under).toMatch(/text-decoration-skip-ink: none/);
   });
 });

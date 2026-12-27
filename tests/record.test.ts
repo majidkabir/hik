@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameView, Lang } from '../src/contract';
 import { createBeat, readBeat } from '../src/app/beat';
 import { keep, load } from '../src/app/saves';
-import { boastSpot } from '../src/art/boast';
+import { boastSpot, POST } from '../src/art/boast';
 import { culpritOf, ringOf } from '../src/art/ring';
 import type { Cam } from '../src/art/ground';
 import { SIZE } from '../src/core/tuning';
@@ -115,6 +115,13 @@ describe('the button after a fall', () => {
         expect(at.x >= q.x + q.rx || at.x + at.w <= q.x - q.rx || at.y + at.h <= q.y - q.ry || at.y >= q.y + q.ry, what).toBe(true);
         expect(at.y + at.h, what).toBeLessThan(ground); expect(at.x, what).toBeGreaterThanOrEqual(0); expect(at.x + at.w, what).toBeLessThanOrEqual(w); expect(at.h, what).toBeGreaterThanOrEqual(44); expect(at.w, what).toBeGreaterThanOrEqual(90);
       }
+    }
+  });
+  it('does not lie across the post of the lamp that he met', () => {
+    for (const [w, h] of [[360, 640], [390, 844], [430, 932]] as const) for (const fresh of [false, true]) for (const off of [0.3, 0.7]) {
+      const x = 90, streetW = 6.8, v = { t: 9, camX: x - 0.14 * streetW, streetW, tonight: undefined, wishes: [{ id: 'lid' }], hik: { x, y: 0, fall: { kind: 'bonk', t: 2, by: 'lamp' } }, obstacles: [{ id: 'lamp', x: x + off, ...SIZE.lamp }] } as unknown as GameView;
+      const ground = Math.round(h * 0.715), at = boastSpot(v, { w, h }, ground, 397, fresh)!, post = (x + off + POST - v.camX) * w / streetW, q = ringOf(culpritOf(v)!, { w, h, ground, ppm: w / streetW, camX: v.camX } as Cam, 0.14 * w);
+      expect(at.x, `${w} ${fresh} ${off} ${JSON.stringify(at)} post ${post}`).toBeGreaterThanOrEqual(post); expect(at.x).toBeGreaterThanOrEqual(q.x + q.rx); expect(at.h).toBeGreaterThanOrEqual(44);
     }
   });
   it('is bigger after a new record', () => { const v = fallen(1.6); for (const [w, h] of SCREENS) { const ground = Math.round(h * 0.715), a = boastSpot(v, { w, h }, ground, 397, false)!, b = boastSpot(v, { w, h }, ground, 397, true)!; expect(b.w * b.h).toBeGreaterThan(a.w * a.h * 1.1); } });

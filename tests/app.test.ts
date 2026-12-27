@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { watchSound } from '../src/app/hears';
 import { createLoop } from '../src/app/loop';
-import { createQuality } from '../src/app/quality';
+import { createQuality, SHARP_KEY, sharpAtStart } from '../src/app/quality';
 import { createGame } from '../src/core/game';
-import { keep, load } from '../src/app/saves';
+import { keep, KEY, load } from '../src/app/saves';
 import { TEXT_KEYS, translate } from '../src/content/strings';
 import { createProgress } from '../src/core/run';
 import storyFile from '../docs/STORY.md?raw';
@@ -126,6 +127,31 @@ describe('how often and how sharp', () => {
     for (let i = 0; i < 3; i++) { show(q, hz(60), 3); q.judge(); }
     expect(q.sharpness).toBe(2);
   });
+  it('a door can only make it less sharp, a whole good walk is needed to get sharper, and far too much is two steps', () => {
+    const q = createQuality(1); expect(q.sharpness).toBe(2); expect(q.level).toBe(1);
+    for (let i = 0; i < 5; i++) { show(q, hz(60), 3); expect(q.judge(true)).toBe(false); } expect(q.level).toBe(1);   // five light doors: nothing
+    show(q, hz(60), 14); expect(q.judge(true)).toBe(true); expect(q.level).toBe(2);                                   // one heavy door
+    const far = createQuality(); show(far, hz(60), 16); far.judge(true); expect(far.level).toBe(2);                   // 16 ms is more than 1.4 times too much
+    const worst = createQuality(7); expect(worst.level).toBe(2); expect(createQuality(-3).level).toBe(0); expect(createQuality(NaN).level).toBe(0);
+    const walk = createQuality(1); show(walk, hz(60), 3); walk.judge(true); show(walk, hz(60), 14); walk.judge(true); show(walk, hz(60), 3); walk.judge(); // a walk with a heavy stretch in it is not a good one
+    for (let i = 0; i < 2; i++) { show(walk, hz(60), 3); walk.judge(); } expect(walk.level).toBe(2); show(walk, hz(60), 3); walk.judge(); expect(walk.level).toBe(1);
+  });
+  it('one picture in twenty that takes longer than a tick of an ordinary screen is too much, though the usual one is light', () => {
+    const q = createQuality(); let clock2 = 5000, n = 0;
+    for (let i = 0; i < 400; i++) { clock2 += 1000 / 60; if (q.tick(clock2, false)) q.worked(n++ % 12 === 0 ? 19 : 8); } // 8 % of them take 19 ms
+    expect(q.judge(true)).toBe(true); expect(q.level).toBe(1);
+  });
+  it('a 60 Hz screen shows every second picture only when it is already as blurred as it gets', () => {
+    for (const g of show(createQuality(1), hz(60), 13)) expect(g).toBeCloseTo(1000 / 60, 3);
+    const q = createQuality(2); show(q, hz(60), 13); q.judge(true); for (const g of show(q, hz(60), 13)) expect(g).toBeCloseTo(2000 / 60, 3);
+    const light = createQuality(2); show(light, hz(60), 5); light.judge(true); for (const g of show(light, hz(60), 5)) expect(g).toBeCloseTo(1000 / 60, 3);
+  });
+  it('begins where it ended last time, or a step down on a phone with few cores', () => {
+    expect(sharpAtStart(null, 8)).toBe(0); expect(sharpAtStart(null, 4)).toBe(1); expect(sharpAtStart(null, 2)).toBe(1); expect(sharpAtStart(null, undefined)).toBe(0);
+    expect(sharpAtStart('2', 8)).toBe(2); expect(sharpAtStart('0', 2)).toBe(0); expect(sharpAtStart('1', 8)).toBe(1);
+    for (const bad of ['', '3', '-1', '1.5', 'x', '{"level":2}']) { expect(sharpAtStart(bad, 8)).toBe(0); expect(sharpAtStart(bad, 4)).toBe(1); }
+    expect(SHARP_KEY).not.toBe(KEY); // of its own: the save is not touched
+  });
   it('rests when nothing moves', () => { for (const g of show(createQuality(), hz(120), 2, 400, true)) expect(g).toBeCloseTo(4000 / 120, 3); });
   it.each([60, 90, 120, 144])('the street slides evenly at %i Hz', rate => {
     const game = createGame({ seed: 3, dist: 20 }), loop = createLoop(() => game.step()); loop.start(0);
@@ -133,5 +159,22 @@ describe('how often and how sharp', () => {
     for (let i = 1; i < rate * 3; i++) { loop.advance((i * 1000) / rate); if (game.run.fallen) break; const v = game.view(loop.part); if (!game.run.visit && i > rate) at.push([v.camX, v.hik.x]); }
     for (const k of [0, 1] as const) for (let i = 2; i < at.length; i++) expect(Math.abs(at[i]![k] - 2 * at[i - 1]![k] + at[i - 2]![k])).toBeLessThan(0.002); // metres; 0.13 of a pixel
     expect(at.length).toBeGreaterThan(20);
+  });
+});
+
+describe('whether the phone lets the game make a sound', () => {
+  class Ctx { state = 'suspended'; heard: (() => void)[] = []; constructor(readonly hint?: unknown) {} addEventListener(_: string, f: () => void): void { this.heard.push(f); } go(state: string): void { this.state = state; for (const f of this.heard) f(); } }
+  it('says so when there is nothing to make it with, when the making fails, when it never starts and when it has been closed, and at no other time', () => {
+    expect(watchSound({}, () => {}).silent()).toBe(true);                                              // no AudioContext at all
+    let clock = 0, told = 0; const timers: (() => void)[] = [], g: { AudioContext: unknown } = { AudioContext: Ctx }, h = watchSound(g, () => { told++; }, () => clock, f => timers.push(f));
+    expect(h.silent()).toBe(false);                                                                    // nobody has asked yet: the switch says what was chosen
+    const made = new (g.AudioContext as typeof Ctx)({ latencyHint: 'interactive' }); expect(made).toBeInstanceOf(Ctx); expect(made.hint).toEqual({ latencyHint: 'interactive' });
+    expect(h.silent()).toBe(false); clock = 2000; expect(h.silent()).toBe(true);                       // asked, and it never ran: refused
+    made.go('running'); expect(h.silent()).toBe(false); expect(told).toBe(1);
+    made.go('suspended'); clock = 9000; expect(h.silent()).toBe(false);                                // a pause of our own, or a telephone call
+    made.go('closed'); expect(h.silent()).toBe(true); expect(timers).toHaveLength(1);
+    const again = new (g.AudioContext as typeof Ctx)(); again.go('running'); expect(h.silent()).toBe(false); // a new one counts, the closed one no longer
+    const bad: { AudioContext: unknown } = { AudioContext: class { constructor() { throw new Error('no'); } } }, b = watchSound(bad, () => { told++; });
+    expect(() => new (bad.AudioContext as typeof Ctx)()).toThrow('no'); expect(b.silent()).toBe(true);
   });
 });

@@ -33,10 +33,13 @@ export interface TextOpts {
   rim?: number;         // how much wider the halo is than the pen, 14 if not said
   box?: number;         // the text stands in a box of this width, x is its left edge: a language that begins at the right stands at the right
   double?: boolean;     // go over it twice, like a correction pencil
+  spread?: number;      // more room between letters, in hundredths of the size. Not for Persian: it tears the words
 }
 interface Glyph { strokes: Shape[]; w: number; x0: number }
 const cache = new Map<string, Glyph>();
 const PENW = 11, CLOSE = '.,:;!…'; // stops stand close to the word they end
+/** What sticks out of a letter at one height only, and counts for less: the tail of a j, the bar of t and f, the arm of an r. Measured by the whole bar, "Settings" read "Se t tings" and "off" read "of f". left, right: how much of it goes under the neighbour. */
+const TUCK: Record<string, [left: number, right: number]> = { j: [7, 0], t: [8, 0], f: [8, 0], r: [0, 3] };
 
 /** `itself`: not the letter that stands in for it. */
 export function glyph(ch: string, itself = false): Glyph | undefined {
@@ -48,14 +51,14 @@ export function glyph(ch: string, itself = false): Glyph | undefined {
   const strokes = src.split('|').map(parse);
   let x0 = 1e9, x1 = -1e9;
   for (const s of strokes) for (let i = 0; i < s.p.length; i += 2) { x0 = Math.min(x0, s.p[i]); x1 = Math.max(x1, s.p[i]); s.p[i + 1] = -s.p[i + 1]; }
-  if (ch === 'j') x0 = 4;
+  const [l, r] = TUCK[ch] ?? [0, 0]; x0 += l; x1 -= r;
   g = { strokes, x0, w: x1 - x0 };
   cache.set(ch, g);
   return g;
 }
-const advance = (ch: string, weight: number): number => {
+const advance = (ch: string, weight: number, spread = 0): number => {
   if (ch === ' ') return 25;
-  const g = glyph(ch); return g ? g.w + PENW * 0.75 + weight * 64 : 25;
+  const g = glyph(ch); return g ? g.w + PENW * 0.75 + weight * 64 + spread : 25;
 };
 // ---------- a line of Persian ----------
 interface Item { p: Piece; x: number } // x: its right edge, counted from the right end of the line, so 0 and less
@@ -110,7 +113,7 @@ function drawPersian(ctx: Ctx, L: Laid, x: number, y: number, size: number, o: T
   }
 }
 
-function lineWidth(s: string, weight: number): number { if (isFa(s)) return persianRow(s, weight).w; let w = 0; for (const c of s) w += advance(c, weight); return w; }
+function lineWidth(s: string, weight: number, spread = 0): number { if (isFa(s)) return persianRow(s, weight).w; let w = 0; for (const c of s) w += advance(c, weight, spread); return w - (s ? spread : 0); }
 
 interface Laid { lines: string[]; width: number; height: number; lh: number } // lh: from one line to the next
 export function layout(text: string, size: number, o: TextOpts = {}): Laid {
@@ -119,13 +122,13 @@ export function layout(text: string, size: number, o: TextOpts = {}): Laid {
     let cur = ''; const first = lines.length;
     for (const word of para.split(' ')) {
       const next = cur ? cur + ' ' + word : word;
-      if (cur && lineWidth(next, wt) > max) { lines.push(cur); cur = word; } else cur = next;
+      if (cur && lineWidth(next, wt, o.spread) > max) { lines.push(cur); cur = word; } else cur = next;
     }
     const last = lines[lines.length - 1], cut = last?.lastIndexOf(' ') ?? -1;
     if (cut > 0 && lines.length > first && !cur.includes(' ') && cur.replace(/[^\p{L}\d]/gu, '').length <= 3) { lines[lines.length - 1] = last.slice(0, cut); cur = last.slice(cut + 1) + ' ' + cur; } // no lonely last word
     lines.push(cur);
   }
-  let width = 0; for (const l of lines) width = Math.max(width, lineWidth(l, wt));
+  let width = 0; for (const l of lines) width = Math.max(width, lineWidth(l, wt, o.spread));
   const lh = size * (o.lineHeight ?? 1.1) * (isFa(text) ? 1.23 : 1); // tails that hang lower and hats that stand higher
   return { lines, width: width * k, height: lines.length * lh, lh };
 }
@@ -149,10 +152,10 @@ export function drawText(ctx: Ctx, text: string, x: number, y: number, size: num
     const halo = passes === 2 && pass === 0;
     ctx.fillStyle = halo ? o.halo! : o.color ?? '#17131f';
     L.lines.forEach((line, li) => {
-      const lw = lineWidth(line, wt) * k;
+      const lw = lineWidth(line, wt, o.spread) * k;
       let cx = x - (o.align === 'center' ? lw / 2 : o.align === 'right' ? lw : 0);
       for (const ch of line) {
-        const g = glyph(ch), adv = advance(ch, wt);
+        const g = glyph(ch), adv = advance(ch, wt, o.spread);
         if (g && i < upto) {
           const h1 = hash(seed, i, 1) - 0.5, h2 = hash(seed, i, 2) - 0.5, h3 = hash(seed, i, 3) - 0.5;
           ctx.save();

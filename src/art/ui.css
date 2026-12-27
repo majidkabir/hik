@@ -27,8 +27,8 @@
 .page { position: absolute; z-index: 3; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--squares); padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px) + 28px); font-size: 22px; line-height: 1.12; }
 .page[hidden] { display: none; }
 .page h1 { font-size: 46px; font-weight: 700; line-height: 1; margin: 0; }
-.page > header { display: flex; align-items: center; gap: 6px; padding: 10px 16px 30px 10px; margin-bottom: 14px; background: var(--strokes), var(--lilac); /* he stopped colouring here */
-  clip-path: polygon(0 0, 100% 0, 100% 83%, 96% 88%, 91% 84%, 87% 96%, 80% 91%, 76% 99%, 69% 94%, 64% 87%, 58% 90%, 53% 100%, 45% 95%, 41% 88%, 34% 92%, 28% 86%, 22% 98%, 15% 93%, 10% 99%, 4% 89%, 0 94%); }
+.page > header { --top: env(safe-area-inset-top, 0px); position: sticky; top: 0; z-index: 2; /* the way back stays under the thumb, however long the page is */ display: flex; align-items: center; gap: 6px; padding: calc(10px + var(--top)) 16px 30px 10px; margin: calc(-1 * var(--top)) 0 14px; background: var(--strokes), var(--lilac); /* he stopped colouring here */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), 96% calc(100% - 11px), 91% calc(100% - 15px), 87% calc(100% - 4px), 80% calc(100% - 8px), 76% calc(100% - 1px), 69% calc(100% - 6px), 64% calc(100% - 12px), 58% calc(100% - 9px), 53% 100%, 45% calc(100% - 5px), 41% calc(100% - 11px), 34% calc(100% - 7px), 28% calc(100% - 13px), 22% calc(100% - 2px), 15% calc(100% - 6px), 10% calc(100% - 1px), 4% calc(100% - 10px), 0 calc(100% - 6px)); } /* the tear is as deep on a tall header as on a low one */
 .page > header .icon { width: 52px; height: 52px; display: grid; place-items: center; flex: none; }
 
 /* settings: the wall inside the front door of number 7. The bell, the washing machine, the house itself, and two doormats */
@@ -46,6 +46,7 @@
 .page .row[data-key='calm']::before { background-image: url('./ui/calm-off.svg'); } .page .row[data-key='calm'][aria-checked='true']::before { background-image: url('./ui/calm-on.svg'); }
 .page button.row:not([data-key]) { min-height: 60px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .page .row:active::before { transform: rotate(-5deg) translateY(3px); }
+.page .row[aria-disabled='true'] { opacity: .45; } .page .row[aria-disabled='true']:active::before { transform: none; } /* no music while the sound is off: it says so, and cannot be switched */
 .row > span { flex: 1 1 auto; }
 .row > b { flex: none; min-width: 62px; min-height: 46px; display: grid; place-items: center; padding: 0 12px; font-size: 26px; font-weight: 700; background: #fff; }
 .row > b.on { background: var(--strokes), #5fd3a2; clip-path: polygon(3% 12%, 31% 3%, 64% 9%, 99% 0, 96% 47%, 100% 91%, 58% 96%, 22% 91%, 0 100%, 4% 55%); }
@@ -70,7 +71,13 @@
 .page > footer { position: absolute; left: 0; right: 0; top: calc(71.5vh + 46px); top: calc(71.5cqh + 46px); display: flex; justify-content: center; gap: 16px; transform: rotate(-2deg); }
 .page > footer button { font-size: 25px; padding: 8px 18px 10px; background: var(--paper); clip-path: polygon(0 10%, 9% 3%, 18% 9%, 30% 2%, 44% 8%, 57% 1%, 71% 8%, 85% 2%, 100% 9%, 98% 92%, 86% 98%, 70% 91%, 52% 99%, 36% 92%, 20% 99%, 2% 93%); }
 
-@media (max-height: 700px) { .carry-on { padding: 24px 20px 26px; gap: 0 18px; } .carry-on h1 { font-size: 50px; } .carry-on > canvas { width: 74px !important; height: 74px !important; } .page button.big { font-size: 28px; padding: 6px 18px 8px; } }
+@media (max-height: 700px) { .carry-on { padding: 24px 20px 26px; gap: 0 18px; } .carry-on h1 { font-size: 50px; } .carry-on > canvas { width: 74px !important; height: 74px !important; } .page button.big { font-size: 28px; padding: 6px 18px 8px; }
+  .page > footer { top: calc(71.5vh + 30px); top: calc(71.5cqh + 30px); } .page > footer button { font-size: 23px; padding: 6px 16px 8px; } /* the metres stand under them, and need their hats */
+  /* 640 high: everything inside the front door in one look, Privacy too */
+  .page[data-screen='settings'] > header { padding-bottom: 24px; margin-bottom: 2px; } .page[data-screen='settings'] h1 { font-size: 40px; }
+  .page[data-screen='settings'] .rows { min-height: calc(100% - 88px); padding-bottom: 10px; } .page[data-screen='settings'] .row { min-height: 76px; padding: 2px 0; } .page[data-screen='settings'] .row[data-key]::before { width: 66px; height: 66px; }
+  .page[data-screen='settings'] div.row { margin-top: 6px; padding-top: 25px; } .page[data-screen='settings'] .row > button { min-height: 78px; padding-top: 46px; background-size: min(100%, 140px) auto; } .page[data-screen='settings'] button.row:not([data-key]) { min-height: 48px; } }
+@media (max-height: 600px) { .page > footer { top: calc(71.5vh + 22px); top: calc(71.5cqh + 22px); } .page[data-screen='settings'] .row { min-height: 64px; } .page[data-screen='settings'] .row[data-key]::before { width: 58px; height: 58px; } }
 
 /* the fridge: enamel, magnets, and a very patient marriage */
 .page[data-screen='fridge'] { background: linear-gradient(90deg, #dfe8ea 0 12px, var(--ink) 12px 15px, #f3f7f6 15px calc(100% - 8px), var(--ink) calc(100% - 8px) calc(100% - 5px), #dfe8ea calc(100% - 5px)); }
@@ -97,14 +104,14 @@
 .wants > .done { text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 4px; }
 .wants.just { font-size: 34px; }
 @media (max-width: 370px) { .page h1 { font-size: 40px; } .carry-on h1 { font-size: 60px; } .page .row { font-size: 25px; min-height: 92px; } .page .row[data-key]::before { width: 76px; height: 76px; } .door { padding-left: 24px; gap: 24px 10px; } .slip { font-size: 18.5px; } }
-@media (max-width: 345px) { .page .row { font-size: 22px; gap: 8px; } .page .row[data-key]::before { width: 66px; height: 66px; } .row > b { min-width: 56px; padding: 0 8px; font-size: 24px; } } /* the longest Danish word has to fit beside its switch */
+@media (max-width: 345px) { .page .row { font-size: 22px; gap: 8px; } .page .row[data-key]::before { width: 66px; height: 66px; } .row > b { min-width: 56px; padding: 0 8px; font-size: 24px; } .page > footer { gap: 10px; } .page > footer button { font-size: 21px; padding: 7px 11px 9px; } } /* the longest Danish word has to fit beside its switch, and Køleskabet beside Indstillinger */
 
 /* the LOST poster: the wall goes on behind it. What is written on it is on the canvas; the field over the name is only for the keyboard */
 .small-poster { position: absolute; z-index: 1; appearance: none; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .small-poster[hidden] { display: none; } .small-poster:focus-visible { outline: 4px solid var(--red); }
 .page[data-screen='lost'] { background: var(--strokes), var(--wall, #c9301f); overflow: hidden; container-type: size; padding-bottom: env(safe-area-inset-bottom, 0px); }
 .page[data-screen='lost']:not([hidden]) { display: flex; flex-direction: column; }
-.page[data-screen='lost'] > header { background: none; clip-path: none; margin: 0; padding: 4px 8px 2px; } .page[data-screen='lost'] > header .icon { background: var(--paper); clip-path: polygon(6% 10%, 92% 3%, 98% 90%, 4% 97%); }
+.page[data-screen='lost'] > header { --top: 0px; background: none; clip-path: none; margin: 0; padding: 4px 8px 2px; } .page[data-screen='lost'] > header .icon { background: var(--paper); clip-path: polygon(6% 10%, 92% 3%, 98% 90%, 4% 97%); }
 .paper { position: relative; margin: 0 auto; aspect-ratio: 4 / 5; width: min(92%, calc((100vh - 210px) * .8)); width: min(93cqw, calc((100cqh - 172px) * .8)); outline: 5px solid var(--paper); box-shadow: 5px 6px 0 5px rgb(23 19 31 / .3); transition: translate .18s; }
 .paper { background: #fdf7e6; } .paper > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hung { position: absolute; inset: 0; } .hung > * { position: absolute; }
@@ -112,7 +119,8 @@
 .page .hung input::selection { background: none; color: transparent; }
 .page .hung input:focus-visible { border-bottom: 3px solid #1b36b0; }
 .caret { display: none; width: 3px; border-radius: 2px; background: var(--red); animation: caret 1s steps(1) infinite; } .typing .caret { display: block; } @keyframes caret { 50% { opacity: 0; } } @media (prefers-reduced-motion: reduce) { .caret { animation: none; } .paper { transition: none; } }
-.hint { display: none; left: 9%; width: 25%; color: #1b36b0; font-size: 17px; line-height: 1; text-align: center; transform: rotate(-7deg); pointer-events: none; } .empty .hint { display: block; }
+.paper { container-type: inline-size; } /* what is written beside the name is as big as the paper lets it be */
+.hint { display: none; left: 7.5%; color: #1b36b0; font-size: 15px; font-size: 4.2cqw; line-height: 1; white-space: nowrap; transform: rotate(-5deg); transform-origin: 0 60%; pointer-events: none; } .empty .hint { display: block; } /* at the left in Persian too: at the right somebody has scribbled */
 .feet { flex: 1; max-height: 190px; display: flex; justify-content: center; align-items: center; gap: 18px; padding: 8px 10px 0; white-space: nowrap; filter: drop-shadow(1.5px 2px 0 rgb(23 19 31 / .3)); }
 .page .feet button { font-size: 21px; padding: 8px 16px 10px; background: var(--paper); clip-path: polygon(0 10%, 9% 3%, 18% 9%, 30% 2%, 44% 8%, 57% 1%, 71% 8%, 85% 2%, 100% 9%, 98% 92%, 86% 98%, 70% 91%, 52% 99%, 36% 92%, 20% 99%, 2% 93%); }
 .page .feet button.big { font-size: 32px; padding: 10px 26px 12px; background: var(--strokes), var(--butter); clip-path: polygon(2% 9%, 38% 2%, 71% 8%, 100% 0, 97% 52%, 99% 95%, 60% 91%, 27% 100%, 0 93%, 3% 48%); }
@@ -125,11 +133,14 @@
 [dir='rtl'] .page, [dir='rtl'] .page button, [dir='rtl'] .top button { font-family: 'Hik Hand Persian', 'Hik Hand', sans-serif; letter-spacing: 0; line-height: 1.3; } .page .row > button[lang='fa'] { font-family: 'Hik Hand Persian', sans-serif; letter-spacing: 0; line-height: 1.1; }
 [dir='rtl'] .page { font-size: 23px; } [dir='rtl'] .page h1 { font-size: 44px; line-height: 1.12; }
 [dir='rtl'] .top { right: auto; left: 6px; }
-[dir='rtl'] .page > header { padding: 4px 10px 26px 16px; } [dir='rtl'] .page > header .icon canvas { transform: scaleX(-1); } /* back is where the page began */
+[dir='rtl'] .page > header { padding: calc(4px + var(--top)) 10px 26px 16px; } [dir='rtl'] .page > header .icon canvas { transform: scaleX(-1); } /* back is where the page began */
 [dir='rtl'] .page .row { font-size: 28px; } [dir='rtl'] .row > b { font-size: 25px; line-height: 1.1; padding-bottom: 5px; }
+.page button.row:not([data-key]), .page .row > button.chosen { text-underline-offset: .52em; text-decoration-skip-ink: none; } /* a line under Persian goes under its tails: 6 px down it runs through ی and ص, and reads as crossed out. The red one under the chosen language is as low under English, where it was broken by the g */
+[dir='rtl'] .facts p:first-child { line-height: 1.62; } /* bold lines, with hats and tails */
 [dir='rtl'] .page button.big { font-size: 33px; line-height: 1.2; } [dir='rtl'] .page .row > button:not(.chosen), [dir='rtl'] .page .row > button { line-height: 1.1; }
 [dir='rtl'] .facts { padding: 0 26px 10px 28px; } [dir='rtl'] .slip { font-size: 20px; line-height: 1.24; hyphens: none; } [dir='rtl'] .wants { font-size: 23px; line-height: 1.26; }
-[dir='rtl'] .carry-on h1 { font-size: 60px; }
+[dir='rtl'] .carry-on h1 { font-size: 60px; white-space: nowrap; padding-bottom: .2em; } /* one line, and half a letter of paper under the dots of یه (docs/PERSIAN.md) */
+@media (max-height: 700px), (max-width: 345px) { [dir='rtl'] .carry-on h1 { font-size: 50px; } } @media (max-width: 370px) { [dir='rtl'] .page h1 { font-size: 38px; } [dir='rtl'] .carry-on h1 { font-size: 50px; } }
 @media (max-width: 370px) { [dir='rtl'] .page .row { font-size: 26px; } [dir='rtl'] .slip { font-size: 18.5px; } }
 
 /* "Show off": the button after a fall (boast.ts says where), with the metres standing on it. Bigger after a new record */
@@ -148,7 +159,7 @@
 /* the record, ready to be sent */
 .page[data-screen='record'] { background: var(--squares); overflow: hidden; container-type: size; padding-bottom: env(safe-area-inset-bottom, 0px); }
 .page[data-screen='record']:not([hidden]) { display: flex; flex-direction: column; }
-.page[data-screen='record'] > header { background: none; clip-path: none; margin: 0; padding: 4px 8px 2px; }
+.page[data-screen='record'] > header { --top: 0px; background: none; clip-path: none; margin: 0; padding: 4px 8px 2px; }
 .page[data-screen='record'] .paper { display: block; flex: none; }
 .page[data-screen='record'] .feet { flex-direction: column; gap: 8px; } .page[data-screen='record'] .feet button.big { font-size: 38px; padding: 12px 44px 15px; }
 .said { margin: 0; font-size: 18px; text-align: center; white-space: normal; } .said:empty { display: none; }

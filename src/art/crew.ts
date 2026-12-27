@@ -62,7 +62,7 @@ const LATIN: Record<string, Who> = {
 const PERSIAN: Record<string, Who> = {
   '۰': { s: '17,33 4,27 1,14 8,2 21,1 31,10 30,24 15,33', w: 32, eye: [17, 22, 7.6, 8.6], mouth: [17, 6], hips: [11, 21, 1], arms: [3, 14, 30, 14], pace: 2, step: 9, lift: 7, shoe: SHOE.sky, says: 'o' },
   '۱': { s: '3,78! 15,48 17,0', w: 24, eye: [9, 68, 7.6, 7.6], mouth: [15, 47], hips: [14, 20, 1], arms: [12, 36, 20, 36], step: 7, lift: 5, shoe: SHOE.white, says: 'flat' },
-  '۲': { fat: 12, s: '3,79! 16,46 18,0|10,62 21,45 39,48 47,78', w: 52, eye: [19, 28, 7.6, 8.4], mouth: [18, 11], hips: [15, 21, 1], arms: [15, 16, 22, 16], shoe: SHOE.orange, says: 'smile' },
+  '۲': { fat: 12, s: '12,79! 15,46 18,0|14,65 24,55 37,56 46,73', w: 52, eye: [19, 28, 7.6, 8.4], mouth: [18, 11], hips: [15, 21, 1], arms: [15, 16, 22, 16], shoe: SHOE.orange, says: 'smile' },
   '۳': { fat: 11.5, s: '3,79! 16,46 18,0|10,62 20,45 33,49 38,77! 43,48 57,48 65,78', w: 70, eye: [19, 28, 7.6, 8.4], mouth: [18, 11], hips: [15, 21, 1], arms: [15, 16, 22, 16], shoe: SHOE.green, says: 'grin' },
   '۴': { fat: 12, s: '3,79! 15,46 18,0|58,74 40,79 28,64 18,42! 38,33 60,39', w: 62, eye: [19, 24, 7.6, 8.4], mouth: [18, 9], hips: [15, 21, 1], arms: [15, 14, 22, 14], shoe: SHOE.blue, says: 'pant' },
   '۵': { fat: 12, s: '33,79 13,54 2,24 9,3 25,3 34,21! 43,3 58,2 66,25 54,54 31,79', w: 68, eye: [34, 66, 8.2, 9], mouth: [16, 5], hips: [15, 51, 1], arms: [4, 28, 64, 28], shoe: SHOE.pink, says: 'smile' },
@@ -72,6 +72,8 @@ const PERSIAN: Record<string, Who> = {
   '۹': { s: '41,49 21,40 6,54 13,73 32,79 42,62! 43,28 49,0', w: 52, eye: [23, 72, 8, 9.4], mouth: [21, 42], hips: [45, 51, 1], arms: [42, 24, 47, 28], step: 8, lift: 9, shoe: SHOE.orange, face: 'proud', says: 'smile' },
 };
 export const FIGURES: Readonly<Record<string, { w: number }>> = { ...LATIN, ...PERSIAN };
+/** The pen strokes of a figure, y up, and how thick the pen is: so that a test can lay two of them on each other. */
+export const inkOf = (f: string): { lines: number[][]; fat: number; w: number } => { const k = whoIs(f); return { lines: k.s.split('|').map((l) => [...S(l).p]), fat: k.fat ?? FAT, w: k.w }; };
 const whoIs = (f: string): Who => LATIN[f] ?? PERSIAN[f]!;
 const LEG = 22, FAT = 14.5, GAP = 13, U = 'm';
 export const figuresOf = (n: number, lang: Lang): string[] => [...String(Math.max(0, Math.floor(n)))].map((d) => (lang === 'fa' ? '۰۱۲۳۴۵۶۷۸۹'[+d]! : d));

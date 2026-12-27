@@ -46,8 +46,12 @@ function turn(id: number, k: number, i: number, all: number, f: string): Shift {
 
 export interface CrewSpot { right: number; y: number; h: number; top: number }
 /** Where they are, on every screen: their soles on the kerb and clear of the home bar, their hats below what is written up there. right: where the number ends; it grows to the left. */
-export function crewSpot(c: { w: number; h: number; ground: number; bottom: number }, lang: Lang, digits: number): CrewSpot {
-  const D = c.h - c.ground, y = Math.min(c.ground + D * 0.91, c.h - c.bottom - 9), right = c.w * (lang === 'fa' ? 0.93 : 0.5), room = right - 7, h = Math.min(80 * c.w / 390, y - c.ground - D * 0.53, (room * 100) / (slotOf(lang) * digits));
+/** What he writes beside the number after a fall: "too far". */
+export const scoreWords = (tr: (k: string, vars?: Record<string, string | number>) => string): string => tr('score', { n: '' }).replace(/^\s*(m|متر)\s+/, '').trim();
+// fell, 0 to 1: after a fall they are the score, with `words` beside them. Then they stand on the pavement and not on the kerb, with room under the line for the tails of «زیادی» and "for langt": on a phone without a home bar they stood in the dark strip, and the tails ran into the torn edge.
+export function crewSpot(c: { w: number; h: number; ground: number; bottom: number }, lang: Lang, digits: number, fell = 0, words = ''): CrewSpot {
+  const D = c.h - c.ground, kerb = c.ground + D * 0.925 - 5 /* the kerb line of ground.ts */, tails = lang === 'fa' ? 0.42 * 40 * c.w / 390 + 2 : /[gjpqy]/.test(words) ? 0.35 * 40 * c.w / 390 + 2 : 5, walks = Math.min(c.ground + D * 0.91, c.h - c.bottom - 9), y = Math.min(walks, walks + (kerb - tails - walks) * fell);
+  const right = c.w * (lang === 'fa' ? 0.93 : 0.5), room = right - 7, h = Math.min(80 * c.w / 390, y - c.ground - D * 0.53, (room * 100) / (slotOf(lang) * digits));
   return { right, y, h, top: y - h };
 }
 
@@ -57,20 +61,25 @@ export function walkCrew(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, nu
   unturn(ctx, 0, c.w, () => { rtl = script.lang === 'fa'; box = put(ctx, p, c, v, him, tr, rtl); }); return box;
 }
 function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (k: string, vars?: Record<string, string | number>) => string, rtl: boolean): { x: number; y: number; w: number; h: number } {
-  const lang = script.lang, SLOT = slotOf(lang), plan = crewPlan(v, c.calm), digits = plan.since.length, at = crewSpot(c, lang, digits), fell = v.hik.fall ? (c.calm ? 1 : smooth((v.hik.fall.t - 0.12) / 0.4)) : 0,
-    beside = v.thumb ? 74 * c.w / 390 * smooth(((v.hik.fall?.t ?? 9) - 1.2) / 0.25) : 0, words = fell ? tr('score', { n: '' }).replace(/^\s*(m|متر)\s+/, '').trim() : '', O: TextOpts = { weight: 0.142, seed: 9 }, least = 24 * c.w / 390, unitW = unitWidth(lang) + (fell ? 26 : 0), wants = (SLOT * digits + unitW) * at.h / 100;
-  if (fell) at.h *= 1 - fell * (1 - Math.min(1, (c.w - 40 - beside - layout(words, least, O).width) / wants)); // room for the words
+  const lang = script.lang, SLOT = slotOf(lang), plan = crewPlan(v, c.calm), digits = plan.since.length, fell = v.hik.fall ? (c.calm ? 1 : smooth((v.hik.fall.t - 0.12) / 0.4)) : 0, words = fell ? scoreWords(tr) : '', at = crewSpot(c, lang, digits, fell, words),
+    beside = v.thumb ? 74 * c.w / 390 * smooth(((v.hik.fall?.t ?? 9) - 1.2) / 0.25) : 0, O: TextOpts = { weight: 0.142, seed: 9 }, least = 24 * c.w / 390, unitW = unitWidth(lang) + (fell ? 26 : 0), wants = (SLOT * digits + unitW) * at.h / 100;
+  if (fell) { // room for the words: for the smallest they may be, or, when a thumb stands beside them too, for words nearly half as high as the number, so that "too far" is not squeezed against it
+    const room = c.w - 40 - beside, one = layout(words, 1, O).width, fair = room / (wants + 0.44 * at.h * one);
+    at.h *= 1 - fell * (1 - Math.min(1, beside && 0.44 * at.h * fair >= least ? fair : (room - least * one) / wants));
+  }
   const u = at.h / 100, W = SLOT * digits * u, still = c.calm, was = { amp: p.amp, halo: p.halo };
   if (fell) at.right += (rtl ? c.w - 20 - 16 * u - at.right : 20 + W - at.right) * fell; // to the margin where the rest is written
   const newest = plan.since[0]!, comes = !still && !v.hik.fall && newest < LATE && String(plan.n)[0] === '1' ? newest / LATE : 1; // another figure is needed, and it is late
   const x = at.right - W / 2, common = { lang, y: at.y, h: at.h, t: still ? 0 : v.t, seed: v.seed % 997, phase: v.dist * 3.5, slot: SLOT, at: plan.mind === 'him' ? him : plan.mind === 'flag' ? [(v.beat!.n + 0.8 - v.camX) * c.ppm, c.ground - 2.8 * c.ppm] as const : plan.mind === 'us' ? [c.w * 0.5, at.y - at.h * 0.7] as const : undefined };
   p.amp = still ? 0 : 0.6; p.halo = 0;
-  const full = stamps(v), breath = v.hik.holding && plan.mood === 'walk' ? 1 - 0.1 * clamp(v.hik.hold) : 1;
+  const full = stamps(v), breath = v.hik.holding && plan.mood === 'walk' ? 1 - 0.1 * clamp(v.hik.hold) : 1, bump = !still && !v.hik.fall && comes >= 1 && newest >= LATE && newest < LATE + 0.18 && plan.n < 2 * 10 ** (digits - 1) ? Math.sin(((newest - LATE) / 0.18) * Math.PI) : 0;
   const shift = (i: number, f: string): Shift | undefined => {
     const s: Shift = plan.trick ? turn(plan.trick.id, plan.trick.k, i, digits, f) : {}, q = plan.since[i]!; if (breath < 1) { s.sy = (s.sy ?? 1) * breath; s.eyes ??= 'pop'; }
     if (still || v.hik.fall) return s;
-    if (i === 0 && comes < 1) { const k = 1 - (1 - comes) ** 1.5; return { dx: -(1 - k) * (at.right - W + 70) / u, run: true, eyes: 'pop' }; }
-    if (i > 0 && comes >= 1 && newest < LATE + 0.18 && newest >= LATE && plan.n < 2 * 10 ** (digits - 1) ) { const b = Math.sin(((newest - LATE) / 0.18) * Math.PI); s.dx = 9 * b; s.rot = (s.rot ?? 0) + 0.16 * b; } // and does not stop in time
+    if (i === 0 && comes < 1) { const k = 1 - (1 - comes) ** 1.5; if (lang !== 'fa') return { dx: -(1 - k) * (at.right - W + 70) / u, run: true, eyes: 'pop' };
+      // Persian begins at the right, the unit stands at the left of the number: from the left he ran through «متر» and stood on the wrong side of it. He comes from the right, and jumps over the others
+      const far = (c.w + 30 - (at.right - W)) / u, d = (1 - k) * far, over = (digits - 1) * SLOT + SLOT * 0.55, q = clamp(d / over); return { dx: d, dy: d < over ? 4 * 100 * q * (1 - q) : 0, rot: d < over ? -0.5 * Math.sin(q * Math.PI) : 0, run: true, eyes: 'pop' }; }
+    if (i > 0 && bump && lang !== 'fa') { s.dx = 9 * bump; s.rot = (s.rot ?? 0) + 0.16 * bump; } // and does not stop in time
     if (q < SETTLES) s.comes = 1 - smooth(q / SETTLES); // something of his own is a moment late: a hat, a foot, an eye
     if (q < SETTLES && full) { if (q < STAMP) { s.dy = (s.dy ?? 0) + 12 * (1 - (q / STAMP) ** 1.6); s.sy = (s.sy ?? 1) * 1.1; } else s.sy = (s.sy ?? 1) * (1 - 0.12 * Math.sin(((q - STAMP) / (SETTLES - STAMP)) * Math.PI)); }
     return s;
@@ -78,7 +87,7 @@ function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (
   if (full && !still && !v.hik.fall && comes >= 1 && plan.n > 1) { // whoever was the last metre is stamped flat by the next one
     const before = String(plan.n - 1).padStart(digits, ' '); drawCrew(p, { ...common, x, n: plan.n - 1, mood: 'stand', shift: (j) => { const i = j + digits - before.trim().length, q = plan.since[i]!; if (q >= STAMP || before[i] === String(plan.n)[i]) return { hide: true }; const k = q / STAMP; return { dx: (digits - before.trim().length) * SLOT / 2, sy: Math.max(0.08, 1 - k * 1.05), sx: 1 + 0.4 * k, eyes: 'squeeze' }; } });
   }
-  const squeeze = comes < 1 && lang === 'fa' ? (1 - back(clamp(comes * 1.6))) * SLOT : 0; // in Persian the unit stands where the new one has to go, and makes room
+  const squeeze = lang !== 'fa' ? 0 : comes < 1 ? (1 - back(clamp(comes * 1.6))) * SLOT : -11 * bump; // in Persian the unit stands where the new one has to go, and makes room; and it is the unit that he runs into
   drawCrew(p, { ...common, x, n: plan.n, mood: plan.mood, hold: plan.mood === 'dance' ? undefined : plan.hold, unit: true, unitDx: squeeze, shift });
   let left = at.right - W, right = at.right; const m = unitW * u; if (rtl) left -= m; else right += m;
   const said = v.texts.find((t) => t.key === 'score'); if (v.hik.fall && said) { // they are the number and the m; he writes the rest

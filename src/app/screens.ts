@@ -17,6 +17,7 @@ export interface Actions {
   learn(lang: Lang): Promise<void>;                   // the letters of a language, before anything is written in it
   sticker(id: string, size: number): HTMLElement;
   calm(): boolean; lang(): Lang;
+  silent(): boolean;                                  // the phone gives the game no sound, whatever the switch says
   plane(size: number): HTMLElement;                   // a paper plane: this goes to somebody
   crew(at: Boast): HTMLElement;                       // the record, on its feet, for that button
   poster(page: HTMLElement): void;                    // fills the page with the poster that was asked for last (src/app/lost.ts)
@@ -29,6 +30,7 @@ export interface Screens {
   /** Which small buttons are at the top: pause while he walks, fridge and settings after a fall, none at all when he gets home. */
   top(over: boolean | undefined): void;
   tell(text: string): void;                           // for screen readers
+  again(): void;                                      // what the settings show has changed under them
   /** The small poster in the street, for a finger: where it is on the screen, or nothing. */
   spot(at: { x: number; y: number; w: number; h: number } | undefined, onTap: () => void): void;
   /** "Show off": the button after a fall. Where it is, the record that it sends, and whether it is a new one; or nothing. */
@@ -65,8 +67,13 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
   const go = (screen: Screen): void => { if (current) trail.push(current); draw(screen); };
   const back = (): void => { const last = trail.pop(); if (last) draw(last); else act.carryOn(); };
 
+  /** While a page is open, the street and the buttons behind it are closed to a screen reader and to the keyboard. Pause is a strip across the street and stays in its frame; every other page may be as wide as a phone where the frame is not (style.css). */
+  function shut(open: boolean): void {
+    for (const e of root.children) if (e !== page && e !== live) (e as HTMLElement).inert = open;
+    root.classList.toggle('paged', open && current !== 'pause');
+  }
   function draw(screen: Screen): void {
-    current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0;
+    current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0; shut(true);
     page.replaceChildren(...{ pause, settings, privacy, fridge, lost, record }[screen]());
     if (screen === 'lost') act.poster(page);
     if (screen === 'record') act.record(page);
@@ -75,7 +82,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
   function show(screen: Screen | undefined): void {
     trail = [];
     if (screen) { draw(screen); return; }
-    current = undefined; page.hidden = true; page.replaceChildren();
+    current = undefined; page.hidden = true; page.replaceChildren(); shut(false);
   }
   const head = (title: string): HTMLElement => el('header', '', button(tr('back'), back, 'icon', 'back'), el('h1', '', title));
 
@@ -88,11 +95,11 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
   }
 
   function settings(): Child[] {
-    const s = save.settings, change = (part: Partial<Settings>): void => { Object.assign(s, part); act.changed(); barFor = ''; draw('settings'); };
-    const row = (key: TextKey, on: boolean, flip: () => void): HTMLElement => {
+    const s = save.settings, heard = s.sound && !act.silent(), change = (part: Partial<Settings>): void => { Object.assign(s, part); act.changed(); barFor = ''; draw('settings'); };
+    const row = (key: TextKey, on: boolean, flip: () => void, dead = false): HTMLElement => { // dead: there is nothing to switch, and it says so
       const b = el('button', 'row', el('span', '', tr(key)), el('b', on ? 'on' : 'off', tr(on ? 'on' : 'off')));
-      b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on));
-      b.addEventListener('click', () => { flip(); page.querySelector<HTMLElement>(`[data-key=${key}]`)?.focus(); });
+      b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(on)); if (dead) b.setAttribute('aria-disabled', 'true');
+      b.addEventListener('click', () => { if (!dead) flip(); page.querySelector<HTMLElement>(`[data-key=${key}]`)?.focus(); });
       b.dataset.key = key;
       return b;
     };
@@ -103,8 +110,8 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       languages.append(b);
     }
     return [head(tr('settings')), el('div', 'rows',
-      row('sound', s.sound, () => change({ sound: !s.sound })),
-      row('music', s.music, () => change({ music: !s.music })),
+      row('sound', heard, () => change({ sound: !heard })), // refused by the phone: it says Off, and a tap asks once more
+      row('music', heard && s.music, () => change({ music: !s.music }), !heard), // no music without sound, so it does not say On
       row('vibration', s.vibration, () => change({ vibration: !s.vibration })),
       row('calm', act.calm(), () => change({ calm: !act.calm() })),
       languages,
@@ -177,6 +184,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       boast.replaceChildren(act.crew(at), ...(at.fresh || at.row ? [] : [el('i', '', tr('bestWord'))]), el('span', '', tr('showOff'), act.plane(at.h * (at.row ? 0.38 : 0.26)))); boast.setAttribute('aria-label', `${tr('showOff')}. ${tr('best', { n: at.n })}`);
     },
     tell(text) { live.textContent = text; },
+    again() { if (current !== 'settings') return; const key = (document.activeElement as HTMLElement | null)?.dataset?.key, at = page.scrollTop; draw('settings'); page.scrollTop = at; if (key) page.querySelector<HTMLElement>(`[data-key=${key}]`)?.focus(); },
     get open() { return !!current; },
     get pausing() { return current === 'pause'; },
     get deep() { return trail.length > 0; },

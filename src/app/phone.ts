@@ -42,8 +42,9 @@ async function restore(): Promise<boolean> {
 }
 
 /** Android keeps running behind other apps, and has a back button. `back` returns false when there is nothing to go back to. */
-export function listen(on: { away(): void; back(): boolean }): void {
+export function listen(on: { away(): void; here(): void; back(): boolean }): void {
   void App.addListener('pause', on.away);
+  void App.addListener('resume', on.here); // an iPhone may deliver both only when the page is already back, and then 'pause' was the last word
   void App.addListener('backButton', () => { if (!on.back()) void App.minimizeApp(); });
 }
 

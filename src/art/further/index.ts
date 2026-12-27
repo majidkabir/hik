@@ -48,6 +48,11 @@ import * as otherhik from './otherhik';
 import * as fog from './fog';
 import * as bus from './bus';
 import * as drone from './drone';
+import * as bubble from './bubble';
+import * as band from './band';
+import * as castle from './castle';
+import * as carpet from './carpet';
+import * as feather from './feather';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -105,6 +110,11 @@ export const THINGS: Record<string, Thing> = {
   fog: thing(fog.draw, [{ name: 'he sees 3 m', s: { t: 0.7, view: { w: 7.5, h: 3 }, pings: [{ x: 5.6, k: 0.3 }] }, w: 7.4, x: 0, up: 3, key: true }, { name: 'thin, a sound up high', s: { t: 2, view: { w: 7.5, h: 3 }, thick: 0.5, pings: [{ x: 6, y: 1.8, k: 0.6 }] }, w: 7.4, x: 0, up: 3 }]),
   bus: thing(bus.draw, [{ name: 'doors open', s: { t: 0.7, doors: 1 }, w: 5.6, x: 0.6, up: 2.8, key: true }, { name: 'tell: warn', s: { t: 0.7, doors: 1, warn: 1 }, w: 5.6, x: 0.6, up: 2.8 }, { name: 'half shut', s: { t: 0.7, doors: 0.5, warn: 1 }, w: 5.6, x: 0.6, up: 2.8 }, { name: 'shut', s: { t: 0.7 }, w: 5.6, x: 0.6, up: 2.8, key: true }]),
   drone: thing(drone.draw, [{ name: 'hovers, 5 left', s: { t: 0.7 }, w: 0.7, x: 0.7, up: 2.9, key: true }, { name: '2 left', s: { t: 0.95, left: 2 }, w: 0.7, x: 0.7, up: 2.9 }, { name: 'bonk', s: { t: 0.72, bonk: 0.8 }, w: 0.7, x: 0.7, up: 2.9, key: true }, { name: 'away 0.4', s: { t: 0.7, away: 0.4 }, w: 1.2, x: 0.7, up: 3.2 }]),
+  bubble: thing(bubble.draw, [{ name: 'waits, with its pot', s: { t: 0.7, pot: true }, w: 1, x: 1.3, up: 2, key: true }, { name: 'floats', s: { t: 1.1, y: 0.9 }, w: 1, x: 0.9, up: 2.7, key: true }, { name: 'pop 0.4', s: { t: 0.7, y: 0.9, pop: 0.4 }, w: 1.3, x: 1.3, up: 3 }]),
+  band: thing(band.draw, [{ name: 'tuba: high', s: { t: 0.7 }, w: 0.9, x: 0.6, up: 2.2, key: true }, { name: 'drum', s: { t: 0.72, who: 'drum' }, w: 0.9, x: 0.6 }, { name: 'flute: low', s: { t: 0.9, who: 'flute' }, w: 0.8, x: 0.6, key: true }, { name: 'tuba, he went over', s: { t: 0.8, awe: 1 }, w: 0.9, x: 0.8, up: 2.4 }]),
+  castle: thing(castle.draw, [{ name: 'breathes, first star', s: { t: 0.7 }, w: 3.9, up: 2.8, key: true }, { name: 'second landing', s: { t: 0.7, spot: 1, press: 1, done: 1 }, w: 3.9, up: 2.8, key: true }]),
+  carpet: thing(carpet.draw, [{ name: 'tell: it comes rolling', s: { t: 0.7, len: 2.5 }, w: 0.6, x: 3.2, key: true }, { name: 'nearly out', s: { t: 0.7, len: 4.4, full: 5 }, w: 0.6, x: 4.9 }, { name: 'he is on it', s: { t: 0.7, len: 5, full: 5, on: 1 }, w: 0.6, x: 5.4, key: true }]),
+  feather: thing(feather.draw, [{ name: 'the fight', s: { t: 0.7 }, w: 1.3, x: 1.8, up: 3.1, key: true }, { name: 'a face', s: { t: 1.5 }, w: 1.3, x: 1.8, up: 3.1 }, { name: 'the one that finds him', s: { t: 0.7, mode: 'feather', y: 1.2 }, w: 0.6, x: 0.6 }, { name: 'tickle', s: { t: 0.72, mode: 'feather', y: 0.8, tickle: 1 }, w: 0.6, x: 0.8, key: true }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

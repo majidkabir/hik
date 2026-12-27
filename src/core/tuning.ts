@@ -816,5 +816,5 @@ export const ROOFS = { long: 4, cars: 3, bonnet: 0.75, roof: 1.35, grace: 0.45, 
  * A hiccup as loud as startles a lamp post anywhere in the scene spoils the take: nothing can stop him any more, and `cut` seconds later he is back on the mark, 9 to 20 m back, on his feet and with his hiccup before him, and the board says take 2 (and 3). His metres go back with him: what he has walked is where he is.
  * What stands on the set stands there again as it stood, and what is behind the mark is as he left it. In the scene there is a small hole in the pavement (1.2 m), that any hiccup is enough for: `first`; and `then`, once he knows it, a bin on the way there, before it is quiet. (A bin in the scene itself would want a hiccup that is loud when a thumb is 0.05 s late.) The way-finder proves both: the way there, and the same again from the mark. `wipes`: seconds of the cut, for the eye.
  */
-export const FILM = { scene: 9, crew: 11, claps: 1.6, cut: 0.8, wipes: 0.16, keeps: 3, first: [['undrawn', 15]] as [ObstacleId, number][], then: [['bin', 4], ['undrawn', 15]] as [ObstacleId, number][] };
+export const FILM = { scene: 9, crew: 12.3, claps: 1.6, cut: 0.8, wipes: 0.16, keeps: 3, first: [['undrawn', 15]] as [ObstacleId, number][], then: [['bin', 4], ['undrawn', 15]] as [ObstacleId, number][] };
 LONG.push('film');

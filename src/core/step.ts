@@ -23,7 +23,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, OTHERWAY, SKATE, SNACK_TIME, STEAM, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B } from './tuning';
+import { FILM, ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, OTHERWAY, SKATE, SNACK_TIME, STEAM, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -78,7 +78,7 @@ export function step(run: Run, s: Session): void {
   stepSights(run, s);
   const front = run.body.x + BODY.half;
   comeAlive(run);
-  for (const q of run.live) if (q.t === 0 && q.kinder && run.touched && WORDED.includes(q.id) && !s.progress.met.includes(q.id)) say(run, 'note', `name.${q.id}`, q.x + q.w + NEW.named);
+  for (const q of run.live) if (q.t === 0 && q.kinder && run.touched && WORDED.includes(q.id) && !s.progress.met.includes(q.id)) say(run, 'note', `name.${q.id}`, q.x + (q.id === 'film' ? FILM.crew : q.id === 'roofs' ? 1 : q.w) + NEW.named);
   for (const q of run.live) if (q.t === 0 && q.id === 'cement') q.prints = [...s.progress.memory.cement ?? []]; // and what he left in wet cement on other walks is in this piece too // version 1.5: the first one that he ever meets has its name written behind it
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
   stepThings(run.live, front, s.emit, !!run.body.nearly);

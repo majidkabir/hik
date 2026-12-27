@@ -2,6 +2,7 @@
 import type { NearlyId, ObstacleId } from '../contract';
 import { carryOver, type Body } from './body';
 import { patience, type Live } from './live';
+import { sweeps } from './far-g';
 import { isPit } from './things';
 import { say, type Run, type Session } from './run';
 import { clamp } from './physics';
@@ -69,7 +70,7 @@ function survived(run: Run, s: Session, id: NearlyId, q: Live): void {
 /** What he has to say about it, once he is on his feet, and then he goes on as if that had been the plan. */
 export function stepNearly(run: Run): void {
   const n = run.nearly, look = n && n.id !== 'look' && (n.after ?? 0) < CAMERA.stays;
-  run.waits = clamp(run.waits + (look ? STEP / CAMERA.there : -STEP / CAMERA.back));
+  run.waits = clamp(run.waits + (look || run.live.some(q => sweeps(q)) ? /* band G: and while a street sweeper is behind him */ STEP / CAMERA.there : -STEP / CAMERA.back));
   for (const q of run.live) if (q.id === 'hammock') q.act = clamp(q.act + (n?.id === 'waltz' && (n.after ?? 0) < CAMERA.stays ? STEP : -STEP) / NEARLY.preben); // he would not miss it, and says nothing
   if (!n) return;
   n.t += STEP;

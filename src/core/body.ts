@@ -19,7 +19,7 @@ export interface Body {
   afters: number;         // aftershocks still to come
   slipped: boolean;       // the last hic escaped by itself
   bed?: { t: number; x: number; y: number; to: number }; // he lies in a hammock: seconds, where he came in, and where he lies
-  lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
+  lying?: { t: number; from: number; to: number; y: number; soft: boolean; washes?: number }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
   road?: { at: 'up' | 'low'; from: number; to: number }; // band C: he is on a scaffold, or under it. His height is counted from whatever he walks on
@@ -114,12 +114,15 @@ export function catchYawn(b: Body, lasts: number): void { b.yawn = lasts; b.wait
 export function lieDown(b: Body, to: number, top: number, soft: boolean): void {
   b.lying = { t: 0, from: b.x, to, y: top - MATTRESS.sinks, soft }; b.flying = true; b.airT = 0; b.airFor = MATTRESS.lies; b.y0 = b.y; b.v0 = 0; b.vy = 0; b.afters = 0; b.head = 0; b.slipped = false;
 }
+/** Band G: the street sweeper has him for so many seconds. As on a mattress he counts as in the air. */
+export function wash(b: Body, to: number, high: number, washes: number): void { lieDown(b, to, 0, false); b.lying!.washes = washes; b.lying!.y = high; b.airFor = washes; b.holding = false; b.waiting = 0; }
 /** And gets up. Soft: his next own hic is skipped, so the one after is two waits away. */
 function stepLying(b: Body): Hic | undefined {
   const l = b.lying!;
   l.t += STEP; b.airT = l.t;
-  b.x = lerp(l.from, l.to, smooth(l.t / MATTRESS.falls)); b.y = lerp(b.y0, l.y, smooth(l.t / MATTRESS.falls));
-  if (l.t < MATTRESS.lies - 1e-9) return undefined;
+  if (l.washes !== undefined) { b.x = lerp(l.from, l.to, smooth(l.t / l.washes)); b.y = l.y * Math.min(smooth(l.t / 0.3), smooth((l.washes - l.t) / 0.2)); if (l.t < l.washes - 1e-9) return undefined; }
+  else b.x = lerp(l.from, l.to, smooth(l.t / MATTRESS.falls)); if (l.washes === undefined) b.y = lerp(b.y0, l.y, smooth(l.t / MATTRESS.falls));
+  if (l.t < (l.washes ?? MATTRESS.lies) - 1e-9) return undefined;
   b.lying = undefined; b.flying = false; b.y = 0; b.vy = 0; b.sinceLand = 0; b.clock = l.soft ? -ownEvery(b.x) : 0;
   const height = b.waiting; b.waiting = 0;
   return height ? { how: 'let', height } : undefined;

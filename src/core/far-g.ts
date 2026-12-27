@@ -3,7 +3,7 @@ import { fly, type Body } from './body';
 import type { Live } from './live';
 import { airTime, clamp, smooth } from './physics';
 import type { GameEvent, ObstacleView } from '../contract';
-import { BODY, CRYSTAL, DRAWBRIDGE, HIC, MOLES, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
+import { BODY, CRYSTAL, DRAWBRIDGE, HIC, MOLES, SNAIL, STEP, SWEEPER, TORCH, WEDDING, YESTERDAY } from './tuning';
 
 type Emit = (e: GameEvent) => void;
 
@@ -113,3 +113,19 @@ export function molesRide(when: readonly number[], i: number, y = 0): { at: numb
 export function hillsOf(q: Live, x: number): NonNullable<ObstacleView['hills']> {
   return MOLES.at.map((at, i) => { const since = q.pops?.[i] === undefined ? undefined : q.t - q.pops[i]!, down = since === undefined ? 0 : clamp((since - MOLES.stays) / 0.3); return { x: at - MOLES.wide / 2, crack: since === undefined ? clamp(1 - (q.x + at - x) / MOLES.cracks) : 1, pop: since === undefined ? 0 : clamp(since / 0.1) * (1 - 0.6 * down), load: since === undefined || i >= q.act ? 0 : clamp(1 - since / 0.25) }; });
 }
+
+/** A street sweeper: q.lay: where its mark was; q.at: metres from its back end to his feet; q.flat: seconds since it had him. Tells what has just happened. */
+export function stepSweeper(q: Live, b: Body): 'comes' | 'out' | 'gone' | undefined {
+  const { long, far, close, belly, comes, goes, washes } = SWEEPER;
+  if (q.lay === undefined) { if (q.away || q.x > b.x + BODY.half) return undefined; q.lay = q.x; q.at = far; q.x = q.wasX = b.x - far; return 'comes'; }
+  let what: 'out' | 'gone' | undefined;
+  if (q.flat) { // over him, along with him, and away
+    if (q.flat <= washes) q.at = close + (belly - close) * smooth(q.flat / 0.3); else q.at = q.at! - goes * STEP;
+    if (q.flat > washes && q.off === undefined) { q.off = 0; what = 'out'; }
+  } else if (b.x > q.lay + long) { q.at = q.at! + goes * STEP; if (q.off === undefined) { q.off = 0; what = 'gone'; } } else q.at = Math.max(close, q.at! - comes * STEP);
+  q.x = b.x - q.at!;
+  return what;
+}
+/** Is it right behind him, so that he had better not stumble? */
+export const sweeps = (q: Live): boolean => q.id === 'sweeper' && q.lay !== undefined && !q.flat && q.off === undefined && !q.away;
+export const sweepOf = (q: Live): NonNullable<ObstacleView['sweep']> => ({ near: q.at === undefined || q.flat ? 0 : clamp(1 - (q.at - SWEEPER.close) / 2.5), gulp: q.flat ? clamp(q.flat / SWEEPER.washes) : 0 });

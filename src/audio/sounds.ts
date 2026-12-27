@@ -212,6 +212,8 @@ export const KIT = {
   tolling: () => { const one = (): Buf => hit(0.3, [[1108, 1, 0.16], [2216, 0.4, 0.09], [3010, 0.25, 0.06]], 0.002); return M([one(), 0, 0.8], [one(), 0.16, 0.6], [one(), 0.32, 0.4]); },
   // band G. A mole comes up through a pavement: earth, and a helmet
   popup: () => M([hit(0.08, [[232, 1, 0.035], [410, 0.5, 0.02]], 0.004), 0, 0.8], [air(0.07, [0, 0, 0.15, 1, 1, 0], [0, 900, 1, 1700], 1.2, 300), 0.01, 0.5]),
+  // band G. Two wet brushes turning against each other, behind him
+  bristles: () => air(0.9, [0, 0, 0.12, 0.8, 0.3, 0.35, 0.45, 1, 0.62, 0.35, 0.78, 0.8, 1, 0], [0, 900, 0.5, 1500, 1, 1000], 0.9, 90),
   // band G. A snail in a hurry: something wet and very small goes by
   slither: () => u(creak(HI, 0.24, [0, 480, 0.6, 760, 1, 900], [0, 0, 0.3, 1, 0.7, 0.5, 1, 0], [[900, 1, 0.012], [1700, 0.4, 0.008]], 0.05)),
   // band C. A plank of a scaffold: it goes down, and comes back

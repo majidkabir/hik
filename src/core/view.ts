@@ -13,7 +13,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { lift } from './far-c';
-import { beamAt, bridgeAt, hillsOf, paleOf, raise, shopOf } from './far-g';
+import { beamAt, bridgeAt, hillsOf, paleOf, raise, shopOf, sweepOf } from './far-g';
 import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, WEDDING } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -81,7 +81,8 @@ function hikView(run: Run, x: number, part: number): HikView {
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
     paper: run.paper && { ...run.paper }, yawn: b.yawn, loud: b.loud, laden: b.laden === undefined ? undefined : clamp(1 - b.sinceHic / BAGS.heavy), bunch: run.bunch && { ...run.bunch, strain: b.floats && b.vy <= 0 ? clamp(-b.vy / 1.5) : 0 }, slides: b.slide,
-    lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
+    washed: b.lying?.washes && clamp(b.lying.t / b.lying.washes),
+    lies: b.lying && !b.lying.washes ? { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft } : undefined,
     sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
     due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
     cart: run.ride && inTrolley(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
@@ -125,7 +126,7 @@ function postView(run: Run, q: Live): NonNullable<ObstacleView['post']> {
   return { want: done || p ? 0 : q.act, from, eat: done ? clamp(q.caught! / LETTERBOX.eats) : undefined, full: done && q.caught! >= LETTERBOX.eats && !!p && p.back === undefined };
 }
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
-  if ((q.id === 'cyclist' && q.caught === undefined) || (q.id === 'snail' && q.off === undefined)) return []; // she is not there until she rings
+  if ((q.id === 'cyclist' && q.caught === undefined) || (q.id === 'snail' && q.off === undefined) || (q.id === 'sweeper' && q.lay === undefined)) return []; // she is not there until she rings
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
     key: q.key, id: q.id, x: q.id === 'newspaper' ? (q.off === undefined ? q.x + NEWS.speed * Math.max(0, q.x - body.x - BODY.half) / run.street.speed(body.x) : q.x - NEWS.speed * q.off) : lerp(q.wasX, q.x, part), w: q.w,
@@ -170,6 +171,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'crystal' ? { shop: shopOf(q, body) } : {}),
     ...(q.id === 'drawbridge' ? { bridge: bridgeAt(q.beat ?? 0, body.x - q.x) } : {}),
     ...(q.id === 'moles' ? { hills: hillsOf(q, body.x), act: 0 } : {}),
+    ...(q.id === 'sweeper' ? { sweep: sweepOf(q), at: undefined, flat: undefined, off: undefined } : {}),
     ...(q.id === 'snail' ? { squash: q.shy ? clamp(q.shy / 0.15) : undefined } : {}), // band G
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };

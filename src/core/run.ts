@@ -95,7 +95,7 @@ export interface Run {
   blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that
   noted: ObstacleId[];              // those of which the note has been written in this walk
   barked?: boolean;                 // the same for a dog
-  posted?: { t: number; back?: number }; // band B: his hat is in the post, for so many seconds; back: seconds since a letterbox gave it back, on its way to his head
+  posted?: { t: number; back?: number; swept?: boolean }; // band B: his hat is in the post, for so many seconds; back: seconds since a letterbox gave it back, on its way to his head
   stamped?: boolean;                // and the house has had its say about that in this walk
   leaves?: number;                  // band B: seconds left with leaves over the whole picture
   raked?: boolean;                  // and the house has had its say about them in this walk

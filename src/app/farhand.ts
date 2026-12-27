@@ -26,6 +26,7 @@ const SCENES: Record<string, Scene> = {
   crystal: { id: 'crystal', ahead: 13, touches: [[0.05, 0.6], [1.62, 0.5]] }, 'crystal.quiet': { id: 'crystal', ahead: 10, touches: [[1.0, 0.25]] }, 'crystal.hit': { id: 'crystal', ahead: 13, touches: [[0.05, 0.6]] },
   drawbridge: { id: 'drawbridge', ahead: 7, set: q => { q.beat = 2.55; }, touches: [[1.15, 0.45]] }, 'drawbridge.wide': { id: 'drawbridge', ahead: 7, set: q => { q.beat = 1.95; }, touches: [[0.95, 0.6]] }, 'drawbridge.shut': { id: 'drawbridge', ahead: 7, set: q => { q.beat = 0.65; } }, 'drawbridge.out': { id: 'drawbridge', ahead: 7, set: q => { q.beat = 1.95; } },
   moles: { id: 'moles', ahead: 5 }, 'moles.hole': { id: 'moles', ahead: 5, set: (q, game) => { game.run.live.push(wake({ key: q.key + 0.5, id: 'undrawn', x: q.x + q.w + 0.3, w: 3.6, lo: 0, hi: 0 })); } }, 'moles.hop': { id: 'moles', ahead: 5, touches: [[0.6, 0.2]] },
+  sweeper: { id: 'sweeper', ahead: 1, set: (q, game) => { game.run.live.push(wake({ key: q.key + 0.5, id: 'kerb', x: q.x + 9, w: 0.3, lo: 0, hi: 0.2 })); } }, 'sweeper.hop': { id: 'sweeper', ahead: 1, touches: [[1.8, 0.2]], set: (q, game) => { game.run.live.push(wake({ key: q.key + 0.5, id: 'kerb', x: q.x + 9, w: 0.3, lo: 0, hi: 0.2 })); } },
   snail: { id: 'snail', ahead: 1 }, 'snail.shy': { id: 'snail', ahead: 1, touches: [[1.2, 0.1]] },
   // band C
   scaffold: { id: 'scaffold', ahead: 5, touches: [[1.75, 0.6]], set: upstairs }, 'scaffold.low': { id: 'scaffold', ahead: 5, touches: [[0.85, 1.0]], set: upstairs },

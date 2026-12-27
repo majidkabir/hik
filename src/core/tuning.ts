@@ -150,6 +150,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   crystal: { w: 0.6, lo: 0, hi: 1.25 }, // the shopkeeper, where he stands when he has come out. His shop is beside the way, and he is in it until something breaks (CRYSTAL)
   drawbridge: { w: 4.6, lo: 0, hi: 0.05 }, // a canal, and a bridge of two halves over it. Only the open water between them is a hole (DRAWBRIDGE)
   moles: { w: 6.65, lo: 0, hi: 0.3 }, // four molehills in a row, from the front of the first to the back of the last. Nobody falls over them: they come up under his feet (MOLES)
+  sweeper: { w: 0.4, lo: 0, hi: 2 }, // the place where a street-sweeping machine turns up behind him. Nothing of it is in his way (SWEEPER)
   snail: { w: 0.42, lo: 0, hi: 0.32 }, // it overtakes him. Nothing of it is in his way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -367,9 +368,16 @@ export const DRAWBRIDGE = { wakes: 9, pace: 4.7, shut: 0.9, moves: 0.6, wide: 0.
  */
 export const MOLES = { at: [0.35, 2.65, 4.47, 6.3] as readonly number[], top: 0.6, up: 0.45, throws: 2.6, cracks: 2.1, hole: 3.6, stays: 1.1, wide: 0.7 };
 PAIR_GAP['moles+undrawn'] = 0.065;
+/**
+ * A street-sweeping machine. When his toes are at its mark it comes up from behind, and for `long` metres it drives right behind him, as fast as he walks and as wide as the pavement. A kerb that he trips over is trouble then: the machine has him, for `washes` seconds, and he comes out at the back `on` metres further on, clean, and without his hat,
+ * which the post brings after a while. It is a wash and not a fall. Nothing that he gets to in the meantime is in his way (`dry`: seconds afterwards for which that is so). What stands in that piece of street is only `made` of what everybody knows, one thing at a time, and all of it is behind him before a gate; so the way-finder, which never trips,
+ * needs to know nothing about it. The picture shows more of the street behind him while it is there. `far`, `close`: metres from its back end to his feet when it turns up, and when it is right behind him; `comes`, `goes`: metres a second.
+ */
+export const SWEEPER = { long: 30, washes: 1.3, on: 2.4, dry: 0.9, made: ['kerb', 'kerb', 'bin', 'lamp', 'cone'] as ObstacleId[], far: 7, close: 3.95, belly: 1.05, comes: 2, goes: 4, high: 0.5 };
 Object.assign(FRESH, {
   wedding: { from: 3000, first: 'wedding' },
   crystal: { from: 3080, first: 'crystal' },
+  sweeper: { from: 3150, first: 'sweeper' },
   drawbridge: { from: 3220, first: 'drawbridge' },
   snail: { from: 3290, first: 'snail' },
   torch: { from: 3360, first: 'torch' },
@@ -378,6 +386,7 @@ Object.assign(FRESH, {
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 Object.assign(ROOM, {
   snail: { entry: 0.2, exit: 0.4 },
+  sweeper: { entry: 0.2, exit: 0.4 },
   moles: { entry: 0.5, exit: 1.25 },
   drawbridge: { entry: 0.5, exit: 0.4, trail: 0.6 },
   crystal: { entry: 0.5, exit: 0.5, lead: 2.4 },
@@ -386,8 +395,8 @@ Object.assign(ROOM, {
   wedding: { entry: 0.5, exit: 0.6, trail: 1.2 },
 } satisfies typeof ROOM);
 /** Band G: what never ends a walk, what he never bumps into, what is in nobody's way. */
-for (const id of ['yesterday', 'snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
-SOFT.push('torch'); COMING_FAR.torch = 0.9; COMING_FAR.crystal = 1.5; HARMLESS.push('moles'); SOFT.push('moles'); WORDED.push('moles', 'drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail');
+for (const id of ['sweeper', 'yesterday', 'snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
+SOFT.push('torch'); COMING_FAR.torch = 0.9; COMING_FAR.crystal = 1.5; HARMLESS.push('moles'); SOFT.push('moles'); WORDED.push('sweeper', 'moles', 'drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail');
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */

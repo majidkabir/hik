@@ -1,5 +1,5 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
+import { wash, bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
@@ -11,7 +11,7 @@ import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLef
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { bridgeAt, comesOut, inTheLight, popsUp, raise, stepYesterday } from './far-g';
+import { bridgeAt, comesOut, inTheLight, popsUp, raise, stepSweeper, stepYesterday, sweeps } from './far-g';
 import { freshFrom } from './stretch';
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
@@ -22,7 +22,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, DRAWBRIDGE, SIZE, TORCH, WEDDING, YESTERDAY } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, DRAWBRIDGE, SIZE, SWEEPER, TORCH, WEDDING, YESTERDAY } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -173,7 +173,7 @@ function stepAside(run: Run, front: number): void {
   else if (run.clear <= 0) return;
   else if (!b.flying) run.clear -= STEP;
   const reach = run.clear > 0 ? ASIDE.ahead : BOO.clear * run.street.speed(b.x); // the last ones leave him time to think
-  for (const q of run.live) if (q.x - front < reach) q.away = true;
+  for (const q of run.live) if (q.x - front < reach && !(q.id === 'sweeper' && q.lay !== undefined)) q.away = true;
 }
 
 function takeSnacks(run: Run, s: Session): void {
@@ -332,6 +332,11 @@ function beyond(run: Run, s: Session): void {
       const pops = popsUp(q, b); if (pops === 'lift') { run.dropping = false; did(run, s, q, 'pop'); }
       if (q.harmless && !q.caught && !b.flying) { q.caught = 1; s.emit({ type: 'thing', id: q.id, what: 'over' }); if (q.act) note(run, q.id); }
     }
+    if (q.id === 'sweeper') {
+      const what = stepSweeper(q, b);
+      if (what) { if (what === 'comes') did(run, s, q, what); else s.emit({ type: 'thing', id: q.id, what }); if (what !== 'comes') note(run, q.id); }
+      if (q.flat && q.flat > 0.5 && !q.called) { q.called = true; if (!run.posted && !run.hat && !run.hats) run.posted = { t: 0, swept: true }; } // they'll bring it
+    }
     if (q.id === 'yesterday') { const what = stepYesterday(q, b, run.street.speed(b.x), run.lastWas); if (what === 'falls') did(run, s, q, what); else if (what) s.emit({ type: 'thing', id: q.id, what }); if (what === 'past') note(run, q.id); }
     if (q.id === 'wedding' && !q.away) { // along the table
       const d = b.x - q.x, on = d > WEDDING.from && d < WEDDING.cake.at;
@@ -437,7 +442,13 @@ function backOnThePavement(run: Run, s: Session): void {
 }
 /** A kerb is trouble, and never the end. The one that is a present says nothing at all. */
 function stumble(run: Run, s: Session, q: Live): void {
-  q.harmless = true; run.stumble = STEP; s.emit({ type: 'stumble' });
+  q.harmless = true;
+  const machine = q.gift ? undefined : run.live.find(sweeps), b = run.body;
+  if (machine) { // band G: and right behind him there is a street sweeper
+    machine.flat = STEP; wash(b, b.x + SWEEPER.on, SWEEPER.high, SWEEPER.washes); run.clear = SWEEPER.dry; for (const o of run.live) if (o.id !== 'sweeper' && o.x - b.x < SWEEPER.on + ASIDE.ahead) o.away = true;
+    did(run, s, machine, 'gulp'); return;
+  }
+  run.stumble = STEP; s.emit({ type: 'stumble' });
   if (!q.gift) { run.tripped = run.t; shake(run.body); }
 }
 /** The top one takes it. */

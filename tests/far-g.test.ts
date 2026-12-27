@@ -5,7 +5,7 @@ import { createProgress } from '../src/core/run';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
 import { bridgeAt } from '../src/core/far-g';
-import { BODY, CRYSTAL, DRAWBRIDGE, FRESH, FRESH_IDS, MOLES, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
+import { BODY, CRYSTAL, DRAWBRIDGE, FRESH, FRESH_IDS, MOLES, PROOF, SNAIL, STEP, SWEEPER, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -14,7 +14,7 @@ import { createBot, PERFECT } from '../src/core/bot';
 import { topOf } from '../src/core/body';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_G = ['moles', 'drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
+export const BAND_G = ['sweeper', 'moles', 'drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
 const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
 const FROM = 2800, TO = 4000;
 /** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -151,6 +151,24 @@ describe('molehills', () => {
   it('are ridden by a perfect player whenever his own hiccup is due, with the hole behind them and a bin in front', () => { passed('moles', hole, 9, 6); passed('moles', x => { hole(x); put(x.g, 'bin', x.q.x - 3.5); }, 9, 6); passed('moles', x => { put(x.g, 'barrier', x.q.x + x.q.w + 6); }, 9, 9); });
   it('never have a hole behind them the first time, and later they do', () => {
     let first = 0, later = 0; for (let seed = 1; seed <= 24; seed++) { const all = [...stretches(streetOf(seed), 4400)].flatMap(s => s.things), i = all.findIndex(t => t.id === 'moles'); for (const [k, t] of all.entries()) if (t.id === 'moles') { const wide = all[k + 1]?.w === MOLES.hole; if (k === i && seed % 2 === 0) { first++; expect(wide).toBe(false); } else if (wide) later++; } } expect(first).toBeGreaterThan(3); expect(later).toBeGreaterThan(0);
+  });
+});
+
+describe('the street sweeper', () => {
+  const chase = (kerb = 14) => { const x = scene('sweeper', 2), k = put(x.g, 'kerb', x.q.x + kerb); return { ...x, k }; };
+  it('comes up from behind and stays there for 30 m, and nothing happens to whoever hops his kerbs', () => {
+    const { g, b, q, k, save } = chase(); expect(g.view().obstacles.some(o => o.id === 'sweeper')).toBe(false); expect(things(until(g, () => q.lay !== undefined, 2), 'sweeper')).toEqual(['comes']); expect(save.met).toContain('sweeper');
+    until(g, () => k.x - b.x < 1.2, 5); expect(g.view().obstacles.find(o => o.id === 'sweeper')!.sweep).toMatchObject({ near: 1, gulp: 0 }); expect(b.x - g.view().camX).toBeGreaterThan(1.9); expect(q.x + 3.3).toBeLessThan(b.x - BODY.half); hold(g, 0.1);
+    const mark = q.lay!; expect(things(until(g, () => b.x > mark + SWEEPER.long + 0.5, 6), 'sweeper')).toEqual(['gone']); expect(g.run.posted).toBeUndefined(); expect(g.run.fallen).toBeUndefined(); expect(texts(g)).toContain('note.sweeper'); until(g, () => !g.run.live.includes(q), 5);
+  });
+  it('whoever trips over one is in it, and comes out at the back, clean and without his hat: it is not a fall, and nothing he gets to then is in his way', () => {
+    const { g, b, q, k } = chase(); put(g, 'bin', k.x + 2); put(g, 'barrier', k.x + 4); until(g, () => !!q.flat, 6); expect(g.run.stumble).toBe(0); const from = b.x; pass(g, SWEEPER.washes / 2); expect(g.view().hik.washed).toBeCloseTo(0.5, 1); expect(g.view().hik.lies).toBeUndefined(); expect(g.view().obstacles.find(o => o.id === 'sweeper')!.sweep!.gulp).toBeCloseTo(0.5, 1);
+    until(g, () => !b.lying, 2); expect(b.x).toBeCloseTo(from + SWEEPER.on, 1); expect(b.y).toBe(0); pass(g, 0.05); expect(g.view().hik.bare).toBe(true); expect(q.x).toBeGreaterThan(b.x - 3.3); pass(g, 1); expect(q.x).toBeGreaterThan(b.x); expect(g.run.fallen).toBeUndefined(); expect(g.run.gags).toEqual([]);
+    b.clock = -99; until(g, () => !g.run.posted, 12); expect(texts(g)).not.toContain('note.letterbox'); expect(g.run.fallen).toBeUndefined();
+  });
+  it('a kerb without it is only a kerb', () => { const { g, k } = chase(40); until(g, () => k.harmless, 12); expect(g.run.stumble).toBeGreaterThan(0); expect(g.view().hik.washed).toBeUndefined(); });
+  it('has only what everybody knows in front of it, a kerb among it more often than not, nothing drunk, and is gone before a gate', () => {
+    let n = 0, kerbs = 0; for (let seed = 2; seed <= 16; seed += 2) for (const s of stretches(streetOf(seed))) for (const t of s.things) if (t.id === 'sweeper') { n++; const end = t.x + SWEEPER.long, there = s.things.filter(o => o.x > t.x && o.x < end); expect(end).toBeLessThan(s.door - 8); expect(s.zones.some(z => z.to > t.x && z.from < end)).toBe(false); expect(there.length).toBeGreaterThan(1); for (const o of there) expect(SWEEPER.made).toContain(o.id); if (there.some(o => o.id === 'kerb')) kerbs++; } expect(n).toBeGreaterThan(3); expect(kerbs * 2).toBeGreaterThan(n);
   });
 });
 

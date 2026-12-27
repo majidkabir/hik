@@ -68,6 +68,11 @@ import * as yesterday from './yesterday';
 import * as moles from './moles';
 import * as drum from './drum';
 import * as wind from './wind';
+import * as roofs from './roofs';
+import * as followers from './followers';
+import * as icecream from './icecream';
+import * as skates from './skates';
+import * as film from './film';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -145,6 +150,11 @@ export const THINGS: Record<string, Thing> = {
   moles: thing(moles.draw, [{ name: 'tell: crack', s: { t: 0.7, crack: 0.8 }, w: 1, x: 0.6, key: true }, { name: 'pop 0.4', s: { t: 0.7, pop: 0.4 }, w: 1, x: 0.6 }, { name: 'out', s: { t: 0.75, pop: 1 }, w: 1, x: 0.6, key: true }, { name: 'carries him', s: { t: 0.7, pop: 1, load: 1 }, w: 1, x: 0.6, key: true }, { name: 'the heap stays', s: { t: 0.7, pop: 0.3 }, w: 1, x: 0.6 }]),
   drum: thing(drum.draw, [{ name: 'the beater up', s: { t: 0.7, beat: 0.4 }, w: 3.5, x: 0.7, key: true }, { name: 'the blow', s: { t: 0.7, beat: 0.04 }, w: 3.5, x: 0.7 }, { name: 'first landing', s: { t: 0.7, beat: 0.1, spot: 0, hit: 0.25 }, w: 3.5, x: 0.7 }, { name: 'third, all on the beat', s: { t: 0.7, beat: 0.2, spot: 2, hit: 0.5, level: 3, done: 2 }, w: 3.5, x: 0.7, up: 2.4, key: true }]),
   wind: thing(wind.draw, [{ name: 'against him', s: { t: 0.7, wind: -1 }, w: 1.9, x: 1.9, up: 3.3, key: true }, { name: 'weak, with him', s: { t: 0.8, wind: 0.4 }, w: 1.9, x: 1.9, up: 3.3 }, { name: 'tell: turns', s: { t: 0.7, wind: -1, turn: 0.5 }, w: 1.9, x: 1.9, up: 3.3, key: true }, { name: 'gust, with him', s: { t: 0.7, mode: 'gust', wind: 1, len: 6 }, w: 6, x: 0.2, up: 2.6, key: true }]),
+  roofs: thing(roofs.draw, [{ name: 'parked, asleep', s: { t: 0.7 }, w: 4, x: 0.8, key: true }, { name: 'the blue one', s: { t: 1.5, kind: 1 }, w: 4, x: 0.2, up: 2.3 }, { name: 'he is on the green one', s: { t: 0.7, kind: 2, awake: 1, press: 1, pressX: 0.6 }, w: 4, x: 0.2, key: true }]),
+  followers: thing(followers.draw, [{ name: 'the cat', s: { t: 0.7 }, w: 0.8, x: 0.4, key: true }, { name: 'he is in the air', s: { t: 0.8, air: 1 }, w: 0.8, x: 0.4 }, { name: 'the cat helps', s: { t: 0.75, help: 1 }, w: 0.9, x: 0.6, key: true }, { name: 'waits', s: { t: 0.7, leave: 1 }, w: 0.8, x: 0.4 }, { name: 'the duckling', s: { t: 0.7, who: 'duckling' }, w: 0.5, x: 0.3 }, { name: 'warns', s: { t: 0.7, who: 'duckling', help: 1 }, w: 0.7, x: 0.3, key: true }, { name: 'the snail', s: { t: 0.7, who: 'snail' }, w: 0.6, x: 0.6, key: true }, { name: 'joins', s: { t: 0.7, who: 'snail', join: 0.5 }, w: 0.6, x: 0.6 }]),
+  icecream: thing(icecream.draw, [{ name: 'tell: four notes', s: { t: 0.7 }, w: 3.7, up: 3.3, key: true }, { name: 'the second sounds, first was hit', s: { t: 0.75, note: 1, beat: 0.3, hit: 1 }, w: 3.7, up: 3.3, key: true }, { name: 'the last, hit now', s: { t: 0.8, note: 3, beat: 0.3, hit: 13 }, w: 3.7, up: 3.3 }, { name: 'on his hat: 2', s: { t: 0.7, mode: 'hat', count: 2 }, w: 0.4, x: 0.4, up: 1 }, { name: 'on his hat: 4', s: { t: 0.7, mode: 'hat', count: 4 }, w: 0.4, x: 0.4, up: 1 }]),
+  skates: thing(skates.draw, [{ name: 'the pair', s: { t: 0.7 }, w: 0.9, key: true }, { name: 'a beat on', s: { t: 1 }, w: 0.9 }, { name: 'worn', s: { t: 0.7, mode: 'worn' }, w: 0.5, x: 0.6 }, { name: 'worn, landing', s: { t: 0.7, mode: 'worn', land: 0.4 }, w: 0.5, x: 0.6, key: true }, { name: 'rolls off', s: { t: 0.7, mode: 'worn', off: 0.6 }, w: 1.4, x: 0.6 }]),
+  film: thing(film.draw, [{ name: 'take 1', s: { t: 0.7 }, w: 4.4, x: 0.3, up: 3, key: true }, { name: 'tell: clap, quiet', s: { t: 0.75, clap: 0.8, quiet: 1 }, w: 4.4, x: 0.3, up: 3, key: true }, { name: 'too loud', s: { t: 0.7, clap: 1, loud: 0.5 }, w: 4.4, x: 0.3, up: 3.2 }, { name: 'take 2', s: { t: 0.9, take: 2 }, w: 4.4, x: 0.3, up: 3, key: true }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

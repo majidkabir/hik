@@ -9,6 +9,7 @@ import type { Stretch } from '../../src/core/stretch';
 import type { Foothold } from '../../src/core/way';
 import { emptyStreet, metAll, pass, play, put } from '../play';
 import { wake } from '../../src/core/live';
+import { runs } from '../../src/core/things';
 
 const OFF = PROOF.margin - STEP; // the real game goes in steps
 
@@ -31,8 +32,8 @@ function replay(street: Street, { start: from, things, treats }: Stretch, way: F
   run.street = street; run.live = things.map(wake); run.touched = true;
   for (const t of [...things, ...treats]) run.seen.add(t.key); // he drinks nothing on the way
   Object.assign(run.body, { x: from, clock: 0, sinceLand: 0 });
-  const start = run.t, goal = things.length ? Math.max(...things.map(t => t.x + t.w - (t.id === 'jogger' ? TOWARDS : 0))) + BODY.half : from;
-  const end = off ? lasts : way.land + PATIENCE;
+  const start = run.t, goal = things.length ? Math.max(...things.map(t => t.x + t.w - (runs(t.id) ? TOWARDS : 0))) + BODY.half : from;
+  const end = off ? lasts : Math.max(way.land + PATIENCE, (goal - from) / street.speed(from) * 1.15 + 1); // what is only walked through (a parrot, a letterbox, a wheelbarrow of leaves) can stand long after the last landing
   for (let down = false; run.t - start < end && !run.fallen; g.step()) {
     const t = run.t - start, next = list[0];
     if (next && !down && t >= next.press) { g.press(); down = true; }

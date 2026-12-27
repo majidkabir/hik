@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'gate' | 'pram'; // band B, from 1050 m
+  | 'gate' | 'pram' | 'trolley'; // band B, from 1050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -86,6 +86,7 @@ export interface HikView {
   over?: number;         // 0..1: he walks on nothing. At 1 he looks down, and fall.kind 'out' begins, which waits 0.8 s before he goes
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
   board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
+  cart?: { key: number; t: number }; // band B: he sits in a shopping trolley, the obstacle with this key, for so many seconds. His y stays 0: draw him in its basket, 0.5 m along and 0.4 m up, between its far side and its near side. Nothing that hangs can touch him there
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
 }
 
@@ -122,6 +123,7 @@ export interface ObstacleView {
   deaf?: number;         // gate: 0..1 through shrugging one off that was too small
   stir?: number;         // pram: 0..1 through turning over at a middling hiccup: one eye comes open, looks at him, and shuts
   awake?: number;        // pram: 0..1, a loud one has woken the baby. It sits up and lets everybody know; that is the end of this walk (fall.by 'pram')
+  tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
 }
 
 export interface PickupView { fetch?: FetchId; /* one of hers: this is what it is, and id is only what it sounds like ('water' until it has a sound of its own) */ key: number; id: PickupId; x: number; y: number; t: number; taken: number }
@@ -211,6 +213,7 @@ export type GameEvent =
   | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
   | { type: 'gateOpen' } | { type: 'gateDeaf' } // the gate that listens heard a loud one and swings open; or one that was too small
   | { type: 'pramStir' } // the baby in the pram turned over at a middling hiccup. A loud one wakes it, and that is a fall by 'pram'
+  | { type: 'trolley'; on: boolean; tipped?: boolean } // he has come down in a shopping trolley and it rolls; or he is out of it again: tipped out at a kerb or when its time was up, or (not tipped) a hic took him out
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }
   | { type: 'gate' } | { type: 'gag'; id: GagId; phase: 'turn' | 'tag' } | { type: 'measure'; cm: number }

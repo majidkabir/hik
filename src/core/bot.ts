@@ -6,7 +6,8 @@ import { createRandom, type Random } from './random';
 import type { Run } from './run';
 import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
-import { HIC, HOUSE, JOGGER, LID, SKATE, STEP } from './tuning';
+import { HIC, HOUSE, JOGGER, LID, STEP } from './tuning';
+import { rideLeft } from './skate';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
 import { noticeOf } from './nearly';
@@ -121,7 +122,7 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
     pressed: b.holding ? -b.hold : undefined,
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
-  if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = SKATE.ride - run.ride.t + ownEvery(b.x); // on a board his hiccups rest
+  if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = rideLeft(run.ride) + ownEvery(b.x); // on a board, and in a trolley, his hiccups rest
   if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
   const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
   const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one

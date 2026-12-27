@@ -43,6 +43,7 @@ export const PHRASES: Record<string, Phrase> = {
   rush: { ids: ['jogger', 'jogger', 'jogger'], gaps: [1.4, 1.4], places: [5], hard: 6, late: 245, firstNight: true },
   moving: { ids: ['ducks', 'jogger'], gaps: [1.45], places: [5], hard: 5, late: 245, fast: true },
   strike: { ids: ['skateboard', 'bin', 'bin'], gaps: [0.95, 0.95], places: [1, 2, 4], hard: 3 }, // version 1.4: a board, and what it is for. On foot it is a hop and two bins
+  shopping: { ids: ['trolley', 'lamp', 'lamp'], gaps: [0.9, 0.12], places: [1, 2, 4], hard: 3 }, // band B: a trolley, and what it is for. On foot it is a hop and two lamp posts to duck under
 };
 export const PHRASE = { chance: 0.55, favourite: 0.5, breath: 0.2, late: 140, apart: 2, tries: 4, settle: 0.6 };
 export const HATS = 3;
@@ -120,6 +121,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   sprinkler: { w: 1.0, lo: 0, hi: 0.3 }, // the wet part of the pavement. Only the middle of his feet counts, as for a hole
   gate: { w: 1.2, lo: 0, hi: HANG }, // shut, and taller than he can go. Open, nothing of it is solid
   pram: { w: 1.05, lo: 0, hi: 1.05 }, // it stands at the edge of the pavement and he walks past it: nothing of it is solid
+  trolley: { w: 0.95, lo: 0, hi: 0.8 }, // the rim of its basket. Whoever comes down in it rides
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -165,6 +167,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   dog: { from: 950, first: 'dog', then: ['dog+lamp'] },
   gate: { from: 1050, first: 'gate', excuses: 3 },
   pram: { from: 1080, first: 'pram', then: ['pram+bin'], excuses: 3 },
+  trolley: { from: 1100, first: 'trolley', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -190,6 +193,13 @@ export const GATE = { hears: 6, opens: 0.4, hold: 0.5, spare: 0.3, shows: 0.5, s
  * Once he knows it, a bin may stand right behind it: that hop has to be a small one. `quiet`: seconds of street kept free before its hearing begins, so that nothing has to be shouted over there.
  */
 export const PRAM = { hears: 5, stirs: 1.2, turns: 1.1, wakes: 0.5, quiet: 0.25, exit: 0.1 };
+/**
+ * A shopping trolley that somebody left. To walk into it is to walk into a bin, and a hop takes him over it like one. Whoever comes down in it rides: it rolls with him for `ride` seconds at his own pace,
+ * his own hiccups rest, and nothing that hangs can touch him, because he sits low. Bins and cones go over as under a skateboard; everything else is as on foot, and a hic takes him out of it at the height he held.
+ * At the next kerb, or when its time is up, it stands on its nose (`tips` seconds of that) and puts him down on his feet, rested. Never under something that hangs, or less than `clear` metres in front of it: it rolls on until he is out.
+ * When a hic took him out it rolls on by itself, `rolls` metres a second faster than he walks, for `stops` seconds.
+ */
+export const TROLLEY = { ride: 3, clear: 2.2, tips: 0.45, rolls: 2.5, stops: 1 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts. */
 export const OWN_RULE: ObstacleId[] = ['gate', 'pram'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood

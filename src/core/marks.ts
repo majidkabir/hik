@@ -4,9 +4,9 @@ import { bark, goToBed, letOut, release, shake, stepBody, throwOn, type Body, ty
 import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
-import { boards, type Ride } from './skate';
+import { boards, getsIn, inTrolley, rideLeft, sitDown, under, type Ride } from './skate';
 import { hangs } from './things';
-import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, STEP } from './tuning';
+import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, STEP, TROLLEY } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
 type Speed = (x: number) => number;
@@ -15,10 +15,10 @@ export interface Ahead { x: number; y?: number; after: number } // y: on a lid
 /** A copy of him and of everything he could come down on or bump into. It goes on with the same code as the real ones, in the same order. */
 class Copy {
   private readonly near: Live[];
-  private ride?: { left: number; back: boolean }; // version 1.4: the skateboard under him, or the one he is about to get on
+  private ride?: { left: number; back: boolean; cart?: boolean }; // version 1.4: the skateboard under him, or the one he is about to get on. cart: it is a shopping trolley, and he sits in it
   constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed, ride?: Ride) {
-    this.b = { ...b, bed: b.bed && { ...b.bed }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || hangs(q))).map(q => ({ ...q }));
-    if (ride) { this.ride = { left: SKATE.ride - ride.t, back: ride.back }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
+    this.b = { ...b, bed: b.bed && { ...b.bed }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'trolley' || q.id === 'dog' || hangs(q))).map(q => ({ ...q }));
+    if (ride) { this.ride = { left: rideLeft(ride), back: ride.back, cart: inTrolley(ride) }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
   private comeOut(hic: Hic): void { this.ride = undefined; letOut(this.b, hic); this.heard(hic); }
   private heard(hic: Hic, lid?: Live): void { for (const q of this.near) if (catches(q, lid, hic.plain)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
@@ -37,9 +37,11 @@ class Copy {
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
+    const cart = this.ride ? undefined : near.find(q => getsIn(q, b)); // he will come down in a trolley, and sit
+    if (cart) { cart.harmless = true; sitDown(b); this.ride = { left: TROLLEY.ride, back: false, cart: true }; return { down: true, x: b.x, bump: false }; }
     const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');
-    if (kerb) { kerb.harmless = true; if (!kerb.gift && !this.ride) shake(b); }
-    if (this.ride && ((this.ride.left -= STEP) <= 1e-9 || b.flying)) { if (!this.ride.back && !b.flying) b.clock = 0; this.ride = undefined; } // rested
+    if (kerb) { kerb.harmless = true; if (!kerb.gift && !this.ride) shake(b); if (this.ride?.cart && !under(near, b)) this.ride.left = 0; } // a kerb puts him out of a trolley
+    if (this.ride && (((this.ride.left -= STEP) <= 1e-9 && !(this.ride.cart && under(near, b))) || b.flying)) { if (!this.ride.back && !b.flying) b.clock = 0; this.ride = undefined; } // rested
     const lid = lidUnder(near, b), bump = b.flying && near.some(q => hangs(q) && touch(q, b) === 'body');
     if (!lid) return { hic, down, x: b.x, bump };
     if (lid.id === 'hammock') { const x = middleOf(lid); goToBed(b, x); lid.harmless = true; return { down: true, x, top: HAMMOCK.y, bump }; }

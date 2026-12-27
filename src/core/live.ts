@@ -4,7 +4,7 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { sitting, spraying } from './way';
-import { DOG, GATE, PIGEONS, PRAM, SKATE, SPRINKLER } from './tuning';
+import { DOG, GATE, PIGEONS, PRAM, SKATE, SPRINKLER, TROLLEY } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -34,6 +34,7 @@ export interface Live extends Thing {
   heard?: number;         // band B, a gate: seconds since a hic that it could hear
   deaf?: number;          // and since one that was too small for it
   stir?: number;          // a pram: seconds since a middling hic made the baby turn over
+  tipped?: boolean;       // a trolley: it put him down itself, and stands on its nose
 }
 /** Section 18: the street puts up with less, the further from home he is. */
 export function patience(x: number): number {
@@ -142,6 +143,12 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       break;
     }
     case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
+    case 'trolley': // once he is out of it: on its nose where it put him down, or rolling on a little way by itself
+      if (!q.harmless || q.caught === undefined) break;
+      q.caught += STEP;
+      if (q.tipped) { q.act = 0; break; }
+      q.x += TROLLEY.rolls * Math.max(0, 1 - q.caught / TROLLEY.stops) * STEP; q.act = q.caught < TROLLEY.stops ? 1 : 0;
+      break;
     case 'pram': if (q.stir !== undefined) q.stir += STEP; if (q.caught !== undefined) q.caught += STEP; break;
     case 'gate': // once it has heard a loud one it swings open, and from then on it is nothing but a picture
       if (q.heard !== undefined) q.heard += STEP;

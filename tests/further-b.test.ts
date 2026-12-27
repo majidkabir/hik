@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { createBot, PERFECT } from '../src/core/bot';
 import { timeToDecide } from '../src/core/gaps';
-import { hicHeight, isLoud, walkSpeed } from '../src/core/physics';
+import { airTime, hicHeight, isLoud, ownEvery, walkSpeed } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
-import { BODY, COMING, FRESH, GATE, PRAM, SIZE, STEP } from '../src/core/tuning';
+import { BODY, COMING, FRESH, GATE, HIC, PHRASES, PRAM, SIZE, STEP, TROLLEY } from '../src/core/tuning';
 import { TEXT_KEYS } from '../src/content/strings';
-import { emptyStreet, hold, pass, put, until } from './play';
+import { createStreet } from '../src/core/street';
+import { emptyStreet, hics, hold, pass, put, until } from './play';
 
 const has = (events: GameEvent[], type: GameEvent['type']): boolean => events.some(e => e.type === type);
 /** Walks until his front is `ahead` metres from the thing. */
@@ -93,5 +94,66 @@ describe('the baby asleep in a pram', () => {
     for (const x of [1080, 1500, 3000]) expect(timeToDecide('pram', SIZE.pram, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
     expect(FRESH.pram).toMatchObject({ from: 1080, first: 'pram', then: ['pram+bin'] });
     for (const k of ['fall.pram.1', 'fall.pram.2', 'fall.pram.3', 'twice.pram', 'name.pram']) expect(TEXT_KEYS).toContain(k);
+  });
+});
+
+describe('the shopping trolley', () => {
+  const v = walkSpeed(1070);
+  /** A trolley `ahead` metres in front of him. `air`: he hops so that he comes down in it. */
+  const scene = (air: boolean, ahead = 5, save = createProgress()) => {
+    const g = emptyStreet(1070, { save }), b = g.run.body, q = put(g, 'trolley', b.x + BODY.half + ahead); g.run.touched = true; calm(g);
+    if (air) { pass(g, (ahead + BODY.half + q.w / 2) / v - airTime(HIC.low) - 0.12); hold(g, 0.1); }
+    const events = air ? until(g, () => !!g.run.ride, 3) : [];
+    return { g, q, b, events, save };
+  };
+  it('is in the way like a bin: whoever walks into it has walked into it, and a hop takes him over it', () => {
+    const into = scene(false, 2); until(into.g, () => !!into.g.run.fallen, 3);
+    expect(into.g.run.fallen).toMatchObject({ by: 'trolley', kind: 'trip' }); expect(into.g.view().texts.some(t => /^fall\.trolley\.[123]$/.test(t.key))).toBe(true); expect(into.save.met).toContain('trolley');
+    const over = scene(false, 4); upTo(over.g, over.q.x, 0.9 + 0.4 * v); hold(over.g, 0.4); until(over.g, () => over.b.x > over.q.x + over.q.w + 1.5, 3);
+    expect(over.g.run.fallen).toBeUndefined(); expect(over.g.run.ride).toBeUndefined(); expect(over.q.harmless).toBe(false);
+  });
+  it('rolls for 3 s at his own pace with whoever comes down in it: he sits, his hiccups rest, and then it stands on its nose and puts him down, rested', () => {
+    const { g, q, b, events, save } = scene(true); b.clock = 1.9; // his own hic would be due in a moment
+    expect(events).toContainEqual({ type: 'trolley', on: true }); expect(b.flying).toBe(false); expect(save.met).toContain('trolley'); expect(g.view().texts.some(t => t.key === 'name.trolley')).toBe(true);
+    const x = b.x, more = pass(g, TROLLEY.ride - 0.1); expect(g.run.ride).toBeDefined(); expect(hics(more)).toEqual([]); expect(more.some(e => e.type === 'step')).toBe(false);
+    expect(b.x - x).toBeCloseTo((TROLLEY.ride - 0.1) * v, 0); expect(q.x + q.w / 2).toBeCloseTo(b.x, 5); expect(b.y).toBe(0);
+    expect(g.view().hik).toMatchObject({ cart: { key: q.key }, board: undefined, due: undefined }); expect(g.view().obstacles.find(o => o.id === 'trolley')).toMatchObject({ act: 1 });
+    expect(pass(g, 0.15)).toContainEqual({ type: 'trolley', on: false, tipped: true }); expect(g.run.ride).toBeUndefined(); expect(b.clock).toBeLessThan(0.2); expect(g.view().hik.stumble).toBeGreaterThan(0);
+    const at = q.x; pass(g, TROLLEY.tips / 2); expect(g.view().obstacles.find(o => o.id === 'trolley')!.tip).toBeCloseTo(0.5, 0); pass(g, 1); expect(q.x).toBe(at); expect(q.harmless).toBe(true); expect(g.run.fallen).toBeUndefined();
+  });
+  it('is low enough to pass under everything that hangs, and never puts him down under it', () => {
+    const { g, b } = scene(true), x = b.x; for (const [id, d] of [['lamp', 2.5], ['washing', 5], ['hammock', 8.5]] as const) put(g, id, x + d);
+    const lamp = put(g, 'lamp', x + TROLLEY.ride * v - 1); // his time is up a metre in front of this one
+    const events = until(g, () => !g.run.ride, 6); expect(g.run.fallen).toBeUndefined(); expect(has(events, 'hat')).toBe(false);
+    expect(b.x - BODY.half).toBeGreaterThan(lamp.x + lamp.w); expect(b.x - x).toBeLessThan(TROLLEY.ride * v + 1.5); // it rolled on until he was out from under it, and no further
+    const foot = scene(false, 30); put(foot.g, 'lamp', foot.b.x + 2.5); until(foot.g, () => !!foot.g.run.fallen, 3); expect(foot.g.run.fallen).toMatchObject({ by: 'lamp' }); // on foot the same lamp post is a lamp post
+  });
+  it('goes no further than the next kerb, and sends bins and cones over on the way', () => {
+    const { g, b } = scene(true), x = b.x, bin = put(g, 'bin', x + 2), cone = put(g, 'cone', x + 4), kerb = put(g, 'kerb', x + 6);
+    const events = until(g, () => !g.run.ride, 4); expect(events.filter(e => e.type === 'strike')).toMatchObject([{ id: 'bin', n: 1 }, { id: 'cone', n: 2 }]); expect(bin.flat).toBeGreaterThan(0); expect(cone.flat).toBeGreaterThan(0);
+    expect(events).toContainEqual({ type: 'trolley', on: false, tipped: true }); expect(has(events, 'stumble')).toBe(false); expect(kerb.harmless).toBe(true);
+    expect(b.x + BODY.half).toBeCloseTo(kerb.x, 0); expect(g.run.t).toBeLessThan(TROLLEY.ride); expect(g.run.fallen).toBeUndefined();
+  });
+  it('is no help against what stands: a barrier is a barrier, and a hic takes him out of the trolley and over it as it would on foot', () => {
+    const sat = scene(true); put(sat.g, 'barrier', sat.b.x + 5); until(sat.g, () => !!sat.g.run.fallen, 3); expect(sat.g.run.fallen).toMatchObject({ by: 'barrier' });
+    const { g, q, b } = scene(true), fence = put(g, 'barrier', b.x + 5); upTo(g, fence.x, 1.2 + 0.6 * v);
+    const events = hold(g, 0.6); expect(events).toContainEqual({ type: 'trolley', on: false }); expect(hics(events)).toMatchObject([{ how: 'let' }]); expect(b.flying).toBe(true);
+    until(g, () => b.x > fence.x + 2, 3); expect(g.run.fallen).toBeUndefined(); expect(q.tipped).toBe(false); expect(q.x).toBeGreaterThan(fence.x - 3); // and the trolley rolls on a little by itself
+  });
+  it('swallows what he had let go in the air, and the x on the pavement does not lie about any of it', () => {
+    const g = emptyStreet(1070), b = g.run.body, q = put(g, 'trolley', b.x + BODY.half + 5); g.run.touched = true; calm(g);
+    pass(g, (5 + BODY.half + q.w / 2) / v - airTime(HIC.low) - 0.12); hold(g, 0.1); pass(g, 0.2); hold(g, 0.15); expect(b.waiting).toBeGreaterThan(0); // a second one, let go in the air
+    expect(g.view().marks.find(m => m.kind === 'x')).toBeUndefined(); // it will be swallowed, so there is none to show
+    const events = until(g, () => !!g.run.ride, 2); expect(hics(events)).toEqual([]); expect(b.waiting).toBe(0);
+    b.clock = 1.5; pass(g, 1); expect(g.view().marks.filter(m => m.kind === 'x')).toEqual([]);
+    until(g, () => g.view().marks.some(m => m.kind === 'x'), 6); const x = g.view().marks.find(m => m.kind === 'x')!.x, more = until(g, () => b.flying, 3);
+    expect(hics(more)).toMatchObject([{ how: 'own' }]); expect(b.x).toBeCloseTo(x, 1); expect(g.run.t).toBeGreaterThan(TROLLEY.ride + ownEvery(1070) - 0.3);
+  });
+  it('first stands at 1100 m; for whoever knows it there is a sentence: a trolley and two lamp posts', () => {
+    expect(FRESH.trolley).toMatchObject({ from: 1100, first: 'trolley' }); expect(PHRASES.shopping).toMatchObject({ ids: ['trolley', 'lamp', 'lamp'] });
+    for (const k of ['fall.trolley.1', 'fall.trolley.2', 'fall.trolley.3', 'twice.trolley', 'name.trolley']) expect(TEXT_KEYS).toContain(k);
+    let said = 0;
+    for (let seed = 1; seed <= 8 && !said; seed++) { const street = createStreet(seed, { later: true, rows: true, known: ['trolley'] }); for (let x = 900; x < 1500; x = street.at(x).door) said += street.at(x).things.filter(t => t.phrase === 'shopping' && t.id === 'trolley').length; }
+    expect(said).toBeGreaterThan(0);
   });
 });

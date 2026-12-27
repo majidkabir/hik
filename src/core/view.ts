@@ -5,13 +5,13 @@ import { camera } from './camera';
 import { asleep } from './ending';
 import { tidiness } from './evening';
 import { riding } from './rare';
-import { rests } from './skate';
+import { inTrolley, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { GATE, PRAM, SPRINKLER } from './tuning';
+import { GATE, PRAM, SPRINKLER, TROLLEY } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -76,7 +76,8 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    due: dueOf(run, part), board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
+    due: dueOf(run, part), board: run.ride && !inTrolley(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
+    cart: run.ride && inTrolley(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
   };
 }
 
@@ -116,6 +117,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'trolley' ? { tip: q.tipped ? clamp((q.caught ?? 0) / TROLLEY.tips) : undefined } : {}),
     ...(q.id === 'pram' ? { stir: q.stir !== undefined && q.stir < PRAM.turns ? q.stir / PRAM.turns : undefined, awake: q.caught !== undefined && fallen?.by === 'pram' ? clamp(fallen.t / PRAM.wakes) : undefined } : {}),
     ...(q.id === 'gate' ? { open: q.caught === undefined ? undefined : clamp(q.caught / GATE.opens), heard: q.heard !== undefined && q.heard < GATE.shows ? q.heard / GATE.shows : undefined, deaf: q.deaf !== undefined && q.caught === undefined && q.deaf < GATE.shrugs ? q.deaf / GATE.shrugs : undefined } : {}),
   };

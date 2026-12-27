@@ -7,7 +7,8 @@ import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
 import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, scare, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
-import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
+import { boards, carry, getOff, getOn, getsIn, inTrolley, rests, rollsOver, sitDown, under } from './skate';
+import { hangs } from './things';
 import { stepPigeons } from './pigeons';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
@@ -68,7 +69,7 @@ export function step(run: Run, s: Session): void {
   stepPigeons(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
-  if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
+  if (run.ride && (run.fallen || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
   if (!run.fallen) notice(run, s);
 }
 
@@ -173,6 +174,9 @@ function meetThings(run: Run, s: Session): void {
     if (!q.passed && q.x + q.w < b.x - BODY.half) leaveBehind(run, s, q);
     if (q.shoved !== undefined && q.shoved < FIRST.shoveTime) continue;
     if (boards(q, b)) { if (!run.ride) stepOn(run, s, q); continue; } // it never ends a walk
+    if (getsIn(q, b)) { if (!run.ride) sitIn(run, s, q); continue; } // band B: he comes down in a trolley
+    if (run.ride?.q === q) continue; // what carries him is not in his way
+    if (inTrolley(run.ride) && hangs(q)) continue; // and in a trolley he sits too low for anything that hangs
     const at = touch(q, b);
     if (at === 'hat' && !run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
@@ -203,10 +207,20 @@ function stepOn(run: Run, s: Session, q: Live): void {
   run.ride = getOn(q, run.body); s.known.add(q.id); getToKnow(s, q.id);
   s.emit({ type: 'skate', on: true, back: run.ride.back });
 }
-/** And off it. Once in a walk he has something to say: about the bins, or about which way round he was. */
+/** Band B: he comes down in a shopping trolley, and sits. It rolls. */
+function sitIn(run: Run, s: Session, q: Live): void {
+  const b = run.body, fell = topOf(b);
+  sitDown(b); run.dropping = false;
+  s.emit({ type: 'land', power: clamp(fell / HIC.high) });
+  if (run.chain) backOnThePavement(run, s);
+  run.ride = getOn(q, b); s.known.add(q.id); meets(run, s, q);
+  s.emit({ type: 'trolley', on: true });
+}
+/** And off it. Once in a walk he has something to say: about the bins, or about which way round he was. A trolley that was not left by a hic stands on its nose and puts him down. */
 function stepOff(run: Run, s: Session, hopped: boolean): void {
   const ride = run.ride!; run.ride = undefined;
   getOff(ride, run.body, hopped);
+  if (inTrolley(ride)) { ride.q.tipped = !hopped; if (!hopped && !run.fallen) run.stumble = STEP; s.emit({ type: 'trolley', on: false, tipped: !hopped || undefined }); return; }
   s.emit({ type: 'skate', on: false, back: ride.back, hopped: hopped || undefined });
   if (run.fallen || run.skated || !run.touched || !(ride.back || ride.n >= SKATE.says)) return;
   run.skated = true; say(run, 'note', ride.back ? 'skate.back' : 'skate.strike', run.body.x + TEXT.ahead);
@@ -214,7 +228,7 @@ function stepOff(run: Run, s: Session, hopped: boolean): void {
 /** The board goes through it. A kerb does not count; a bin or a cone lies flat from now on. */
 function bowl(run: Run, s: Session, q: Live): void {
   q.harmless = true;
-  if (q.id === 'kerb') return;
+  if (q.id === 'kerb') { if (inTrolley(run.ride) && !under(run.live, run.body)) stepOff(run, s, false); return; } // a trolley goes no further than the kerb
   q.flat = STEP; s.emit({ type: 'strike', id: q.id, n: ++run.ride!.n });
 }
 /** The thing that kills him also throws him. */
@@ -252,9 +266,7 @@ function loseHat(run: Run, s: Session, q: Live): void {
 
 function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
-  const first = !!FRESH[q.id]?.excuses && run.touched && !q.away && !s.progress.met.includes(q.id); // band B: the first one that he has got past. Now he knows what it is called
-  q.passed = true; s.known.add(q.id); getToKnow(s, q.id); gotPast(run, s, q);
-  if (first) say(run, 'note', `name.${q.id}`, b.x + TEXT.ahead);
+  q.passed = true; s.known.add(q.id); meets(run, s, q); gotPast(run, s, q);
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };
@@ -262,6 +274,12 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
   s.emit({ type: 'near', ...near });
 }
 
+/** He has met it: the save knows from now on. Band B: the first one that he has got past, or into, tells him what it is called. */
+function meets(run: Run, s: Session, q: Live): void {
+  const first = !!FRESH[q.id]?.excuses && run.touched && !q.away && !s.progress.met.includes(q.id);
+  getToKnow(s, q.id);
+  if (first) say(run, 'note', `name.${q.id}`, run.body.x + TEXT.ahead);
+}
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {
   const x = run.body.x, { place, night, from } = run.street.spot(x), stretch = run.street.at(x), best = run.bestWas;

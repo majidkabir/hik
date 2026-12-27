@@ -11,6 +11,16 @@ import { draw as cyclist } from './further/cyclist';
 import { draw as yawn } from './further/yawn';
 import { draw as hose } from './further/hose';
 import { draw as parrot } from './further/parrot';
+import { draw as beachball } from './further/beachball';
+import { ballY } from '../core/far-c';
+import { draw as boom } from './further/boom';
+import { draw as trampoline } from './further/trampoline';
+import { TRAMPOLINE } from '../core/tuning';
+import { draw as balloons } from './further/balloons';
+import { draw as underpass } from './further/underpass';
+import { draw as bags } from './further/bags';
+import { draw as scaffold } from './further/scaffold';
+import { draw as alarm } from './further/alarm';
 import { draw as cement } from './further/cement';
 import { draw as newspaper } from './further/newspaper';
 
@@ -29,6 +39,17 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
     case 'cyclist': cyclist(c, { ...b, bell: o.act, wave: o.sat === undefined ? 0 : Math.sin(Math.PI * clamp(o.sat / 1.2)), wobble: o.squash, speed: 9, lamp: true }); break;
     case 'puddle': puddle(c, { ...b, w: o.w, splash: o.squash, splashX: o.at, slide: o.at === undefined ? 0 : o.act, slideLen: o.slid }); break;
     case 'football': wall(p, e.lw); football(c, { ...b, ball: o.ball, spin: o.ball?.spin, back: o.ball?.back, wind: o.act, mood: o.mood ?? 'play' }); break;
+    case 'beachball': { // the bow it has just flown, in dots behind it. Things in the air are drawn from where they are (index.ts); its shadow stays on the pavement
+      const up = o.y ?? 0, at = o.at ?? 0; c.save(); c.translate(0, up * 100);
+      beachball(c, { ...b, y: up, land: o.squash, spin: at * -1.4, trail: [1, 2, 3, 4].map(i => ({ x: 0.3 + i * 0.2, y: ballY(at + i * 0.2, !!o.tall) + 0.3 })) }); c.restore(); break;
+    }
+    case 'boom': boom(c, { ...b, up: o.act, warn: o.off ?? 0 }); break;
+    case 'trampoline': trampoline(c, { ...b, shed: true, shedX: TRAMPOLINE.shed - TRAMPOLINE.drawn, squash: o.squash, pressX: o.at }); break;
+    case 'balloons': balloons(c, { ...b, bare: !!o.gone }); break;
+    case 'underpass': underpass(c, { ...b, len: o.w, echo: o.act, echoX: o.at, from: e.seen?.[0], to: e.seen?.[1] }); break;
+    case 'bags': bags(c, { ...b, mode: o.act > 0 ? 'door' : 'offer', thanks: o.off ?? 0 }); break;
+    case 'scaffold': scaffold(c, { ...b, len: o.w, bounce: o.squash, landX: o.at }); break;
+    case 'alarm': alarm(c, { ...b, alarm: o.act, shame: o.off ?? 0 }); break; // band C
     default: break;
   }
 }
@@ -62,6 +83,27 @@ export function bellSign(p: Pen, w: number, k: number, t: number, calm: boolean)
   p.shape(spline([[-13, 6, 1], [-12, -6], [-6, -14], [6, -14], [12, -6], [13, 6, 1]], true), '#ffd400', w * 0.9); p.shape(circle(0, 9, 3.4), '#fff', w * 0.6); seg(p, [0, -14, 0, -19], w * 1.2);
   if (p.halo <= 0) for (const d of [-1, 1]) for (const r of [20, 28]) p.line({ closed: false, p: [d * r, -10, d * (r + 4), 0, d * r, 10] }, w * (r === 20 ? 0.9 : 0.6));
   c.restore();
+}
+
+/** Band C: he hangs from three balloons, one arm up. */
+export function floating(pose: Pose, b: NonNullable<HikView['bunch']>, t: number, calm: boolean): void {
+  if (b.off !== undefined) return;
+  const k = b.strain, s = calm ? 0 : Math.sin(t * 2.3) * k;
+  pose.handL = [-4, 40]; pose.elbowL = -6; pose.lean = s * 0.07 - 0.05 * k;
+  if (k > 0.2) { pose.footL = [-10 + s * 5, 3, -0.3]; pose.footR = [11 + s * 7, 7, 0.35]; pose.eyes = 'wide'; pose.mouth = 'smile'; pose.lookY = 0.8; }
+}
+/** And the balloons, from his hand (the origin). */
+export function bunchOf(p: Pen, b: NonNullable<HikView['bunch']>, w: number, t: number, calm: boolean, step: number): void { balloons(p.ctx, { pen: p, t, lw: w, calm, step, held: true, strain: b.strain, away: b.off }); }
+
+/** Band C: a shopping bag in each hand, and no hand left for anything else. */
+export function laden(pose: Pose, pull: number): void { pose.handL = [-17, -10 - pull * 4]; pose.handR = [15, -8 - pull * 4]; pose.elbowL = -7; pose.elbowR = 7; pose.noMug = true; pose.cover = 0; }
+export function shopping(p: Pen, pull: number, low: number, w: number, t: number, calm: boolean): void { bags(p.ctx, { pen: p, t, lw: w, calm, mode: 'carried', heavy: pull, hands: [{ x: -0.4, y: 0.52 - low }, { x: 0.39, y: 0.5 - low }] }); }
+
+/** Band C: a car alarm that is behind him by now, and still going: its noise comes in from the left edge. */
+export function alarmSign(p: Pen, w: number, left: number, t: number, calm: boolean): void {
+  if (p.halo > 0) return;
+  const k = clamp(left / 0.4), at = calm ? 0 : (t * 2.4) % 1;
+  for (let i = 0; i < 3; i++) { const r = 12 + (i + at) * 15; p.line(spline([[r * 0.7, -r], [r * 1.15, 0], [r * 0.7, r]], false), w * (1.7 - i * 0.35) * k, '#e8232a'); }
 }
 
 /** He has caught the yawn: eyes shut, everything open, a hand that does not get there in time. */

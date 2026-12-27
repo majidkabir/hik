@@ -1,11 +1,13 @@
 // He never walks slower or faster because of the player, so where he is at any time is known in advance.
 import { smooth } from './physics';
-import { LEAN, STEP } from './tuning';
+import { ALARM, BAGS, HIC, LEAN, STEP, UNDERPASS } from './tuning';
 import type { Zone } from './things';
 
 /** Band B, the flower bed: at x he is thrown back so many metres, once. i: the step in which that happens, once it is known. */
 export interface Knock { x: number; back: number; i?: number }
 export class Pace {
+  /** Band C. Until when (seconds) a car alarm doubles his own hiccups. */
+  loud = 0;
   private readonly xs: number[];
   private knocks: Knock[] = [];
   constructor(from: number, private readonly speedAt: (x: number) => number, knocks: readonly Knock[] = []) { this.xs = [from]; this.knocks = knocks.map(k => ({ x: k.x, back: k.back })); }
@@ -24,6 +26,14 @@ export class Pace {
     this.knocks = knocks.map(k => ({ x: k.x, back: k.back }));
     if (Number.isFinite(from)) this.forget(from - 1);
   }
+  /** Where he carries somebody's shopping, and any hiccup is so much smaller. */
+  loads: [from: number, to: number][] = [];
+  part(t: number): number { const x = this.loads.length ? this.xAt(t) : 0; return this.loads.some(([a, b]) => x >= a && x < b) ? BAGS.part : 1; }
+  /** Where a hiccup comes back: underpasses, from their mouths. */
+  tunnels: number[] = [];
+  echoes(t: number): boolean { const x = this.tunnels.length ? this.xAt(t) : 0; return this.tunnels.some(m => x > m && x < m + UNDERPASS.long); }
+  /** How high a hiccup of his own throws him, at t. */
+  ownHeight(t: number): number { return HIC.low * (t < this.loud ? ALARM.times : 1) * this.part(t); }
   xAt(t: number): number {
     const i = Math.max(0, t / STEP), n = Math.floor(i);
     this.reach(n + 1);

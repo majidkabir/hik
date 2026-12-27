@@ -42,7 +42,7 @@ export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
       c.save(); c.translate(-SWING.at * 100, 0); swing.draw(c, { ...base(p, o, e), angle: a, thrown: gone ? 1 - u : 0 }); c.restore(); return true;
     }
     case 'gnomes': gnomes.draw(p.ctx, { ...base(p, o, e), n: 6, sway: o.sway, fall: o.tipped }); return true;
-    case 'fog': return true; // it is laid over the street (fogOver)
+    case 'fog': if (o.w < 10) fog.draw(p.ctx, { ...base(p, o, e), view: { w: 0.7, h: 0.88, below: 0.02 }, hik: { x: 0.3, y: 0.35 }, see: 0.42, pings: [{ x: 0.3, y: 0.35, k: 0.1 }] }); return true; // on the street it is laid over everything (fogOver); this is its picture for the wall of excuses
     case 'garage': garage.draw(p.ctx, { ...base(p, o, e), gap: o.roll?.gap, dir: o.roll?.dir }); return true;
     default: return false;
   }

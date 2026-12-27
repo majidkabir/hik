@@ -8,6 +8,7 @@ import { BODY } from '../core/tuning';
 
 /** ahead: metres from his toes to its front edge when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: his own hiccup is left alone. set: what else it needs. */
 interface Scene { id: ObstacleId; ahead?: number; touches?: [at: number, hold: number][]; own?: boolean; set?(q: Live, game: Game): void }
+const upstairs = (q: Live, game: Game): void => { for (const [id, d, level] of [['kerb', 5, 'low'], ['bin', 6, 'up']] as const) game.run.live.push(wake({ key: q.key + d / 10, id, x: q.x + d, ...sizeOf(id, spotAt(1700)), level, asleep: id === 'bin' })); };
 const SCENES: Record<string, Scene> = {
   mattress: { id: 'mattress', ahead: 5.2, touches: [[0.74, 0.1]] }, 'mattress.flop': { id: 'mattress', ahead: 4.5 }, 'mattress.over': { id: 'mattress', ahead: 5, touches: [[0.25, 0.75]] },
   football: { id: 'football', ahead: 8, touches: [[1.17, 0.1]] }, 'football.miss': { id: 'football', ahead: 8 },
@@ -18,6 +19,15 @@ const SCENES: Record<string, Scene> = {
   parrot: { id: 'parrot', ahead: 9 },
   cement: { id: 'cement', ahead: 4 }, 'cement.hop': { id: 'cement', ahead: 4, touches: [[0.55, 0.3]] },
   newspaper: { id: 'newspaper', ahead: 7 }, 'newspaper.hic': { id: 'newspaper', ahead: 7, touches: [[1.9, 0.1]] },
+  // band C
+  scaffold: { id: 'scaffold', ahead: 5, touches: [[1.75, 0.6]], set: upstairs }, 'scaffold.low': { id: 'scaffold', ahead: 5, touches: [[0.85, 1.0]], set: upstairs },
+  bags: { id: 'bags', ahead: 5.5, touches: [[2.0, 0.8]] },
+  underpass: { id: 'underpass', ahead: 6, touches: [[2.0, 0.35]] },
+  balloons: { id: 'balloons', ahead: 5.5, touches: [[1.0, 0.12]] }, 'balloons.hole': { id: 'balloons', ahead: 5.5, touches: [[1.0, 0.2]], set: (q, game) => { game.run.live.push(wake({ key: q.key + 0.5, id: 'undrawn', x: q.x + 1, w: 3.2, lo: 0, hi: 0 })); } },
+  trampoline: { id: 'trampoline', ahead: 5.5, touches: [[0.7, 0.2]] }, 'trampoline.walk': { id: 'trampoline', ahead: 5.5 }, 'trampoline.shed': { id: 'trampoline', ahead: 5.5, touches: [[0.2, 0.85]] },
+  boom: { id: 'boom', ahead: 8, set: q => { q.beat = 1; }, touches: [[1.45, 1]] }, 'boom.up': { id: 'boom', ahead: 8, set: q => { q.beat = 2.5; } }, 'boom.hit': { id: 'boom', ahead: 8, set: q => { q.beat = 1; } },
+  beachball: { id: 'beachball', ahead: 9, touches: [[1.24, 0.36]] }, 'beachball.high': { id: 'beachball', ahead: 9, set: q => { q.tall = true; } }, 'beachball.hit': { id: 'beachball', ahead: 9 },
+  alarm: { id: 'alarm', ahead: 6.5, touches: [[0.35, 0.6]], own: true }, 'alarm.quiet': { id: 'alarm', ahead: 6.5, touches: [[0.6, 0.12]] },
 };
 const REST = 3.2, ROOM = 22;
 

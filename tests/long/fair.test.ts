@@ -14,7 +14,7 @@ import { runs } from '../../src/core/things';
 
 const OFF = PROOF.margin - STEP; // the real game goes in steps
 
-const PATIENCE = 4, TOWARDS = 6; // seconds after the last landing; metres that the jogger comes towards him
+const PATIENCE = 6, TOWARDS = 6; // seconds after the last landing (further out there are things that he only walks past, or sits on); metres that the jogger comes towards him
 
 /** Three streets in four are for somebody who knows the way, with rows to ride on. */
 const streetOf = (seed: number): Street => createStreet(seed, seed % 4 ? { later: true, rows: true } : {});

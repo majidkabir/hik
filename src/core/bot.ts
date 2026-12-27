@@ -1,15 +1,16 @@
 // Plays the game with the same two calls that a thumb has. It only knows what is on the screen.
-import { runs } from './things';
 import type { Game } from './game';
+import { elsewhere } from './far-c';
+import { untilDown } from './body';
 import { camera } from './camera';
 import { Pace } from './pace';
 import { createRandom, type Random } from './random';
 import type { Run } from './run';
 import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
-import { CEMENT, HIC, HOUSE, JOGGER, LID, NOBODYS, STEP } from './tuning';
 import { rideLeft } from './skate';
 import { knocksAhead } from './live';
+import { BAGS, BODY, CEMENT, HIC, HOUSE, LID, NOBODYS, RUNS, STEP } from './tuning';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
 import { noticeOf } from './nearly';
@@ -53,9 +54,9 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
     if (run.body.bed || run.body.lying || run.body.nearly) return; // nothing to do but laugh
     if (run.body.over && !down && !(plan && run.t >= plan.press) && run.body.over.t >= who.reaction + SURPRISE) { plan = { press: run.t, release: run.t + HIC.tap }; return; } // he sees that there is no pavement, and does the only thing there is
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
-    const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (runs(q.id) ? JOGGER.speed : 0)); // it is announced at the edge
+    const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (RUNS[q.id]?.speed ?? 0)); // it is announced at the edge
     for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q) && (q.id !== 'cyclist' || q.caught !== undefined)) sight.set(q.key, t); // a cyclist is known by her bell
-    const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
+    const known = live.filter(q => !q.away && !q.harmless && !q.startled && !elsewhere(q, b) && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;
     aim = undefined;
     if (tries && !b.holding && !down && (!plan || t < plan.press)) { const p = tries.street(run); if (p) { plan = p; knew = ''; asked = -9; committed = p.release + 2 * STEP; } }
@@ -118,15 +119,17 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
 /** Where he stands now, whom he will meet, and `ways`: where he can stand behind the first n of them, if a release may be so much early or late. Times are seconds from now. */
 function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
   const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed, knocksAhead(run.live, b.x)); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
+  pace.loud = b.loud ?? 0; pace.loads = run.live.filter(q => q.id === 'bags' && !q.away && !q.harmless).map(q => [q.x - BODY.half, q.x + BAGS.far]); if (b.laden !== undefined) pace.loads.push([-Infinity, b.laden]); pace.tunnels = run.live.filter(q => q.id === 'underpass' && !q.away).map(q => q.x); // band C
   const start: Foothold = {
-    land: b.flying ? b.airFor - b.airT : -b.sinceLand, own: true, press: 0, hics: [],
-    hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g) } : { t: -9, hold: 0, height: 0 },
-    pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn,
+    land: b.flying ? untilDown(b) : -b.sinceLand, own: true, press: 0, hics: [],
+    hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g), ...(b.floats ? { slow: Math.max(0, b.v0 / b.g - b.airT) } : {}) } : { t: -9, hold: 0, height: 0 },
+    pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn, road: b.road && { at: b.road.at, t: -9, to: b.road.to },
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
   if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = rideLeft(run.ride) + ownEvery(b.x); // on a board, and in a trolley, his hiccups rest
   if (b.yawn) start.ownAt = b.yawn + ownEvery(b.x); // yawning, he has none
   else if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
+  if (b.echo !== undefined && !b.holding) { start.ownAt = Math.max(start.land + (b.flying ? STEP : 0), b.echo); start.echo = true; }
   const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
   const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one
   return { start, list, ways(n, margin) {

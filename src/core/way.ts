@@ -41,6 +41,7 @@ const KEEP = 14;
 const JETS = BODY.half + FOUNTAIN.half; // band F: so near the middle of a jet he is in it
 const CONE_LOOKS = 12; // both move; how often to look while they pass
 const OWN = 0.02; // his own hic is exact, up to a step or two
+const NOSE = 0.1; // metres that he may be nearer to somebody who walks too than reckoned: both go in steps, and what counts begins at the very nose of the dog, or the last of the geese
 const CLOSE = 0.04; // landing this short before a thing is not a plan
 
 export function meet(pace: Pace, thing: Thing, heardAt?: number): Meeting { return { ...times(pace, thing, heardAt), heardAt }; }
@@ -211,11 +212,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     return true;
   }
   if (thing.id === 'lead') { // over the dog, over the lead, over her: each at the moment when he is above it
-    for (let t = from; t <= to + STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= leadUnder(front - 2 * BODY.half, front) + LEAD.spare) return false; } // and a little more: the game goes in steps, and she comes towards him in them
+    for (let t = from - 2 * STEP; t <= to + 3 * STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= leadUnder(front - 2 * BODY.half - NOSE, front + NOSE)) return false; }
     return true;
   }
   if (thing.id === 'geese') { // over the whole family, with her neck up
-    for (let t = from; t <= to + STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= geeseUnder(front - 2 * BODY.half, front)) return false; }
+    for (let t = from - 2 * STEP; t <= to + 3 * STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= geeseUnder(front - 2 * BODY.half - NOSE, front + NOSE)) return false; }
     return true;
   }
   if (thing.id === 'bucket') { // wherever it is while he goes by: over his hat, over his bent knees, or somewhere else. A little before and after, too: a step is a step

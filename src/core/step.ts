@@ -1,5 +1,5 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
+import { bark, joinIn, drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
@@ -78,6 +78,7 @@ export function step(run: Run, s: Session): void {
   stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
   stepAside(run, front);
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
+  for (const q of run.live) if (q.id === 'otherhik' && q.caught === 0) { did(run, s, q, 'meet'); const hic = !run.fallen && !(run.visit && !run.visit.landed) ? joinIn(run.body) : undefined; if (hic) comeOut(run, s, hic); } // band D: both at once
   stepSqueak(run, s); // before the pigeons: with the shoe on they are up before he is there
   stepPigeons(run, s);
   for (const q of run.live) if (q.id === 'football') kicked(run, s, q);
@@ -158,7 +159,7 @@ function comeAlive(run: Run): void {
 function goodMorning(run: Run, s: Session): void {
   const { left, width } = camera(run);
   for (const q of run.live) if (q.id === 'parrot' && !q.called && !q.away && q.x - left - width < noticeOf(q) * run.street.speed(run.body.x)) { q.called = true; q.caught = 0; did(run, s, q, 'morning'); } // version 1.5: so is the parrot, and it sounds just like her
-  for (const q of run.live) if (runs(q.id) && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
+  for (const q of run.live) if (runs(q.id) && q.id !== 'otherhik' && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
 }
 
 /** While he is cured, and for a moment after, nothing is in his way. */

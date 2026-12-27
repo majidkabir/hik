@@ -7,12 +7,13 @@ import { createBot, PERFECT } from '../src/core/bot';
 import { doorAt, doorsAt } from '../src/core/far-e';
 import { createGame } from '../src/core/game';
 import { wake } from '../src/core/live';
-import { airTime } from '../src/core/physics';
+import { topOf } from '../src/core/body';
+import { airTime, hicHeight } from '../src/core/physics';
 import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { runs, type Thing } from '../src/core/things';
-import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, KINDER, NEW, PROOF, STEP } from '../src/core/tuning';
+import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, KINDER, NEW, OTHER, PROOF, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -144,5 +145,29 @@ describe('the night bus', () => {
   });
   it('has a roof: his own small one fits under it, a big one does not', () => {
     const { g, q, b } = scene(); until(g, () => b.x > q.x + 1.4, 4); hold(g, 0.45); until(g, () => !!g.run.fallen, 1); expect(g.run.fallen).toMatchObject({ by: 'bus', kind: 'bonk' });
+  });
+});
+
+describe('another Hik', () => {
+  const scene = (ahead = 7) => { const g = alone(2330), b = g.run.body, q = put(g, 'otherhik', b.x + BODY.half + ahead); return { g, q, b, v: g.run.street.speed(2330) }; };
+  it('comes the other way, and when they are 2 m apart both hiccup; they pass, and nobody is in anybody\'s way', () => {
+    const { g, q, b } = scene(), events = until(g, () => q.caught !== undefined, 3); expect(q.x - b.x - BODY.half).toBeCloseTo(OTHER.apart, 0);
+    expect(has(events, 'otherhik', 'meet')).toBe(true); expect(hics(events)).toMatchObject([{ how: 'own', power: 0 }]); expect(b.flying).toBe(true); pass(g, 0.25); const o = g.view().obstacles[0]!; expect(o.y).toBeGreaterThan(0.5); expect(o.both).toBeGreaterThan(0.3);
+    b.clock = -9; pass(g, 1.2); expect(b.x).toBeGreaterThan(q.x + 1); expect(g.run.fallen).toBeUndefined(); expect(g.progress.met).toContain('otherhik');
+  });
+  it('holding it in does not help, but it says how high; and a finger that stays down lets nothing more go', () => {
+    const { g, q, b, v } = scene(), T = (7 - OTHER.apart) / (v + 1); pass(g, T - 0.5); g.press(); until(g, () => q.caught !== undefined, 1); expect(b.holding).toBe(false); expect(topOf(b)).toBeCloseTo(hicHeight(0.5), 0);
+    g.release(); b.clock = -9; expect(hics(pass(g, 1.5))).toEqual([]);
+  });
+  it('in the air he has had his already', () => {
+    const { g, q, b, v } = scene(), T = (7 - OTHER.apart) / (v + 1); pass(g, T - 0.35); hold(g, 0.1); until(g, () => q.caught !== undefined, 1); expect(b.flying).toBe(true); expect(b.waiting).toBe(0); b.clock = -9; expect(hics(pass(g, 1))).toEqual([]);
+  });
+  it('the x on the pavement says where', () => {
+    const { g, q, b } = scene(); pass(g, 0.3); const x = g.view().marks.find(m => m.kind === 'x')!.x; until(g, () => q.caught !== undefined, 2); expect(b.x).toBeCloseTo(x, 1);
+  });
+  it('comes alone the first time; and once he knows him there may be a bin between them, and they cross over it', () => {
+    let bins = 0;
+    for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who), all = thingsOf(street); all.forEach((t, i) => { if (t.id !== 'otherhik') return; const next = all[i + 1]; if (next?.id === 'bin' && next.x < t.x) { bins++; expect(t.kinder).toBeFalsy(); } }); }
+    expect(bins).toBeGreaterThan(0);
   });
 });

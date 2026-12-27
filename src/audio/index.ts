@@ -37,6 +37,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   jogger: [[0, 'tomp'], [0.32, 'morning']],
   mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   squeak: [[0, 'eek']], mower: [[0, 'tock', 1], [0.08, 'whirr', -3]], letterbox: [[0, 'gulp']], leaves: [[0, 'rustle']], cure: [[0, 'tut']], kite: [[0, 'thrum'], [0.12, 'flutter', -4]],
+  otherhik: [[0, 'otherhic']],
   bus: [[0, 'bin', 1, 0.6], [0.12, 'tock', -4, 0.8]],
   drone: [[0, 'bin', 0, 0.8], [0.06, 'hover', -4]],
   garage: [[0, 'bin', 0, 0.62], [0.08, 'roller', -5]],
@@ -70,6 +71,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
   mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   squeak: ['eek', 'paper'], mower: ['whirr', 'tock'], letterbox: ['gulp', 'flutter', 'hat1'], leaves: ['rustle'], cure: ['ahem', 'tut', 'mmHm'], kite: ['thrum', 'flutter'],
+  otherhik: ['otherhic', 'flutter'],
   bus: ['busdoor', 'bin', 'tock'],
   drone: ['hover', 'bin', 'flutter'],
   garage: ['roller', 'bin', 'tock'],
@@ -306,7 +308,9 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'puddle': if (what === 'slide' && budget.fair('splish', 2)) hit('splish', T - 2, { pan: 0.05, rate: 0.94 + 0.12 * rnd() }); break;
       // A football: a foot on leather, far off. His head on it, nearer; and a child who has seen it, seldom
       case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
-      // Band D. The night bus: its bell, and 0.45 s later both doors
+      // Band D. Another Hik: his hiccup, on top of ours, from where he is
+      case 'otherhik': if (what === 'meet') hit('otherhic', T - 2, { t: 0.05, pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;
+      // The night bus: its bell, and 0.45 s later both doors
       case 'bus': if (what === 'bell') hit('busdoor', T - 5, { pan: 0.25, rate: 0.97 + 0.06 * rnd() }); break;
       // A drone: its four rotors, once, when it has found him
       case 'drone': if (what === 'comes' && budget.fair('hover', 5)) hit('hover', T - 8, { pan: 0.2, rate: 0.96 + 0.08 * rnd() }); break;

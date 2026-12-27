@@ -7,6 +7,7 @@ import type { Base } from './further/kit';
 import * as bus from './further/bus';
 import * as drone from './further/drone';
 import * as garage from './further/garage';
+import * as otherhik from './further/otherhik';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -19,6 +20,7 @@ export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'bus': bus.draw(p.ctx, { ...base(p, o, e), doors: o.doors, warn: o.warn }); return true;
     case 'drone': { const c = p.ctx; if ((o.leaves ?? 0) >= 1) return true; c.save(); c.translate(o.w * 50, 0); drone.draw(c, { ...base(p, o, e), y: 1.95, left: o.stays, bonk: o.bonk, away: o.leaves }); c.restore(); return true; } // it bobs 3 cm
+    case 'otherhik': { const c = p.ctx; c.save(); c.translate(o.w * 50, 0); otherhik.draw(c, { ...base(p, o, e), stride: e.calm ? undefined : o.t * 9, meet: o.both === undefined ? o.act : 1, hic: o.both }); c.restore(); return true; } // how high he is the picture has from `y`
     case 'garage': garage.draw(p.ctx, { ...base(p, o, e), gap: o.roll?.gap, dir: o.roll?.dir }); return true;
     default: return false;
   }

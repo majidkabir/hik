@@ -23,6 +23,8 @@ const SCENES: Record<string, Scene> = {
   'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+  otherhik: { things: [['otherhik', 7]] },
+  'otherhik.bin': { things: [['otherhik', 7.5], ['bin', 5.9]], touches: [[0.45, 1.2]] }, // they cross over a bin
   bus: { things: [['bus', 8]], touches: [[1.75, 1.15]] }, // quiet, all the way through
   'bus.shut': { things: [['bus', 8]], touches: [[1.0, 0.1]] }, // a hiccup in front of it: bell, and the doors
   drone: { things: [['drone', 5], ['kerb', 11.6], ['kerb', 20]], touches: [[2.35, 0.1], [4.12, 0.1]] }, // two small taps under it

@@ -14,7 +14,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, OTHER, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import { CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
@@ -166,6 +166,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
+    ...(q.id === 'otherhik' ? { off: undefined, both: q.caught !== undefined && q.caught < OTHER.hops ? q.caught / OTHER.hops : undefined } : {}),
     ...(q.id === 'bus' ? doorsAt(q.caught) : {}),
     ...(q.id === 'drone' ? { ...droneView(q, body.x, run.street.speed(body.x)), bonk: fallen?.by === 'drone' ? clamp(1 - fallen.t / DRONE.bonk) : undefined } : {}),
     ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),

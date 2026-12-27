@@ -8,7 +8,7 @@ import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { BUS, CROSSING, CYCLIST, DOG, DRONE, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
-import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
+import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, OTHER, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   t: number;              // seconds alive
@@ -160,6 +160,13 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = Math.max(q.act, look);
       break;
     }
+    case 'otherhik': // he walks his way; and when they meet both hop, and he is over and on
+      if (ahead <= JOGGER.startsAt) q.running = true;
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= OTHER.apart) { q.caught = 0; q.harmless = true; }
+      if (q.running && !waits) q.x -= (q.caught !== undefined && q.caught < OTHER.hops ? OTHER.leaps : JOGGER.speed) * STEP;
+      q.act = clamp((OTHER.sees - ahead) / 1.5);
+      q.y = q.caught === undefined ? 0 : OTHER.high * 4 * Math.max(0, q.caught / OTHER.hops * (1 - q.caught / OTHER.hops));
+      break;
     case 'lead': case 'jogger':
       if (ahead <= JOGGER.startsAt) q.running = true;
       if (q.running && !waits) q.x -= JOGGER.speed * STEP;

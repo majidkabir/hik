@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone, runs } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { LONG, LONG_ROOM, CROSSING, DRONE, FLOWERS, GARAGE, MOWER, SPRINKLER } from './tuning';
+import { DOG, LONG, LONG_ROOM, CROSSING, DRONE, FLOWERS, GARAGE, MOWER, SPRINKLER } from './tuning';
 import { BLINDS, BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, NEWS, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
@@ -117,7 +117,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const room = (b: Block): number => v() * Math.max(apart, b.kinder ? KINDER.room : 0); // what stands alone, or whatever comes after it
   function leaveAfter(b: Block, x: number): void {
     const id = b.ids[b.ids.length - 1]!, speed = walkSpeed(x), size = worstOf(id, spot, speed);
-    back = x + width(b, speed); tail = id; leave = b.row ? airTime(LID.plain) / 2 + airTime(LID.plain + size.hi) / 2 : exitTime(id, size, speed) + (b.name ? PHRASE.breath : 0);
+    back = x + width(b, speed); tail = id; leave = b.row ? airTime(LID.plain) / 2 + airTime(LID.plain + size.hi) / 2 : exitTime(id, size, speed) + (b.name ? PHRASE.breath : 0) + (b.ids[0] === 'dog' && b.ids.length > 1 ? DOG.held : 0);
     apart = b.kinder ? KINDER.room : 0;
     for (const one of b.ids) if (one in FRESH) o.stood?.push(one);
     if (b.kinder) for (const one of b.ids) if ((b.ids.length === 1 || one in FRESH) && o.kinder!.includes(one)) o.kinder!.splice(o.kinder!.indexOf(one), 1); // the next one is like any other

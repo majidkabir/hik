@@ -1,6 +1,6 @@
 // x and o. Nothing is estimated: a copy of Hik walks ahead with the same code, and we look where he hics and lands.
 import type { Mark } from '../contract';
-import { bark, goToBed, letOut, release, shake, stepBody, throwOn, type Body, type Hic } from './body';
+import { bark, joinIn, goToBed, letOut, release, shake, stepBody, throwOn, type Body, type Hic } from './body';
 import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, sneezes, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
@@ -37,6 +37,8 @@ class Copy {
     if (hic) this.comeOut(hic);
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there
+    const both = near.some(q => q.id === 'otherhik' && q.caught === 0) ? joinIn(b) : undefined; // and so will another Hik
+    if (both) { this.comeOut(both); return { hic: both, down, x: b.x, bump: false }; }
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
     for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); }
     const board = this.ride ? undefined : near.find(q => boards(q, b));

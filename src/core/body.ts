@@ -139,6 +139,12 @@ export function bark(b: Body): Hic | undefined {
   return { how: 'own', height: HIC.low };
 }
 
+/** Band D: he meets another Hik, and they hiccup together. On his feet: a small one, or as high as he has loaded if he was holding it in. In the air he is at it already. */
+export function joinIn(b: Body): Hic | undefined {
+  if (b.flying || b.cured > 0 || b.bed || b.lying || b.nearly || b.yawn) return undefined;
+  return b.holding ? release(b) : { how: 'own', height: HIC.low };
+}
+
 /** The highest point of the flight he is in. */
 export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
 

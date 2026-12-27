@@ -78,6 +78,11 @@ import * as arcade from './arcade';
 import * as zebra from './zebra';
 import * as neon from './neon';
 import * as musician from './musician';
+import * as gum from './gum';
+import * as owl from './owl';
+import * as cold from './cold';
+import * as scarecrow from './scarecrow';
+import * as queue from './queue';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -165,6 +170,11 @@ export const THINGS: Record<string, Thing> = {
   zebra: thing(zebra.draw, [{ name: 'waits for green', s: { t: 0.7 }, w: 2.9, x: 0.6, key: true }, { name: 'tell: wary', s: { t: 0.7, wary: 1 }, w: 2.9, x: 0.9, key: true }, { name: 'kick 0.3', s: { t: 0.7, wary: 1, kick: 0.3 }, w: 2.9, x: 1.2, key: true }, { name: 'afterwards', s: { t: 0.7, kick: 0.9 }, w: 2.9, x: 0.6 }]),
   neon: thing(neon.draw, [{ name: 'hums', s: { t: 0.7 }, w: 3.7, up: 3.7, key: true }, { name: 'tell: the H flickers', s: { t: 0.72, flick: [0.6, 0, 0] }, w: 3.7, up: 3.7 }, { name: 'H down, I falls, K flickers', s: { t: 0.7, drop: [1, 0.6, 0], flick: [0, 0, 0.5] }, w: 3.7, up: 3.7, key: true }, { name: 'all down', s: { t: 0.78, drop: [1, 1, 1] }, w: 3.7, up: 3.7, key: true }]),
   musician: thing(musician.draw, [{ name: 'waits on his case', s: { t: 0.7, wait: true }, w: 1.6, x: 0.4, up: 2.3, key: true }, { name: 'tell: ready', s: { t: 0.7, wait: true, ready: 1 }, w: 1.6, x: 0.4, up: 2.3 }, { name: 'walks, the beat', s: { t: 0.7, beat: 4.05 }, w: 1.4, x: 0.6, up: 2.3, key: true }, { name: 'between beats, glad', s: { t: 0.7, beat: 4.5, glad: 1 }, w: 1.4, x: 0.6, up: 2.3 }, { name: 'he fell', s: { t: 0.7, beat: 4.5, stop: 1 }, w: 1.4, x: 0.6, up: 2.3, key: true }]),
+  gum: thing(gum.draw, [{ name: 'blows a bubble', s: { t: 0.7 }, w: 0.5, key: true }, { name: 'down again', s: { t: 2.6 }, w: 0.5 }, { name: 'on a string', s: { t: 0.7, mode: 'string', foot: { x: 0.7, y: 0.2 } }, w: 1.2, x: 0.5 }, { name: 'tight: it holds him', s: { t: 0.7, mode: 'string', foot: { x: 1.1, y: 0.45 }, tight: 1 }, w: 1.5, x: 0.5, key: true }, { name: 'snap 0.3', s: { t: 0.7, mode: 'string', foot: { x: 1.3, y: 0.9 }, snap: 0.3 }, w: 1.6, x: 0.5, up: 1.6, key: true }]),
+  owl: thing(owl.draw, [{ name: 'looks about', s: { t: 0.7 }, w: 0.8, x: 0.6, up: 2.7, key: true }, { name: 'head right round', s: { t: 2.2 }, w: 0.8, x: 0.6, up: 2.7 }, { name: 'tell: breath', s: { t: 0.7, breath: 1 }, w: 0.8, x: 0.7, up: 2.9, key: true }, { name: 'hoot 0.5', s: { t: 0.7, breath: 1, hoot: 0.5, says: 'HOO' }, w: 0.8, x: 2.6, up: 2.9, key: true }, { name: 'pleased', s: { t: 0.7, after: 1 }, w: 0.8, x: 0.6, up: 2.7 }]),
+  cold: thing(cold.draw, [{ name: 'the corner', s: { t: 0.7 }, w: 1.6, x: 1.2, up: 3, key: true }, { name: 'it has him', s: { t: 0.9, reach: 1 }, w: 1.6, x: 2.2, up: 3 }, { name: 'breath 1', s: { t: 0.7, mode: 'breath', n: 1, k: 0.4 }, w: 0.9, x: 0.4, up: 1.2 }, { name: 'breath 2', s: { t: 0.7, mode: 'breath', n: 2, k: 0.5 }, w: 0.9, x: 0.4, up: 1.2 }, { name: 'breath 3: two in it', s: { t: 0.7, mode: 'breath', n: 3, k: 0.6 }, w: 0.9, x: 0.4, up: 1.2, key: true }, { name: 'burst', s: { t: 0.7, mode: 'breath', n: 3, k: 0.7, burst: 1 }, w: 1.1, x: 0.4, up: 1.4 }]),
+  scarecrow: thing(scarecrow.draw, [{ name: 'in the garden', s: { t: 0.7 }, w: 0.9, x: 1.4, up: 2.7, key: true }, { name: 'a neighbour greets it', s: { t: 0.9, greet: 1, says: 'Evening, Hik!' }, w: 0.9, x: 3.2, up: 2.9, key: true }]),
+  queue: thing(queue.draw, [{ name: '0: the paper', s: { t: 0.7, n: 0 }, w: 0.6, x: 0.3, key: true }, { name: '1', s: { t: 0.7, n: 1 }, w: 0.6, x: 0.2 }, { name: '2', s: { t: 0.7, n: 2 }, w: 0.6, x: 0.2, key: true }, { name: '3', s: { t: 0.7, n: 3 }, w: 0.6, x: 0.2 }, { name: '4', s: { t: 0.7, n: 4 }, w: 0.6, x: 0.2 }, { name: '5', s: { t: 0.7, n: 5 }, w: 0.6, x: 0.2 }, { name: 'the door', s: { t: 0.7, n: 'door', open: 1 }, w: 1.4, x: 0.6, up: 2.7, key: true }, { name: '0 he joined', s: { t: 0.7, n: 0, join: 1 }, w: 0.6, x: 0.5 }, { name: '1 tut', s: { t: 0.7, n: 1, tut: 1 }, w: 0.6, x: 0.5 }, { name: '4 tut', s: { t: 0.7, n: 4, tut: 1 }, w: 0.6, x: 0.5, key: true }, { name: '3 steps up', s: { t: 0.7, n: 3, step: 0.5 }, w: 0.6, x: 0.3 }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

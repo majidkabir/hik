@@ -5,6 +5,7 @@ import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, sneezes, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
 import { boards, getsIn, inTrolley, onSofa, rideLeft, sitDown, sitsOn, under, type Ride } from './skate';
+import { windAt } from './far-d';
 import { bedDown, beds, paceIn, splashes, yawns } from './far';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFA, SOFT, STEP, TROLLEY } from './tuning';
@@ -34,6 +35,7 @@ class Copy {
   step(): { hic?: Hic; down: boolean; x: number; top?: number; bump: boolean } {
     const { b, near } = this, flew = b.flying, hic = stepBody(b, this.speed(b.x) * paceIn(near, b), !(this.ride && !this.ride.back)), down = flew && !b.flying;
     for (const q of this.pollen) sneezes(q, b);
+    b.wind = windAt(near, b.x); // band C: a hiccup in there throws him less
     if (hic) this.comeOut(hic);
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there

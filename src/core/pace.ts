@@ -1,6 +1,6 @@
 // He never walks slower or faster because of the player, so where he is at any time is known in advance.
 import { smooth } from './physics';
-import { LEAN, STEP } from './tuning';
+import { BLOWER, HIC, LEAN, STEP } from './tuning';
 import type { Zone } from './things';
 
 /** Band B, the flower bed: at x he is thrown back so many metres, once. i: the step in which that happens, once it is known. */
@@ -34,6 +34,13 @@ export class Pace {
     while (this.xs.length > 1 && this.xs[this.xs.length - 1]! > x) this.xs.pop();
     for (const k of this.knocks) if (k.i !== undefined && (k.i >= this.xs.length || k.x > x)) { k.i = undefined; while (this.xs.length > 1 && this.xs[this.xs.length - 1]! >= k.x - k.back) this.xs.pop(); } // and nothing is kept from after a throw that is undone
   }
+  /** Band C: where a leaf blower blows at him, and what is left of a hiccup that comes out at t. */
+  winds: readonly (readonly [from: number, to: number])[] = [];
+  part(t: number): number { if (!this.winds.length) return 1; const x = this.xAt(t); return this.winds.some(([a, b]) => x >= a && x < b) ? BLOWER.part : 1; }
+  /** Can it be told, also when he is so much early or late? */
+  sure(t: number, margin: number): boolean { return !this.winds.length || this.part(t - margin - STEP) === this.part(t + margin + STEP); }
+  /** How high a small one of his own throws him, at t. */
+  ownHeight(t: number): number { return HIC.low * this.part(t); }
   /** When the middle of his feet is at x, for the first time. */
   timeAt(x: number): number {
     const { xs } = this;

@@ -13,7 +13,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
-import { BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, RUNS, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -83,7 +83,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     paper: run.paper && { ...run.paper }, yawn: b.yawn, slides: b.slide,
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
     sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
-    duckling: run.duckling?.t, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
+    duckling: run.duckling?.t, wind: b.wind !== undefined || undefined, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
     cart: run.ride && inTrolley(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
   };
 }
@@ -165,6 +165,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'duckling' && q.mother ? { home: clamp((q.caught ?? 0) / DUCKLING.home) } : {}),
+    ...(q.id === 'blower' ? { blow: { rev: q.caught === undefined || q.act ? 0 : 1, on: !q.act ? 0 : q.off === undefined ? 1 : clamp(1 - q.off / BLOWER.stops) } } : {}),
     ...(q.id === 'scooters' ? { kid: q.kid ?? 0, bell: q.caught !== undefined ? clamp(2 - 2 * q.caught / SCOOTERS.bell) : undefined, whee: q.off !== undefined && !fallen && q.off < SCOOTERS.glad ? Math.min(1, 3 * Math.sin(Math.PI * q.off / SCOOTERS.glad)) : undefined, off: undefined } : {}),
     ...(q.id === 'bucket' ? { swing: { angle: bucketAt(q.beat ?? 0, q.caught ?? 0).angle, speed: Math.cos(Math.PI * 2 * ((q.beat ?? 0) + (q.caught ?? 0)) / BUCKET.every) } } : {}),
     ...(q.id === 'geese' ? { wary: clamp((5 - q.x + body.x) / 2), act: q.caught !== undefined && q.caught > GEESE.lasts ? Math.max(0, 1 - (q.caught - GEESE.lasts) / 0.4) : q.act } : {}),

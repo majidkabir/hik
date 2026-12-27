@@ -148,6 +148,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   geese: { w: 2.1, lo: 0, hi: 0.5 }, // a goose and her three children, walking his way. So high with her neck down (GEESE.neck while it is up)
   bucket: { w: 2.1, lo: 0.69, hi: HANG }, // the window cleaner's bucket on its rope: as far as it swings at the height of his head. Its underside where it is lowest; where it is, and when: BUCKET
   scooters: { w: 0.75, lo: 0, hi: 0.55 }, // one of three children on scooters, crouched low: they come towards him one after another
+  blower: { w: 4.8, lo: 0, hi: 1.5 }, // a man with a leaf blower at the far end of his wind, beside the way. Nothing of it is solid: BLOWER
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -168,7 +169,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'letterbox+letterbox' | 'scooters+scooters+scooters' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox';
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'blower+undrawn' | 'letterbox+letterbox' | 'scooters+scooters+scooters' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox';
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
@@ -176,7 +177,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
-export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.2, 'flowers+bin': 0.25 }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
+export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.2, 'flowers+bin': 0.25, 'blower+undrawn': -0.73 }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
 /** Band B: the same for what is more than a pair. Two letterboxes: his hat is in the post from the one to the other. */
 export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'letterbox+letterbox': [1.3], 'scooters+scooters+scooters': [0.95, 0.95], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
 
@@ -226,11 +227,12 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   geese: { from: 1910, first: 'geese' },
   bucket: { from: 1790, first: 'bucket' },
   scooters: { from: 1950, first: 'scooters+scooters+scooters' },
+  blower: { from: 1820, first: 'blower', then: ['blower+undrawn'] },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
-export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo'];
+export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo', 'blower'];
 /** Version 1.5: what he never bumps into, whatever it does to him otherwise (far.ts). */
-export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo'];
+export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo', 'blower'];
 /** And what is in nobody's way: the way-finder walks through it, and the bot does not think about it. */
 export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper', 'duckling', 'photo'];
 /** Seconds of street that such a thing needs in front of it and behind it; `lead`, `trail`: and so many metres more in front and behind, at his pace. */
@@ -244,9 +246,10 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   football: { entry: 0.3, exit: 0.45, lead: 5 },
   duckling: { entry: 0.4, exit: 0.3 },
   photo: { entry: 0.4, exit: 0.4 },
+  blower: { entry: 0.4, exit: 0.2 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling', 'photo', 'geese', 'bucket', 'scooters'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling', 'photo', 'geese', 'bucket', 'scooters', 'blower'];
 /** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
 export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'geese', 'bucket', 'scooters'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -434,6 +437,11 @@ export const GEESE = { speed: -0.6, startsAt: 9, honks: 5, turns: 0.15, lasts: 1
  * They have one bell between them: the first rings it `rings` metres before he is there, out of the picture. Whoever goes over one is looked up after (`glad` seconds). Nobody is ever touched: whoever does not get over one has them go round him, and sits down.
  */
 export const SCOOTERS = { speed: 2, startsAt: 11, rings: 10, bell: 1.1, glad: 0.7 };
+/**
+ * Band C, from 1820 m. A man with a leaf blower stands at the far end of his wind and blows it at him: `reach` metres of street, from its front edge on. The machine shakes when his toes are `revs` metres from that, and it blows when he is there, until he is out of it.
+ * A hiccup that comes out while the middle of his feet is in the wind throws him only `part` as high, and so not as far: hold longer, or jump before it. It is still as loud. Nothing of it ends a walk by itself; once he knows it, there is a piece of missing pavement in the wind (`blower+undrawn`: about 1.4 m into it).
+ */
+export const BLOWER = { reach: 4, revs: 2.4, part: 0.7, starts: 0.15, stops: 0.4 };
 /** Who moves by themselves: so many metres a second towards him, from when they are so many metres in front of him. */
 export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, lead: JOGGER, geese: GEESE, scooters: SCOOTERS };
 /**

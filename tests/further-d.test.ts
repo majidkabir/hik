@@ -12,7 +12,7 @@ import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
 import { bucketAt, geeseUnder } from '../src/core/way';
-import { BLOCK_GAPS, BODY, BUCKET, COMING, DUCKLING, FRESH, FRESH_IDS, GEESE, HIC, PHOTO, PHOTOS, PROOF, SCOOTERS, SIZE, STEP } from '../src/core/tuning';
+import { BLOCK_GAPS, BLOWER, BODY, BUCKET, COMING, DUCKLING, FRESH, FRESH_IDS, GEESE, HIC, PHOTO, PHOTOS, PROOF, SCOOTERS, SIZE, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hold, pass, put, replay, until } from './play';
 
@@ -157,8 +157,37 @@ describe('three children on scooters', () => {
   it('has words in three languages', () => worded('scooters'));
 });
 
+describe('the leaf blower', () => {
+  /** His wind begins `ahead` metres in front of his toes. */
+  const scene = (ahead = 4, save = createProgress()) => { const g = emptyStreet(1800, { save }), b = g.run.body, q = put(g, 'blower', b.x + BODY.half + ahead); b.clock = -99; g.run.touched = true; g.run.street.at(b.x).zones.length = 0; return { g, q, b, save }; };
+  const top = (s: ReturnType<typeof scene>, held: number): number => { hold(s.g, held); let y = 0; until(s.g, () => { y = Math.max(y, s.b.y); return !s.b.flying; }, 2); return y; };
+  it('stands from 1820 m: the machine shakes before it blows, and it blows for as long as he is in it', () => {
+    expect(FRESH.blower).toMatchObject({ from: 1820, first: 'blower', then: ['blower+undrawn'] });
+    const { g, q, b, save } = scene(); let events = until(g, () => q.caught !== undefined, 2); expect(did(events, 'blower', 'rev')).toBe(true); expect(g.view().obstacles[0]!.blow).toEqual({ rev: 1, on: 0 }); const t = g.run.t;
+    events = until(g, () => q.act > 0, 2); expect(did(events, 'blower', 'blow')).toBe(true); expect(g.run.t - t).toBeGreaterThan(0.45); expect(b.x).toBeCloseTo(q.x, 1); expect(g.view().hik.wind).toBe(true); expect(g.view().obstacles[0]!.blow).toEqual({ rev: 0, on: 1 }); expect(save.met).toContain('blower');
+    events = until(g, () => q.off !== undefined, 2); expect(b.x - q.x).toBeCloseTo(BLOWER.reach, 1); expect(g.view().hik.wind).toBeUndefined(); expect(keys(g)).toContain('note.blower'); expect(g.run.fallen).toBeUndefined();
+  });
+  it('a hiccup in the wind goes 0.7 as high, and is as loud as ever', () => {
+    const out = top(scene(9), 0.5), s = scene(0.5); until(s.g, () => s.b.x > s.q.x + 0.3, 1); const lamp = put(s.g, 'lamp', s.b.x + 5.5); const inside = top(s, 0.5); expect(out).toBeCloseTo(hicHeight(0.5), 1); expect(inside / out).toBeCloseTo(BLOWER.part, 2); expect(lamp.startled).toBeGreaterThan(0);
+    const own = scene(0.5); until(own.g, () => own.b.x > own.q.x + 1, 1); own.b.clock = 99; let y = 0; until(own.g, () => own.b.flying, 1); until(own.g, () => { y = Math.max(y, own.b.y); return !own.b.flying; }, 2); expect(y).toBeCloseTo(HIC.low * BLOWER.part, 1); // his own, too
+  });
+  it('the o on the pavement knows about it', () => {
+    const s = scene(0.5); until(s.g, () => s.b.x > s.q.x + 0.3, 1); s.g.press(); pass(s.g, 0.4); const o = s.g.view().marks.find(m => m.kind === 'o')!.x; s.g.release(); until(s.g, () => !s.b.flying, 2); expect(s.b.x).toBeCloseTo(o, 0);
+  });
+  it('a hold that takes him over missing pavement anywhere else does not do it in the wind; a longer one does, and so does a hop before it', () => {
+    const over = (held: number, at: number): string | undefined => { const s = scene(6), hole = put(s.g, 'undrawn', s.q.x + 1.4); until(s.g, () => s.b.x >= s.q.x + at - held * v, 4); hold(s.g, held); until(s.g, () => !!s.g.run.fallen || s.b.x > hole.x + hole.w + 1, 3); return s.g.run.fallen && excuse(s.g)[0]; }, v = walkSpeed(1810);
+    expect(over(0.2, 1.2)).toMatch(/^fall\.blower\.[123]$/); expect(over(0.6, 0.9)).toBeUndefined(); expect(over(0.75, -0.2)).toBeUndefined();
+  });
+  it('the way-finder knows the wind: a perfect player gets past it and the hole in it, wherever his own hiccup stands', () => {
+    for (let k = 0; k < 8; k++) { const s = scene(11), hole = put(s.g, 'undrawn', s.q.x + 1.4), bot = createBot(s.g, PERFECT, 3); s.b.clock = k * 0.25; until(s.g, () => { bot.play(); s.g.drainEvents(); return !!s.g.run.fallen || s.b.x > hole.x + 6; }, 8); expect(s.g.run.fallen?.by, `clock ${k * 0.25}`).toBeUndefined(); expect(s.g.run.gags).toEqual([]); }
+  });
+  it('comes with a hole in its wind for whoever knows it, and has words in three languages', () => {
+    let n = 0; for (let seed = 1; seed <= 8; seed++) { const street = createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), all: Thing[] = []; for (let x = 0; x < 2500; x = street.at(x).door) all.push(...street.at(x).things); all.forEach((t, i) => { const next = all[i + 1]; if (t.id === 'blower' && next?.id === 'undrawn' && next.x < t.x + BLOWER.reach) { n++; expect(next.x + next.w).toBeLessThan(t.x + BLOWER.reach); } }); } expect(n).toBeGreaterThan(0); worded('blower');
+  });
+});
+
 describe('from 1500 m to 2100 m every street is proved, with these on it', () => {
-  const MINE = ['duckling', 'photo', 'geese', 'bucket', 'scooters'] as ObstacleId[], FAR = 2100, streets = [1, 2, 3, 4, 5, 6].map(seed => createStreet(seed, { later: true, rows: true, ...(seed % 2 ? { known: FRESH_IDS } : { kinder: [...MEETS], known: FRESH_IDS.filter(id => FRESH[id]!.from < 1700) }) }));
+  const MINE = ['duckling', 'photo', 'geese', 'bucket', 'scooters', 'blower'] as ObstacleId[], FAR = 2100, streets = [1, 2, 3, 4, 5, 6].map(seed => createStreet(seed, { later: true, rows: true, ...(seed % 2 ? { known: FRESH_IDS } : { kinder: [...MEETS], known: FRESH_IDS.filter(id => FRESH[id]!.from < 1700) }) }));
   const mine = function* (): Generator<[number, Street, Stretch]> { for (const [i, street] of streets.entries()) for (let x = 0; x < FAR; x = street.at(x).door) { const s = street.at(x); if (s.things.some(t => MINE.includes(t.id))) yield [i + 1, street, s]; } };
   it('the way that was found is walked on the real game', () => {
     const met = new Set<ObstacleId>(); for (const [seed, street, s] of mine()) { for (const t of s.things) met.add(t.id); const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); }

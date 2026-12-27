@@ -5,9 +5,23 @@ import { clamp } from './physics';
 import type { Run, Session } from './run';
 import { did, note } from './step';
 import { untilOwn } from './body';
-import { ASIDE, BODY, DUCKLING, HIC, LAMP, PHOTO, SIZE, STEP } from './tuning';
+import { ASIDE, BLOWER, BODY, DUCKLING, HIC, LAMP, PHOTO, SIZE, STEP } from './tuning';
 import { gateOf } from './visit';
 
+/** The wind of a leaf blower: what is left of a hiccup that comes out at x. */
+export const windAt = (live: readonly Live[], x: number): number | undefined => (live.some(q => q.id === 'blower' && !q.away && x >= q.x && x < q.x + BLOWER.reach) ? BLOWER.part : undefined);
+/** Where there is wind, for whoever reckons ahead. */
+export const windsOf = (things: readonly { id: string; x: number; away?: boolean }[]): [number, number][] => things.filter(q => q.id === 'blower' && !q.away).map(q => [q.x, q.x + BLOWER.reach]);
+/** The leaf blower: he is in its wind, or out of it again. */
+export function stepWind(run: Run, s: Session): void {
+  const b = run.body;
+  b.wind = windAt(run.live, b.x);
+  for (const q of run.live) if (q.id === 'blower' && !q.away) {
+    if (b.wind && !q.act && b.x >= q.x && b.x < q.x + BLOWER.reach) { q.act = 1; did(run, s, q, 'blow'); }
+    if (q.act && b.x < q.x + BLOWER.reach && run.blame?.id === q.id) run.blame.t = run.t;
+    if (q.act && q.off === undefined && b.x >= q.x + BLOWER.reach) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'over' }); if (!q.kinder) note(run, q.id); }
+  }
+}
 /** A lost duckling. He comes to it and it is on his hat; its mother stands 80 m on, and has it back. It costs nothing, and she has a word about it that nobody understands. */
 export function stepDuckling(run: Run, s: Session): void {
   const b = run.body, front = b.x + BODY.half, d = run.duckling;

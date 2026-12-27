@@ -22,6 +22,7 @@ export interface Body {
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
+  wind?: number;          // band C: what is left of a hiccup in a leaf blower's wind, 0..1. Not there: there is none
   water: number; cured: number; // seconds left
   sinceHic: number; sinceLand: number; sinceHeld: number;
 }
@@ -70,7 +71,7 @@ export function letOut(b: Body, hic: Hic): void {
   if (hic.how === 'slip') { b.afters = HIC.afters; b.holding = false; }
   if (hic.how === 'after') b.afters--;
   b.waiting = 0; b.clock = 0; b.sinceHic = 0; b.over = undefined;
-  launch(b, hic.height);
+  launch(b, hic.height * (b.wind ?? 1));
 }
 
 /**

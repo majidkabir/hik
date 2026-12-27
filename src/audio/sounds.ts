@@ -196,6 +196,8 @@ export const KIT = {
   yay: () => { const f = between(470, 520), one = (g: number, d: number): Buf => say(d, [0, g * 0.9, 0.5, g * 1.25, 1, g * 1.4], [[0, 760, 1, 520], [0, 1800, 1, 2500], 3300], [0, 0, 0.15, 1, 0.75, 0.8, 1, 0], { oq: 0.45, tilt: 4500, br: 0.08 }); return M([one(f, 0.13), 0, 0.8], [one(f * 1.12, 0.22), 0.16, 1]); },
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // band C. A leaf blower that starts at the second pull, blows for a second and is let go: a small engine behind a lot of air
+  blow: () => M([air(1.35, [0, 0, 0.12, 0.25, 0.3, 1, 0.8, 0.9, 1, 0], [0, 500, 0.3, 1250, 0.8, 1150, 1, 500], 0.7), 0, 0.9], ...Array.from({ length: 26 }, (_, i): [Buf, number, number] => [tick(150, 420, 0.02), 0.1 + i * 0.045 + between(0, 0.006), 0.16])),
   // band C. The one bell that three children share: smaller than hers, and rung by a thumb that has to be quick
   tring: () => { const ding = (): Buf => hit(0.16, [[2794, 1, 0.06], [4260, 0.45, 0.045], [5900, 0.2, 0.03]], 0.001); return M([ding(), 0, 0.7], [ding(), 0.07, 1], [ding(), 0.14, 0.85]); },
   // band C. Water in a bucket at the end of its swing: up one side, a little over the edge, and the handle

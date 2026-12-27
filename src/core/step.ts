@@ -15,7 +15,7 @@ import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
-import { snaps, stepDuckling } from './far-d';
+import { snaps, stepDuckling, stepWind } from './far-d';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
@@ -66,6 +66,7 @@ export function step(run: Run, s: Session): void {
   }
   if (stepRare(run, s)) return;
   walk(run, s);
+  stepWind(run, s); // before anything else can make him hiccup
   for (const q of run.live) if (sneezes(q, run.body)) { run.blame = { id: q.id, t: run.t }; if (!run.visit) run.stumble = STEP; s.known.add(q.id); meets(run, s, q); s.emit({ type: 'sneeze' }); } // band B: the pollen of a flower bed throws him back
   stepSights(run, s);
   const front = run.body.x + BODY.half;

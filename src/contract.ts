@@ -8,7 +8,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters'; // band C, from 1760 m
+  | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower'; // band C, from 1760 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -101,6 +101,7 @@ export interface HikView {
   sofa?: { key: number; t: number }; // band B: he sits on the removal men's sofa, the obstacle with this key, for so many seconds, and they carry him. His y stays 0: draw him on its seat, 1.3 m along and 0.95 m up, behind its arms
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
   bare?: boolean;        // band B: his hat is in the post (a letterbox ate it): draw him without it
+  wind?: boolean;        // band C: he is in a leaf blower's wind, and leans into it. A hiccup in there throws him only 0.7 as high
   duckling?: number;     // band C: a lost duckling sits on his hat, for so many seconds
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
 }
@@ -166,6 +167,7 @@ export interface ObstacleView {
   glad?: number;         // lead: 0..1..0 after he went over all of it: the dog looks up after him and jumps
   tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
   swing?: { angle: number; speed: number }; // bucket: radians from straight down, plus is to the right, about a hook 3.2 m over its middle; and -1..1 which way it is moving
+  blow?: { rev: number; on: number }; // blower: 0..1, the machine shakes and is about to blow; 0..1, how hard it blows
   kid?: 0 | 1 | 2;       // scooters: which of the three. bell 1..0: it has rung; whee 0..1..0: he went over, and the child looks up after him
   bell?: number;
   whee?: number;

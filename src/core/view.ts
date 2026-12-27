@@ -12,7 +12,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { SPRINKLER } from './tuning';
-import { BODY, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { BODY, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -35,6 +35,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
     texts: run.texts.filter(t => t.from === undefined && (!run.thumb || t.style !== 'place')).map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
+    leaves: run.leaves ? 1 - run.leaves / LEAVES.blind : undefined,
     boo: lifted, hitStop: run.fallen ? (run.fallen.kind === 'out' ? Math.max(0, run.fallen.t - NEARLY.looks) : run.fallen.t) : 0, // the pencil waits until he has understood
     slopeAt: street.ground,
     seed: run.seed, missed: progress.missed,
@@ -125,6 +126,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
     ...(q.id === 'mower' && q.caught !== undefined ? { round: ((q.beat ?? 0) + q.caught) % (MOWER.in + MOWER.out) } : {}),
     ...(q.id === 'letterbox' ? { post: postView(run, q) } : {}),
+    ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];

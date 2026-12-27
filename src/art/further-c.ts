@@ -4,6 +4,7 @@ import type { HikView, ObstacleView } from '../contract';
 import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Base } from './further/kit';
+import * as leaves from './further/leaves';
 import * as letterbox from './further/letterbox';
 import * as mower from './further/mower';
 import * as squeak from './further/squeak';
@@ -16,6 +17,7 @@ const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, cal
 export function bandC(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'squeak': squeak.draw(p.ctx, { ...base(p, o, e), open: o.unwrapped, taken: (o.unwrapped ?? 0) >= 1 }); return true;
+    case 'leaves': leaves.draw(p.ctx, { ...base(p, o, e), burst: o.burst, empty: o.burst !== undefined && o.burst <= 0 }); return true;
     case 'letterbox': { const q = o.post; letterbox.draw(p.ctx, { ...base(p, o, e), want: q?.want, eat: q?.eat, give: q?.give, full: q?.full, from: q && { x: q.from[0], y: q.from[1] } }); return true; }
     case 'mower': { // its strip of lawn is 1.06 m wide and it mows the middle of it: 0.25 m of grass before its front edge
       const r = o.round, c = p.ctx; c.save(); c.translate(-25, 0);
@@ -25,6 +27,7 @@ export function bandC(p: Pen, o: ObstacleView, e: Env): boolean {
     default: return false;
   }
 }
+export { leavesOver } from './further/leaves';
 /** The new shoe on his foot, where the sock was, once the parcel has let go of it (0.35 s of the 20): how far it is through a squeak. It gives at every second step. Not there: he has none on. */
 export function shoeOn(h: HikView): number | undefined {
   if (h.squeak === undefined || h.squeak > 19.65) return undefined;

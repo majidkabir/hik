@@ -17,6 +17,8 @@ const SCENES: Record<string, Scene> = {
   'mower.grass': { things: [['mower', 9]], set: ([m]) => { m!.beat = 1.7; } }, // it has just gone in: he walks through
   letterbox: { things: [['letterbox', 4], ['letterbox', 10.2]], set: ([, two]) => { two!.gives = true; } }, // the first eats his hat, the second gives it back
   'letterbox.cone': { things: [['letterbox', 3], ['cone', 8], ['letterbox', 12]], touches: [[0.95, 0.3]], set: ([, cone, two]) => { cone!.posted = true; two!.gives = true; } }, // a cone that does not know him
+  leaves: { things: [['leaves', 4]] }, // he walks into the wheelbarrow
+  'leaves.clean': { things: [['leaves', 6]], touches: [[0.62, 0.45]] }, // and jumps it clean
 };
 const REST = 3.4, ROOM = 30;
 

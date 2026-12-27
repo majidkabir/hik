@@ -14,7 +14,7 @@ import { stepPost } from './post';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, FRESH, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, FRESH, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, LEAVES, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -68,6 +68,7 @@ export function step(run: Run, s: Session): void {
   stepSqueak(run, s); // before the pigeons: with the shoe on they are up before he is there
   stepPigeons(run, s);
   stepPost(run, s);
+  if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -179,6 +180,7 @@ function meetThings(run: Run, s: Session): void {
     if (at === 'hat' && !run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
     if (q.id === 'skateboard') continue; // he is over it, or under way
+    if (q.id === 'leaves') { rustle(run, s, q); continue; } // band B: it never ends a walk
     if (q.id === 'cat' && b.flying) { scare(q, s.emit); continue; } // he comes down on it: it is off from under his feet. Only whoever walks into it falls over it
     if (rollsOver(run.ride, q)) bowl(run, s, q);
     else if (q.id === 'kerb') stumble(run, s, q);
@@ -199,6 +201,11 @@ function barked(run: Run, s: Session): void {
   if (hic) comeOut(run, s, hic);
   if (!can || run.barked || !run.touched) return;
   run.barked = true; say(run, 'note', hic || later ? 'dog.small' : 'dog.held', b.x + TEXT.ahead + (hic ? airTime(HIC.low) * run.street.speed(b.x) : 0));
+}
+/** Band B: he is in the wheelbarrow of leaves, on his feet or from above. They are over the whole picture for a second; the barrow is empty from now on. Once in a walk the house has something to say. */
+function rustle(run: Run, s: Session, q: Live): void {
+  q.harmless = true; q.caught = 0; q.nearest = 9; run.leaves = LEAVES.blind; s.emit({ type: 'leaves' });
+  if (s.progress.met.includes('leaves') && run.touched && !run.raked) { run.raked = true; say(run, 'note', 'twice.leaves', run.body.x + TEXT.ahead + LEAVES.blind * run.street.speed(run.body.x)); } // where he will be when he can read again
 }
 /** He is on a skateboard. He has met it now, whichever way round. */
 function stepOn(run: Run, s: Session, q: Live): void {

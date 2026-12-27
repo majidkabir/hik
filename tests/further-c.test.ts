@@ -8,7 +8,8 @@ import { createProgress } from '../src/core/run';
 import { createBot, PERFECT } from '../src/core/bot';
 import { createStreet } from '../src/core/street';
 import type { Thing } from '../src/core/things';
-import { BLOCK_GAPS, BODY, FRESH, FRESH_IDS, LETTERBOX, MOWER, NEW, SQUEAK } from '../src/core/tuning';
+import { exitTime } from '../src/core/gaps';
+import { BLOCK_GAPS, BODY, FRESH, FRESH_IDS, LEAVES, LETTERBOX, MOWER, NEW, SIZE, SQUEAK } from '../src/core/tuning';
 import { mowing } from '../src/core/way';
 import { emptyStreet, hold, pass, put, until } from './play';
 
@@ -143,5 +144,32 @@ describe('the hungry letterbox', () => {
   it('has words in three languages, and the house has its say when the hat is back', () => {
     for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.letterbox', 'twice.letterbox', 'fall.letterbox.1', 'fall.letterbox.2', 'fall.letterbox.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3);
     const { g, b, two } = scene(2, 6, { ...createProgress(), met: ['letterbox'] }); until(g, () => b.x > two.x + 0.5, 4); expect(g.view().texts.map(t => t.key)).toContain('twice.letterbox');
+  });
+});
+
+describe('the wheelbarrow of leaves', () => {
+  /** A wheelbarrow `ahead` metres in front of his toes. His own hiccup is a long way off. */
+  const scene = (ahead = 2, save = createProgress()) => { const g = emptyStreet(1410, { save }), b = g.run.body, q = put(g, 'leaves', b.x + BODY.half + ahead); b.clock = -9; g.run.touched = true; return { g, b, q }; };
+  it('stands from 1400 m and never ends a walk: whoever walks into it has leaves over the whole picture for a second', () => {
+    expect(FRESH.leaves).toMatchObject({ from: 1400, first: 'leaves' });
+    const { g, b, q } = scene(); expect(g.view().leaves).toBeUndefined();
+    expect(until(g, () => !!g.run.leaves, 2)).toContainEqual({ type: 'leaves' }); expect(b.x + BODY.half).toBeCloseTo(q.x, 1); expect(g.view().leaves).toBeCloseTo(0, 1);
+    pass(g, LEAVES.blind / 2); expect(g.view().leaves).toBeCloseTo(0.5, 1); expect(g.view().obstacles[0]!.burst).toBeLessThan(0.5);
+    pass(g, LEAVES.blind / 2 + 0.02); expect(g.view().leaves).toBeUndefined(); expect(g.run.fallen).toBeUndefined(); expect(b.x).toBeGreaterThan(q.x + q.w); expect(q.caught).toBeGreaterThan(LEAVES.settles / 2); // and the barrow is empty by the time it is out of the picture
+  });
+  it('coming down in it is the same; jumping it clean, he sees everything', () => {
+    const { g, b, q } = scene(2.2); hold(g, 0.1); expect(until(g, () => !!g.run.leaves || b.x > q.x + q.w + 1, 2)).toContainEqual({ type: 'leaves' }); expect(b.flying).toBe(true); pass(g, 1); expect(g.run.fallen).toBeUndefined();
+    const clean = scene(5), v = clean.g.run.street.speed(1410), h = hicHeight(0.45); pass(clean.g, 5 / v + (clean.q.w + 2 * BODY.half) / v / 2 - airTime(h) / 2 - 0.45); const events = [...hold(clean.g, 0.45), ...pass(clean.g, 1)];
+    expect(has(events, 'leaves')).toBe(false); expect(clean.g.run.leaves).toBeFalsy(); expect(clean.b.x).toBeGreaterThan(clean.q.x + clean.q.w); expect(clean.q.caught).toBeUndefined();
+  });
+  it('the street stays empty behind it until he can see again, and 0.45 s more', () => {
+    const v = 4.7, through = (SIZE.leaves.w + 2 * BODY.half) / v; // from his toes at it to his heels out of it
+    expect(exitTime('leaves', SIZE.leaves, v) + through).toBeGreaterThanOrEqual(LEAVES.blind + 0.45);
+  });
+  it('leaves in his eyes are his excuse while they last; the house has its say the second time', () => {
+    const { g, b } = scene(1); until(g, () => !!g.run.leaves, 2); g.run.street.at(b.x).zones.length = 0; put(g, 'crossout', b.x + 1.5); until(g, () => !!g.run.fallen, 2);
+    expect(g.run.fallen!.by).toBe('crossout'); expect(g.view().texts.map(t => t.key).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.leaves\.[123]$/)]);
+    const known = scene(1, { ...createProgress(), met: ['leaves'] }); until(known.g, () => !!known.g.run.leaves, 2); expect(known.g.view().texts.map(t => t.key)).toContain('twice.leaves');
+    for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.leaves', 'twice.leaves', 'fall.leaves.1', 'fall.leaves.2', 'fall.leaves.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3);
   });
 });

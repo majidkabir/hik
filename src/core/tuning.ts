@@ -121,6 +121,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   squeak: { w: 0.46, lo: 0, hi: 0.32 }, // a parcel. Nothing of it is solid: he walks into it and it opens
   mower: { w: 0.6, lo: 0, hi: 0.5 }, // a robot lawn-mower, while it is out on the pavement. On the grass nothing of it is in the way
   letterbox: { w: 0.46, lo: 0, hi: 1.2 }, // a letterbox at the wall. Nothing of it is in the way: it only takes his hat as he goes by
+  leaves: { w: 1.2, lo: 0, hi: 0.8 }, // a wheelbarrow heaped with leaves. Nothing of it stops him: whoever touches it has them in his face
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -169,6 +170,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   squeak: { from: 1310, first: 'squeak', excuses: 3 },
   mower: { from: 1340, first: 'mower', excuses: 3 },
   letterbox: { from: 1370, first: 'letterbox+letterbox', then: ['letterbox+cone+letterbox', 'letterbox+cone+cone+letterbox'], excuses: 3 },
+  leaves: { from: 1400, first: 'leaves', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -191,6 +193,12 @@ export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, sea
  */
 export const SQUEAK = { lasts: 20, opens: 0.35, loud: 1.7, hears: ['cat', 'pigeons', 'bikes'] as ObstacleId[], every: 2, entry: 0.3, exit: 0.1 };
 /**
+ * Band B, from 1400 m. A wheelbarrow heaped with leaves, 1.2 m long and 0.8 m high. It never ends a walk: whoever touches it, on his feet or coming down in it, has the leaves over the whole picture for `blind` seconds
+ * (they slide off one after another, so the street comes back bit by bit), and the barrow is empty after `settles` seconds. Whoever jumps it clean sees everything. `exit`: so long after its back edge
+ * the street stays empty, so that what comes next is read 0.45 s after the last leaf has gone, and before anything has to be done about it.
+ */
+export const LEAVES = { blind: 1, settles: 0.8, exit: 1.1 };
+/**
  * Band B, from 1370 m. A letterbox at the wall, in nobody's way. It eats his hat as he goes by (in `eats` seconds; only a hat of his own that is on his head) and posts it to the next one, which gives it back in `gives` seconds.
  * They always stand in twos, `BLOCK_GAPS` apart. Without the hat the cones do not know him: a cone between the two catches no hiccup, and stands where it stands (`Thing.posted`). `sees`: so far away it has seen the hat.
  * `lost`: if he never gets to the second one, the post brings the hat back after so many seconds. From then on they also come with one cone or two between them, where the street is made of cones.
@@ -203,7 +211,7 @@ export const LETTERBOX = { eats: 0.35, gives: 0.45, sees: 3, lost: 9, entry: 0.3
  */
 export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, beats: 8 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['squeak', 'letterbox', 'mower'];
+export const OWN_RULE: ObstacleId[] = ['squeak', 'letterbox', 'mower', 'leaves'];
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

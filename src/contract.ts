@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'squeak' | 'mower' | 'letterbox'; // band B, from 1310 m: the parcel with the squeaky shoe
+  | 'squeak' | 'mower' | 'letterbox' | 'leaves'; // band B, from 1310 m: the parcel with the squeaky shoe
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -121,6 +121,7 @@ export interface ObstacleView {
   // Band B, from 1310 m
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out
   post?: { want: number; eat?: number; give?: number; full?: boolean; from: [x: number, y: number] }; // letterbox. want 0..1: it has seen his hat. eat 0..1: the hat goes in. full: it has one inside. give 0..1: the hat comes out of this one and flies back to him. from: where his hat is, metres from its front edge and up
+  burst?: number;        // leaves (the wheelbarrow): 1..0 after he touched it; 0 from then on, and it is empty
   unwrapped?: number;    // squeak (the parcel): 0..1 through opening, once he has walked into it. The shoe is on his foot from then on (hik.squeak)
 }
 
@@ -153,6 +154,7 @@ export interface PavementText { key: string; vars?: Record<string, string | numb
 }
 
 export interface GameView {
+  leaves?: number;         // band B: 0..1 through the second in which leaves lie over the whole picture (0: all of them, 1: the last have slid off)
   told?: Told;             // from the fall on
   beat?: { n: number; since?: number }; // somebody else got so many metres (?beat=397, src/app/beat.ts): a flag stands there. since: seconds since he passed it, once
   poster?: { title: string; name: string }; // the small LOST poster that hangs there after a fall; name: '' if the hand has nothing to write there
@@ -211,6 +213,7 @@ export type GameEvent =
   | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
   | { type: 'squeak'; on: boolean } // band B: he has walked into the parcel and has the squeaky shoe on; or its 20 s are over
   | { type: 'post'; back: boolean } // band B: a letterbox has eaten his hat; or the next one has given it back
+  | { type: 'leaves' } // band B: he has touched the wheelbarrow, and the leaves are everywhere
   | { type: 'mower'; out: boolean } // band B: the robot mower drives out on the pavement, or back in
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }

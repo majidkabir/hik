@@ -9,7 +9,7 @@ import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
 import { hatAhead, LOOKS, waltz } from './nearly';
 import { drawObstacle, drawPickup, jogger, drips, type Env, wordHeight } from './things';
 import { hatThief, onBoard } from './further';
-import { shoeOn } from './further-c';
+import { leavesOver, shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
@@ -224,6 +224,7 @@ export function createArt(): Art {
     }
     if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));
     if (v.slip) carried(ctx, p, cam, v, o.safeTop, o.tr, lookAt); // the excuse that nobody had time to read (slip.ts)
+    if (v.leaves !== undefined && !h.fall) leavesOver(ctx, o.w, o.h, v.leaves, v.t, still); // band B: he is in the wheelbarrow, and for a second so are we
     ctx.restore();
   }
   const nearest = (v: GameView): number => { for (const q of v.obstacles) if (q.id === 'cone' && Math.abs(q.x - v.hik.x) < 3) return q.x > v.hik.x ? 1 : -1; return Math.sin(v.camX * 0.8) > 0 ? 0.9 : -0.9; };

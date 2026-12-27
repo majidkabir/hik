@@ -118,6 +118,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   pigeons: { w: 1.6, lo: 0, hi: 0.3 }, // nothing of them is solid
   dog: { w: 0.4, lo: 0, hi: 0.3 }, // nor of the dog: it is behind a fence
   sprinkler: { w: 1.0, lo: 0, hi: 0.3 }, // the wet part of the pavement. Only the middle of his feet counts, as for a hole
+  squeak: { w: 0.46, lo: 0, hi: 0.32 }, // a parcel. Nothing of it is solid: he walks into it and it opens
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -153,7 +154,7 @@ export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, '
  * earlier on later walks, never before `never`. `first`: how it stands the first time, alone and with room; `cones`: the same where the street is made of cones. `then`: what else it does once he knows it.
  * None of them stands where the world is drunk, or in the easy stretch that a walk begins with.
  */
-export interface Fresh { from: number; first: Pick; cones?: Pick; then?: Pick[] }
+export interface Fresh { from: number; first: Pick; cones?: Pick; then?: Pick[]; excuses?: number } // excuses: how many he has for it, if not two (src/content/further.*.ts)
 export const NEW = { sooner: 200, never: 300, cones: 3 as PlaceId };
 export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   cat: { from: 550, first: 'cat+bin', cones: 'cat+cone' },
@@ -161,6 +162,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   skateboard: { from: 750, first: 'skateboard' },
   pigeons: { from: 850, first: 'pigeons' },
   dog: { from: 950, first: 'dog', then: ['dog+lamp'] },
+  squeak: { from: 1310, first: 'squeak', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -175,6 +177,15 @@ export const SKATE = { ride: 2.5, landed: 0.1, bowls: ['bin', 'cone'] as Obstacl
 /** A lawn sprinkler. It begins when his front is `wakes` metres away, so that its round is the same for whoever walks at his pace; then `on` seconds of water on the pavement and `off` seconds of none. Wet, and on his feet, he slips. `beats`: at how many moments of the round it can begin. */
 export const SPRINKLER = { wakes: 7, on: 1, off: 1, beats: 8 };
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
+/**
+ * Band B, from 1310 m. A parcel on the pavement, and in it one new shoe. Nothing of it is solid: he walks into it (his feet on the pavement) and it opens in `opens` seconds, and for `lasts` seconds everything hears him coming.
+ * `hears`: what takes each of his steps for a hiccup as loud as `loud` metres, as far away as it hears a hiccup: the cat is off and takes its bin with it, the pigeons are up before he is there (and his hat stays),
+ * the bicycles go over by themselves. None of that can spoil a way that was proved without the shoe. THE PRAM GOES IN HERE when there is one: the baby wakes as at a loud hiccup. Whoever hops the parcel has no shoe.
+ * `every`: it is one shoe, so every second step squeaks.
+ */
+export const SQUEAK = { lasts: 20, opens: 0.35, loud: 1.7, hears: ['cat', 'pigeons', 'bikes'] as ObstacleId[], every: 2, entry: 0.3, exit: 0.1 };
+/** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further.test.ts. */
+export const OWN_RULE: ObstacleId[] = ['squeak'];
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

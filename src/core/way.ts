@@ -73,7 +73,7 @@ export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SIT
 function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) => boolean, hics: number[], near: readonly Meeting[]): boolean {
   const { thing, from, to } = m;
   const y = (t: number): number => (hop ? hopY(hop.height, t - hop.t) : 0);
-  if (thing.id === 'pigeons' || thing.id === 'dog') return true; // they are in nobody's way
+  if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'squeak') return true; // they are in nobody's way
   if (thing.id === 'bikes') {
     return (m.heardAt ?? Infinity) + BIKES.fall <= from || hics.some(t => heard(pace, thing, t, BIKES.hears) && t + BIKES.fall <= from);
   }

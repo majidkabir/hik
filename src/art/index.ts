@@ -9,6 +9,7 @@ import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
 import { hatAhead, LOOKS, waltz } from './nearly';
 import { drawObstacle, drawPickup, jogger, drips, type Env, wordHeight } from './things';
 import { hatThief, onBoard } from './further';
+import { shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
@@ -162,7 +163,7 @@ export function createArt(): Art {
     const family = hl === 3 ? nearest(v) : 0, count = tallyOf(v, ride), least = (a: number | undefined, t: number | undefined): number | undefined => (t !== undefined && (a === undefined || t < a) ? t : a), pose = poseOf(h, still, step, { oneEye: v.tricks.includes('oneEye') && h.holding, family, face: clamp(1 + (64 - ppm * 390 / o.w) / 60, 1, 1.2), paused: v.paused, ride, join, near: count?.cm ? count.t : undefined, proud: v.texts.reduce<number | undefined>((a, q) => (q.style === 'last' || q.style === 'sitting' ? least(a, q.passed) : a), undefined), feat: feat?.t }); if (h.hats && h.fall) { // they fly on over what he fell over, and wait on the other side. Where that is too wide they stay behind him
       const me = h.x + fallDx, at = culprit && culprit.x + culprit.w > me ? culprit.x + culprit.w + 0.5 : me + 0.85; if (at + 0.75 < v.camX + v.streetW) pose.layAt = (at - me) * 100; else { pose.layAt = -39; pose.layStep = -18; } }
     const trip = h.stumble; if (trip !== undefined && trip > 0 && trip < 1) stumble(pose, trip);
-    pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
+    pose.squeak = shoeOn(h); pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
     const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };
     let hikY = h.y, front: (() => void) | undefined, hide = false, hikDx = fallDx, cut: number | undefined;
     if (h.board && !h.fall) { hikY += 0.12; onBoard(pose, h.board, v.t, still); } // version 1.4: he stands on it

@@ -12,6 +12,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { SPRINKLER } from './tuning';
+import { SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -76,7 +77,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    due: dueOf(run, part), board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
+    due: dueOf(run, part), squeak: run.squeak || undefined, board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
   };
 }
 
@@ -116,6 +117,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];
   // holding shuts one eye, and the copy goes

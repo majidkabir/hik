@@ -224,6 +224,17 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **The strike:** for whoever knows the board, a sentence: `skateboard`, `bin`, `bin`, 0.95 s apart (places 1, 2, 4). On foot it is a hop and two bins; on the board it is two bins lying down.
 - **Sounds** (each seldom, soft, and none of them a note): `mrow` and `prrt`, `sprinkle`, `deck` and `wheels`, `wings`, `woof`.
 
+**Further out, band B, from 1310 m.** The same law as above: first alone, 200 m sooner once met, never before 300 m, proved like everything else. Their words are in `src/content/further.*.ts` (three excuses each, the line from the house as `twice.<id>`, and the name, which is written on the pavement the first time he has got past one). Rules: `SQUEAK` in `tuning.ts`, `src/core/squeak.ts`; `tests/further-c.test.ts`. Pictures: `?dist=1400&farc=<id>` (`src/app/farhand-c.ts`, `tools/far-shots-c.py`).
+
+| id | What | First at | Size w × h (m) | What it does | How to play it | Window | The joke |
+|---|---|---|---|---|---|---|---|
+| `squeak` | A parcel on the pavement, and in it one new shoe | 1310 m | 0.46 × 0.32, nothing solid | **Never ends a walk.** He walks into it (his feet on the pavement) and it opens in 0.35 s: for 20 s the shoe is on the foot that had only a sock, and it squeaks at every second step. **Everything hears him coming:** each step counts as a loud hiccup for the `cat` (it is off, and takes its bin with it), the `pigeons` (up before he is there, so his hat stays) and the `bikes` (they go over by themselves), each as far away as it hears a hiccup. Not while he is in the air. Whoever hops the parcel has no shoe. | Walk into it for a present, or hop it to stay quiet | none needed | It came in the post. It has been talking ever since. |
+
+- **Proved:** the parcel is in nobody's way, and what hears the shoe only does what a loud hiccup of his own, early enough, would have made it do; so a way that was proved without the shoe holds with it. That is why cones, sleeping bins and lamp posts do not hear it.
+- **The hook for the pram:** `SQUEAK.hears` in `tuning.ts`. A baby that should wake when he comes squeaking is added there, and wakes as at a loud hiccup; `squeaking(run)` in `src/core/squeak.ts` says whether the shoe is on.
+- **His excuse while it lasts:** whatever he falls over with the shoe on, he blames the shoe (`fall.squeak.1` to `.3`).
+- **Sounds:** `eek` (rubber on stone, too short and too rough to be a note): the first six steps with it, then at most every 1.7 s; `paper` when the parcel is torn open.
+
 **What each place is made of**
 
 | Place | Drawn from |

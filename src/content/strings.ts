@@ -1,6 +1,24 @@
 // Every word in the game: English, Danish, Persian. English and Danish are the tables of docs/STORY.md section 11; tests/app.test.ts compares them. Persian is written for itself: docs/PERSIAN.md says why it is what it is.
 import type { Lang } from '../contract';
 import { WISH_TEXT } from './wishes';
+import { FURTHER as FURTHER_EN } from './further.en';
+import { FURTHER as FURTHER_DA } from './further.da';
+import { FURTHER as FURTHER_FA } from './further.fa';
+
+/**
+ * The further things whose words are in src/content/further.*.ts (docs/FURTHER-WORDS.md): his three excuses after a fall by it (`fall.<id>.1` to `.3`),
+ * the line about it on the slip from the house when it has stopped him twice running (`twice.<id>`), and what it is called, written on the pavement the first time he has got past one (`name.<id>`).
+ */
+type Worded<I extends string> = `fall.${I}.${1 | 2 | 3}` | `twice.${I}` | `name.${I}`;
+function worded<I extends string>(...ids: I[]): Record<Worded<I>, readonly [en: string, da: string, fa: string]> {
+  const out: Record<string, readonly [string, string, string]> = {};
+  for (const id of ids) {
+    const en = FURTHER_EN[id]!, da = FURTHER_DA[id]!, fa = FURTHER_FA[id]!;
+    en.excuses.forEach((line, i) => { out[`fall.${id}.${i + 1}`] = [line, da.excuses[i]!, fa.excuses[i]!]; });
+    out[`twice.${id}`] = [en.note, da.note, fa.note]; out[`name.${id}`] = [en.name, da.name, fa.name];
+  }
+  return out;
+}
 
 const TEXT = {
   // Screens
@@ -220,6 +238,7 @@ const TEXT = {
   'twice.sprinkler': ['They have promised to water the lawn, not you.', 'De har lovet at vande græsset og ikke dig.', 'قول دادن چمن رو آب بدن، نه تو رو.'],
   'twice.cat': ['I have asked the cat to sleep somewhere quieter.', 'Jeg har bedt katten om at sove et roligere sted.', 'به گربه گفتم یه جای خلوت‌تر بخوابه.'],
 
+  ...worded('squeak'), // band B, from 1310 m
   ...WISH_TEXT,
 } satisfies Record<string, readonly [en: string, da: string, fa: string]>;
 

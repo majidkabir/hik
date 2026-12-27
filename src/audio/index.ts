@@ -34,6 +34,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   cone: [[0, 'tock', 1], [0.09, 'tock', -3, 1.2]], barrier: [[0, 'plank', 1], [0.1, 'plank', -3, 0.85], [0.2, 'relay', -6]],
   crossout: [[0, 'stroke', 1], [0.08, 'stroke', 0, 1.3], [0.17, 'strokelet']], ducks: [[0.05, 'quack'], [0.5, 'quack', -4, 1.1], [0.62, 'peep', -5]],
   jogger: [[0, 'tomp'], [0.32, 'morning']],
+  squeak: [[0, 'eek']],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
 };
 /** The four ways a run ends. */
@@ -57,6 +58,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
+  squeak: ['eek', 'paper'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
 };
 const SNACKS: Record<PickupId, Name[]> = {
@@ -133,7 +135,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   const PANES = [87, 90, 93, 96], light = (m: number, db: number, t: number, pan: number): void => { const base = Math.round(m / 3) * 3; desk.soon(t, () => { desk.play(desk.get(`pane:${base}`), { db, pan, rate: 2 ** ((m - base) / 12) }); }); };
 
   // ---------- events
-  let foot = 0, lastHic = -1, cured = false, result = 0, story = 0, stock = 0, song = false, still = 0, eased = false, bikes = 0, cleared = 0;
+  let foot = 0, lastHic = -1, cured = false, result = 0, story = 0, stock = 0, song = false, still = 0, eased = false, bikes = 0, cleared = 0, eeks = 0;
   const ticked = new Set<number>();
   let eve: Eve = {}, tonight = '', opened = false, doors = 0, cones = 0, lastCone = -9, nth = 1;
   const climbs = (list: readonly Rung[], db: number): void => { for (const [t, n, d = 0, rate = 1] of list) hit(n, db + d, { t, rate }); };
@@ -272,7 +274,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   function one(e: GameEvent, all: GameEvent[]): void {
     const T = MIX.thing, a = (t: number, more: HitOptions = {}): HitOptions => ({ t, ...more });
     switch (e.type) {
-      case 'step': step(clamp(e.pitch, 0, 1)); break;
+      case 'step': step(clamp(e.pitch, 0, 1)); if (e.squeak && (++eeks <= 6 || budget.fair('eek', 1.7))) hit('eek', MIX.step + (eeks <= 6 ? 5 : 2), { pan: -0.25, rate: 0.93 + 0.14 * rnd() }); break; // band B, the new shoe: it is heard at once, and then now and again
       // The finger is down: his lips shut on it, at once, dry and in the hand. Tuned to where the hum begins. The hum itself follows hik.holding in frame(), so it cannot get stuck.
       case 'holdStart': if (!cured) desk.play(desk.get(desk.version('mp')), { to: desk.front, db: MIX.pop + rnd() - 0.5, rate: 2 ** ((hum.bottom - 57) / 12) * (0.99 + 0.02 * rnd()) }); break;
       case 'full': break; // the hum shakes, and says so better
@@ -300,6 +302,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'skate': if (e.on) { hit('deck', T - 2); hit('wheels', T - 9, a(0.05, { rate: 0.95 + 0.1 * rnd() })); if (e.back && budget.fair('whoa', 25)) hit('whoa', MIX.talk + 1, a(0.2)); } else if (e.hopped) hit('deck', T - 7, { rate: 1.2 }); break;
       case 'strike': hit(e.id === 'cone' ? 'tock' : 'bin', T - 5, { rate: 0.9 + 0.08 * Math.min(4, e.n), pan: 0.2 }); break;
       case 'sprinkler': if (e.on && budget.fair('sprinkle', 1.5)) hit('sprinkle', T - 8, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break; // it is heard when it comes round, as far away as it is seen
+      case 'squeak': if (e.on) { eeks = 0; hit('paper', T - 6, { pan: 0.2 }); } break; // the parcel is torn open. What the shoe says is said at every other step
       case 'catOff': if (budget.fair('mrow', 6)) hit('mrow', T - 3, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); break;
       case 'catKnock': hit(e.id === 'cone' ? 'tock' : 'bin', T - 7, { pan: 0.55, rate: e.id === 'cone' ? 0.8 : 0.9 }); if (budget.fair('prrt', 40)) hit('prrt', T - 8, a(0.6, { pan: 0.5 })); break;
       case 'ducks':

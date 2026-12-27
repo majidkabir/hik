@@ -9,10 +9,11 @@ import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, scare, st
 import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
 import { stepPigeons } from './pigeons';
+import { squeaking, stepSqueak } from './squeak';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, SKATE, SNACK_TIME, STEP, TEXT } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, FRESH, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -63,6 +64,7 @@ export function step(run: Run, s: Session): void {
   stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
   stepAside(run, front);
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
+  stepSqueak(run, s); // before the pigeons: with the shoe on they are up before he is there
   stepPigeons(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
@@ -106,7 +108,7 @@ function footsteps(run: Run, s: Session, speed: number): void {
   run.stride += Math.PI * rate * STEP * (run.visit?.homing ? speed / HOUSE.creep : 1); // smaller and smaller steps
   if (Math.floor(run.stride / Math.PI) === was) return;
   const coming = !b.holding && !b.water && !b.cured && (!run.visit || !!run.visit.landed), left = coming ? Math.floor((untilOwn(b) - b.clock) * rate) : PACE.countSteps;
-  s.emit({ type: 'step', pitch: clamp(1 - left / PACE.countSteps) });
+  s.emit({ type: 'step', pitch: clamp(1 - left / PACE.countSteps), squeak: (squeaking(run) && Math.floor(run.stride / Math.PI) % SQUEAK.every === 0) || undefined });
 }
 
 /** Things and pick-ups come to life a little before they are on the screen. */
@@ -250,7 +252,9 @@ function loseHat(run: Run, s: Session, q: Live): void {
 
 function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
+  const first = !!FRESH[q.id]?.excuses && run.touched && !q.away && !s.progress.met.includes(q.id); // band B: the first one that he has got past. Now he knows what it is called
   q.passed = true; s.known.add(q.id); getToKnow(s, q.id); gotPast(run, s, q);
+  if (first) say(run, 'note', `name.${q.id}`, b.x + TEXT.ahead);
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };

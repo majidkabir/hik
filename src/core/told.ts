@@ -17,6 +17,7 @@ export function note(run: Run, e: GameEvent): void {
     case 'coneCaught': did('cones'); break;
     case 'catOff': did('cat'); break;
     case 'bark': did('bark'); break;
+    case 'squeak': if (e.on) did('squeak'); break;
     case 'pigeons': if (e.hat) did('pigeons'); break;
     case 'hatBack': if (e.caught) did('hatBack'); break;
     case 'skate': if (e.on) did('skate'); break;

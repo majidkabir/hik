@@ -68,7 +68,7 @@ describe('further out: who meets what, and where', () => {
       if (after && after.x < street.at(all[i]!.x).door) expect((after.x - last.x - last.w) / v, `seed ${seed}, after`).toBeGreaterThan(KINDER.room * 0.95);
       expect(all.filter(t => t.id === id && t.kinder), `seed ${seed}`).toHaveLength(1); // the next one is like any other
     }
-    expect(n).toBeGreaterThan(12);
+    expect(n).toBeGreaterThan(FRESH[id]!.from < 1000 ? 9 : 3); // the further out, the more there is to choose from, and the less street before 1500 m
   });
   it('getting past one, or falling over it, is remembered in the save; an old save has met none, and loads', () => {
     const old = load(store(JSON.stringify({ version: 1, best: 212, met: ['ducks'], firstDone: true }))).progress;
@@ -320,6 +320,6 @@ describe('the dog behind the fence', () => {
     let pairs = 0;
     for (const seed of SEEDS) { const street = streetOf(seed, 'met'), all = thingsOf(street, FAR); all.forEach((t, i) => { if (t.id === 'dog' && all[i + 1]?.id === 'lamp' && all[i + 1]!.x - t.x - t.w < 0.01) pairs++; }); }
     expect(pairs).toBeGreaterThan(3);
-    for (const seed of SEEDS) { const all = thingsOf(streetOf(seed, 'fresh'), FAR), i = all.findIndex(t => t.id === 'dog'); if (i >= 0) expect(all[i + 1]!.x - all[i]!.x).toBeGreaterThan(2); }
+    for (const seed of SEEDS) { const all = thingsOf(streetOf(seed, 'fresh'), FAR), i = all.findIndex(t => t.id === 'dog'); if (i >= 0 && all[i + 1]) expect(all[i + 1]!.x - all[i]!.x).toBeGreaterThan(2); }
   });
 });

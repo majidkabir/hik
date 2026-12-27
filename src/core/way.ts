@@ -2,8 +2,9 @@
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
+import { doorAt } from './far-e';
 import { hangs, isPit, landedOn, type Thing, runs } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GARAGE, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -152,6 +153,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   if (thing.id === 'mower') { // over it whenever it is out while he is there, and a little before and after: he cannot walk early or late
     const began = m.heardAt ?? pace.timeAt(thing.x - MOWER.wakes - BODY.half);
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if (y(t) <= thing.hi && (mowing(thing.beat ?? 0, t - began + 2 * STEP) || mowing(thing.beat ?? 0, t - began - 2 * STEP))) return false;
+    return true;
+  }
+  if (thing.id === 'garage') { // band D: on his feet, and the door high enough for how he stands, all the way through and a step before and after
+    const began = m.heardAt ?? pace.timeAt(thing.x - GARAGE.wakes - BODY.half);
+    for (let t = from - 2 * STEP; t < to + 3 * STEP; t += 2 * STEP) if (y(t) > 0 || doorAt(thing.beat ?? 0, t - began).gap < (held(t) ? GARAGE.duck : GARAGE.walk)) return false;
     return true;
   }
   if (thing.id === 'kite') { // over its low end, early; or under it with bent knees where it is at the height of his head, late; or over that part too

@@ -3,8 +3,9 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
+import { doorAt } from './far-e';
 import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
-import { CROSSING, CYCLIST, DOG, FLOWERS, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { CROSSING, CYCLIST, DOG, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
@@ -213,6 +214,11 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       const out = mowing(q.beat ?? 0, q.caught);
       if (out !== q.act > 0) emit({ type: 'mower', out });
       q.act = out ? 1 : 0;
+      break;
+    }
+    case 'garage': { // like the mower it begins when he is so near, and from then on it rolls by its own clock. act: how far up it is
+      if (q.caught !== undefined) q.caught += STEP; else if (ahead <= GARAGE.wakes) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'rolls' }); }
+      q.lo = doorAt(q.beat ?? 0, q.caught ?? 0).gap; q.act = q.lo / GARAGE.top;
       break;
     }
     case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = q.called ? 0 : clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts

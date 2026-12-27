@@ -24,6 +24,7 @@ export interface StreetOptions {
   firstRun?: boolean; trick?: TrickId;
   again?: boolean;                  // a second go, which gets going sooner
   later?: boolean;                  // he knows the way: other doors, places in any order, tricks anywhere
+  begins?: number;                  // for tests: the first stretch made is the one at so many metres, and nothing nearer is there
   opens?: PlaceId; notFirst?: readonly PlaceId[]; // with later: the place it begins with; those that the last go began with, so that this one does not
   rows?: boolean;                   // he has found out about lids
   clear?: number;                   // seconds of empty street, once, for something rare
@@ -67,8 +68,8 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
   const errand = (x: number, place: PlaceId): Fetch | undefined => o.fetch?.find(f => (!f.place || f.place === place) && x >= (f.from ?? 0) && !made.some(s => s.treats.some(t => t.fetch === f.id)));
   /** One thing further. True when a stretch is finished. */
   function build(): boolean {
-    const last = made[made.length - 1], from = last ? last.door : 0;
-    work ??= buildStretch(spot(from), last ? from + HOUSE.landing : 0, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(last ? from + HOUSE.landing : 0, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
+    const last = made[made.length - 1], from = last ? last.door : o.begins ? spot(o.begins).from : 0, starts = last || o.begins ? from + HOUSE.landing : 0;
+    work ??= buildStretch(spot(from), starts, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(starts, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
     const { done, value } = work.next();
     if (!done) return false;
     made.push(value); work = undefined;

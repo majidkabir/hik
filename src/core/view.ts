@@ -8,6 +8,7 @@ import { tidiness } from './evening';
 import { riding } from './rare';
 import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
+import { doorAt } from './far-e';
 import { lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
@@ -159,6 +160,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
+    ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];

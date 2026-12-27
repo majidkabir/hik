@@ -280,6 +280,13 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **The leaves, proved:** the barrow is in nobody's way, so every way holds; `LEAVES.exit` keeps the street empty while he cannot see. While the leaves are in his eyes, they are what he blames. Sound: `rustle`.
 - **The kite string, changed from the design:** as designed (one string from the ground to 2.3 m) nobody could get past it in a picture seen from the side: whoever hops the low end has to come down through it, and whoever is under it cannot have got in. So the low end is *stepped over* (from then on the string is behind him and nothing of it counts), and only the part at head height is in the way of whoever did not. The slant is shallower than drawn at first (`KITE` gives the drawing its numbers) so that the two moments are 0.2 s apart. `passes` in `way.ts` knows both ways; `src/core/kite.ts` settles which one he took. Sound: `thrum`.
 - **The neighbour, changed from the design:** the design asks for one second of held breath before the next hiccup, wherever that is, and for a different cure each time. One second in one breath leaves 0.2 s to let go in before it slips, and a hiccup that doubles anywhere cannot be proved. So the breath is held along his fence, which is as long as the hammock (0.6 to 0.7 s) and can be seen; for the generator and the way-finder the fence is a thing that hangs low, so the proved way always does what he says. He has one cure, the breath; the other four that are drawn (water, a fright, sugar, a headstand) have no rule yet. For 3 s after not doing it, the cure is what he blames. Sounds: `tut`, and the lamp post's `ahem` a little higher.
+
+**Further out, band D, from 2050 m.** The same law again. Their words are in `src/content/further.*.ts`, their clocks in `src/core/far-e.ts`, their tests in `tests/far-e.test.ts` (streets made from 1850 m on: `StreetOptions.begins`).
+
+| id | What | First at | Size (m) | What it does, and how to play it |
+|---|---|---|---|---|
+| `garage` | A roller door that has come loose from its garage | 2200 m | 1.3 wide, its underside 0.05 to 1.35 | It rolls up and down in 4.4 s, by a round that begins when his front is 8 m away. Under **0.97 m** he has to bend his knees, under **0.68 m** nobody gets through, and nobody gets under it in the air. The street only puts one down where it is high enough when he gets there. Look at the arrow: is it still coming down? Sound: `roller`. |
+<!-- band D ends -->
 - **Sounds:** `eek` (rubber on stone, too short and too rough to be a note): the first six steps with it, then at most every 1.7 s; `paper` when the parcel is torn open.
 
 **What each place is made of**

@@ -10,7 +10,7 @@ import { createProgress, type Progress } from '../src/core/run';
 
 /** A game in which he has just landed at `dist`, with nothing on the street. */
 export function emptyStreet(dist = 0, options: Partial<GameOptions> = {}): Game {
-  const g = createGame({ seed: 5, dist, ...options });
+  const g = createGame({ seed: 5, dist, begins: dist > 2000 ? dist : undefined, ...options });
   while (g.run.body.flying) g.step();
   clear(g);
   g.drainEvents();

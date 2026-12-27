@@ -10,7 +10,7 @@ import { createGame, type Game, type GameOptions } from '../src/core/game';
 import { createProgress, type Progress } from '../src/core/run';
 import { spotAt, walkSpeed } from '../src/core/physics';
 import { sizeOf } from '../src/core/sizes';
-import { EVENING, FALL, HELP, KINDER, ROW, SIZE, SLIP, STEP } from '../src/core/tuning';
+import { EVENING, FALL, FRESH, HELP, KINDER, ROW, SIZE, SLIP, STEP } from '../src/core/tuning';
 import { clear, emptyStreet, metAll, pass, put, until } from './play';
 
 const knows = (more: Partial<Progress> = {}): Progress => ({ ...metAll(), firstDone: true, walks: EVENING.from, lids: ROW.lids, ...more });
@@ -168,7 +168,7 @@ describe('the thumb comes back', () => {
     fallOver(g, 'lamp'); again(g); expect(g.run.help).toEqual({ id: 'lamp' }); expect(HELP.short).toBe(100); expect(KINDER.twice).toBe(2);
   });
   it('whatever it is, somebody who does what the thumb says gets past it, whenever his own hic is due', () => { // not the pedestrian light: this is 15 m from home, where he is too slow for any hop over its bonnet, and it never stands before 930 m. Its way is in tests/further-b.test.ts
-    const kinds = (Object.keys(SIZE) as ObstacleId[]).filter(id => id !== 'kerb' && id !== 'crossing'), shown: Record<string, number> = {};
+    const kinds = (Object.keys(SIZE) as ObstacleId[]).filter(id => id !== 'kerb' && id !== 'crossing' && (FRESH[id]?.from ?? 0) < 2000 /* nor what stands beyond 2000 m: tests/far-e.test.ts walks it there */), shown: Record<string, number> = {};
     for (const id of kinds) for (const head of [0, 0.5, 1, 1.5, 2]) {
       const g = stuckOn(id); until(g, () => !g.run.body.flying); g.run.body.clock = head; // his own hic comes at another moment each time
       const q = put(g, id, g.run.body.x + 13); Object.assign(q, sizeOf(id, spotAt(q.x), walkSpeed(q.x))); // as the street would have it: the ducks bring two of the children to somebody this slow

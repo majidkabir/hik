@@ -23,6 +23,9 @@ const SCENES: Record<string, Scene> = {
   'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+  // band D, from 2050 m: ?dist=2175&farc=garage (two places meet at 2280 m, and it wants 30 m)
+  garage: { things: [['garage', 9]], touches: [[1.72, 0.7]], set: ([q]) => { q!.beat = 4.4 / 2 - 0.35 - 8 / 4.7; } }, // coming down: he ducks under it
+  'garage.up': { things: [['garage', 9]], set: ([q]) => { q!.beat = 4.4 - 0.75; } }, // going up: he walks through
 };
 const REST = 3.4, ROOM = 30;
 

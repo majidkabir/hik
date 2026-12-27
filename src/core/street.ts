@@ -5,6 +5,7 @@ import { groundAt, leanAt } from './pace';
 import { spotAt, type Spot } from './physics';
 import { between, createRandom, pickOne } from './random';
 import { buildStretch, speedOn, type Stretch } from './stretch';
+import { speedAt } from './belts';
 import type { Zone } from './things';
 import { BOO, HOUSE, LATER, PLACE_ENDS, RARE, WATER } from './tuning';
 
@@ -86,7 +87,7 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
     spot, at, head: o.later ? LATER.head : 0,
     prepare(x) { if (made.length && x >= made[made.length - 1]!.from) build(); },
     ready: x => made.some(s => x < s.door),
-    speed: x => speedOn(zones(x))(x),
+    speed: x => { const s = at(x), v = speedOn(s.zones)(x); return s.belts?.length ? speedAt(s.belts, x, v) : v; },
     lean: x => leanAt(zones(x), x),
     ground: x => groundAt(zones(x), x),
   };

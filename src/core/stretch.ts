@@ -12,6 +12,7 @@ import { planZones, poolFor, WORDS } from './tricks';
 import { CROSSING, FLOWERS, MOWER, SPRINKLER } from './tuning';
 import { BLINDS, BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, NEWS, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
+import { beltOf, speedAt, type Belt } from './belts';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -19,6 +20,7 @@ export interface Stretch extends Spot {
   things: Thing[]; treats: Treat[]; zones: Zone[];
   dejaVu?: { x: number; period: number };
   space?: Space;                    // kept clear
+  belts?: Belt[];                   // band F: where the street has a pace of its own (belts.ts)
   hushed?: boolean;                 // there is a long silence behind the glass of water
   ways: Foothold[];                 // places to stand after the last thing, with the way there
 }
@@ -48,8 +50,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   let horse = !!o.horse && spot.place === 4 && start > 0 && spot.door - start > RARE.horse.metres + 2 * GAP.beforeDoor; // it was a horse: it stands alone, and early
   const zones = (easy || horse) && !o.trick ? [] : planZones(spot, start + walkSpeed(start) * (ownEvery(start) + GAP.giftRoom), r, o.trick ?? o.evening?.trick, o.later, more), scripted = o.firstRun && spot.night === 1 && spot.place <= 2;
   if (scripted && spot.place === 2) { zones[0] = { ids: ['oneEye'], from: FIRST.eye.from, to: FIRST.eye.to }; zones[1]!.from = FIRST.preben + FIRST.afterPreben; }
-  const s: Stretch = { ...spot, start, things: [], treats: [], zones, ways: [] };
-  const pace = new Pace(start, speedOn(zones)), ownFirst = ownHicAt(pace, 0, head), end = spot.door - GAP.beforeDoor - (o.fetch?.last ? FETCH.last : 0);
+  const belts: Belt[] = [], walks = speedOn(zones), s: Stretch = { ...spot, start, things: [], treats: [], zones, belts, ways: [] };
+  const pace = new Pace(start, x => speedAt(belts, x, walks(x))), ownFirst = (pace.belts = belts, ownHicAt(pace, 0, head)), end = spot.door - GAP.beforeDoor - (o.fetch?.last ? FETCH.last : 0);
   s.ways = [startFoothold(0, ownFirst)];
   let near: Meeting[] = [], back = start, leave = 0, apart = 0, last: Pick | '' = '', tail: ObstacleId | undefined, count = 0, rowed = !o.rows || spot.night > 1 || spot.place === 5;
   const v = (): number => walkSpeed(back);
@@ -90,11 +92,13 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     let ways = s.ways, n = near;
     const beds = list.some(t => t.id === 'flowers'), knocks = (things: Thing[]) => things.filter(t => t.id === 'flowers').map(t => ({ x: t.x + FLOWERS.at, back: FLOWERS.back }));
     if (beds) pace.setKnocks(knocks([...s.things, ...list])); // band B: where a flower bed throws him back, the pace has to know before anything behind it is timed
+    const laid = list.flatMap(t => beltOf(t) ?? []), lift = (): void => { if (laid.length) { belts.splice(belts.length - laid.length); pace.forget(laid[0]!.from); } }; // band F: and where the street is faster, or slower, too
+    if (laid.length) { belts.push(...laid); pace.forget(laid[0]!.from); }
     for (const t of list) {
       n = [...n.slice(-3), meet(pace, t)];
       ways = spread(ways.flatMap(f => past(pace, n, f, PROOF.margin, !!t.phrase && !t.row && t !== list[0]))); // inside a sentence he may hold the next one while he flies
       yield;
-      if (!ways.length) { if (beds) pace.setKnocks(knocks(s.things)); return false; }
+      if (!ways.length) { if (beds) pace.setKnocks(knocks(s.things)); lift(); return false; }
     }
     s.ways = ways; near = n; s.things.push(...list);
     return true;

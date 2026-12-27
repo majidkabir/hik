@@ -10,6 +10,8 @@ import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { lightAt } from './way';
 import { marksOf } from './marks';
+import { calmAt } from './belts';
+import { viewF } from './far-f';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
@@ -103,7 +105,7 @@ function dueOf(run: Run, part: number): number | undefined {
     if (over && x >= over.to) over = undefined;
     x += street.speed(x) * STEP * (over ? NEARLY.look.slow : 1); clock += STEP;
     if (clock >= every(x)) return (steps - part) * STEP;
-    if (x >= gate) return undefined;
+    if (x >= gate || calmAt(street.at(x).belts, x)) return undefined; // or he will be on a red carpet
   }
   return undefined;
 }
@@ -159,6 +161,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
+    f: viewF(q, body),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];

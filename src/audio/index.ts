@@ -30,6 +30,8 @@ const WALKING: ReadonlySet<HikMode> = new Set(['walk', 'air', 'visit']);
 
 /** What it sounds like to walk into each thing. */
 const INTO: Record<ObstacleId, Rung[]> = {
+  // band F, from 2500 m
+  walkway: [[0, 'belt']], carpet: [[0, 'unroll']], /*Fi*/
   kerb: [[0, 'curb'], [0.02, 'scuff', -3]], bin: [[0, 'bin', 2]], lamp: [[0, 'gong', 2]], washing: [[0, 'cloth', 2], [0.12, 'cloth']],
   bikes: [[0, 'clatter', 1], [0.11, 'clatter', -1], [0.2, 'clatter', -3, 1.2]], hammock: [[0, 'cloth']], undrawn: [[0.8, 'tear', 1]],
   cone: [[0, 'tock', 1], [0.09, 'tock', -3, 1.2]], barrier: [[0, 'plank', 1], [0.1, 'plank', -3, 0.85], [0.2, 'relay', -6]],
@@ -61,6 +63,8 @@ const ALWAYS: Name[] = ['crossed', 'gasp', 'flutter', 'strokelet', 'crowd', 'cla
 const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 2.4 };
 /** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
 const THINGS: Record<ObstacleId, Name[]> = {
+  // band F, from 2500 m
+  walkway: ['belt'], carpet: ['unroll'], /*Ft*/
   kerb: ['curb', 'scuff', 'stagger', 'whoa', 'sorryWood'], bin: ['bin', 'lidBin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'ahem', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
@@ -300,6 +304,9 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'puddle': if (what === 'slide' && budget.fair('splish', 2)) hit('splish', T - 2, { pan: 0.05, rate: 0.94 + 0.12 * rnd() }); break;
       // A football: a foot on leather, far off. His head on it, nearer; and a child who has seen it, seldom
       case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
+      // Band F, from 2500 m. Each once for each time it does it, and as far away as it is
+      case 'carpet': if (what === 'unrolls') hit('unroll', T - 7, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break;
+      case 'walkway': if (what === 'on') hit('belt', T - 8, { rate: 0.96 + 0.08 * rnd() }); break;
       default: break;
     }
   }

@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, landedOn, type Thing, runs } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt, UNDERFOOT } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -20,6 +20,7 @@ export interface Meeting { thing: Thing; from: number; to: number; heardAt?: num
 export function ownHicAt(pace: Pace, land: number, head = 0): number {
   let t = land + ownEvery(pace.xAt(land)) - head;
   for (let i = 0; i < 3; i++) t = land + ownEvery(pace.xAt(t)) - head;
+  for (const b of pace.belts) if (b.calm && pace.xAt(land) < b.to && pace.xAt(t) >= b.from) t = pace.timeAt(b.to) + ownEvery(b.to); // band F: on a red carpet he has none, and then it is a whole wait
   return t;
 }
 
@@ -33,7 +34,7 @@ export function meet(pace: Pace, thing: Thing, heardAt?: number): Meeting { retu
 function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'yawn') { const from = (heardAt ?? pace.timeAt(thing.x - YAWN.from - BODY.half)) + YAWN.tell; return { thing, from, to: from + YAWN.lasts }; } // from when it is catching until it is over
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
-  if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
+  if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement' || UNDERFOOT.includes(thing.id)) return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   if (runs(thing.id)) return meetJogger(pace, thing);
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
   if (thing.id === 'flowers') { const t = pace.timeAt(thing.x + FLOWERS.at - 2 * STEP); return { thing, from: t, to: t }; } // the moment of the sneeze. What it does to him the pace knows
@@ -220,6 +221,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
   const still = (): boolean => false;
   if (now.thing.id === 'dog') return pastDog(pace, near, from, margin, airHold);
   if (now.thing.id === 'yawn') return pastYawn(pace, near, from, margin);
+  if (now.thing.id === 'carpet') return pastCarpet(pace, near, from, margin);
   const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
   if (from.land >= now.from - edge) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;
@@ -329,6 +331,19 @@ function pastYawn(pace: Pace, near: Meeting[], from: Foothold, margin: number): 
   if (own > Y0 - margin) return [];
   const hop: Hop = { t: own, hold: 0, height: HIC.low }, alone: Foothold = { land: own + airTime(HIC.low), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
   return near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, () => false, alone.hics, near)) ? pastYawn(pace, near, alone, margin) : [];
+}
+/** Band F: his own hic comes before he is on the red carpet, or a whole wait after it. Where nobody can tell which, there is no way through here. */
+function pastCarpet(pace: Pace, near: Meeting[], from: Foothold, margin: number): Foothold[] {
+  const now = near[near.length - 1]!, own = from.pressed !== undefined ? Infinity : from.ownAt ?? ownHicAt(pace, from.land);
+  if (from.land >= now.to || from.pressed !== undefined) return [from];
+  if (from.land >= now.from || own > now.from + margin) return [{ ...from, ownAt: now.to + ownEvery(pace.xAt(now.to)) }];
+  if (own > now.from - margin) return [];
+  const alone = byItself(pace, near, from, own); return alone ? pastCarpet(pace, near, alone, margin) : [];
+}
+/** His own hic at `own`, if nothing near is in its way. */
+function byItself(pace: Pace, near: Meeting[], from: Foothold, own: number): Foothold | undefined {
+  const hop: Hop = { t: own, hold: 0, height: HIC.low }, alone: Foothold = { land: own + airTime(HIC.low), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
+  return near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, () => false, alone.hics, near)) ? alone : undefined;
 }
 const before = (f: Foothold): Foothold => f.before ?? f;
 const shifted = (h: Hop, e: number): Hop => ({ t: h.t + e, hold: h.hold && h.hold + e, height: h.hold ? hicHeight(h.hold + e) : h.height });

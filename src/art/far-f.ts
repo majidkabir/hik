@@ -1,0 +1,34 @@
+// Band F of the further things, from 2500 m, in the game: each drawing of src/art/further/<id>.ts, told what the rules say about it, and what they do to the way he looks.
+// Local units are centimetres: x from the front edge, y down, pavement at 0 (as in things.ts).
+import type { GameView, ObstacleView } from '../contract';
+import type { Pen } from './pen';
+import type { Env } from './things';
+import type { Pose } from './hik';
+import type { Base } from './further/kit';
+import * as carpet from './further/carpet';
+import * as walkway from './further/walkway';
+import { WALKWAY } from '../core/tuning';
+import { clamp } from './pen';
+
+const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
+
+/** Draws it if it is one of these. */
+export function bandF(p: Pen, o: ObstacleView, e: Env): boolean {
+  switch (o.id) {
+    case 'walkway': walkway.draw(p.ctx, { ...base(p, o, e), len: o.w, speed: 2.6, on: o.act }); return true;
+    case 'carpet': { const c = p.ctx; c.save(); c.translate(o.w * 100, 0); carpet.draw(c, { ...base(p, o, e), full: o.w, len: o.f?.len, on: o.act }); c.restore(); return true; } // it is fixed at its far end
+    default: return false;
+  }
+}
+/** How he looks while one of them has him. */
+export function poseF(pose: Pose, v: GameView, calm: boolean): void {
+  const h = v.hik, on = (id: ObstacleView['id']): ObstacleView | undefined => v.obstacles.find((o) => o.id === id && h.x >= o.x && h.x < o.x + o.w);
+  if (h.mode === 'walk' && !h.holding && on('carpet')) { // proud: chest out, one hand for the crowd that is not there, and his feet lifted higher than they need to be
+    pose.eyes = 'proud'; pose.mouth = 'smug'; pose.lean = -0.09; pose.lookX = 0.2; pose.lookY = -0.4; pose.body = 73; pose.legs += calm ? 0 : 1.5 * Math.abs(Math.sin(h.stride)); pose.handL = [-20, 58 + (calm ? 0 : 5 * Math.sin(v.t * 5))];
+  }
+}
+/** Metres that he stands higher than the pavement, because of what he stands on. Its ends are ramps. */
+export function liftF(v: GameView): number {
+  const x = v.hik.x, q = v.obstacles.find((o) => o.id === 'walkway' && x > o.x - 0.26 && x < o.x + o.w + 0.26);
+  return q ? WALKWAY.high * clamp(Math.min(x - q.x + 0.26, q.x + q.w + 0.26 - x) / 0.38) : 0;
+}

@@ -19,7 +19,8 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LEAVES, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT, WORDED, BAND_B } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LEAVES, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT, WORDED, BAND_B, BAND_F } from './tuning';
+import { doesF } from './far-f';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -88,6 +89,7 @@ export function step(run: Run, s: Session): void {
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
   for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
   stepPost(run, s);
+  farF(run, s);
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);
   stepCure(run, s);
@@ -273,6 +275,13 @@ function kicked(run: Run, s: Session, q: Live): void {
   if (what === 'header') { did(run, s, q, what); note(run, q.id); }
   if (what === 'miss') s.emit({ type: 'thing', id: q.id, what });
 }
+/** What they do before he is there. It is no meeting yet, and nothing to blame. */
+const BEFORE = ['unrolls'];
+/** Band F, from 2500 m: the things there do what they do (far-f.ts). */
+function farF(run: Run, s: Session): void {
+  if (run.visit && !run.visit.landed) return;
+  doesF(run.live, run.body, (q, what) => { if (BEFORE.includes(what)) s.emit({ type: 'thing', id: q.id, what }); else did(run, s, q, what); });
+}
 /** What the house, or the artist, has to say about it: once in a walk, on the pavement in front of him. */
 function note(run: Run, id: ObstacleId): void {
   if (run.fallen || !run.touched || run.noted.includes(id)) return;
@@ -361,7 +370,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
 /** He has met it: the save knows from now on. Band B: when he has got past one, or on to it, the house or the artist has a word about it, once in a walk. */
 function meets(run: Run, s: Session, q: Live): void {
   getToKnow(s, q.id);
-  if (BAND_B.includes(q.id) && !q.away) note(run, q.id);
+  if ((BAND_B.includes(q.id) || BAND_F.includes(q.id)) && !q.away) note(run, q.id);
 }
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {

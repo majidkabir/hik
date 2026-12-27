@@ -5,7 +5,7 @@ import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
 import { boards, type Ride } from './skate';
-import { bedDown, beds, splashes, yawns } from './far';
+import { bedDown, beds, paceIn, splashes, yawns } from './far';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEP } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
@@ -31,7 +31,7 @@ class Copy {
   }
   /** One step. `down`: his feet are on something again. `top`: how high that is, if it is a lid. */
   step(): { hic?: Hic; down: boolean; x: number; top?: number; bump: boolean } {
-    const { b, near } = this, flew = b.flying, hic = stepBody(b, this.speed(b.x), !(this.ride && !this.ride.back)), down = flew && !b.flying;
+    const { b, near } = this, flew = b.flying, hic = stepBody(b, this.speed(b.x) * paceIn(near, b), !(this.ride && !this.ride.back)), down = flew && !b.flying;
     if (hic) this.comeOut(hic);
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there

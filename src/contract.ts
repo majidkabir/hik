@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot'; // version 1.5, band A: 780 to 980 m
+  | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper'; // version 1.5, band A: 780 to 980 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -44,7 +44,7 @@ export interface NearlyView { id: NearlyId; way: number; p: number; t: number; a
 
 /** What happened on a walk, for whoever tells about it afterwards: the LOST poster. Counted in src/core/told.ts, one line for each kind of event. */
 export type Deed = 'hic' | 'slip' | 'big' | 'lid' | 'bed' | 'startle' | 'hatLost' | 'stumble' | 'bikes' | 'cones' | 'ducks' | 'hello' | 'near' | 'saved' | NearlyId | PickupId | RareId
-  | 'yawn' // he caught a yawn
+  | 'yawn' | 'wade' | 'face' // he caught a yawn; he walked through wet cement; a newspaper landed on his face
   | 'mattress' | 'header' | 'slide' // version 1.5: he lay down on a mattress; he headed a football back; he came down in a puddle and slid
   | 'cat' | 'skate' | 'strike' | 'pigeons' | 'hatBack' | 'bark'; // version 1.4: he sent the cat off; he rode a skateboard; it bowled something over; pigeons took his hat; he jumped and got it back
 export interface Told {
@@ -87,6 +87,7 @@ export interface HikView {
   nearly?: NearlyView;   // mode stays 'air' while p < 1. x and y are his feet, or where they would be
   over?: number;         // 0..1: he walks on nothing. At 1 he looks down, and fall.kind 'out' begins, which waits 0.8 s before he goes
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
+  paper?: { t: number; off?: number }; // version 1.5: a newspaper is on his face, for so many seconds. off 0..1: it has been blown off, or has let go
   yawn?: number;         // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   slides?: number;       // version 1.5: metres that he still slides, out of a puddle. His feet are together and he leans back
   lies?: { p: number; soft: boolean }; // version 1.5: he lies on a mattress, 0..1 through it. soft: he came down on it; otherwise he walked into it and lies on his face. mode stays 'air'; y is how high he lies
@@ -123,6 +124,9 @@ export interface ObstacleView {
   // Version 1.5, band A
   // mattress: `guest` is 0..1 through his lying on it, `at` where; `squash` as for a lid when he came down on it
   at?: number;           // metres from its front edge to where he is, or was, in it
+  // cement: `at` where he stands in it now, while he does
+  prints?: number[];     // cement: metres from its front edge to each footprint he ever left in wet cement, on this walk and on the ones before
+  // newspaper: x is where it is in the air now, on its way to his face; once it is there it is his (HikView.paper). `off`: seconds since it went over him instead, because he had his knees bent
   // parrot: `act` 0..1 through saying its word, once it has begun. It is announced at the edge exactly as the jogger is (GameView.coming has it as 'parrot'), and nobody comes
   // hose: `off` 0..1 while it twitches (the tell), `act` 0..1 pulled tight; only at 1 is it in his way, a line at shin height
   // yawn (the neighbour): `act` 0..1 through his yawn, of which the first third is the breath in. `off` 0..1: the yawn on its way to him, `at` metres to his left
@@ -203,6 +207,8 @@ export interface GameView {
   slip?: { key: string; vars?: Record<string, string | number>; t: number; stays: number };
   /** Version 1.4: a pigeon has his hat. x, y: where the hat is, in the street and above the pavement (it waits ahead of him, at the height of a glass of water; a jump gets it). t: seconds since they took it. back: seconds since it started back to his head, which takes 0.3 s. While this is here he wears none. */
   hat?: { x: number; y: number; t: number; back?: number };
+  /** Version 1.5: 0..1, a newspaper is on his face and the street ahead of him cannot be seen. */
+  blind?: number;
 }
 
 export type GameEvent =
@@ -221,6 +227,7 @@ export type GameEvent =
   | { type: 'sprinkler'; on: boolean } // version 1.4: it begins to water the pavement, or stops
   | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
   /** Version 1.5: one of the further things does what it does. `what` by id. mattress: 'soft' (he came down on it), 'flop' (he walked into it), 'up' (he is on his feet again).
+   *  cement: 'wade' (he is in it), 'out'. newspaper: 'face' (it is on his face: he sees nothing), 'over' (it went over him), 'off' (a hiccup blew it off, or it let go).
    *  parrot: 'morning' (it says the jogger's word, from round the corner).
    *  hose: 'twitch' (it moves: the tell), 'tight' (it is pulled tight), 'slack'.
    *  yawn: 'breath' (the neighbour breathes in), 'caught' (he has it), 'over' (he can hiccup again).

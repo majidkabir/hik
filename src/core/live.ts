@@ -32,6 +32,7 @@ export interface Live extends Thing {
   sat?: number;           // and since it sat down again
   flat?: number;          // what the cat knocked over: seconds since
   at?: number;            // version 1.5: metres from its front edge to where he came down in it (a puddle)
+  prints?: number[];      // wet cement: his footprints in it, the old ones and the new
   ball?: { x: number; y: number; t: number; back?: number; from?: [number, number] }; // version 1.5, a football in the air: where, seconds since the kick, seconds since he headed it and where that was
   mood?: 'cheer' | 'aw';  // and the child afterwards, for `sat` seconds so far
 }
@@ -147,6 +148,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.off += STEP;
       if (q.sat !== undefined) q.sat += STEP; else if (q.off > CAT.wakes) q.x += CAT.speed * STEP;
       break;
+    case 'newspaper': if (q.off !== undefined) q.off += STEP; break; // it went over him, and flies on
     case 'parrot': if (q.caught !== undefined) { q.caught += STEP; q.act = Math.min(1, q.caught / PARROT.says); } break; // it has said it (step.ts), and is pleased
     case 'hose': { // it twitches when he is so near, is pulled tight, and lies down again
       if (q.caught === undefined) { if (q.away || ahead > HOSE.from) break; q.caught = 0; emit({ type: 'thing', id: q.id, what: 'twitch' }); } else q.caught += STEP;

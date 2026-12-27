@@ -16,6 +16,8 @@ const SCENES: Record<string, Scene> = {
   yawn: { id: 'yawn', ahead: 5.5, own: true },
   hose: { id: 'hose', ahead: 5, touches: [[0.9, 0.12]] }, 'hose.trip': { id: 'hose', ahead: 5 },
   parrot: { id: 'parrot', ahead: 9 },
+  cement: { id: 'cement', ahead: 4 }, 'cement.hop': { id: 'cement', ahead: 4, touches: [[0.55, 0.3]] },
+  newspaper: { id: 'newspaper', ahead: 7 }, 'newspaper.hic': { id: 'newspaper', ahead: 7, touches: [[1.9, 0.1]] },
 };
 const REST = 3.2, ROOM = 22;
 

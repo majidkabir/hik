@@ -119,6 +119,8 @@ export const SIZE: Record<ObstacleId, Size> = {
   dog: { w: 0.4, lo: 0, hi: 0.3 }, // nor of the dog: it is behind a fence
   sprinkler: { w: 1.0, lo: 0, hi: 0.3 }, // the wet part of the pavement. Only the middle of his feet counts, as for a hole
   mattress: { w: 1.9, lo: 0, hi: 0.34 }, // version 1.5, band A. Nothing of it ends a walk: he hops it, or lies on it
+  cement: { w: 2.0, lo: 0, hi: 0.05 }, // flat, and wet. Only the middle of his feet counts
+  newspaper: { w: 0.6, lo: 0, hi: 0.3 }, // where it meets him. Until then it is in the air
   parrot: { w: 0.9, lo: 0, hi: 0.3 }, // the window it sits in, over his hat. Nothing of it is in his way
   hose: { w: 2.2, lo: 0, hi: 0.34 }, // from the tap to the peg. Flat it is nothing; tight it is a line at shin height
   yawn: { w: 0.65, lo: 0, hi: 1.75 }, // the neighbour at his gate. He stands beside the way, not in it
@@ -176,15 +178,18 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   yawn: { from: 880, first: 'yawn' },
   hose: { from: 900, first: 'hose' },
   parrot: { from: 930, first: 'parrot' },
+  cement: { from: 950, first: 'cement' },
+  newspaper: { from: 980, first: 'newspaper' },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
-export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot'];
+export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper'];
 /** Version 1.5: what he never bumps into, whatever it does to him otherwise (far.ts). */
-export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot'];
+export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper'];
 /** And what is in nobody's way: the way-finder walks through it, and the bot does not think about it. */
-export const NOBODYS: ObstacleId[] = ['football', 'parrot'];
+export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper'];
 /** Seconds of street that such a thing needs in front of it and behind it; `lead`, `trail`: and so many metres more in front and behind, at his pace. */
 export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lead?: number; trail?: number }>> = {
+  newspaper: { entry: 0.5, exit: 1.3 }, // behind it: for as long as he sees nothing
   parrot: { entry: 0.2, exit: 0.2 },
   hose: { entry: 0.35, exit: 0.45, lead: 3 },
   yawn: { entry: 0.3, exit: 1.1, lead: 3.5 }, // behind him: until the yawn is over
@@ -193,7 +198,7 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   football: { entry: 0.3, exit: 0.45, lead: 5 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */
@@ -210,6 +215,16 @@ export const SPRINKLER = { wakes: 7, on: 1, off: 1, beats: 8 };
  * A hiccup that he lets go lying down comes out when he is on his feet. `sinks`: how deep he lies.
  */
 export const MATTRESS = { lies: 0.5, edge: 0.1, head: 1.15, in: 0.1, sinks: 0.1, falls: 0.12 };
+/**
+ * Version 1.5, wet cement. While the middle of his feet is in it, and on it, he walks at `slow` of his pace: 2 m of it cost him nearly half a second. Nothing of it ends a walk. The way-finder hops it clean, as it hops a hole.
+ * Every `stride` metres he leaves a footprint, and the last `most` of them are kept in the save (memory.cement): every piece of wet cement on every later walk has them in it.
+ */
+export const CEMENT = { slow: 0.5, stride: 0.42, most: 10 };
+/**
+ * Version 1.5, yesterday's newspaper. The wind brings it at `speed`, `y` metres up, and where his toes are at its mark it lands on his face: for `blind` seconds the street ahead of him cannot be seen.
+ * Any hic of his blows it off at once. If his knees are bent when it comes, it goes over him. Nothing of it ends a walk, and the street leaves the time that he is blind empty. `off`, `in`: seconds that it takes to go and to come, for the eye.
+ */
+export const NEWS = { speed: 3, y: 1.2, blind: 1, off: 0.35, in: 0.08 };
 /**
  * Version 1.5, a parrot in a window. It says the jogger's word, with her sign at the edge of the picture and as long before it can be seen as she is heard. Nobody comes. Nothing of it is in anybody's way,
  * and whoever jumps has jumped. `says`: seconds that it takes to say it, and to be pleased with itself. `h`: metres from the pavement to the sill.

@@ -4,7 +4,8 @@ import type { GameEvent } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import { ownEvery } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { BODY, CYCLIST, HOSE, YAWN, FOOTBALL, FRESH, FRESH_IDS, HARMLESS, MATTRESS, NEW, PAIR_GAP, PUDDLE, WORDED } from '../src/core/tuning';
+import { keep, load } from '../src/app/saves';
+import { BODY, CEMENT, CYCLIST, HOSE, NEWS, YAWN, FOOTBALL, FRESH, FRESH_IDS, HARMLESS, MATTRESS, NEW, PAIR_GAP, PUDDLE, WORDED } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { Pace } from '../src/core/pace';
@@ -232,5 +233,50 @@ describe('the parrot in a window', () => {
     const { g, b, q } = scene(); until(g, () => !!q.called, 4); pass(g, 0.5); hold(g, 0.5); until(g, () => b.x > q.x + q.w + 2, 5); expect(g.run.fallen).toBeUndefined(); expect(g.run.nears).toEqual([]);
     const next = scene(); until(next.g, () => !!next.q.called, 4); put(next.g, 'bin', next.b.x + 4); until(next.g, () => !!next.g.run.fallen, 3); expect(texts(next.g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.parrot\.[123]$/)]);
     const { g: h, b: hb, q: hq } = scene(), bot = createBot(h, PERFECT, 3); let touched = 0; until(h, () => { bot.play(); if (hb.holding) touched++; return hb.x > hq.x + hq.w + 2; }, 6); expect(touched).toBe(0);
+  });
+});
+
+describe('wet cement', () => {
+  const scene = (ahead = 2, save = createProgress(), dist = 970) => { const g = street(dist, save), b = g.run.body, q = put(g, 'cement', b.x + BODY.half + ahead); b.clock = -9; return { g, b, q, save }; };
+  const store = (text?: string): Storage => { let v = text ?? null; return { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage; };
+  it('halves his pace for as long as the middle of his feet is in it, and never ends a walk', () => {
+    const { g, b, q, save } = scene(), v = g.run.street.speed(970), into = until(g, () => q.act > 0, 2); expect(things(into, 'cement')).toEqual(['wade']); expect(b.x).toBeCloseTo(q.x, 1); expect(save.met).toContain('cement');
+    const t0 = g.run.t, out = until(g, () => b.x >= q.x + q.w, 3); expect(g.run.t - t0).toBeCloseTo(q.w / (v * CEMENT.slow), 1); expect(g.view().hik.speed).toBeCloseTo(v, 1);
+    expect(things([...out, ...pass(g, 0.05)], 'cement')).toEqual(['out']); expect(texts(g)).toContain('note.cement'); expect(g.run.fallen).toBeUndefined(); expect(g.run.told.did.wade).toBe(1);
+    const x = b.x; pass(g, 0.5); expect(b.x - x).toBeCloseTo(0.5 * v, 1); // and at his own pace again
+  });
+  it('keeps his footprints: one at every stride, in the picture, in the save, and in the next piece of it on the next walk', () => {
+    const { g, b, q, save } = scene(); until(g, () => b.x >= q.x + q.w, 4);
+    expect(q.prints!.length).toBeGreaterThanOrEqual(4); expect(q.prints!.length).toBeLessThanOrEqual(CEMENT.most); for (const at of q.prints!) { expect(at).toBeGreaterThanOrEqual(0); expect(at).toBeLessThanOrEqual(q.w); }
+    expect(save.memory.cement).toEqual(q.prints); expect(g.view().obstacles[0]!.prints).toEqual(q.prints);
+    const s = store(); keep({ progress: save, settings: { sound: true, music: true, vibration: true } }, s); const again = load(s).progress; expect(again.memory.cement).toEqual(q.prints);
+    const next = scene(4, again), fresh = next.q; pass(next.g, 0.05); expect(fresh.prints).toEqual(q.prints); expect(next.g.view().obstacles[0]!.prints).toEqual(q.prints); // before he has set a foot in it
+    expect(load(store(JSON.stringify({ version: 1, best: 12, street: { cement: [0.4, 'x', -1, 9, 1.2] } }))).progress.memory.cement).toEqual([0.4, 1.2]); expect(load(store(JSON.stringify({ version: 1, best: 12 }))).progress.memory.cement).toBeUndefined();
+  });
+  it('is hopped clean by whoever is in the air from one end of it to the other: nothing happens, and no print is left', () => {
+    const { g, b, q, save } = scene(2.6), events = [...hold(g, 0.4), ...until(g, () => b.x > q.x + q.w + 1, 3)];
+    expect(things(events, 'cement')).toEqual([]); expect(q.prints).toEqual([]); expect(save.memory.cement).toBeUndefined();
+    for (let k = 0; k < 8; k++) { const far = scene(6), bot = createBot(far.g, PERFECT, 3); far.b.clock = 2.0 - k * 0.25; let wet = false; until(far.g, () => { bot.play(); wet ||= far.q.act > 0; return far.b.x > far.q.x + far.q.w + 1; }, 6); expect(wet, `own hic ${k}`).toBe(false); } // and that is what a perfect player does
+  });
+});
+
+describe('yesterday\'s newspaper', () => {
+  const scene = (ahead = 6, dist = 1010) => { const save = createProgress(), g = street(dist, save), b = g.run.body, q = put(g, 'newspaper', b.x + BODY.half + ahead); b.clock = -9; return { g, b, q, save }; };
+  it('comes on the wind and lands on his face where his toes are at its mark: one second in which the street ahead cannot be seen', () => {
+    const { g, b, q, save } = scene(); pass(g, 0.3); const far = g.view().obstacles[0]!; expect(far.id).toBe('newspaper'); expect(far.x).toBeGreaterThan(q.x + 2); // still in the air, ahead of where they meet
+    const on = until(g, () => !!g.run.paper, 3); expect(things(on, 'newspaper')).toEqual(['face']); expect(b.x + BODY.half).toBeCloseTo(q.x, 1); expect(save.met).toContain('newspaper'); expect(g.view().obstacles).toMatchObject([{ gone: true }]); // it is his now
+    pass(g, 0.2); expect(g.view().blind).toBe(1); expect(g.view().hik.paper).toMatchObject({ t: expect.closeTo(0.2, 1) });
+    const t0 = g.run.t, off = until(g, () => g.run.paper?.off !== undefined, 2); expect(g.run.t - t0).toBeCloseTo(NEWS.blind - 0.2, 1); expect(things(off, 'newspaper')).toEqual(['off']);
+    until(g, () => !g.run.paper, 1); expect(g.view().blind).toBeUndefined(); expect(texts(g)).toContain('note.newspaper'); expect(g.run.fallen).toBeUndefined();
+  });
+  it('is blown off by a hiccup at once, and goes over whoever has his knees bent', () => {
+    const { g } = scene(); until(g, () => !!g.run.paper, 3); pass(g, 0.15); const events = hold(g, 0.1); expect(things(events, 'newspaper')).toEqual(['off']); expect(g.run.paper!.off).toBe(0); pass(g, NEWS.off + 0.02); expect(g.run.paper).toBeUndefined();
+    const low = scene(); until(low.g, () => low.q.x - low.b.x < 1.2, 3); low.g.press(); const over = until(low.g, () => low.q.harmless, 1); expect(things(over, 'newspaper')).toEqual(['over']); expect(low.g.run.paper).toBeUndefined(); expect(low.g.view().blind).toBeUndefined();
+    const x = low.g.view().obstacles[0]!.x; pass(low.g, 0.3); expect(low.g.view().obstacles[0]!.x).toBeLessThan(x - 0.5); // and on it flies
+  });
+  it('leaves the street empty for as long as he is blind: on the streets that the generator makes, nothing has to be done in that second', () => {
+    let n = 0;
+    for (let seed = 1; seed <= 10; seed++) { const st = known(seed); for (const s of stretches(st)) s.things.forEach((t, i) => { const next = s.things[i + 1]; if (t.id !== 'newspaper' || !next) return; n++; expect((next.x - t.x - t.w) / st.speed(t.x), `seed ${seed}, ${Math.round(t.x)} m`).toBeGreaterThan(NEWS.blind + 0.3); }); }
+    expect(n).toBeGreaterThan(3);
   });
 });

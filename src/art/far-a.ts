@@ -11,6 +11,8 @@ import { draw as cyclist } from './further/cyclist';
 import { draw as yawn } from './further/yawn';
 import { draw as hose } from './further/hose';
 import { draw as parrot } from './further/parrot';
+import { draw as cement } from './further/cement';
+import { draw as newspaper } from './further/newspaper';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ pen: p, t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx });
 
@@ -19,6 +21,8 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
   const b = base(p, o, e), c = p.ctx;
   switch (o.id) {
     case 'mattress': mattress(c, { ...b, w: o.w, dent: o.guest === undefined ? 0 : Math.min(1, o.guest / 0.12, (1 - o.guest) / 0.2), dentX: o.at, squash: o.squash }); break;
+    case 'cement': cement(c, { ...b, w: o.w, prints: o.prints, wade: o.at }); break;
+    case 'newspaper': newspaper(c, { ...b, mode: 'fly', y: 1.2 }); break;
     case 'parrot': parrot(c, { ...b, says: o.act > 0 ? e.tr('joggerSays') : undefined, speak: o.act, h: 1.9 }); break;
     case 'hose': hose(c, { ...b, w: o.w, twitch: o.off ?? 0, tight: o.act }); break;
     case 'yawn': yawn(c, { ...b, yawn: o.act, caught: o.off !== undefined && o.off < 1 ? o.off : 0, reach: Math.max(0.5, o.at ?? 2) }); break;
@@ -65,4 +69,17 @@ export function yawning(pose: Pose, left: number, t: number, calm: boolean): voi
   const k = calm ? 1 : Math.min(1, left / 0.25, (1.5 - left) / 0.2 + 0.2);
   pose.eyes = 'squeeze'; pose.mouth = 'roar'; pose.roar = Math.max(pose.roar, 0.75 * k); pose.handL = [-10, 46 * k + 14]; pose.lean = -0.07 * k; pose.lookY = -0.5;
   if (!calm) pose.legs += Math.sin(t * 3) * 0.6;
+}
+
+/** The newspaper on his face, or on its way off it. Origin: between his feet. */
+export function paperOn(p: Pen, paper: NonNullable<HikView['paper']>, w: number, t: number, calm: boolean): void {
+  newspaper(p.ctx, { pen: p, t, lw: w, calm, mode: paper.off === undefined ? 'face' : 'off', off: paper.off, blow: 0 });
+}
+/** What he sees with a newspaper on his face: yesterday, from very near. Everything ahead of him is behind it. In pixels, from x0 to the right edge. */
+export function blindfold(ctx: CanvasRenderingContext2D, x0: number, W: number, H: number, k: number): void {
+  if (k <= 0 || x0 >= W) return;
+  ctx.save(); ctx.globalAlpha = 0.97 * clamp(k); ctx.fillStyle = '#fbf8ee'; ctx.fillRect(x0, 0, W - x0, H);
+  ctx.fillStyle = '#17131f'; ctx.fillRect(x0 + 18, H * 0.16, (W - x0 - 36) * 0.8, H * 0.035); ctx.fillStyle = '#c9ccd6'; ctx.fillRect(x0 + 18, H * 0.23, (W - x0 - 36) * 0.45, H * 0.16);
+  ctx.fillStyle = '#8d93a6'; for (let y = H * 0.23; y < H * 0.92; y += H * 0.022) { if (y < H * 0.4) ctx.fillRect(x0 + 18 + (W - x0 - 36) * 0.5, y, (W - x0 - 36) * 0.5, 3); else for (const c of [0, 0.52]) ctx.fillRect(x0 + 18 + (W - x0 - 36) * c, y, (W - x0 - 36) * (0.46 - ((y * 7) % 5) * 0.012), 3); }
+  ctx.restore();
 }

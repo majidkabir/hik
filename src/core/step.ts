@@ -9,12 +9,12 @@ import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, scare, st
 import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
 import { stepPigeons } from './pigeons';
-import { bedDown, beds, playBall, splashes, yawns } from './far';
+import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, NEW, SKATE, SNACK_TIME, STEP, TEXT, WORDED } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, WORDED } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -33,6 +33,7 @@ function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): vo
   const lamp = run.live.find(q => q.ear);
   if (lamp) { lamp.ear = undefined; s.emit({ type: 'startle' }); inItsEar(run, s, lamp); }
   wakes(run, height); answer(run, s);
+  if (run.paper && run.paper.off === undefined) { run.paper.off = 0; s.emit({ type: 'thing', id: 'newspaper', what: 'off' }); } // version 1.5: it blows the newspaper off his face
 }
 /** On the evening when they have only just gone to sleep. */
 function wakes(run: Run, height: number): void {
@@ -60,7 +61,8 @@ export function step(run: Run, s: Session): void {
   stepSights(run, s);
   const front = run.body.x + BODY.half;
   comeAlive(run);
-  for (const q of run.live) if (q.t === 0 && q.kinder && run.touched && WORDED.includes(q.id) && !s.progress.met.includes(q.id)) say(run, 'note', `name.${q.id}`, q.x + q.w + NEW.named); // version 1.5: the first one that he ever meets has its name written behind it
+  for (const q of run.live) if (q.t === 0 && q.kinder && run.touched && WORDED.includes(q.id) && !s.progress.met.includes(q.id)) say(run, 'note', `name.${q.id}`, q.x + q.w + NEW.named);
+  for (const q of run.live) if (q.t === 0 && q.id === 'cement') q.prints = [...s.progress.memory.cement ?? []]; // and what he left in wet cement on other walks is in this piece too // version 1.5: the first one that he ever meets has its name written behind it
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
   stepThings(run.live, front, s.emit, !!run.body.nearly);
   stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
@@ -68,6 +70,8 @@ export function step(run: Run, s: Session): void {
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
   stepPigeons(run, s);
   for (const q of run.live) if (q.id === 'football') kicked(run, s, q);
+  for (const q of run.live) if (q.id === 'cement') waded(run, s, q);
+  papers(run, s);
   for (const q of run.live) if (yawns(q, run.body)) { did(run, s, q, 'caught'); note(run, q.id); run.yawning = true; }
   if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
@@ -79,7 +83,7 @@ export function step(run: Run, s: Session): void {
 }
 
 function walk(run: Run, s: Session): void {
-  const { body: b, street, visit } = run, wasCured = b.cured > 0, fell = b.flying ? topOf(b) : 0, walking = street.speed(b.x);
+  const { body: b, street, visit } = run, wasCured = b.cured > 0, fell = b.flying ? topOf(b) : 0, walking = street.speed(b.x) * paceIn(run.live, b);
   const speed = visit ? visitSpeed(visit, b.x, walking) : walking;
   const wants = stepBody(b, speed, (!visit || !!visit.landed) && !rests(run.ride)), hic = (visit && stepVisit(run, s)) ?? wants;
   if (fell && !b.flying) {
@@ -213,6 +217,30 @@ function barked(run: Run, s: Session): void {
 function did(run: Run, s: Session, q: Live, what: string): void {
   s.known.add(q.id); getToKnow(s, q.id); run.blame = { id: q.id, t: run.t };
   s.emit({ type: 'thing', id: q.id, what });
+}
+/** Wet cement: he is in it, slower, and leaves a footprint at every stride. The last ones are kept for every walk after this. */
+function waded(run: Run, s: Session, q: Live): void {
+  const b = run.body;
+  if (!wades(q, b)) { if (q.act) { q.act = 0; q.at = undefined; s.emit({ type: 'thing', id: q.id, what: 'out' }); note(run, q.id); } return; }
+  if (!q.act) { q.act = 1; did(run, s, q, 'wade'); }
+  q.at = b.x - q.x;
+  if (q.lay !== undefined && Math.abs(q.at - q.lay) < CEMENT.stride) return;
+  q.lay = q.at; q.prints = [...q.prints ?? [], Math.round(q.at * 100) / 100].slice(-CEMENT.most);
+  if (run.touched) s.progress.memory.cement = q.prints;
+}
+/** A newspaper in the wind. Where it meets him it lands on his face, unless his knees are bent: then it goes over him. On his face it stays for a second, or until a hic blows it off (tell()). */
+function papers(run: Run, s: Session): void {
+  const b = run.body, p = run.paper;
+  for (const q of run.live) if (q.id === 'newspaper' && !q.harmless && !q.away && b.x + BODY.half >= q.x) {
+    q.harmless = true;
+    if (b.duck >= 1 || b.cured > 0 || b.bed || b.lying || run.paper || (run.visit && !run.visit.landed)) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'over' }); continue; }
+    q.gone = true; run.paper = { t: 0 }; did(run, s, q, 'face');
+  }
+  if (!p) return;
+  p.t += STEP;
+  if (p.off === undefined) { if (p.t >= NEWS.blind) { p.off = 0; s.emit({ type: 'thing', id: 'newspaper', what: 'off' }); } return; }
+  p.off += STEP / NEWS.off;
+  if (p.off >= 1) { run.paper = undefined; note(run, 'newspaper'); }
 }
 /** A football: he has met it when it is kicked. A header is worth a word; a miss is worth nothing, and costs nothing. */
 function kicked(run: Run, s: Session, q: Live): void {

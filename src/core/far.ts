@@ -3,7 +3,7 @@
 import { catchYawn, lieDown, type Body } from './body';
 import type { Live } from './live';
 import { clamp } from './physics';
-import { BODY, FOOTBALL, MATTRESS, PUDDLE, STEP, YAWN } from './tuning';
+import { BODY, CEMENT, FOOTBALL, MATTRESS, PUDDLE, STEP, YAWN } from './tuning';
 import type { Emit } from './live';
 
 /** A mattress: is he lying down on it now? 'soft': the middle of his feet comes down on it. 'flop': he walked into it. */
@@ -58,3 +58,8 @@ export function yawns(q: Live, b: Body): boolean {
   catchYawn(b, YAWN.lasts);
   return true;
 }
+
+/** Wet cement: is the middle of his feet in it, and on it? */
+export const wades = (q: Live, b: Body): boolean => q.id === 'cement' && !q.away && !b.flying && b.x > q.x && b.x < q.x + q.w;
+/** How much of his pace is left to him where he is: half of it in wet cement. */
+export const paceIn = (live: readonly Live[], b: Body): number => (live.some(q => wades(q, b)) ? CEMENT.slow : 1);

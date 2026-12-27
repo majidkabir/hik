@@ -34,7 +34,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   cone: [[0, 'tock', 1], [0.09, 'tock', -3, 1.2]], barrier: [[0, 'plank', 1], [0.1, 'plank', -3, 0.85], [0.2, 'relay', -6]],
   crossout: [[0, 'stroke', 1], [0.08, 'stroke', 0, 1.3], [0.17, 'strokelet']], ducks: [[0.05, 'quack'], [0.5, 'quack', -4, 1.1], [0.62, 'peep', -5]],
   jogger: [[0, 'tomp'], [0.32, 'morning']],
-  mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], // version 1.5
+  mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
 };
 /** The four ways a run ends. */
@@ -58,7 +58,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
-  mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], // version 1.5
+  mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
 };
 const SNACKS: Record<PickupId, Name[]> = {
@@ -276,6 +276,9 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     const T = MIX.thing;
     switch (id) {
       case 'mattress': if (what !== 'up' && budget.fair('pomf', 4)) hit('pomf', T - 3, { pan: 0.1, rate: 0.95 + 0.1 * rnd() }); break;
+      // Wet cement: one foot into it, slowly. A newspaper: all of it round his head, and paper going when it goes
+      case 'cement': if (what === 'wade' && budget.fair('squelch', 2)) hit('squelch', T - 3, { pan: 0.05, rate: 0.94 + 0.12 * rnd() }); break;
+      case 'newspaper': if (what === 'face' && budget.fair('newsflap', 2)) hit('newsflap', T - 2, { pan: 0.1 }); if (what === 'off' && budget.fair('paper', 3)) hit('paper', T - 6, { pan: -0.2, rate: 1.15 }); break;
       // A parrot: her word, exactly as she says it, from where she would be. That is the joke: it has no sound of its own until it is pleased with itself, seldom
       case 'parrot': if (what === 'morning') { hit('morning', T + 2, { pan: 0.3 }); if (budget.fair('flutter', 30)) hit('flutter', T - 8, { t: 1.3, pan: 0.4, rate: 1.3 }); } break;
       // A garden hose: water finding its way when it twitches, and the whole length of it off the pavement when she pulls

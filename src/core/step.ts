@@ -374,7 +374,7 @@ function notice(run: Run, s: Session): void {
     run.place = place; s.emit({ type: 'place', place });
     const at = from + HOUSE.landing + TEXT.place;
     write(run, 'place', place === 5 && night > 1 ? 'place5b' : `place${place}`, at);
-    if (night !== run.night) { run.night = night; write(run, 'place', 'night', at, { n: night }); if (night === OTHERWAY.night) write(run, 'note', 'seen.otherway', at, undefined, TEXT.stay.place); } // the artist has noticed, too
+    if (night !== run.night) { run.night = night; write(run, 'place', 'night', at, { n: night }); if (night === OTHERWAY.night) write(run, 'note', 'seen.otherway', at + TEXT.seen, undefined, TEXT.stay.place); } // when the name of the place has gone: the artist has noticed, too
   }
   const tricks = stretch.zones.filter(z => x >= z.from && x < z.to).flatMap(z => z.ids);
   for (const id of tricks) if (!run.tricks.includes(id)) s.emit({ type: 'trick', id, on: true });

@@ -488,7 +488,7 @@ export const CAMERA = {
 /** Text on the pavement: metres past the landing, or past Hik for `ahead`. `stay`: seconds that it stands still at the left edge. Places and evenings are written there, whole, in front of him. */
 export const TEXT = {
   margin: 0.25, stay: { title: Infinity, measure: 1.6, place: 1.8, note: 1.4 } as Partial<Record<PavementText['style'], number>>, houseNote: 2.6,
-  title: -1, tonight: 3.2, sandwich: 6, place: 9.5, ahead: 1.2, sorry: 2.6, stays: 14,
+  title: -1, tonight: 3.2, sandwich: 6, place: 9.5, seen: 12, ahead: 1.2, sorry: 2.6, stays: 14,
 };
 
 export const GAG_ORDER: GagId[] = ['overRoof', 'spoon', 'turnsRound', 'doormat', 'straightThrough', 'withThePost', 'houseHasIt', 'otherSide', 'birdBox', 'highDoor', 'goodEvening', 'lace'];

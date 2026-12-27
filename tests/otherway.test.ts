@@ -73,8 +73,8 @@ describe('the page is turned over', () => {
 });
 
 describe('its words', () => {
-  it('stand on the pavement under "Night 3", and nowhere else', () => {
-    const keys = new Set<string>(); let at = 0; walk(986, 1020, v => { for (const t of v.texts) { keys.add(t.key); if (t.key === 'seen.otherway' && !at) at = v.hik.x; } });
+  it('stand on the pavement when "Night 3" has gone, and nowhere else', () => {
+    const keys = new Set<string>(); let at = 0; walk(986, 1040, v => { for (const t of v.texts) { keys.add(t.key); if (t.key === 'seen.otherway' && !at) { at = v.hik.x; const night = v.texts.find(q => q.key === 'night'); expect(!night || night.x < v.camX).toBe(true); } } });
     expect(keys.has('night')).toBe(true); expect(keys.has('seen.otherway')).toBe(true); expect(at).toBeGreaterThan(1000);
     const later: string[] = []; walk(1488, 1518, v => { later.push(...v.texts.map(t => t.key)); }); expect(later).toContain('night'); expect(later).not.toContain('seen.otherway');
   }, 60000);

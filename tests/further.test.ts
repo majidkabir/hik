@@ -52,13 +52,12 @@ describe('further out: who meets what, and where', () => {
   });
   it('once met, it may come 200 m sooner, and never before 300 m', () => {
     const first: Partial<Record<ObstacleId, number>> = {};
-    const sooner = (): boolean => FRESH_IDS.every(id => (first[id] ?? Infinity) < FRESH[id]!.from); // each of them does so on one street in six or fewer: as many streets as it takes, and all of them hold to the limits
+    const near = FRESH_IDS.filter(id => FRESH[id]!.from < 1000), sooner = (): boolean => near.every(id => (first[id] ?? Infinity) < FRESH[id]!.from); // each of them does so on one street in six or fewer: as many streets as it takes, and all of them hold to the limits
     for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), seed <= SEEDS.length ? FAR : 1000)) if (t.id in FRESH) {
       expect(t.x, t.id).toBeGreaterThanOrEqual(Math.max(NEW.never, FRESH[t.id]!.from - NEW.sooner)); first[t.id] = Math.min(first[t.id] ?? Infinity, t.x);
     }
     for (const id of FRESH_IDS) expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200));
-    const sooner = FRESH_IDS.filter(id => (first[id] ?? Infinity) < FRESH[id]!.from); // and it does come sooner. Of all that he knows only five are on offer at a time (NEW.most), so in twenty streets not every one of them has stood in its 200 m
-    expect(sooner.length, `not sooner: ${FRESH_IDS.filter(id => !sooner.includes(id)).join(', ')}`).toBeGreaterThanOrEqual(Math.ceil(FRESH_IDS.length / 3)); for (const id of FRESH_IDS.filter(id => FRESH[id]!.from < 780)) expect(sooner, id).toContain(id);
+    for (const id of near) expect(first[id], id).toBeLessThan(FRESH[id]!.from); // and it does come sooner. What begins beyond 1000 m is looked at in the tests of its own band
   });
   it.each(FRESH_IDS)('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;

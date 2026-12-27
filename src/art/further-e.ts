@@ -7,6 +7,7 @@ import type { Base } from './further/kit';
 import * as bus from './further/bus';
 import * as drone from './further/drone';
 import * as garage from './further/garage';
+import * as gnomes from './further/gnomes';
 import * as otherhik from './further/otherhik';
 import * as paperboy from './further/paperboy';
 import * as steam from './further/steam';
@@ -35,6 +36,7 @@ export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
       const u = o.swung ?? 0, gone = o.off !== undefined, a = gone ? Math.cos(u * 9) * 0.95 * (1 - u) * (u < 0.12 ? u / 0.12 : 1) : u + (e.calm || u < -0.1 ? 0 : Math.sin(o.t * 2.1) * 0.08), c = p.ctx;
       c.save(); c.translate(-SWING.at * 100, 0); swing.draw(c, { ...base(p, o, e), angle: a, thrown: gone ? 1 - u : 0 }); c.restore(); return true;
     }
+    case 'gnomes': gnomes.draw(p.ctx, { ...base(p, o, e), n: 6, sway: o.sway, fall: o.tipped }); return true;
     case 'garage': garage.draw(p.ctx, { ...base(p, o, e), gap: o.roll?.gap, dir: o.roll?.dir }); return true;
     default: return false;
   }

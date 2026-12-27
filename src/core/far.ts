@@ -3,7 +3,7 @@
 import { catchYawn, fly, launch, lieDown, type Body } from './body';
 import type { Live } from './live';
 import { clamp } from './physics';
-import { BODY, CEMENT, FOOTBALL, LID, MATTRESS, PUDDLE, STEAM, STEP, SWING, YAWN } from './tuning';
+import { BODY, CEMENT, FOOTBALL, GNOMES, LID, MATTRESS, PUDDLE, STEAM, STEP, SWING, YAWN } from './tuning';
 import type { Emit } from './live';
 
 /** A mattress: is he lying down on it now? 'soft': the middle of his feet comes down on it. 'flop': he walked into it. */
@@ -74,6 +74,12 @@ export function swingOff(q: Live, b: Body): void {
   const up = Math.sqrt(2 * SWING.gravity * SWING.up);
   q.harmless = true; q.off = 0; b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
   fly(b, q.hi, up, SWING.gravity, (up + Math.sqrt(up * up + 2 * SWING.gravity * q.hi)) / SWING.gravity);
+}
+/** Band D, the gnomes: does he run off the end of their backs now? Then it throws him on, like a lid so high. */
+export function runsOff(q: Live, b: Body): boolean {
+  if (q.id !== 'gnomes' || q.harmless || q.away || q.caught === undefined || b.flying || b.bed || b.x < q.x + q.w || b.x > q.x + q.w + 0.5) return false;
+  q.hi = GNOMES.ramp;
+  return true;
 }
 /** Wet cement: is the middle of his feet in it, and on it? */
 export const wades = (q: Live, b: Body): boolean => q.id === 'cement' && !q.away && !b.flying && b.x > q.x && b.x < q.x + q.w;

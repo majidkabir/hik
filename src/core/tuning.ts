@@ -150,6 +150,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   paperboy: { w: 0.4, lo: 0, hi: 0.22 }, // a bundle of papers where it has come down. The boy who threw it rides beside the way (PAPERS)
   steam: { w: 0.7, lo: 0, hi: 0.06 }, // a manhole lid, flat. Only the middle of his feet counts, and only while it puffs (STEAM)
   swing: { w: 0.5, lo: 0, hi: 0.6 }, // the seat of a garden swing. Its frame, 1.8 m of it, is in nobody's way (SWING)
+  gnomes: { w: 3, lo: 0, hi: 0.95 }, // a row of six garden gnomes, each taller than the one before. Standing they are in the way; lying down they are a ramp (GNOMES)
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -230,6 +231,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   paperboy: { from: 2050, first: 'paperboy+paperboy+paperboy', then: ['paperboy+paperboy+paperboy+paperboy'] },
   steam: { from: 2100, first: 'steam' },
   swing: { from: 2150, first: 'swing', then: ['swing+undrawn'] },
+  gnomes: { from: 2250, first: 'gnomes' },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'otherhik', 'steam'];
@@ -241,6 +243,7 @@ export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper'];
 export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lead?: number; trail?: number }>> = {
   newspaper: { entry: 0.5, exit: 1.3 }, // behind it: for as long as he sees nothing
   parrot: { entry: 0.2, exit: 0.2 },
+  gnomes: { entry: 0.9, exit: 0.75 }, // before them: time to hiccup, and to be down again. Behind them: where their end throws him
   swing: { entry: 0.65, exit: 1.65 }, // behind it: as far as it throws him
   steam: { entry: 0.45, exit: 1.3 }, // behind it: the highest jump there is
   otherhik: { entry: 0.5, exit: 0.75 }, // behind him: the hop that he did not choose
@@ -253,9 +256,9 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   football: { entry: 0.3, exit: 0.45, lead: 5 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'garage', 'drone', 'bus', 'otherhik', 'paperboy', 'steam', 'swing'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'garage', 'drone', 'bus', 'otherhik', 'paperboy', 'steam', 'swing', 'gnomes'];
 /** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
-export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'garage', 'drone', 'bus', 'otherhik', 'paperboy', 'steam', 'swing'];
+export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'garage', 'drone', 'bus', 'otherhik', 'paperboy', 'steam', 'swing', 'gnomes'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */
@@ -378,7 +381,7 @@ export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
 /** Band D: and these throw him so far that the street behind them is not drawn closer together either. */
 export const THROWS: ObstacleId[] = ['steam', 'swing'];
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts and tests/further-c.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure', 'garage', 'bus', 'otherhik', 'steam'];
+export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure', 'garage', 'bus', 'otherhik', 'steam', 'gnomes'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
 /**
  * Band B, from 1310 m. A parcel on the pavement, and in it one new shoe. Nothing of it is solid: he walks into it (his feet on the pavement) and it opens in `opens` seconds, and for `lasts` seconds everything hears him coming.
@@ -437,7 +440,7 @@ export const DRONE = { kerbs: [0.3, 0.68] as const, away: 0.8, finds: 1.5, bonk:
  * `warn` seconds of bell and lamps, then they are shut for `shut` seconds and open again by themselves. What he hiccups while that goes on makes no difference. `doors`: the middle of each, metres from the back of the bus, and `half` a door:
  * whoever is there while it is shut walks into it. Under the roof (SIZE.bus) his own small one fits, and nothing bigger. `folds`: seconds that a door takes, for the eye. `inside`: from where to where he is drawn in it. The way-finder counts every hiccup as one that shuts them.
  */
-export const BUS = { hears: 6, spare: 0.3, warn: 0.45, shut: 0.85, doors: [0.9, 4.3] as const, half: 0.4, folds: 0.12, inside: [0.6, 4.6] as const, head: 1.02 };
+export const BUS = { hears: 6, spare: 0.3, warn: 0.45, shut: 0.7, doors: [0.9, 4.3] as const, half: 0.4, folds: 0.12, inside: [0.6, 4.6] as const, head: 1.02 };
 /**
  * Band D, from 2300 m. Another Hik comes the other way, at the jogger's pace. When they are `apart` metres from each other they hiccup together, whatever he is doing: on his feet a small one; holding, one as high as he has loaded, there and then.
  * Only whoever is in the air already has had his. They cross in the air (the other one goes `leaps` metres a second for as long as he `hops`), and nothing of the other one is in the way. Once he knows him, a bin may stand between the two,
@@ -462,6 +465,11 @@ export const STEAM = { wakes: 8, every: 1.5, lasts: 0.36, warns: 0.45, rises: 0.
  * `pulls`: from so many metres on it swings back towards him. `at`: the front of its frame, metres in front of the seat. `rings`: seconds that it swings afterwards. `lands`: seconds more behind the hole, where he comes down.
  */
 export const SWING = { up: 0.85, gravity: 3.6, pulls: 4, at: 0.65, rings: 1.6, lands: 0.5 };
+/**
+ * Band D, from 2250 m. Six garden gnomes in a row, `apart` metres from each other, each taller than the one before: from `low` to SIZE.gnomes metres. Too long to hop. Any hiccup with his front less than `hears` metres from the first (and `spare` inside that for the way-finder) tips it,
+ * and they fall one on the next, `each` seconds apiece, which is as fast as he walks. Lying down they are a ramp: he runs up it, and its end, `ramp` metres up, throws him on like a lid. Whoever comes to one that still stands falls over it.
+ */
+export const GNOMES = { n: 6, apart: 0.5, low: 0.4, hears: 5, spare: 0.3, each: 0.1, ramp: 0.7, sways: 4.5 };
 /** Band D: what is so long that the street has to look whether there is room for it at all, and how many seconds of street in front of it and behind it are reckoned with then. */
 export const LONG: ObstacleId[] = ['drone'];
 export const LONG_ROOM = 2.2;
@@ -524,7 +532,7 @@ export const FIRST = {
 export const HELP = { short: 100, ahead: 3, notice: 1, margins: [0.2, 0.15, 0.1, 0.05, 0.02] as const, same: 0.3, near: 0.25 };
 
 /** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
-export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55, gate: 0.6, pram: 0.5, crossing: 0.5, sofa: 0.5, lead: 0.7, bus: 0.6, otherhik: 0.7 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
+export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55, gate: 0.6, pram: 0.5, crossing: 0.5, sofa: 0.5, lead: 0.7, bus: 0.9 /* the last moment for an early one is 1.2 s before its door */, otherhik: 0.7, gnomes: 0.5 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
 
 /** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
 export const NEARLY = {

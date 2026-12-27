@@ -9,13 +9,13 @@ import { riding } from './rare';
 import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf } from './band-d';
-import { doorAt, doorsAt, steamAt } from './far-e';
+import { doorAt, doorsAt, rampY, steamAt } from './far-e';
 import { lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, OTHER, PAPERS, PRAM, SWING, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, GNOMES, OTHER, PAPERS, PRAM, SWING, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import { CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
@@ -67,10 +67,13 @@ function modeOf(run: Run): HikMode {
   return body.cured > 0 ? 'cured' : 'walk';
 }
 
+/** Band D: on the backs of the gnomes he is as high as they are. */
+const upTheGnomes = (run: Run, x: number): number => { const q = run.live.find(q => q.id === 'gnomes' && q.caught !== undefined && !q.away && x > q.x && x < q.x + q.w); return q && !run.fallen ? rampY(x - q.x) : 0; };
+
 function hikView(run: Run, x: number, part: number): HikView {
   const { body: b, fallen } = run;
   return {
-    x, y: lerp(run.wasY, b.y, part), vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
+    x, y: Math.max(lerp(run.wasY, b.y, part), upTheGnomes(run, x)), vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
     holding: b.holding, hold: b.holding ? b.hold : 0, holdLimit: b.limit,
     strain: b.holding ? clamp((b.hold - HIC.full) / (b.limit - HIC.full)) : 0,
     hitH: hitHeight(b), stride: lerp(run.wasStride, run.stride, part),
@@ -176,6 +179,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'paperboy' ? { bundle: Math.min(2, q.caught! / PAPERS.flies), from: (boyOf(run)?.at ?? PAPERS.ahead) + body.x - q.x } : {}),
     ...(q.id === 'steam' && q.caught !== undefined ? { puff: steamAt(q.beat ?? 0, q.caught).p } : {}),
     ...(q.id === 'swing' ? { swung: q.off === undefined ? -0.55 * smooth(clamp((SWING.pulls - (q.x - body.x)) / (SWING.pulls - 1))) : clamp(q.off / SWING.rings) } : {}),
+    ...(q.id === 'gnomes' ? { act: 0, sway: q.caught === undefined ? q.act : 0, tipped: q.caught === undefined ? 0 : Math.min(GNOMES.n, q.caught / GNOMES.each) } : {}),
     ...(q.id === 'bus' ? doorsAt(q.caught) : {}),
     ...(q.id === 'drone' ? { ...droneView(q, body.x, run.street.speed(body.x)), bonk: fallen?.by === 'drone' ? clamp(1 - fallen.t / DRONE.bonk) : undefined } : {}),
     ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),

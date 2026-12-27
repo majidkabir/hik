@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent, ObstacleId } from '../src/contract';
 import { translate } from '../src/content/strings';
 import { createBot, PERFECT } from '../src/core/bot';
-import { doorAt, doorsAt, steamAt, steamBeat } from '../src/core/far-e';
+import { doorAt, doorsAt, rampY, steamAt, steamBeat } from '../src/core/far-e';
 import { createGame } from '../src/core/game';
 import { wake } from '../src/core/live';
 import { topOf } from '../src/core/body';
@@ -13,7 +13,7 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { runs, type Thing } from '../src/core/things';
-import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, HIC, KINDER, NEW, OTHER, PAPERS, STEAM, SWING, PROOF, STEP } from '../src/core/tuning';
+import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, GNOMES, HIC, LID, KINDER, NEW, OTHER, PAPERS, STEAM, SWING, PROOF, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -240,5 +240,24 @@ describe('the swing', () => {
     for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who), all = thingsOf(street); all.forEach((t, i) => { if (t.id !== 'swing') return; const v = street.speed(t.x), next = all[i + 1]!, hole = next?.id === 'undrawn' && next.x - t.x < 5; if (hole) { holes++; expect(t.kinder).toBeFalsy(); expect(next.x + next.w).toBeLessThan(t.x - BODY.half + 1.5 * v); } const then = all[i + (hole ? 2 : 1)]; if (then && then.x < street.at(t.x).door) expect(then.x, `seed ${seed}`).toBeGreaterThan(t.x + t.w + BODY.half + 1.58 * v); }); }
     expect(holes).toBeGreaterThan(0);
     const g = alone(2180), b = g.run.body, v = g.run.street.speed(2180), q = put(g, 'swing', b.x + BODY.half + 6); put(g, 'undrawn', q.x + q.w + SWING.at + 2.5).w = 2.4; pass(g, 6.5 / v - 0.54); hold(g, 0.1); b.clock = -9; pass(g, 2.2); expect(g.run.fallen).toBeUndefined(); expect(b.flying).toBe(false);
+  });
+});
+
+describe('the garden gnomes', () => {
+  const scene = (ahead = 7) => { const g = alone(2300), b = g.run.body, q = put(g, 'gnomes', b.x + BODY.half + ahead); return { g, q, b, v: g.run.street.speed(2300) }; };
+  it('go over one after the other at any hiccup less than 5 m in front of them, as fast as he walks', () => {
+    const { g, q, v } = scene(4.9 + 0.1 * 4.7), events = [...hold(g, 0.1), ...pass(g, 0.02)]; expect(has(events, 'gnomes', 'tip')).toBe(true); pass(g, 0.25); expect(g.view().obstacles[0]!.tipped).toBeGreaterThan(2); pass(g, 0.4); expect(g.view().obstacles[0]!.tipped).toBe(GNOMES.n); expect(GNOMES.each).toBeLessThan(GNOMES.apart / v); expect(q.caught).toBeGreaterThan(0);
+    const far = scene(5.4 + 0.1 * 4.7); hold(far.g, 0.1); expect(far.q.caught).toBeUndefined();
+  });
+  it('are a ramp then: he runs up their backs, and the end throws him on like a lid', () => {
+    const { g, q, b } = scene(4.5); hold(g, 0.1); b.clock = -9; let up = 0; const events = until(g, () => { up = Math.max(up, g.view().hik.y); return b.x > q.x + q.w - 0.05; }, 3); expect(g.run.fallen).toBeUndefined(); expect(b.flying).toBe(false); expect(up).toBeGreaterThan(0.6); expect(rampY(q.w)).toBeCloseTo(GNOMES.ramp, 5); expect(events.some(e => e.type === 'bounce')).toBe(false);
+    b.clock = -9; const off = pass(g, 0.05); expect(off).toContainEqual(expect.objectContaining({ type: 'bounce', id: 'gnomes' })); expect(topOf(b)).toBeCloseTo(GNOMES.ramp + LID.plain, 1); pass(g, 0.8); expect(b.flying).toBe(false); expect(g.run.fallen).toBeUndefined(); expect(g.progress.met).toContain('gnomes');
+  });
+  it('standing, they are in the way, and so is one that has not gone yet', () => {
+    const quiet = scene(4); until(quiet.g, () => !!quiet.g.run.fallen, 3); expect(quiet.g.run.fallen).toMatchObject({ by: 'gnomes', kind: 'trip' }); expect(excuses(quiet.g)).toEqual([expect.stringMatching(/^fall\.gnomes\.[123]$/)]);
+    const late = scene(4), t = 4 / late.v; pass(late.g, t - 0.12); late.b.clock = 2; until(late.g, () => !!late.g.run.fallen || late.b.x > late.q.x + 2, 2); expect(late.g.run.fallen === undefined || late.g.run.fallen.by === 'gnomes').toBe(true);
+  });
+  it('the way-finder tips them in time, whenever his own is due', () => {
+    for (const clock of [0, 0.4, 0.8, 1.2, 1.6, 1.9]) { const { g, q, b } = scene(9), bot = createBot(g, PERFECT, 3); b.clock = clock; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 3; }, 6); expect(g.run.fallen, `${clock}`).toBeUndefined(); }
   });
 });

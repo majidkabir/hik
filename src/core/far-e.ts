@@ -1,5 +1,5 @@
 // Band D of the further things, from 2050 m: what each of them does at which moment. Pure clocks and sizes, so that the walk (live.ts), the way-finder (way.ts) and the picture (view.ts) all say the same.
-import { BUS, GARAGE, STEAM } from './tuning';
+import { BUS, GARAGE, GNOMES, SIZE, STEAM } from './tuning';
 
 /** A garage door, so long after its round began: how high its underside is, metres from the pavement, and which way it is going. `beat`: where in its round it began. */
 export function doorAt(beat: number, since: number): { gap: number; dir: 1 | -1 } {
@@ -22,3 +22,11 @@ export function steamAt(beat: number, since: number): { on: boolean; p: number }
 }
 /** Where in its round a lid has to begin so that it puffs just when he is over it; or so that it is quiet then. */
 export const steamBeat = (speed: number, on: boolean): number => { const there = (STEAM.wakes + 0.6) / speed, at = on ? STEAM.lasts / 2 : STEAM.lasts + 0.3; return ((at - there) % STEAM.every + STEAM.every) % STEAM.every; };
+/** The gnomes, `tipped` seconds after a hiccup (nothing: they all stand): how high whatever still stands is between two places, metres from the front of the row. */
+export function gnomesOver(tipped: number | undefined, from: number, to: number): number {
+  let top = 0;
+  for (let i = 0; i < GNOMES.n; i++) if (to > i * GNOMES.apart + 0.12 && from < (i + 1) * GNOMES.apart + 0.05 && (tipped ?? -1) < (i + 0.9) * GNOMES.each) top = Math.max(top, GNOMES.low + (SIZE.gnomes.hi - GNOMES.low) * i / (GNOMES.n - 1));
+  return top;
+}
+/** And lying down: how high their backs are there. */
+export const rampY = (at: number): number => (at < 0.2 || at > SIZE.gnomes.w ? 0 : 0.12 + (GNOMES.ramp - 0.12) * (at - 0.2) / (SIZE.gnomes.w - 0.2));

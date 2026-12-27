@@ -10,7 +10,7 @@ import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rollsOver, sitDown, sitsOn, under } from './skate';
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
-import { bedDown, beds, lifted, steamed, swings, swingOff, paceIn, playBall, splashes, wades, yawns } from './far';
+import { bedDown, beds, lifted, runsOff, steamed, swings, swingOff, paceIn, playBall, splashes, wades, yawns } from './far';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepBoy } from './band-d';
@@ -206,6 +206,7 @@ function meetThings(run: Run, s: Session): void {
     if (q.shoved !== undefined && q.shoved < FIRST.shoveTime) continue;
     if (boards(q, b)) { if (!run.ride) stepOn(run, s, q); continue; } // it never ends a walk
     if (getsIn(q, b) || sitsOn(q, b)) { if (!run.ride) sitIn(run, s, q); continue; } // band B: he comes down in a trolley, or on a sofa
+    if (runsOff(q, b)) { bounce(run, s, q); s.known.add(q.id); meets(run, s, q); gotPast(run, s, q); q.passed = true; continue; }
     if (swings(q, b)) { swingOff(q, b); run.dropping = false; q.passed = true; did(run, s, q, 'throw'); note(run, q.id); gotPast(run, s, q); continue; } // band D: far and flat
     if (run.ride?.q === q) continue; // what carries him is not in his way
     if (inTrolley(run.ride) && hangs(q)) continue; // and in a trolley he sits too low for anything that hangs

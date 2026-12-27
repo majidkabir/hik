@@ -5,7 +5,7 @@ import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, sneezes, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
 import { boards, getsIn, inTrolley, onSofa, rideLeft, sitDown, sitsOn, under, type Ride } from './skate';
-import { bedDown, beds, lifted, steamed, swings, swingOff, paceIn, splashes, yawns } from './far';
+import { bedDown, beds, lifted, runsOff, steamed, swings, swingOff, paceIn, splashes, yawns } from './far';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFA, SOFT, STEAM, STEP, TROLLEY } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
@@ -19,7 +19,7 @@ class Copy {
   private readonly pollen: Live[] = []; // band B: flower beds that will throw him back
   private ride?: { left: number; back: boolean; cart?: boolean; sofa?: Live }; // version 1.4: the skateboard under him, or the one he is about to get on. cart: it is a shopping trolley, and he sits in it
   constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed, ride?: Ride) {
-    this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'trolley' || q.id === 'seesaw' || q.id === 'sofa' || q.id === 'dog' || q.id === 'swing' || SOFT.includes(q.id) || (hangs(q) && q.id !== 'kite'))).map(q => ({ ...q })); /* a kite string is stepped over, and that is not reckoned here */ this.pollen = live.filter(q => q.id === 'flowers' && q.caught === undefined && !q.away).map(q => ({ ...q }));
+    this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'trolley' || q.id === 'seesaw' || q.id === 'sofa' || q.id === 'dog' || q.id === 'swing' || q.id === 'gnomes' || SOFT.includes(q.id) || (hangs(q) && q.id !== 'kite'))).map(q => ({ ...q })); /* a kite string is stepped over, and that is not reckoned here */ this.pollen = live.filter(q => q.id === 'flowers' && q.caught === undefined && !q.away).map(q => ({ ...q }));
     if (ride) { this.ride = { left: rideLeft(ride), back: ride.back, cart: inTrolley(ride), sofa: onSofa(ride) ? this.near.find(q => q.key === ride.q.key) ?? { ...ride.q } : undefined }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
   private comeOut(hic: Hic): void { this.ride = undefined; if (steamed(this.near, this.b)) hic = { ...hic, height: STEAM.high }; letOut(this.b, hic); this.heard(hic); }
@@ -48,6 +48,7 @@ class Copy {
     const seat = this.ride ? undefined : near.find(q => sitsOn(q, b)); // or on a sofa, which carries him and then throws him on
     if (seat) { seat.harmless = true; sitDown(b); this.ride = { left: SOFA.carry, back: false, sofa: seat }; return { down: true, x: b.x, top: seat.hi, bump: false }; }
     if (this.ride?.sofa && !b.flying && this.ride.left - STEP <= 1e-9) { const top = this.ride.sofa.hi, thrown = throwOn(b, top); this.ride = undefined; if (thrown) this.heard(thrown); return { hic: thrown, down: true, x: b.x, top, bump: false }; }
+    const ramp = near.find(q => runsOff(q, b)); if (ramp) { ramp.harmless = true; const thrown = throwOn(b, ramp.hi); if (thrown) this.heard(thrown, ramp); return { hic: thrown, down: true, x: b.x, top: ramp.hi, bump: false }; }
     const swing = near.find(q => swings(q, b)); if (swing) { swingOff(swing, b); return { down: true, x: b.x, top: swing.hi, bump: false }; } // it will throw him on
     const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');
     if (kerb) { kerb.harmless = true; if (!kerb.gift && !this.ride) shake(b); if (this.ride?.cart && !under(near, b)) this.ride.left = 0; } // a kerb puts him out of a trolley

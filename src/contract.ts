@@ -8,7 +8,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes'; // band D, from 2050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -167,6 +167,7 @@ export interface ObstacleView {
   both?: number;         // otherhik: 0..1 through the hiccup that they share. act: 0..1 he has seen him. y: off the ground
   boy?: { wind: number; beat: number }; // paperboy: the boy himself, beside the way. wind: 0..1 his arm goes back, -1..0 it has thrown. beat: 0..1 through one beat
   bundle?: number; from?: number; // paperboy: one of his bundles, 0..1 through the air, 1..2 since it came down. from: where the boy is, metres from where it will lie
+  sway?: number; tipped?: number; // gnomes: 0..1 the first one sways: it wants to go; how many are down, a fraction is one on its way
   swung?: number;        // swing: below 0 radians that it leans towards him; from 0 to 1 through ringing out after it has thrown him
   doors?: number; warn?: number; // bus: 0..1 how far its doors are open; 0..1 through the bell before they shut
   stays?: number;        // drone: seconds that it still means to stay over his head. bonk: 1..0 since he jumped into it. leaves: 0..1 through flying off

@@ -321,3 +321,7 @@ Ask in passing: does any tune remind you of something? Can you hum one afterward
 16. The record: proud, or embarrassing on a bus? It is the loudest thing but the really big hiccup.
 17. When a window takes the tune over: one band, or two people who happen to know the same tune?
 18. His feet as the bass: can you hear that it is you?
+
+## Silent starts on an iPhone (1.4.1)
+
+Majid: "in ios version sometimes the game start without any voice". An iPhone may tell the page that he has left and never that he is back, or tell both in the wrong order. After a fall no page comes up, so nothing woke the sound again and the next walk was silent. Now every touch that plays also wakes the sound (`session.ts`), the app's own `resume` is listened to (`phone.ts`), and `pulse.ts` watches the card itself: one that stays interrupted is asked again and replaced at the next touch, and one that says it runs while its clock stands still is shaken and then replaced. The silent switch still silences the game; that is on purpose.

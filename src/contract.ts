@@ -12,6 +12,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'trampoline'
   | 'balloons'
   | 'underpass'
+  | 'bags'
   ; // band C: 1500 to 1730 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -97,6 +98,7 @@ export interface HikView {
   paper?: { t: number; off?: number }; // version 1.5: a newspaper is on his face, for so many seconds. off 0..1: it has been blown off, or has let go
   yawn?: number;         // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   bunch?: { t: number; off?: number; x: number; y: number; strain: number }; // band C: balloons in his left hand, for `t` seconds; strain 0..1 they carry him. off 0..1: they have let go of him at x, y, and are away
+  laden?: number;        // band C: he has a shopping bag in each hand. 0..1: how much they pull at him
   loud?: number;         // band C: seconds for which a car alarm still doubles his own hiccups
   slides?: number;       // version 1.5: metres that he still slides, out of a puddle. His feet are together and he leans back
   lies?: { p: number; soft: boolean }; // version 1.5: he lies on a mattress, 0..1 through it. soft: he came down on it; otherwise he walked into it and lies on his face. mode stays 'air'; y is how high he lies
@@ -148,6 +150,7 @@ export interface ObstacleView {
   // trampoline: `squash` 1..0 after it threw him, `at` where he came down in it. The garden shed behind it is part of it
   // balloons: `gone` he has them, and the railing stands there alone
   // underpass: `w` all of it, `act` 0..1 while a hic is on its way back, `at` where it came out
+  // bags (a neighbour): `act` 0 she holds them out, 0.5 he has them, 1 she is at her own door further on; `off` 0..1 there: she has them back
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
   ball?: { x: number; y: number; spin: number; back?: boolean }; // the ball in the air: its middle, in metres from the front edge (minus is towards him) and above the pavement. back: he headed it, and it flies home
@@ -254,6 +257,7 @@ export type GameEvent =
    *  trampoline: 'throw'.
    *  balloons: 'grab', 'away' (his feet are on the pavement, and they are off).
    *  underpass: 'in', 'out'.
+   *  bags: 'take', 'back'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */
   | { type: 'thing'; id: ObstacleId; what: string }

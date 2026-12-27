@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { ALARM, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
+import { ALARM, BAGS, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
 
 /** Band C: how high one of his own comes out now. Twice as high while a car alarm is going. */
 const own = (b: Body, height: number): number => (b.loud ? height * ALARM.times : height);
@@ -22,6 +22,7 @@ export interface Body {
   lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
+  laden?: number;         // band C: he carries a neighbour's shopping as far as this, and his hiccups are half as high
   echo?: number;          // band C: seconds until his last hic comes back
   floats?: boolean;       // band C: he has balloons in his hand, and comes down so much slower
   loud?: number;          // band C: seconds for which a car alarm still doubles his own hiccups
@@ -71,6 +72,8 @@ export function launch(b: Body, height: number): void {
 export function fly(b: Body, y0: number, v0: number, g: number, time: number): void {
   b.floats = undefined; b.flying = true; b.airT = 0; b.airFor = time; b.y0 = y0; b.v0 = v0; b.g = g; b.y = y0; b.vy = v0;
 }
+/** Band C: what is left of a hiccup with a bag in each hand. */
+export const weighed = (b: Body, hic: Hic): Hic => (b.laden === undefined ? hic : { ...hic, height: hic.height * BAGS.part });
 export function letOut(b: Body, hic: Hic): void {
   b.slipped = hic.how === 'slip';
   if (hic.how === 'slip') { b.afters = HIC.afters; b.holding = false; }
@@ -84,7 +87,7 @@ export function letOut(b: Body, hic: Hic): void {
  * With a finger down he only bobs, and goes on holding: then nothing comes out, and nobody hears it.
  */
 export function throwOn(b: Body, top: number): Hic | undefined {
-  const plain = !b.waiting, height = b.holding ? LID.held : b.waiting || LID.plain, up = upSpeed(height);
+  const plain = !b.waiting, height = b.holding ? LID.held : b.waiting * (b.laden === undefined ? 1 : BAGS.part) || LID.plain, up = upSpeed(height);
   b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
   fly(b, top, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * top)) / HIC.gravity);
   if (b.holding) return undefined;
@@ -171,6 +174,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
   if (b.yawn) b.yawn = b.yawn > STEP * 1.5 ? b.yawn - STEP : undefined;
+  if (b.laden !== undefined && b.x >= b.laden) b.laden = undefined;
   if (b.echo) b.echo = Math.max(1e-6, b.echo - STEP);
   if (b.loud) b.loud = b.loud > STEP * 1.5 ? b.loud - STEP : undefined;
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;

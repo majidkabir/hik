@@ -11,7 +11,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { ALARM, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN } from './tuning';
+import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -77,7 +77,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    paper: run.paper && { ...run.paper }, yawn: b.yawn, loud: b.loud, bunch: run.bunch && { ...run.bunch, strain: b.floats && b.vy <= 0 ? clamp(-b.vy / 1.5) : 0 }, slides: b.slide,
+    paper: run.paper && { ...run.paper }, yawn: b.yawn, loud: b.loud, laden: b.laden === undefined ? undefined : clamp(1 - b.sinceHic / BAGS.heavy), bunch: run.bunch && { ...run.bunch, strain: b.floats && b.vy <= 0 ? clamp(-b.vy / 1.5) : 0 }, slides: b.slide,
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
     due: dueOf(run, part), board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
   };
@@ -128,10 +128,12 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'beachball' ? { squash: q.caught === undefined ? undefined : clamp(1 - q.caught / 0.18) || undefined, tall: q.tall, at: q.x - body.x - BODY.half } : {}),
     ...(q.id === 'trampoline' ? { squash: q.squash ? 1 - q.squash / TRAMPOLINE.rings : undefined, at: q.at } : {}),
     ...(q.id === 'underpass' ? { w: UNDERPASS.long, act: run.rung ? run.rung.t / UNDERPASS.after : 0, at: run.rung && run.rung.x - q.x } : {}),
+    ...(q.id === 'bags' ? { act: q.harmless ? 0.5 : 0, off: undefined } : {}),
     ...(q.id === 'alarm' && q.caught !== undefined ? { off: clamp((q.caught - ALARM.lasts) / ALARM.shame) } : {}),
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),
   };
+  if (q.id === 'bags' && q.harmless) return [real, { ...real, key: q.key + 0.25, x: q.x + BAGS.far, act: 1, off: clamp((q.off ?? 0) / BAGS.thanks) }]; // band C: and there she is again, at her door
   if (q.ghost === undefined) return [real];
   // holding shuts one eye, and the copy goes
   const seen = clamp(body.holding ? 1 - body.hold / GHOST.fade : body.sinceHeld / GHOST.fade);

@@ -5,7 +5,7 @@ import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics'
 import { hangs, isPit, type Thing } from './things';
 import { sitting, spraying } from './way';
 import { ballY, boomAt, boomHits, shedHits } from './far-c';
-import { ALARM, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN } from './tuning';
+import { ALARM, BAGS, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -248,4 +248,4 @@ export function fallKind(q: Live): FallKind {
   if (q.id === 'hammock') return 'woken';
   return hangs(q) || q.y > 0.05 || q.struck ? 'bonk' : 'trip';
 }
-export const gone = (q: Live, left: number): boolean => q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + q.w + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'underpass' ? UNDERPASS.long : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it
+export const gone = (q: Live, left: number): boolean => q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + q.w + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'underpass' ? UNDERPASS.long : q.id === 'bags' && q.harmless ? BAGS.far : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it

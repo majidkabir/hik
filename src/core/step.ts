@@ -1,5 +1,5 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, topOf, untilOwn, type Hic } from './body';
+import { bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
@@ -10,7 +10,7 @@ import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { echoes, grabs } from './far-c';
+import { echoes, grabs, takesBags } from './far-c';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
@@ -24,7 +24,7 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
   run.hicX = body.x; run.hicY = undefined;
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
-  letOut(body, hic);
+  hic = weighed(body, hic); letOut(body, hic);
   tell(run, s, hic);
 }
 /** It is heard. */
@@ -78,7 +78,7 @@ export function step(run: Run, s: Session): void {
   if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
   for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
-  alarms(run, s); floats(run, s); under(run, s);
+  alarms(run, s); floats(run, s); under(run, s); carries(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -256,6 +256,18 @@ function under(run: Run, s: Session): void {
     if (inside && !q.caught) { q.caught = STEP; did(run, s, q, 'in'); if (run.touched && !run.fallen) say(run, 'note', 'seen.underpass', b.x + TEXT.ahead); }
     if (inside && run.blame?.id === q.id) run.blame.t = run.t;
     if (!inside && q.caught && !q.off && b.x > q.x) { q.off = 1; s.emit({ type: 'thing', id: q.id, what: 'out' }); note(run, q.id); }
+  }
+}
+/** Band C, her shopping: he has it as he goes by, and at her door she has it back. */
+function carries(run: Run, s: Session): void {
+  const b = run.body;
+  for (const q of run.live) if (q.id === 'bags') {
+    if (takesBags(q, b)) { q.caught = 0; did(run, s, q, 'take'); }
+    if (q.caught === undefined) continue;
+    q.caught += STEP;
+    if (q.off !== undefined) { q.off += STEP; continue; }
+    if (run.blame?.id === q.id) run.blame.t = run.t;
+    if (b.laden === undefined) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'back' }); note(run, q.id); }
   }
 }
 /** Band C, balloons: he has them from the air, and when his feet are on something again they are off by themselves. */

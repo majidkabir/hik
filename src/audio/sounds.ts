@@ -198,6 +198,8 @@ export const KIT = {
   squeeky: () => { const one = (a: number, b: number, d: number): Buf => u(creak(HI, d, [0, a, 1, b], [0, 0, 0.2, 1, 0.7, 0.6, 1, 0], [[1250, 1, 0.02], [2100, 0.6, 0.015]], 0.02)); return M([one(520, 810, 0.11), 0, 0.8], [one(610, 900, 0.09), 0.13, 0.6]); },
   // band C. A drop from the ceiling of an underpass, and what the walls make of it
   dripdrop: () => { const one = (): Buf => u(creak(HI, 0.07, [0, 700, 1, 1350], [0, 0, 0.1, 1, 0.6, 0.4, 1, 0], [[1150, 1, 0.02]], 0.01)); return M([one(), 0, 1], [one(), 0.17, 0.35], [one(), 0.33, 0.14]); },
+  // band C. Two shopping bags change hands: paper, and tins that settle
+  bagful: () => M([air(0.18, [0, 0, 0.2, 1, 0.5, 0.4, 0.7, 0.7, 1, 0], [0, 2600, 1, 1900], 1.1, 420), 0, 0.8], [hit(0.05, [[640, 1, 0.025], [1490, 0.4, 0.015]], 0.002), 0.09, 0.4], [hit(0.05, [[710, 1, 0.025], [1630, 0.4, 0.015]], 0.002), 0.16, 0.3]),
   // band C. A car alarm, small and a long way off: two tones taking turns, six times, tuned to nothing on this street
   weeoo: () => { const one = (f: number): Buf => hit(0.16, [[f, 1, 0.11], [f * 2.01, 0.3, 0.06]], 0.006); return M(...[0, 1, 2, 3, 4, 5].map((i): [Buf, number, number] => [one(i % 2 ? 1130 : 905), i * 0.17, 0.9 - i * 0.08])); },
   brring: () => { const ding = (): Buf => hit(0.24, [[2217, 1, 0.1], [3350, 0.5, 0.07], [4630, 0.25, 0.04]], 0.001); return M([ding(), 0, 0.8], [ding(), 0.1, 1], [ding(), 0.3, 0.75], [ding(), 0.4, 0.95]); },

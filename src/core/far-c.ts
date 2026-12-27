@@ -2,7 +2,7 @@
 import { hitHeight, type Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
-import { BALL, BALLOONS, BODY, BOOM, TRAMPOLINE, UNDERPASS } from './tuning';
+import { BAGS, BALL, BALLOONS, BODY, BOOM, TRAMPOLINE, UNDERPASS } from './tuning';
 
 /** Metres of air under a beach ball whose front is `ahead` metres in front of his toes. `tall`: it is at the top of a high bounce where they meet; otherwise of a low one. */
 export function ballY(ahead: number, tall: boolean): number {
@@ -39,3 +39,10 @@ export const reaches = (front: number, x: number, y: number): boolean => Math.hy
 
 /** Is he in an underpass, so that what comes out of him comes back? */
 export const echoes = (live: readonly Live[], x: number): boolean => live.some(q => q.id === 'underpass' && !q.away && x > q.x && x < q.x + UNDERPASS.long);
+
+/** The neighbour with her shopping: does he get it now? It weighs as far as her door. */
+export function takesBags(q: Live, b: Body): boolean {
+  if (q.id !== 'bags' || q.harmless || q.away || b.x + BODY.half < q.x) return false;
+  q.harmless = true; b.laden = q.x + BAGS.far;
+  return true;
+}

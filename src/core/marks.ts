@@ -1,12 +1,12 @@
 // x and o. Nothing is estimated: a copy of Hik walks ahead with the same code, and we look where he hics and lands.
 import type { Mark } from '../contract';
-import { bark, goToBed, letOut, release, shake, stepBody, throwHigh, throwOn, type Body, type Hic } from './body';
+import { bark, goToBed, letOut, release, shake, stepBody, throwHigh, throwOn, weighed, type Body, type Hic } from './body';
 import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
 import { boards, type Ride } from './skate';
 import { bedDown, beds, paceIn, splashes, yawns } from './far';
-import { echoes, grabs } from './far-c';
+import { echoes, grabs, takesBags } from './far-c';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEP, UNDERPASS } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
@@ -22,7 +22,7 @@ class Copy {
     this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || q.id === 'trampoline' || SOFT.includes(q.id) || hangs(q))).map(q => ({ ...q }));
     if (ride) { this.ride = { left: SKATE.ride - ride.t, back: ride.back }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
-  private comeOut(hic: Hic): void { this.ride = undefined; letOut(this.b, hic); this.heard(hic); }
+  private comeOut(hic: Hic): void { hic = weighed(this.b, hic); this.ride = undefined; letOut(this.b, hic); this.heard(hic); }
   private heard(hic: Hic, lid?: Live): void { if (hic.how !== 'echo' && echoes(this.near, this.b.x)) this.b.echo = UNDERPASS.after; for (const q of this.near) if (catches(q, lid, hic.plain)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
   /** He lets go. True if it comes out now, false if it waits for his feet. */
   letGo(): boolean {
@@ -37,7 +37,7 @@ class Copy {
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
-    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } }
+    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); takesBags(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
     const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');

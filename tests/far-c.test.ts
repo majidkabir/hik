@@ -5,7 +5,7 @@ import { createProgress } from '../src/core/run';
 import { topOf } from '../src/core/body';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { ALARM, BALL, BALLOONS, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE, UNDERPASS } from '../src/core/tuning';
+import { ALARM, BAGS, BALL, BALLOONS, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE, UNDERPASS } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -13,7 +13,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline', 'balloons', 'underpass'] as const;
+export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline', 'balloons', 'underpass', 'bags'] as const;
 /** A street with nothing on it and nothing drunk about it, somewhere in band C. */
 const street = (dist: number, save = createProgress()) => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.touched = true; return g; };
 const things = (events: GameEvent[], id: string): string[] => events.flatMap(e => (e.type === 'thing' && e.id === id ? [e.what] : []));
@@ -203,5 +203,26 @@ describe('Night 4: the underpass', () => {
   it('has only what everybody knows in it, nothing drunk, and ends before a gate', () => {
     let n = 0; for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) { const st = seed % 2 ? known(seed) : createStreet(seed, { later: true, rows: true, kinder: ['underpass'], known: FRESH_IDS }); for (const s of stretches(st)) for (const t of s.things) if (t.id === 'underpass') { n++; const end = t.x + UNDERPASS.long; expect(end).toBeLessThan(s.door - 8); expect(s.zones.some(z => z.to > t.x && z.from < end)).toBe(false); for (const o of s.things) if (o !== t && o.x > t.x && o.x < end) expect(UNDERPASS.made).toContain(o.id); } }
     expect(n).toBeGreaterThan(2);
+  });
+});
+
+describe('her shopping bags', () => {
+  const scene = (ahead = 1, dist = 1670) => { const save = createProgress(), g = street(dist, save), b = g.run.body, q = put(g, 'bags', b.x + BODY.half + ahead); b.clock = -9; return { g, b, q, save }; };
+  it('are handed to him as he goes by, and until her door, 30 m on, every hiccup is half as high: his own, and those that he lets go', () => {
+    const { g, b, q, save } = scene(); hold(g, 0.1); expect(topOf(b)).toBeCloseTo(HIC.low, 2); const events = until(g, () => b.laden !== undefined, 2); expect(things([...events, ...pass(g, 0.02)], 'bags').length + things(events, 'bags').length).toBeGreaterThan(0); expect(save.met).toContain('bags'); expect(g.view().hik.laden).toBeDefined();
+    until(g, () => !b.flying, 2); hold(g, 0.9); expect(topOf(b)).toBeCloseTo(HIC.high / 2, 1); until(g, () => !b.flying, 2); b.clock = 9; until(g, () => b.flying, 1); expect(topOf(b)).toBeCloseTo(HIC.low / 2, 2); b.clock = -99; until(g, () => !b.flying, 2);
+    const her = g.view().obstacles.filter(o => o.id === 'bags'); expect(her.at(-1)!.x).toBeCloseTo(q.x + BAGS.far, 3); expect(her.at(-1)!.act).toBe(1);
+    b.clock = -99; const back = until(g, () => b.laden === undefined, 9); expect(b.x).toBeCloseTo(q.x + BAGS.far, 0); expect(things([...back, ...pass(g, 0.02)], 'bags')).toEqual(['back']); expect(texts(g)).toContain('note.bags'); expect(g.view().hik.laden).toBeUndefined(); hold(g, 0.9); expect(topOf(b)).toBeCloseTo(HIC.high, 1); expect(g.run.fallen).toBeUndefined();
+  });
+  it('one that waits in the air for his feet is half as high too, and the o on the pavement knows', () => {
+    const { g, b } = scene(); until(g, () => b.laden !== undefined, 2); g.press(); pass(g, 0.5); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); g.drainEvents(); g.press(); pass(g, 0.2); g.release(); const x = b.x; until(g, () => b.sinceLand < 0.01, 2); expect(b.x).toBeGreaterThan(x); expect(b.x).toBeCloseTo(o.x, 1); pass(g, 0.02); expect(topOf(b)).toBeLessThan(0.8);
+  });
+  it('have in front of them only what can be got past with them, nothing drunk, and end before a gate', () => {
+    let n = 0; for (const seed of [2, 4, 6, 8, 10]) { const st = createStreet(seed, { later: true, rows: true, kinder: ['bags'], known: FRESH_IDS.filter(id => id !== 'bags') }); for (const s of stretches(st)) { for (const t of s.things) if (t.id === 'bags') { n++; const end = t.x + BAGS.far; expect(end).toBeLessThan(s.door - 8); expect(s.zones.some(z => z.to > t.x && z.from < end)).toBe(false); const there = s.things.filter(o => o !== t && o.x > t.x && o.x < end); expect(there.length, `seed ${seed}`).toBeGreaterThan(1); for (const o of there) expect([...BAGS.made, 'undrawn']).toContain(o.id); }
+      if (s.things.some(t => t.id === 'bags')) { const fell = replay(st, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); } } }
+    expect(n).toBeGreaterThan(3);
+  });
+  it('are carried home by a perfect player', () => {
+    for (let k = 0; k < 6; k += 2) { const { g, b, q } = scene(3), bot = createBot(g, PERFECT, 3); put(g, 'kerb', q.x + 5); put(g, 'lamp', q.x + 10); put(g, 'hose', q.x + 17); put(g, 'bikes', q.x + 23); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + 31; }, 12); expect(g.run.fallen, `own hic ${k}`).toBeUndefined(); }
   });
 });

@@ -18,6 +18,7 @@ import { draw as trampoline } from './further/trampoline';
 import { TRAMPOLINE } from '../core/tuning';
 import { draw as balloons } from './further/balloons';
 import { draw as underpass } from './further/underpass';
+import { draw as bags } from './further/bags';
 import { draw as alarm } from './further/alarm';
 import { draw as cement } from './further/cement';
 import { draw as newspaper } from './further/newspaper';
@@ -45,6 +46,7 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
     case 'trampoline': trampoline(c, { ...b, shed: true, shedX: TRAMPOLINE.shed - TRAMPOLINE.drawn, squash: o.squash, pressX: o.at }); break;
     case 'balloons': balloons(c, { ...b, bare: !!o.gone }); break;
     case 'underpass': underpass(c, { ...b, len: o.w, echo: o.act, echoX: o.at, from: e.seen?.[0], to: e.seen?.[1] }); break;
+    case 'bags': bags(c, { ...b, mode: o.act > 0 ? 'door' : 'offer', thanks: o.off ?? 0 }); break;
     case 'alarm': alarm(c, { ...b, alarm: o.act, shame: o.off ?? 0 }); break; // band C
     default: break;
   }
@@ -90,6 +92,10 @@ export function floating(pose: Pose, b: NonNullable<HikView['bunch']>, t: number
 }
 /** And the balloons, from his hand (the origin). */
 export function bunchOf(p: Pen, b: NonNullable<HikView['bunch']>, w: number, t: number, calm: boolean, step: number): void { balloons(p.ctx, { pen: p, t, lw: w, calm, step, held: true, strain: b.strain, away: b.off }); }
+
+/** Band C: a shopping bag in each hand, and no hand left for anything else. */
+export function laden(pose: Pose, pull: number): void { pose.handL = [-17, -10 - pull * 4]; pose.handR = [15, -8 - pull * 4]; pose.elbowL = -7; pose.elbowR = 7; pose.noMug = true; pose.cover = 0; }
+export function shopping(p: Pen, pull: number, low: number, w: number, t: number, calm: boolean): void { bags(p.ctx, { pen: p, t, lw: w, calm, mode: 'carried', heavy: pull, hands: [{ x: -0.4, y: 0.52 - low }, { x: 0.39, y: 0.5 - low }] }); }
 
 /** Band C: a car alarm that is behind him by now, and still going: its noise comes in from the left edge. */
 export function alarmSign(p: Pen, w: number, left: number, t: number, calm: boolean): void {

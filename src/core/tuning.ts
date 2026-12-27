@@ -172,6 +172,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   fog: { w: 21, lo: 0, hi: 0.05 }, // fog, so many metres of it. It is nothing: what stands in it is the thing (FOG)
   // band H, from 3570 m
   wind: { w: 0.4, lo: 0, hi: 2.9 }, // a pole with flags on it, beside the way. Where it blows: WIND
+  skates: { w: 0.8, lo: 0, hi: 0.3 }, // a pair of roller skates that cannot stand still. Nothing of them is in the way: he has them on (SKATES)
   icecream: { w: 3.4, lo: 0, hi: 2.95 }, // the ice-cream van. It rolls along on the houses' side: nothing of it is in the way (ICE)
   followers: { w: 0.65, lo: 0, hi: 0.7 }, // a cat that sits beside the way and looks at him. Nothing of it is in the way: FOLLOWERS
 };
@@ -376,6 +377,7 @@ export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
   wind: { from: 3640, first: 'wind' },
   followers: { from: 3780, first: 'followers' },
   icecream: { from: 3850, first: 'icecream' },
+  skates: { from: 3920, first: 'skates' },
 };
 Object.assign(FRESH, BAND_H);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -757,9 +759,10 @@ export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls:
 /** Band H, from 3570 m (far-h.ts). Each is added to the lists above here, so that the bands do not write in each other's lines. */
 export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];
 WORDED.push(...BAND_H_IDS);
-HARMLESS.push('followers', 'icecream', 'wind'); SOFT.push('followers', 'icecream', 'wind'); NOBODYS.push('followers', 'icecream', 'wind');
+HARMLESS.push('followers', 'icecream', 'wind', 'skates'); SOFT.push('followers', 'icecream', 'wind', 'skates'); NOBODYS.push('followers', 'icecream', 'wind', 'skates');
 Object.assign(ROOM, {
   wind: { entry: 0.5, exit: 0.3 },
+  skates: { entry: 0.4, exit: 0.4 },
   followers: { entry: 0.3, exit: 0.3 },
   icecream: { entry: 0.3, exit: 0.2, lead: 3, trail: 10 }, // for as long as it plays
 } satisfies typeof ROOM);
@@ -780,3 +783,9 @@ export const ICE = { from: 4.4, first: 1, beat: 0.82, notes: 4, near: 0.16, ends
  * What stands in it is only `made` of what everybody knows, one thing at a time, and it is all behind him `end` metres before a gate. The way-finder knows where it blows and how (gusts in band-h.ts).
  */
 export const WIND = { half: 12, dead: 2, head: 0.7, tail: 1.3, end: 4, made: ['kerb', 'bin', 'lamp', 'cone', 'undrawn', 'barrier'] as ObstacleId[] };
+/**
+ * 79, from 3920 m. A pair of roller skates on the pavement. He has them on from there, on his feet or in the air (they come after him, and are under him when he lands), for `long` metres of street, 6.6 seconds: `fast` times as fast, and he cannot bend his knees.
+ * A finger loads as ever; it only does not make him any smaller. So nothing that hangs stands in there, only `made`, one thing at a time, all of it behind him well before a gate. Then they roll off by themselves (`rolls` seconds of that).
+ * How fast he is depends on where he is and on nothing else, so the way-finder knows it (slowsOf). `h`: how high he stands on them, for the eye.
+ */
+export const SKATES = { long: 38, fast: 1.22, h: 0.09, rolls: 0.7, made: ['kerb', 'bin', 'cone', 'undrawn', 'barrier', 'crossout'] as ObstacleId[] };

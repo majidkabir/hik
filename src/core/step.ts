@@ -145,7 +145,7 @@ function walk(run: Run, s: Session): void {
 /** Feet. The last four before his own hic go up in pitch. */
 function footsteps(run: Run, s: Session, speed: number): void {
   const b = run.body, rate = PACE.stepsPerSecond + PACE.stepsPerSpeed * speed, was = Math.floor(run.stride / Math.PI);
-  if (b.flying || run.ride) return; // on a board his feet are still
+  if (b.flying || run.ride || b.wheels) return; // on a board his feet are still
   run.stride += Math.PI * rate * STEP * (run.visit?.homing ? speed / HOUSE.creep : 1); // smaller and smaller steps
   if (Math.floor(run.stride / Math.PI) === was) return;
   const coming = !b.holding && !b.water && !b.cured && (!run.visit || !!run.visit.landed), left = coming ? Math.floor((untilOwn(b) - b.clock) * rate) : PACE.countSteps;

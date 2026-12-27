@@ -13,7 +13,7 @@ import { BUCKET, FOG, SWING, THROWS } from './tuning';
 import { steamBeat } from './far-e';
 import { STEAM, DOG, LONG, LONG_ROOM, SPRINKLER, DRONE, AGAIN, GARAGE, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
 import { slowsOf, windsOf } from './far-d';
-import { longOf, madeAt } from './band-h';
+import { longOf, madeAt, paceAt } from './band-h';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -55,7 +55,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const pace = new Pace(start, speedOn(zones)), ownFirst = ownHicAt(pace, 0, head), end = spot.door - GAP.beforeDoor - (o.fetch?.last ? FETCH.last : 0);
   s.ways = [startFoothold(0, ownFirst)];
   let near: Meeting[] = [], back = start, leave = 0, apart = 0, last: Pick | '' = '', tail: ObstacleId | undefined, count = 0, rowed = !o.rows || spot.night > 1 || spot.place === 5;
-  const v = (): number => walkSpeed(back);
+  const v = (): number => walkSpeed(back) * paceAt(s.things, back); // band H: faster on roller skates
   const move = (zone: Zone, from: number, to: number): void => { pace.forget(Math.min(zone.from, from)); zone.from = from; zone.to = to; };
 
   const make = (id: ObstacleId, x: number, extra: Partial<Thing> = {}): Thing => ({
@@ -105,7 +105,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     const beds = list.some(t => t.id === 'flowers'), knocks = (things: Thing[]) => things.filter(t => t.id === 'flowers').map(t => ({ x: t.x + FLOWERS.at, back: FLOWERS.back }));
     if (beds) pace.setKnocks(knocks([...s.things, ...list])); // band B: where a flower bed throws him back, the pace has to know before anything behind it is timed
     const blows = list.some(t => t.id === 'blower' || t.id === 'wind'); if (blows) pace.winds = windsOf([...s.things, ...list]); // band C
-    const climbs = list.some(t => t.id === 'stairs'); if (climbs) pace.setSlows(slowsOf([...s.things, ...list])); // and where there are stairs he is slower
+    const climbs = list.some(t => t.id === 'stairs' || t.id === 'skates'); if (climbs) pace.setSlows(slowsOf([...s.things, ...list])); // and where there are stairs he is slower
     for (const t of list) {
       n = [...n.slice(-3), meet(pace, t)];
       ways = spread(ways.flatMap(f => past(pace, n, f, PROOF.margin, !!t.phrase && !t.row && t !== list[0]))); // inside a sentence he may hold the next one while he flies

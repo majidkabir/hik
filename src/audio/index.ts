@@ -58,6 +58,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   followers: [[0, 'mrow', -4]],
   icecream: [[0, 'bin', -2, 0.7]],
   wind: [[0, 'gust']],
+  skates: [[0, 'clatter', -5]],
   gnomes: [[0, 'tock', 1, 0.7], [0.07, 'tock', -2, 0.62]],
   swing: [[0, 'tock', 0, 0.8], [0.08, 'swoosh', -5]],
   steam: [[0, 'puff']],
@@ -116,6 +117,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   followers: ['mrrp', 'peep', 'tock'],
   icecream: ['jimmies', 'bin'],
   wind: ['gust', 'flutter'],
+  skates: ['casters', 'clatter'],
   gnomes: ['topple', 'tock'],
   swing: ['swoosh', 'tock'],
   steam: ['puff', 'lidrattle'],
@@ -404,6 +406,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'icecream': if (what.startsWith('note')) light(nearest([93, 90, 88, 90][Number(what[4])]!, world.key), T - 9, 0, 0.35); if (what === 'hit') hit('jimmies', T - 7, { t: 0.05 }); if (what === 'all') light(nearest(95, world.key), T - 8, 0.05, 0.1); break;
       // The wind gets up; and turns: the flags first
       case 'wind': if (what === 'blows' || what === 'turns') { if (budget.fair('gust', 1.5)) hit('gust', T - 6, { pan: what === 'turns' ? -0.2 : 0.3, rate: 0.93 + 0.12 * rnd() }); hit('flutter', T - 11, { pan: 0.4 }); } break;
+      // The roller skates: when he has them on, and when he comes down on them
+      case 'skates': if (what === 'on') hit('casters', T - 6, { rate: 0.95 + 0.1 * rnd() }); if (what === 'land' && budget.fair('casters', 1.4)) hit('casters', T - 11, { rate: 1.1 }); if (what === 'off') hit('casters', T - 10, { pan: 0.5, rate: 1.25 }); break;
       // Fog: whatever is in it, once: low for what stands, high for what hangs, from where it is
       case 'fog': if (what === 'low') hit('foglow', T, { pan: 0.35 }); if (what === 'high') hit('foghigh', T, { pan: 0.35 }); break;
       // The night bus: its bell, and 0.45 s later both doors

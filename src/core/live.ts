@@ -380,7 +380,7 @@ export function touch(q: Live, b: Body): Touch {
     }
     return undefined;
   }
-  const lo = q.lo + q.y, hi = q.hi + q.y, head = b.y + (q.id === 'lamp' && b.holding ? BODY.held : hitHeight(b)); // it can see that he is on his way down
+  const lo = q.lo + q.y, hi = q.hi + q.y, head = b.y + (q.id === 'lamp' && b.holding && !b.wheels ? BODY.held : hitHeight(b)); // it can see that he is on his way down
   if (b.y < hi && head > lo) return 'body';
   const tip = head + lerp(HAT.tall, HAT.tipped, b.duck);
   return lo > 0 && b.y < hi && tip > lo && b.x + HAT.half > q.x && b.x - HAT.half < q.x + q.w ? 'hat' : undefined;

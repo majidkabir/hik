@@ -1,12 +1,12 @@
 // Band H of the further things (3570 to 3990 m, things-100.md 74 to 80, for masters): what each of them does. The numbers are at the end of tuning.ts.
 import type { Follower, GameView, ObstacleView } from '../contract';
-import { gusts } from './band-h';
+import { gusts, wheelsAt } from './band-h';
 import type { Live } from './live';
 import { clamp, isLoud, ownEvery } from './physics';
 import type { Run, Session } from './run';
 import { did, note } from './step';
 import { isPit } from './things';
-import { BODY, FOLLOWERS, ICE, WIND, SOFT, STEP } from './tuning';
+import { BODY, FOLLOWERS, ICE, WIND, SKATES, SOFT, STEP } from './tuning';
 
 export const TRAIN: readonly Follower[] = ['cat', 'duckling', 'snail'];
 /** Who walks behind him, and how many he has got past without waking anybody. */
@@ -63,6 +63,23 @@ function stepGusts(run: Run, s: Session): void {
 export function windViews(real: ObstacleView, q: Live, x: number): ObstacleView[] {
   return gusts(q).flatMap(([a, b, part], i) => { const blows = part > 1 ? 1 : -1; return [{ ...real, key: q.key + i * 0.25, x: a, act: 0, gale: { blows, turn: i && x < a ? clamp(1 - (a - x) / WIND.dead) : 0 } }, { ...real, key: q.key + 0.1 + i * 0.25, x: a, w: b - a, act: 0, gale: { blows, len: b - a } }]; });
 }
+/** The roller skates: he has them on for as long as the street says, and then they go on without him. */
+function stepSkates(run: Run, s: Session): void {
+  const b = run.body, had = b.wheels; b.wheels = wheelsAt(run.live, b.x) || undefined;
+  for (const q of run.live) if (q.id === 'skates' && !q.away) {
+    if (q.off !== undefined) { q.off += STEP; continue; }
+    const on = b.x >= q.x && b.x < q.x + SKATES.long;
+    if (on && !q.called) { q.called = true; q.act = 1; did(run, s, q, 'on'); }
+    if (on && run.blame?.id === q.id) run.blame.t = run.t;
+    if (q.called && !on) { q.off = 0; q.act = 0; s.emit({ type: 'thing', id: q.id, what: 'off' }); note(run, q.id); }
+  }
+  if (b.wheels && b.sinceLand === 0 && had && !b.flying) s.emit({ type: 'thing', id: 'skates', what: 'land' });
+}
+/** For whoever draws them on his feet: how far they have rolled, and how much of the way is left. */
+export function wheelsView(run: Run, x: number): GameView['hik']['wheels'] {
+  const q = run.body.wheels ? run.live.find(o => o.id === 'skates' && x >= o.x - 0.2 && x < o.x + SKATES.long + 0.2) : undefined;
+  return q && { roll: x - q.x, left: clamp(1 - (x - q.x) / SKATES.long) };
+}
 /** They walk, and they help. Nothing that they do can spoil a way that was proved without them. */
 function stepTrain(run: Run, s: Session): void {
   const t = run.train, b = run.body;
@@ -80,10 +97,11 @@ export function trainView(run: Run): GameView['hik']['train'] {
 
 /** Once a step, for all of them. */
 export function stepH(run: Run, s: Session): void {
-  stepTrain(run, s); stepVan(run, s); stepGusts(run, s);
+  stepTrain(run, s); stepVan(run, s); stepGusts(run, s); stepSkates(run, s);
 }
 /** What there is to see of one of them. */
 export function viewH(q: Live): Partial<ObstacleView> {
   if (q.id === 'icecream') { const { note, beat } = noteAt(q.caught ?? 0); return { tune: { note: q.off === undefined ? note : undefined, beat, hit: q.hits ?? 0, roll: q.act }, act: 0, off: undefined }; }
+  if (q.id === 'skates') return q.off !== undefined ? { x: q.x + SKATES.long, act: 0, off: undefined, rolls: clamp(q.off / SKATES.rolls) } : { gone: q.called || undefined, act: 0 };
   return {};
 }

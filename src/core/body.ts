@@ -31,6 +31,7 @@ export interface Body {
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
+  wheels?: boolean;       // band H: he has roller skates on, and cannot bend his knees
   wind?: number;          // band C: what is left of a hiccup in a leaf blower's wind, 0..1. Not there: there is none
   water: number; cured: number; // seconds left
   sinceHic: number; sinceLand: number; sinceHeld: number;
@@ -183,7 +184,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.slide) { const d = b.flying || b.bed || b.nearly || b.lying ? b.slide : Math.min(b.slide, PUDDLE.slide / PUDDLE.time * STEP); b.slide -= d; if (!b.flying) b.x += d; if (b.slide < 1e-9) b.slide = undefined; } // in the air it is over
   if (!b.bed && !b.nearly && !b.lying) b.x += speed * STEP * (b.over ? NEARLY.look.slow : 1);
   b.sinceHic += STEP; b.sinceLand += STEP; b.sinceHeld = b.holding ? 0 : b.sinceHeld + STEP;
-  b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
+  b.duck = Math.min(1, Math.max(0, b.duck + (b.holding && !b.wheels ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
   if (b.yawn) b.yawn = b.yawn > STEP * 1.5 ? b.yawn - STEP : undefined;
   if (b.road && b.x >= b.road.to) b.road = undefined;

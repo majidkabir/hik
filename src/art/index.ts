@@ -14,7 +14,7 @@ import { hatThief, onBoard } from './further';
 import { alarmSign, bellSign, bunchOf, floating, laden, shopping, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { inCart, onTheSofa, withHim } from './further-b';
 import { fogOver, inTheBus } from './further-e';
-import { train } from './further-h';
+import { onWheels, skatesOn, train } from './further-h';
 import { leavesOver, shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
@@ -192,9 +192,10 @@ export function createArt(): Art {
     if (h.sprinkles) pose.sprinkles = h.sprinkles; // band H
     if (h.duckling !== undefined) pose.duckling = { t: h.duckling, air: h.mode === 'air' ? Math.sin(Math.min(1, h.airT) * Math.PI) : 0, calm: still }; // band C
     pose.squeak = shoeOn(h); pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
-    const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };
+    const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else { if (h.wheels && !h.fall) skatesOn(p, h, pose, lw, still, v.t); drawHik(p, pose, lw); } };
     let hikY = h.y, front: (() => void) | undefined, hide = false, hikDx = fallDx, cut: number | undefined;
     if (h.lift) hikY += h.lift; if (h.skip !== undefined && !h.fall) hikY += 0.16 * Math.sin(Math.PI * h.skip); // band C: he is on the stairs
+    if (h.wheels && !h.fall) { hikY += 0.09; onWheels(pose, h, v.t, still); } // band H: roller skates
     if (h.board && !h.fall) { hikY += 0.12; onBoard(pose, h.board, v.t, still); } // version 1.4: he stands on it
     if (h.laden !== undefined && !h.fall) laden(pose, h.laden);
     if (h.bunch && !h.fall) floating(pose, h.bunch, v.t, still);

@@ -11,7 +11,7 @@ export const script: { lang: Lang } = { lang: 'en' };
 export async function learn(lang: Lang): Promise<void> { if (lang === 'fa') await learnPersian(); script.lang = lang; }
 /** Only the letters: somebody writes a Persian name on an English poster. */
 export async function learnPersian(): Promise<void> { fa ??= await import('./persian'); }
-/** Does a line begin at the right? Not on the evening he turned round: there the page is a mirror, and left is already right. */
+/** Does a line begin at the right? Not where he walks the other way: there the page is a mirror, and left is already right. */
 export const fromRight = (): boolean => script.lang === 'fa' && !turned.on;
 const LETTER = /[\u0620-\u065f\u0670-\u06d3]/;
 /** What the drawings themselves say, a hiccup, a snore, a house number, in the language of the reader. */
@@ -135,7 +135,7 @@ export function layout(text: string, size: number, o: TextOpts = {}): Laid {
 export function measureText(text: string, size: number, o: TextOpts = {}): { width: number; height: number } {
   const l = layout(text, size, o); return { width: l.width, height: l.height };
 }
-/** The evening he turned round: the whole page is mirrored, and only what is written is turned back, each piece where it is. */
+/** The evening he turned round, and night 3 (core/otherway.ts): the whole page is mirrored, and only what is written is turned back, each piece where it is. */
 export const turned = { on: false };
 export function unturn(ctx: Ctx, x0: number, x1: number, f: () => void): void { if (!turned.on) { f(); return; } turned.on = false; ctx.save(); ctx.translate(x0 + x1, 0); ctx.scale(-1, 1); f(); ctx.restore(); turned.on = true; }
 // y is the baseline of the first line. size: a capital letter is 0.77 of it.

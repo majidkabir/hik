@@ -2,6 +2,7 @@
 // What can be recognised comes seldom (budget.ts), and the big hiccups are many different animals (hic.ts, kinds.ts).
 // There is one song, kept for the door, and nobody ever gets to its last note. docs/SOUND.md explains; mix.ts has every level.
 import type { GagId, GameAudio, GameEvent, GameView, HikMode, ObstacleId, PickupId, PlaceId } from '../contract';
+import { wayOf } from '../core/otherway';
 import { HIC, LID } from '../core/tuning';
 import { createBudget } from './budget';
 import { createDesk, type AudioOptions, type HitOptions } from './desk';
@@ -415,7 +416,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   /** What kind of evening it is. One stroke when it is written on the pavement, and everything after that sounds a little like it. */
   function dusk(v: GameView): void {
     const now = v.tonight ?? '';
-    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air, now === 'turned'); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
+    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
     if (!opened && v.hik.mode === 'walk' && v.t > 0.9) { opened = true; if (eve.open && budget.fair(`eve ${now}`, 100)) { hit(eve.open[0], MIX.thing - 4 + (eve.open[1] ?? 0), { t: 0.3, rate: eve.open[2] ?? 1, pan: 0.2 }); if (eve.twice) hit(eve.open[0], MIX.thing - 7, { t: 0.44, pan: -0.3 }); } }
   }
 
@@ -460,7 +461,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     if (!card || !on || away || !touched) pulse.rest(); else if (pulse.look(card, performance.now())) wake(true);
     if (!running()) return;
     const t = desk.now, h = v.hik, free = WALKING.has(h.mode), dt = t - last;
-    desk.comeOn(); dusk(v);
+    desk.comeOn(); desk.side(wayOf(v).side); dusk(v);
     if (world.key !== keyWas) desk.heard(`key:${keyWas = world.key}`, t, 0); // for measuring
     if (home.frame(v, music)) { // for once nobody else has anything to say
       if (!past.home) { past.home = true; desk.ending(true); hum.stop(); door.letGo(); desk.hushSong(0.1); finale.due = undefined; world.stop(0.05); talk.hush(); desk.hushTalk(); }

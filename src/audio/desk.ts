@@ -172,8 +172,10 @@ export function createDesk(o: AudioOptions) {
    *  More than this, and one small loudspeaker loses over half a LU of what two ears get (tools/audio-phone.py). */
   const ROOMY = 0.9, WIDE = 3400;
   let rooms: Walls | undefined, flip = 1, last = false, where: PlaceId | 0 = 1, opened = 0;
-  /** What kind of evening it is: other walls, something in the air, and which way he walks. */
-  function evening(walls?: Walls, air = 20000, turned = false): void { rooms = walls; flip = turned ? -1 : 1; weather?.frequency.setTargetAtTime(air, ctx!.currentTime, 0.2); }
+  /** What kind of evening it is: other walls, something in the air. */
+  /** The picture has been turned over, or back: what comes from the right comes from the left. */
+  function side(to: 1 | -1): void { flip = to; }
+  function evening(walls?: Walls, air = 20000): void { rooms = walls; weather?.frequency.setTargetAtTime(air, ctx!.currentTime, 0.2); }
   function room(p: PlaceId | 0): void {
     if (!ctx) return;
     where = p;
@@ -295,6 +297,6 @@ export function createDesk(o: AudioOptions) {
   return {
     get ctx() { return ctx; }, get now() { return ctx?.currentTime ?? 0; }, get playing() { return live.size; }, get stock() { return [shelf.size, full] as const; },
     get master() { return master; }, get voice() { return voice; }, get music() { return music; }, get behind() { return behind; }, get clear() { return clear; }, get front() { return front; },
-    build, room, evening, ending, open, bus, freeze, spotlight, under, keep, lightsUp, version, play, heard: (slot: string, at: number, seconds: number): void => o.heard?.(slot, at, 0, seconds), hit, soon, comeOn, hush, hushSong, hushTalk, hushAll, want, ready: (slot: string): boolean => shelf.has(slot), wantKit, get, take, bakeOne,
+    build, room, evening, side, ending, open, bus, freeze, spotlight, under, keep, lightsUp, version, play, heard: (slot: string, at: number, seconds: number): void => o.heard?.(slot, at, 0, seconds), hit, soon, comeOn, hush, hushSong, hushTalk, hushAll, want, ready: (slot: string): boolean => shelf.has(slot), wantKit, get, take, bakeOne,
   };
 }

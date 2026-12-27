@@ -19,7 +19,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LEAVES, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT, WORDED, BAND_B } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LEAVES, LID, NEAR, OTHERWAY, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT, WORDED, BAND_B } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -374,7 +374,7 @@ function notice(run: Run, s: Session): void {
     run.place = place; s.emit({ type: 'place', place });
     const at = from + HOUSE.landing + TEXT.place;
     write(run, 'place', place === 5 && night > 1 ? 'place5b' : `place${place}`, at);
-    if (night !== run.night) { run.night = night; write(run, 'place', 'night', at, { n: night }); }
+    if (night !== run.night) { run.night = night; write(run, 'place', 'night', at, { n: night }); if (night === OTHERWAY.night) write(run, 'note', 'seen.otherway', at, undefined, TEXT.stay.place); } // the artist has noticed, too
   }
   const tricks = stretch.zones.filter(z => x >= z.from && x < z.to).flatMap(z => z.ids);
   for (const id of tricks) if (!run.tricks.includes(id)) s.emit({ type: 'trick', id, on: true });

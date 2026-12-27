@@ -162,7 +162,7 @@ function lastly(ctx: Ctx, p: Pen, s: Sheet): void { // on top of paper and wall
 export function pictureOf({ view, box }: Pick<Shot, 'view' | 'box'>, w: number, h: number, lang: Lang, tr: Tr): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); const [x0, , x1, y1] = widened(box, h / w);
   const wide = x1 - x0, moon = view.tonight === 'moon' && !view.hik.fall, street = Math.max(moon ? 4.4 : 5.6, wide), W = 390, ppm = W / street, H = moon ? (46 + ppm * (view.hik.y + 1.62) / 0.53) / PAVEMENT : Math.max(700, (y1 + 0.5) * ppm / PAVEMENT), camX = x0 - (street - wide) / 2, ground = Math.round(H * PAVEMENT), k = w / (wide * ppm);
-  const ctx = c.getContext('2d', { alpha: false })!, art = createArt(), o = { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang, tr }, blend = view.placeTo === undefined ? 0 : clamp((camX + street - view.placeTo) / street, 0, 1.1);
+  const ctx = c.getContext('2d', { alpha: false })!, art = createArt(), o = { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang, tr, photo: true }, blend = view.placeTo === undefined ? 0 : clamp((camX + street - view.placeTo) / street, 0, 1.1);
   const v: GameView = { ...view, slopeAt: () => 0, camX, streetW: street, placeBlend: blend }; art.resize(W, H, k);
   for (let i = 0; i < 2; i++) { ctx.setTransform(k, 0, 0, k, -(x0 - camX) * ppm * k, -(ground - y1 * ppm) * k); art.render(ctx, v, o); } // twice: some layers are prepared in the first drawing
   art.resize(1, 1, 1); return c; // an old phone has little room for pictures: give back what was only for this one

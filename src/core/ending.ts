@@ -24,7 +24,7 @@ export function saveWithSandwich(run: Run, s: Session, q: Live): void {
 
 export function fall(run: Run, s: Session, q: Live): void {
   const { body, street } = run, { progress } = s, kind = fallKind(q), n = Math.max(0, Math.floor(body.x));
-  run.fallen = { kind, by: q.id, t: 0, vy: Math.min(0, body.vy) };
+  run.fallen = { kind, by: q.id, ...(q.id === 'scooters' ? { key: q.key } : {}), t: 0, vy: Math.min(0, body.vy) };
   body.holding = false; run.thumb = undefined;
   if (run.touched) s.short = run.t < KIND.within ? s.short + 1 : 0;
   getToKnow(s, q.id);

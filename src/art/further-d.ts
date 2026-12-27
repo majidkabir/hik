@@ -7,6 +7,7 @@ import { type Base, C, circle } from './further/kit';
 import * as duckling from './further/duckling';
 import * as geese from './further/geese';
 import * as bucket from './further/bucket';
+import * as scooters from './further/scooters';
 import * as photo from './further/photo';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
@@ -20,6 +21,7 @@ export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'photo': photo.draw(p.ctx, { ...base(p, o, e), ...o.shot }); return true;
     case 'geese': geese.draw(p.ctx, { ...base(p, o, e), wary: o.wary, honk: o.act }); return true;
     case 'bucket': { const c = p.ctx; c.save(); c.translate(o.w * 50, 0); bucket.draw(c, { ...base(p, o, e), ...(o.swing ?? { angle: 0.4, speed: 1 }), hook: 3.2 }); p.tube({ closed: false, p: [0, -326, 0, -760, 0, -1200] }, 3, C.sun, e.lw * 0.8); p.shape(circle(0, -322, 9), C.steel, e.lw); p.fill(circle(0, -322, 2.6), p.ink); c.restore(); return true; } // its hook is over the middle: a pulley, and the rope goes on up out of the picture, to wherever he is
+    case 'scooters': scooters.draw(p.ctx, { ...base(p, o, e), kid: o.kid, bell: o.bell, whee: o.whee }); return true;
     default: return false;
   }
 }

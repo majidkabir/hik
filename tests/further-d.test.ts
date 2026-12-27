@@ -1,15 +1,20 @@
 // Band C of the further things, from 1760 m (39 to 45): the rule of each. What all of them share (who meets what, and where; the proof of every street; the save) is in tests/further.test.ts, which goes through FRESH.
 import { describe, expect, it } from 'vitest';
-import type { GameEvent } from '../src/contract';
+import type { GameEvent, ObstacleId } from '../src/contract';
 import { translate } from '../src/content/strings';
 import { keep, load } from '../src/app/saves';
-import { createProgress } from '../src/core/run';
+import { createGame } from '../src/core/game';
+import { createProgress, MEETS } from '../src/core/run';
 import { createBot, PERFECT } from '../src/core/bot';
-import { releaseWindow, timeToDecide } from '../src/core/gaps';
-import { walkSpeed } from '../src/core/physics';
+import { releaseWindow, shortestHold, timeToDecide } from '../src/core/gaps';
+import { airTime, hicHeight, walkSpeed } from '../src/core/physics';
+import { createStreet, type Street } from '../src/core/street';
+import type { Stretch } from '../src/core/stretch';
+import type { Thing } from '../src/core/things';
 import { bucketAt, geeseUnder } from '../src/core/way';
-import { BODY, BUCKET, COMING, DUCKLING, FRESH, GEESE, HIC, PHOTO, PHOTOS, SIZE } from '../src/core/tuning';
-import { emptyStreet, hold, pass, put, until } from './play';
+import { BLOCK_GAPS, BODY, BUCKET, COMING, DUCKLING, FRESH, FRESH_IDS, GEESE, HIC, PHOTO, PHOTOS, PROOF, SCOOTERS, SIZE, STEP } from '../src/core/tuning';
+import type { Foothold } from '../src/core/way';
+import { emptyStreet, hold, pass, put, replay, until } from './play';
 
 type Game = ReturnType<typeof emptyStreet>;
 const excuse = (g: Game): string[] => g.view().texts.map(t => t.key).filter(k => k.startsWith('fall.')), keys = (g: Game): string[] => g.view().texts.map(t => t.key);
@@ -122,4 +127,48 @@ describe('the window cleaner\'s bucket', () => {
     expect(quiet).toBeGreaterThan(2); expect(quiet).toBeLessThan(BUCKET.beats);
   });
   it('has words in three languages', () => worded('bucket'));
+});
+
+describe('three children on scooters', () => {
+  const x0 = 2010, v = walkSpeed(x0), closing = v + SCOOTERS.speed, apart = SIZE.scooters.w + BLOCK_GAPS['scooters+scooters+scooters']![0]! * v;
+  /** The first is `ahead` metres in front of his toes, and the others as far behind as the generator puts them. */
+  const scene = (ahead = 14, n = 3, dist = x0) => { const save = createProgress(), g = emptyStreet(dist, { save }), b = g.run.body, kids = Array.from({ length: n }, (_, i) => { const q = put(g, 'scooters', b.x + BODY.half + ahead + i * apart); q.kid = i as 0 | 1 | 2; return q; }); b.clock = -99; g.run.touched = true; g.run.street.at(b.x).zones.length = 0; return { g, b, kids, save }; };
+  it('come from 1950 m on, three in a row, and the first one rings before they can be seen', () => {
+    expect(FRESH.scooters).toMatchObject({ from: 1950, first: 'scooters+scooters+scooters' });
+    const { g, b, kids } = scene(), events = until(g, () => kids[0]!.caught !== undefined, 3); expect(did(events, 'scooters', 'bell')).toBe(true); expect(kids[0]!.x).toBeGreaterThan(b.x + 6.5); expect(g.view().obstacles.map(o => o.kid)).toEqual([0, 1, 2]);
+    const x = kids[0]!.x; pass(g, 0.5); expect(x - kids[0]!.x).toBeCloseTo(0.5 * SCOOTERS.speed, 1); expect(did(pass(g, 3), 'scooters', 'bell')).toBe(false); // one bell between them
+  });
+  it('three small hops, in the same beat, go over all of them, and they look up after him', () => {
+    const { g, b, kids, save } = scene(), held = 0.22, h = hicHeight(held), half = (SIZE.scooters.w + 2 * BODY.half) / closing / 2, lands: number[] = [], events: GameEvent[] = [];
+    for (const q of kids) { events.push(...until(g, () => (q.x - b.x - BODY.half) / closing <= airTime(h) / 2 - half + held, 8)); events.push(...hold(g, held)); events.push(...until(g, () => q.x < b.x || !!g.run.fallen, 2)); expect(g.view().obstacles.find(o => o.key === q.key)!.whee).toBeGreaterThan(0); events.push(...until(g, () => !b.flying || !!g.run.fallen, 2)); lands.push(g.run.t); expect(g.run.fallen).toBeUndefined(); }
+    expect(lands[2]! - lands[1]!).toBeCloseTo(lands[1]! - lands[0]!, 1); expect(lands[1]! - lands[0]!).toBeGreaterThan(airTime(h) + held + 0.25); // room to breathe between two of them
+    events.push(...pass(g, 0.4)); expect(did(events, 'scooters', 'whee')).toBe(true); expect(save.met).toContain('scooters'); expect(keys(g)).toContain('note.scooters');
+  });
+  it('whoever stays on his feet has them go round him, and sits down', () => {
+    const { g, kids } = scene(8), x = (): number => kids[1]!.x; until(g, () => !!g.run.fallen, 3); expect(g.run.fallen).toMatchObject({ by: 'scooters', kind: 'trip' }); expect(excuse(g)).toEqual([expect.stringMatching(/^fall\.scooters\.[123]$/)]); const was = x(); pass(g, 1); expect(x()).toBeLessThan(was - 1); // they have somewhere to be
+  });
+  it('one small hop is enough for each, with 0.16 s or more in which to let go, and time to decide', () => { for (const x of [1750, 1950, 5000]) { expect(shortestHold('scooters', SIZE.scooters, walkSpeed(x))).toBeLessThan(0.25); expect(timeToDecide('scooters', SIZE.scooters, x, walkSpeed(x))).toBeGreaterThan(COMING.least); } });
+  it('the way-finder hops all three, wherever his own hiccup stands', () => {
+    for (const ahead of [14, 15.7]) for (const head of [0, 0.5, 1, 1.5]) { const { g, b, kids } = scene(ahead), bot = createBot(g, PERFECT, 3); b.clock = head; until(g, () => { bot.play(); g.drainEvents(); return !!g.run.fallen || b.x > kids[2]!.x + 3; }, 9); expect(g.run.fallen?.by, `${ahead} m, ${head} s`).toBeUndefined(); expect(g.run.gags).toEqual([]); }
+  });
+  it('the street always sends all three', () => {
+    let n = 0; for (let seed = 1; seed <= 4; seed++) { const street = createStreet(seed, { later: true, rows: true, kinder: ['scooters'] }), all: Thing[] = []; for (let x = 0; x < 2500; x = street.at(x).door) all.push(...street.at(x).things); all.forEach((t, i) => { if (t.id === 'scooters' && t.kid === 0) { n++; expect(all.slice(i, i + 3).map(q => q.kid)).toEqual([0, 1, 2]); } }); } expect(n).toBeGreaterThanOrEqual(4);
+  });
+  it('has words in three languages', () => worded('scooters'));
+});
+
+describe('from 1500 m to 2100 m every street is proved, with these on it', () => {
+  const MINE = ['duckling', 'photo', 'geese', 'bucket', 'scooters'] as ObstacleId[], FAR = 2100, streets = [1, 2, 3, 4, 5, 6].map(seed => createStreet(seed, { later: true, rows: true, ...(seed % 2 ? { known: FRESH_IDS } : { kinder: [...MEETS], known: FRESH_IDS.filter(id => FRESH[id]!.from < 1700) }) }));
+  const mine = function* (): Generator<[number, Street, Stretch]> { for (const [i, street] of streets.entries()) for (let x = 0; x < FAR; x = street.at(x).door) { const s = street.at(x); if (s.things.some(t => MINE.includes(t.id))) yield [i + 1, street, s]; } };
+  it('the way that was found is walked on the real game', () => {
+    const met = new Set<ObstacleId>(); for (const [seed, street, s] of mine()) { for (const t of s.things) met.add(t.id); const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); }
+    expect(MINE.filter(id => !met.has(id))).toEqual([]);
+  });
+  it('and every release in it may be 0.04 s early or late', () => {
+    const OFF = PROOF.margin - STEP;
+    for (const [seed, street, s] of mine()) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (!f.own && f.lid === undefined) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off); if (fell) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); }
+  });
+  it('a perfect player is not stopped by any of it: 4 streets', () => {
+    for (let seed = 1; seed <= 4; seed++) { const g = createGame({ seed, dist: 1500, later: true, rows: true, save: { ...createProgress(), met: [...MEETS] } }), bot = createBot(g, PERFECT, seed); g.run.touched = true; while (!g.run.fallen && g.run.body.x < FAR) { bot.play(); g.step(); g.drainEvents(); } expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); expect(g.run.gags, `seed ${seed}`).toEqual([]); }
+  });
 });

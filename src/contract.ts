@@ -8,7 +8,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'duckling' | 'photo' | 'geese' | 'bucket'; // band C, from 1760 m
+  | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters'; // band C, from 1760 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -88,7 +88,7 @@ export interface HikView {
   hatOff: number;        // 0 = on his head, else 0..1 through a hat-only near miss
   sandwich: boolean;
   safe: number;          // seconds of safety left after the sandwich
-  fall?: { kind: FallKind; t: number; by: ObstacleId };
+  fall?: { kind: FallKind; t: number; by: ObstacleId; key?: number }; // key: which one of them, where several come running one after another
   nearly?: NearlyView;   // mode stays 'air' while p < 1. x and y are his feet, or where they would be
   over?: number;         // 0..1: he walks on nothing. At 1 he looks down, and fall.kind 'out' begins, which waits 0.8 s before he goes
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
@@ -166,6 +166,9 @@ export interface ObstacleView {
   glad?: number;         // lead: 0..1..0 after he went over all of it: the dog looks up after him and jumps
   tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
   swing?: { angle: number; speed: number }; // bucket: radians from straight down, plus is to the right, about a hook 3.2 m over its middle; and -1..1 which way it is moving
+  kid?: 0 | 1 | 2;       // scooters: which of the three. bell 1..0: it has rung; whee 0..1..0: he went over, and the child looks up after him
+  bell?: number;
+  whee?: number;
   wary?: number;         // geese: 0..1, she keeps an eye on him; `act` 0..1: she has turned on him, neck flat, and the children run on. They walk to the right, away from him, so x moves
   shot?: { count: 0 | 1 | 2 | 3; flash?: number; got?: number }; // photo: fingers in the air (3, 2, 1), 0..1 through the flash, 0..1 through holding the picture up
   home?: number;         // duckling, its mother: 0..1, it runs the last metre to her and is under her wing. Not there: it is the lost one

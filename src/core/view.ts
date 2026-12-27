@@ -13,7 +13,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
-import { BUCKET, GEESE, PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, RUNS, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -76,7 +76,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     sinceHic: b.sinceHic, sinceLand: b.sinceLand,
     slope: -run.street.lean(x), hatOff: run.hatOff,
     sandwich: run.sandwich, safe: run.safe,
-    fall: fallen && { kind: fallen.kind, t: fallen.t, by: fallen.by },
+    fall: fallen && { kind: fallen.kind, t: fallen.t, by: fallen.by, key: fallen.key },
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
@@ -165,6 +165,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'duckling' && q.mother ? { home: clamp((q.caught ?? 0) / DUCKLING.home) } : {}),
+    ...(q.id === 'scooters' ? { kid: q.kid ?? 0, bell: q.caught !== undefined ? clamp(2 - 2 * q.caught / SCOOTERS.bell) : undefined, whee: q.off !== undefined && !fallen && q.off < SCOOTERS.glad ? Math.min(1, 3 * Math.sin(Math.PI * q.off / SCOOTERS.glad)) : undefined, off: undefined } : {}),
     ...(q.id === 'bucket' ? { swing: { angle: bucketAt(q.beat ?? 0, q.caught ?? 0).angle, speed: Math.cos(Math.PI * 2 * ((q.beat ?? 0) + (q.caught ?? 0)) / BUCKET.every) } } : {}),
     ...(q.id === 'geese' ? { wary: clamp((5 - q.x + body.x) / 2), act: q.caught !== undefined && q.caught > GEESE.lasts ? Math.max(0, 1 - (q.caught - GEESE.lasts) / 0.4) : q.act } : {}),
     ...(q.id === 'photo' ? { shot: shotView(q) } : {}),

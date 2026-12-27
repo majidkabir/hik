@@ -23,6 +23,8 @@ const SCENES: Record<string, Scene> = {
   'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+  scooters: { things: [['scooters', 14], ['scooters', 19.1], ['scooters', 24.2]], touches: [[1.84, 0.22], [2.94, 0.22], [4.04, 0.22]], set: list => list.forEach((q, i) => { q.kid = i as 0 | 1 | 2; q.kinder = !i; }) }, // three quick hops
+  'scooters.into': { things: [['scooters', 14], ['scooters', 19.1], ['scooters', 24.2]], set: list => list.forEach((q, i) => { q.kid = i as 0 | 1 | 2; q.kinder = !i; }) },
   bucket: { things: [['bucket', 9]], set: ([q]) => { q!.beat = 0.65; } }, // it swings away, and he walks on
   'bucket.duck': { things: [['bucket', 9]], touches: [[1.75, 0.75]], set: ([q]) => { q!.beat = 1.95; } }, // it comes, and he bends his knees
   'bucket.into': { things: [['bucket', 9]], set: ([q]) => { q!.beat = 1.95; } },

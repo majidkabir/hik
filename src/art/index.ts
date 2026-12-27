@@ -128,7 +128,7 @@ export function createArt(): Art {
       if (x + w < -90) return;
       const look = lookAt(x + w / 2), e = env(look, ob), side = ob.aside ?? 0; if (ob.wet) e.lw *= 1.5; e.t = ob.t; if (ob.id === 'hammock' && ob.guest !== undefined) e.guest = () => { const c = p.ctx, was = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(ob.w * 44, -ob.lo * 100 - 22); c.rotate(1.36); drawHik(p, { ...stand(), legs: 20, body: 66, eyes: ob.guest! < 0.35 ? 'squeeze' : 'pop', mouth: ob.guest! < 0.35 ? 'wavy' : 'dots', lookX: -0.4, lookY: 0.7, handL: [-22, 22], handR: [16, 18], footL: [-9, 4, 0.5], footR: [11, 8, 0.4], hat: [1, 5, 0.1], mug: 0.2 }, lw); c.restore(); p.mono = was; p.ink = ink; };
       const drift = ob.ghost !== undefined ? 0.1 : 0; // the one that is not there does not quite touch the ground
-      const gives = h.fall && ob === culprit && ob.id !== 'jogger' && ob.id !== 'lead' && ob.id !== 'geese' ? recoil(h.fall.kind, h.fall.t, still) : 0;
+      const gives = h.fall && ob === culprit && ob.id !== 'jogger' && ob.id !== 'lead' && ob.id !== 'geese' && ob.id !== 'scooters' ? recoil(h.fall.kind, h.fall.t, still) : 0;
       atM(ob.x, (ob.y ?? 0) + drift + side * 0.42 - (h.fall?.kind === 'woken' ? gives / 100 : 0), () => {
         if (gives && h.fall!.kind !== 'woken') { if (h.fall!.kind === 'bonk' && ob.id !== 'lamp') ctx.translate(0, gives * 110); else { const px = ob.id === 'lamp' ? 108 : ob.w * 50; ctx.translate(px, 0); ctx.rotate(gives); ctx.translate(-px, 0); } } // it rocks on its foot, a lamp on its post, and what hangs on a line bobs
         if (side) ctx.scale(1 - side * 0.18, 1 - side * 0.18);
@@ -224,7 +224,7 @@ export function createArt(): Art {
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture
-      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'sofa' || q.id === 'lead' || q.id === 'geese') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
+      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'sofa' || q.id === 'lead' || q.id === 'geese' || q.id === 'scooters') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
       const bike = v.obstacles.find((q) => q.id === 'cyclist' && q.act > 0 && q.x + q.w < v.camX + 0.2); // version 1.5: she has rung, behind him. Her bell hangs at the left edge until she is in the picture
       if (bike) atM(v.camX + 0.5, 1.45, () => twice(lookAt(sx(cam, v.camX + 0.5)), false, 91 + step * 5, () => bellSign(p, lw, bike.act, v.t, still)));
       const sign = (id: ObstacleView['id']): ObstacleView['id'] => (id === 'parrot' ? 'jogger' : id); // version 1.5: the parrot has her sign

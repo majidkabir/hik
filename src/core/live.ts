@@ -6,7 +6,7 @@ import { hangs, isPit, type Thing } from './things';
 import { bucketAt, bucketHits, geeseUnder, leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { CROSSING, CYCLIST, DOG, FLOWERS, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
-import { BUCKET, GEESE, PHOTO, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { BUCKET, GEESE, SCOOTERS, PHOTO, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -226,6 +226,12 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       if (Math.abs(was) < 0.95 && Math.abs(q.act) >= 0.95 && ahead < 5 && !over) emit({ type: 'thing', id: q.id, what: 'slosh' });
       break;
     }
+    case 'scooters':
+      if (ahead <= SCOOTERS.startsAt) q.running = true;
+      if (q.running && !waits) q.x -= SCOOTERS.speed * STEP;
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.kid && ahead <= SCOOTERS.rings) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'bell' }); }
+      if (q.off !== undefined) q.off += STEP; else if (over && !q.away) q.off = 0; // somebody is going over: up it looks
+      break;
     case 'geese': // they walk his way, and she keeps an eye on him; behind her somebody hiccups, and she turns on him
       if (ahead <= GEESE.startsAt) q.running = true;
       if (q.running && !waits) q.x -= GEESE.speed * STEP;

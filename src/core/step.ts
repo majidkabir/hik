@@ -353,6 +353,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
   q.passed = true; s.known.add(q.id); meets(run, s, q); gotPast(run, s, q);
   if (q.id === 'lead') q.off = 0; // the dog looks up after him
+  if (q.id === 'scooters' && !q.away && q.kid === 2) s.emit({ type: 'thing', id: q.id, what: 'whee' }); // band C: he has got over all three
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };
@@ -363,7 +364,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
 /** He has met it: the save knows from now on. Band B: when he has got past one, or on to it, the house or the artist has a word about it, once in a walk. */
 function meets(run: Run, s: Session, q: Live): void {
   getToKnow(s, q.id);
-  if (BAND_B.includes(q.id) && !q.away) note(run, q.id);
+  if (BAND_B.includes(q.id) && !q.away && !(q.id === 'scooters' && q.kid !== 2)) note(run, q.id); // when all three are behind him
 }
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {

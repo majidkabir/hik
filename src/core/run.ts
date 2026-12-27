@@ -50,7 +50,7 @@ export interface Snack { fetch?: FetchId; key: number; id: PickupId; x: number; 
 export interface Written extends PavementText { stay: number; from?: number }
 /** id: the kind of thing. key: the one it is for, once it is there. plan: where to press and let go, as last reckoned. thumb: what the pencil has drawn of it. sig: what he was doing when it was reckoned. held: he was holding a moment ago. over: it has been said. */
 export interface Help { id: ObstacleId; key?: number; plan?: { x: number; xEnd: number }; thumb?: { x: number; xEnd: number }; sig?: string; held?: boolean; over?: boolean }
-export interface Fallen { kind: FallKind; by: ObstacleId; t: number; vy: number }
+export interface Fallen { kind: FallKind; by: ObstacleId; key?: number; t: number; vy: number }
 
 export interface Run {
   t: number; seed: number;

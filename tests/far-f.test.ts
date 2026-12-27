@@ -26,7 +26,7 @@ const empty = (dist = 2700, save = createProgress()): Game => { const g = emptyS
 const lay = (g: Game, id: ObstacleId, ahead: number): Live => { const q = put(g, id, g.run.body.x + BODY.half + ahead), belt = beltOf(q), s = g.run.street.at(g.run.body.x); if (belt) (s.belts ??= []).push(belt); return q; };
 
 /** One stretch between two doors, `from` metres from home. met: a save that knows all of it; otherwise he has met everything but band F. */
-function stretchAt(seed: number, from: number, met: boolean): { street: Street; s: Stretch } {
+export function stretchAt(seed: number, from: number, met: boolean): { street: Street; s: Stretch } {
   const ends = LATER.ends, spot = spotAt(from, ends, n => ([1, 2, 3, 4, 5] as const).map((_, i) => ((i + n + seed) % 5 + 1) as 1 | 2 | 3 | 4 | 5)), others = FRESH_IDS.filter(id => !BAND_F.includes(id));
   const work = buildStretch(spot, spot.from + HOUSE.landing, createRandom(seed * 977 + from), { firstRun: false, later: true, rows: true, nextBoo: 1e9, said: [], stood: met ? [...others, ...others] : [], known: met ? FRESH_IDS : others, kinder: met ? [] : [...BAND_F] });
   let made = work.next(); while (!made.done) made = work.next();
@@ -43,7 +43,7 @@ function stretches(): typeof all {
   return all;
 }
 /** The touches of the way that was found, on the real game; one release may be early or late. As further.test.ts does it. */
-function replay(street: Street, { start: from, things: list, treats }: Stretch, way: Foothold, off = 0): string | undefined {
+export function replay(street: Street, { start: from, things: list, treats }: Stretch, way: Foothold, off = 0): string | undefined {
   const g = emptyStreet(5), { run } = g, plan: { press: number; release: number }[] = [];
   for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) plan.unshift({ press: f.press, release: f.hop.t });
   if (off && plan.length) plan[plan.length - 1]!.release += off;
@@ -100,18 +100,18 @@ describe('the moving walkway', () => {
 
 describe('the red carpet', () => {
   it('lets his own hiccups rest for as long as he is on it, and the next one is a whole wait after it', () => {
-    const save = createProgress(), g = empty(2660, save), b = g.run.body, q = lay(g, 'carpet', 3); b.clock = ownEvery(2660) - 1.2; // it would be due when he is on it
+    const save = createProgress(), g = empty(2690, save), b = g.run.body, q = lay(g, 'carpet', 3); b.clock = ownEvery(2690) - 1.2; // it would be due when he is on it
     const events = until(g, () => b.x >= q.x + q.w, 5); expect(hics(events)).toEqual([]); expect(things(events, 'carpet')).toEqual(['unrolls', 'on']); expect(save.met).toContain('carpet'); expect(b.clock).toBeLessThan(0.02);
-    expect(hics(pass(g, ownEvery(2660) - 0.1))).toEqual([]); expect(hics(pass(g, 0.2))).toMatchObject([{ how: 'own' }]); expect(g.run.fallen).toBeUndefined(); expect(texts(g)).toContain('note.carpet');
+    expect(hics(pass(g, ownEvery(2690) - 0.1))).toEqual([]); expect(hics(pass(g, 0.2))).toMatchObject([{ how: 'own' }]); expect(g.run.fallen).toBeUndefined(); expect(texts(g)).toContain('note.carpet');
   });
   it('is unrolled before he is there, and not much before', () => {
-    const g = empty(2660), b = g.run.body, q = lay(g, 'carpet', 12), len = (): number => g.view().obstacles[0]!.f!.len!;
+    const g = empty(2690), b = g.run.body, q = lay(g, 'carpet', 12), len = (): number => g.view().obstacles[0]!.f!.len!;
     expect(len()).toBe(0); until(g, () => q.x - b.x < 5, 5); expect(len()).toBeGreaterThan(4); expect(len()).toBeLessThan(8); until(g, () => q.x - b.x < 1.4, 5); expect(len()).toBeCloseTo(q.w, 5);
   });
   it('a finger does there what it always does; and neither the x nor the feeling says that one is coming', () => {
-    const g = empty(2660), b = g.run.body; lay(g, 'carpet', 1); b.clock = ownEvery(2660) - 0.5; expect(g.view().marks).toEqual([]); expect(g.view().hik.due).toBeUndefined();
+    const g = empty(2690), b = g.run.body; lay(g, 'carpet', 1); b.clock = ownEvery(2690) - 0.5; expect(g.view().marks).toEqual([]); expect(g.view().hik.due).toBeUndefined();
     pass(g, 1); expect(g.view().marks).toEqual([]); expect(hics(hold(g, 0.3))).toMatchObject([{ how: 'let' }]); expect(b.flying).toBe(true);
-    const far = empty(2660), x = far.run.body; lay(far, 'carpet', 4); x.clock = ownEvery(2660) - 0.5; expect(far.view().marks.filter(m => m.kind === 'x')).toHaveLength(1); expect(far.view().hik.due).toBeGreaterThan(0.4); // before it, it does come
+    const far = empty(2690), x = far.run.body; lay(far, 'carpet', 4); x.clock = ownEvery(2690) - 0.5; expect(far.view().marks.filter(m => m.kind === 'x')).toHaveLength(1); expect(far.view().hik.due).toBeGreaterThan(0.4); // before it, it does come
   });
 });
 void airTime;

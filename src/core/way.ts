@@ -147,7 +147,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     return true;
   }
   if (thing.id === 'lead') { // over the dog, over the lead, over her: each at the moment when he is above it
-    for (let t = from; t <= to + STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= leadUnder(front - 2 * BODY.half, front)) return false; }
+    for (let t = from; t <= to + STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= leadUnder(front - 2 * BODY.half, front) + LEAD.spare) return false; } // and a little more: the game goes in steps, and she comes towards him in them
     return true;
   }
   if (thing.id === 'mower') { // over it whenever it is out while he is there, and a little before and after: he cannot walk early or late

@@ -8,7 +8,8 @@ import type { Base } from './further/kit';
 import * as carpet from './further/carpet';
 import * as walkway from './further/walkway';
 import { WALKWAY } from '../core/tuning';
-import { clamp } from './pen';
+import { clamp, poly } from './pen';
+import { seg } from './further/kit';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -16,9 +17,14 @@ const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, cal
 export function bandF(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'walkway': walkway.draw(p.ctx, { ...base(p, o, e), len: o.w, speed: 2.6, on: o.act }); return true;
-    case 'carpet': { const c = p.ctx; c.save(); c.translate(o.w * 100, 0); carpet.draw(c, { ...base(p, o, e), full: o.w, len: o.f?.len, on: o.act }); c.restore(); return true; } // it is fixed at its far end
+    case 'carpet': { const c = p.ctx; c.save(); c.translate(o.w * 100, 0); underCarpet(p, (o.f?.len ?? o.w) * 100, e); carpet.draw(c, { ...base(p, o, e), lw: e.lw * 0.5, full: o.w, len: o.f?.len, on: o.act }); c.restore(); return true; } // it is fixed at its far end
     default: return false;
   }
+}
+/** The carpet seen a little from above: the drawing has only its edge, and that is not red enough for anybody. */
+function underCarpet(p: Pen, len: number, e: Env): void {
+  if (len < 4) return;
+  p.shape(poly([-len, 7, 0, 7, 0, 30, -len, 30]), '#f5222d', e.lw * 0.5); if (p.halo <= 0) seg(p, [-len + 2, 25, -len / 2, 25.5, -2, 25], e.lw * 0.5, '#ffcc00');
 }
 /** How he looks while one of them has him. */
 export function poseF(pose: Pose, v: GameView, calm: boolean): void {

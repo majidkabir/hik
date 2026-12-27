@@ -58,6 +58,11 @@ import * as revolving from './revolving';
 import * as fountain from './fountain';
 import * as springs from './springs';
 import * as walkway from './walkway';
+import * as wedding from './wedding';
+import * as crystal from './crystal';
+import * as sweeper from './sweeper';
+import * as drawbridge from './drawbridge';
+import * as snail from './snail';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -125,6 +130,11 @@ export const THINGS: Record<string, Thing> = {
   fountain: thing(fountain.draw, [{ name: 'quiet', s: { t: 0.7, jets: [0, 0, 0] }, w: 3.5 }, { name: 'tell: the first fills its cheeks', s: { t: 0.7, jets: [0.2, 0, 0] }, w: 3.5, key: true }, { name: 'one up, the next fills', s: { t: 0.7, jets: [1, 0.15, 0] }, w: 3.5, key: true }, { name: 'in turn', s: { t: 0.7, jets: [0.4, 1, 0.2] }, w: 3.5 }]),
   springs: thing(springs.draw, [{ name: 'the pair', s: { t: 0.7 }, w: 0.8, key: true }, { name: 'a beat on', s: { t: 0.95 }, w: 0.8 }, { name: 'worn', s: { t: 0.7, mode: 'worn' }, w: 0.4, x: 0.4 }, { name: 'worn, landing', s: { t: 0.7, mode: 'worn', squash: 1 }, w: 0.4, x: 0.4, key: true }]),
   walkway: thing(walkway.draw, [{ name: 'runs', s: { t: 0.7, len: 6 }, w: 6.6, x: 0.6, key: true }, { name: 'he is on it', s: { t: 0.83, len: 6, on: 1 }, w: 6.6, x: 0.6 }]),
+  wedding: thing(wedding.draw, [{ name: 'the table, rice', s: { t: 0.7, rice: 1 }, w: 6.9, x: 0.9, up: 2.9, key: true }, { name: 'he runs along it', s: { t: 0.75, hikX: 2.9 }, w: 6.9, x: 0.9, up: 2.9 }, { name: 'into the cake 0.5', s: { t: 0.7, hikX: 5.4, cake: 0.5 }, w: 7.6, x: 0.2, up: 2.9, key: true }, { name: 'cake 1', s: { t: 0.7, cake: 1 }, w: 7.6, x: 0.2, up: 2.9 }]),
+  crystal: thing(crystal.draw, [{ name: 'counting', s: { t: 0.7 }, w: 3.4, up: 2.9, key: true }, { name: 'tell: it rings', s: { t: 0.72, ring: 0.9 }, w: 3.4, up: 2.9, key: true }, { name: 'one broken, he comes', s: { t: 0.7, broken: 1, out: 0.5 }, w: 3.4, up: 2.9 }, { name: 'out, sweeping', s: { t: 0.74, broken: 3, out: 1 }, w: 3.4, up: 2.9, key: true }]),
+  sweeper: thing(sweeper.draw, [{ name: 'comes from behind', s: { t: 0.7 }, w: 4, x: 0.2, up: 2.7, key: true }, { name: 'tell: near', s: { t: 0.78, near: 1 }, w: 4.6, x: 0.2, up: 2.7, key: true }, { name: 'gulp 0.4', s: { t: 0.7, gulp: 0.4 }, w: 4, x: 0.6, up: 2.9 }, { name: 'gulp 0.85: the hat', s: { t: 0.7, gulp: 0.85 }, w: 4, x: 0.9, up: 3.3, key: true }]),
+  drawbridge: thing(drawbridge.draw, [{ name: 'shut', s: { t: 0.7 }, w: 5.5, x: 0.9, up: 3, key: true }, { name: 'tell: warn', s: { t: 0.7, warn: 1 }, w: 5.5, x: 0.9, up: 3 }, { name: 'gap 0.8, boat comes', s: { t: 0.7, gap: 0.8, boat: 0.2 }, w: 5.5, x: 0.9, up: 3, key: true }, { name: 'gap 2.4, boat through', s: { t: 0.9, gap: 2.4, boat: 0.6 }, w: 5.5, x: 0.9, up: 3, key: true }]),
+  snail: thing(snail.draw, [{ name: 'comes up', s: { t: 0.7 }, w: 0.7, key: true }, { name: 'level: looks', s: { t: 0.9, pass: 0.35 }, w: 0.7, x: 0.7, key: true }, { name: 'past', s: { t: 1.1, pass: 1 }, w: 0.7, x: 0.7 }, { name: 'shy', s: { t: 0.7, shy: 1 }, w: 0.7 }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

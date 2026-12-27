@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, DOG, FLOWERS, GATE, HIC, JOGGER, LID, PRAM, PROOF, SEESAW, SPRINKLER, STEP, WATCHMAN } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, DOG, FLOWERS, GATE, HIC, JOGGER, LID, PRAM, PROOF, SEESAW, SOFA, SPRINKLER, STEP, WATCHMAN } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -65,6 +65,15 @@ function heights(t: number, hop?: Hop): [least: number, most: number] {
   for (let f = chain; f; f = f.before) if (Math.abs(f.hop.t - t) <= PROOF.margin + 1e-6) return f.own || f.lid !== undefined || !f.hop.hold ? [HIC.low, HIC.low] : [hicHeight(f.hop.hold - PROOF.margin), hicHeight(f.hop.hold + PROOF.margin)];
   return [HIC.low, HIC.low];
 }
+/** For how long the hic at t had him in the air, at the least and at the most: from the pavement, or thrown on by a lid, which takes longer. */
+function flights(t: number, hop?: Hop): [least: number, most: number] {
+  if (hop && Math.abs(hop.t - t) < 1e-6) return [airTime(hop.height), airTime(hop.height)];
+  for (let f = chain; f; f = f.before) {
+    if (f.lid !== undefined && Math.abs(f.lid - t) <= PROOF.margin + 1e-6) return [f.land - f.lid, f.land - f.lid];
+    if (Math.abs(f.hop.t - t) <= PROOF.margin + 1e-6) return f.own || !f.hop.hold ? [airTime(f.hop.height || HIC.low), airTime(f.hop.height || HIC.low)] : [airTime(hicHeight(f.hop.hold - PROOF.margin)), airTime(hicHeight(f.hop.hold + PROOF.margin))];
+  }
+  return [airTime(HIC.low), airTime(HIC.low)];
+}
 /** When a cone's own hop starts, for each hic that it caught. */
 function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[], near: readonly Meeting[]): number[] {
   if (thing.row) return []; // it stands to attention
@@ -125,12 +134,16 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     return true;
   }
   if (thing.id === 'watchman' && !hangs(thing)) { // his pole is down. Will a hic have woken him, and will it be up when he gets there? Over it while it is down; under it, or high over it, once it is up
-    const woke = m.heardAt ?? hics.filter(t => heard(pace, thing, t, WATCHMAN.hears)).sort((a, b) => a - b)[0];
-    const over = (h: number): boolean => y(from) > h && y(to) > h;
-    if (woke === undefined) return over(thing.hi);
-    const [least, most] = heights(woke, hop), up = (height: number): number => woke + Math.max(WATCHMAN.wakes, airTime(height)) + WATCHMAN.lifts; // he lifts when the hop that woke him is over
-    if (up(most) + PROOF.margin <= from) return (held(from) && held(to) && y(from) <= 0 && y(to) <= 0) || over(WATCHMAN.over);
-    return up(least) - PROOF.margin > from && over(thing.hi);
+    const over = (h: number): boolean => y(from) > h && y(to) > h, first = (within: number): number | undefined => hics.filter(t => heard(pace, thing, t, within)).sort((a, b) => a - b)[0];
+    const way = (woke: number | undefined): boolean => {
+      if (woke === undefined) return over(thing.hi);
+      const [least, most] = flights(woke, hop), up = (air: number): number => woke + Math.max(WATCHMAN.wakes, air) + WATCHMAN.lifts; // he lifts when the hop that woke him is over
+      if (up(most) + PROOF.margin <= from) return (held(from) && held(to) && y(from) <= 0 && y(to) <= 0) || over(WATCHMAN.over);
+      return up(least) - PROOF.margin > from && over(thing.hi);
+    };
+    if (m.heardAt !== undefined) return way(m.heardAt);
+    const surely = first(WATCHMAN.hears - WATCHMAN.spare), maybe = first(WATCHMAN.hears + WATCHMAN.spare); // a hic right at the edge of his hearing may wake him or not: then the way has to be good for both
+    return way(maybe) && (maybe === surely || way(surely));
   }
   if (hangs(thing)) {
     if (thing.lo < BODY.stand) return held(from) && held(to) && y(from) <= 0 && y(to) <= 0;
@@ -156,8 +169,8 @@ function comesDown({ thing, from, to }: Meeting, hop: Hop): number | undefined {
   return down > to ? undefined : down >= from ? down : front > thing.hi - LID.grace / 2 ? from : undefined;
 }
 /** From a lid at `at` he flies on, untouched. */
-function thrown(f: Foothold, at: number, { id, hi }: Thing): Foothold {
-  const height = hi + LID.plain, hop = { t: at - (airTime(height) - airTime(LID.plain)) / 2, hold: 0, height };
+function thrown(f: Foothold, down: number, { id, hi }: Thing): Foothold {
+  const at = down + (id === 'sofa' ? SOFA.carry : 0) /* a sofa carries him first, at his own pace, and throws him on when it is put down */, height = hi + LID.plain, hop = { t: at - (airTime(height) - airTime(LID.plain)) / 2, hold: 0, height };
   return { land: hop.t + airTime(height), hop, press: hop.t, own: true, lid: at, hics: id === 'cone' ? f.hics : [...f.hics.slice(-2), at], before: f };
 }
 

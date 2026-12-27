@@ -122,6 +122,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   gate: { w: 1.2, lo: 0, hi: HANG }, // shut, and taller than he can go. Open, nothing of it is solid
   pram: { w: 1.05, lo: 0, hi: 1.05 }, // it stands at the edge of the pavement and he walks past it: nothing of it is solid
   trolley: { w: 0.95, lo: 0, hi: 0.8 }, // the rim of its basket. Whoever comes down in it rides
+  sofa: { w: 2.6, lo: 0, hi: 1.3 }, // two removal men and the sofa between them. He comes down on it from above (SOFA)
   watchman: { w: 1.4, lo: 0, hi: 0.55 }, // his pole, lying in its forks. Lifted it hangs: WATCHMAN
   flowers: { w: 1.6, lo: 0, hi: 0.78 }, // a bed at the edge of the pavement: nothing of it is solid
   seesaw: { w: 2.6, lo: 0, hi: 0.84 }, // the whole plank. Its near end is up, so high; only that end can be landed on (SEESAW)
@@ -176,6 +177,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   seesaw: { from: 1160, first: 'seesaw', excuses: 3 },
   flowers: { from: 1190, first: 'flowers', then: ['flowers+bin'], excuses: 3 },
   watchman: { from: 1280, first: 'watchman', excuses: 3 },
+  sofa: { from: 1220, first: 'sofa', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -232,9 +234,15 @@ export const FLOWERS = { at: 1, back: 0.5, warns: 2.6, lies: 0.8, blamed: 1.5, e
  * he starts awake (`wakes` seconds), waits until the gentleman has his feet on the pavement, and lifts the pole in `lifts` seconds, as high as he can: its underside at `under`, its top at `over`. Then it hangs, and he ducks under it.
  * He never finishes lifting while somebody is at the pole: what is down when he gets there stays down until he is past. The way-finder wants to know which it will be, also when a thumb was 0.05 s off, or goes another way.
  */
-export const WATCHMAN = { hears: 6, wakes: 0.1, lifts: 0.3, under: 0.75, over: 0.95 };
+export const WATCHMAN = { hears: 6, spare: 0.3, wakes: 0.1, lifts: 0.3, under: 0.75, over: 0.95 }; // spare: so many metres either side of the edge of his hearing, the way-finder does not know whether a hic woke him
+/**
+ * Two removal men with a sofa, having a rest. Too long to hop and not to be walked into: he comes down on it from above (a whole foot on its edge counts), and sits. Then they carry him: `carry` seconds at his own pace,
+ * his hiccups rest, and whatever stands in the way steps aside for a sofa. When they put it down it throws him on like a lid, over the front man. A hic of his own takes him off it sooner.
+ * `entry`, `exit`: seconds of street that it needs before and after; it is announced, because it wants a good hold.
+ */
+export const SOFA = { carry: 2, entry: 1, exit: 2.9 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers'];
+export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
@@ -295,7 +303,7 @@ export const FIRST = {
 export const HELP = { short: 100, ahead: 3, notice: 1, margins: [0.2, 0.15, 0.1, 0.05, 0.02] as const, same: 0.3, near: 0.25 };
 
 /** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
-export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, gate: 0.6, pram: 0.5, crossing: 0.5 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
+export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, gate: 0.6, pram: 0.5, crossing: 0.5, sofa: 0.5 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
 
 /** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
 export const NEARLY = {

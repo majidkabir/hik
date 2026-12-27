@@ -3,7 +3,7 @@ import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
-import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, JOGGER, PIGEONS, PRAM, SEESAW, WASHING_KERB, type Size } from './tuning';
+import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, JOGGER, PIGEONS, PRAM, SEESAW, SOFA, WASHING_KERB, type Size } from './tuning';
 
 const WIDE = BODY.half * 2;
 const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
@@ -18,7 +18,7 @@ export function releaseWindow(id: ObstacleId, s: Size, hold: number, v: number):
 }
 /** The same with the best hold there is. Always enough for what hangs, or falls over by itself. */
 export function bestWindow(id: ObstacleId, s: Size, v: number): number {
-  return hangs(s) || id === 'bikes' || id === 'pigeons' || id === 'dog' || id === 'gate' || id === 'pram' || id === 'seesaw' || id === 'flowers' ? Infinity : releaseWindow(id, s, HIC.full, v);
+  return hangs(s) || id === 'bikes' || id === 'pigeons' || id === 'dog' || id === 'gate' || id === 'pram' || id === 'seesaw' || id === 'flowers' || id === 'sofa' ? Infinity : releaseWindow(id, s, HIC.full, v);
 }
 export function shortestHold(id: ObstacleId, s: Size, v: number): number {
   for (let t = HIC.tap; t < HIC.full; t += 0.01) if (releaseWindow(id, s, t, v) >= GAP.window) return t;
@@ -35,6 +35,7 @@ export function exitTime(id: ObstacleId, s: Size, v: number): number {
   if (id === 'pram') return PRAM.exit;
   if (id === 'seesaw') return SEESAW.exit;
   if (id === 'flowers') return FLOWERS.exit;
+  if (id === 'sofa') return SOFA.exit;
   if (id === 'washing') return GAP.washingExit;
   if (hangs(s)) return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare));
   return Math.max(0, airTime(HIC.high) - rise(HIC.high, s) - s.w / closing(id, v));
@@ -47,6 +48,7 @@ export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId
   if (id === 'pram') return PRAM.quiet + PRAM.hears / v;
   if (id === 'seesaw') return SEESAW.entry;
   if (id === 'flowers') return FLOWERS.entry;
+  if (id === 'sofa') return SOFA.entry;
   if (id === 'washing') return GAP.washingEntry + WASHING_KERB / v;
   if (hangs(s)) return GAP.hangEntry;
   const hold = shortestHold(id, s, v);

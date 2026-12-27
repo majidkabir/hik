@@ -5,7 +5,7 @@ import { camera } from './camera';
 import { asleep } from './ending';
 import { tidiness } from './evening';
 import { riding } from './rare';
-import { inTrolley, rests } from './skate';
+import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { lightAt } from './way';
 import { marksOf } from './marks';
@@ -77,7 +77,8 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    due: dueOf(run, part), board: run.ride && !inTrolley(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
+    sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
+    due: dueOf(run, part), board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
     cart: run.ride && inTrolley(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
   };
 }

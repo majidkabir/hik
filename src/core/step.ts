@@ -7,7 +7,7 @@ import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
 import { catches, clearance, fallKind, gone, hear, lidUnder, liftsPole, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
-import { boards, carry, getOff, getOn, getsIn, inTrolley, rests, rollsOver, sitDown, under } from './skate';
+import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rollsOver, sitDown, sitsOn, under } from './skate';
 import { hangs } from './things';
 import { stepPigeons } from './pigeons';
 import { answer, stepSights } from './sights';
@@ -65,6 +65,7 @@ export function step(run: Run, s: Session): void {
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
   stepThings(run.live, front, s.emit, !!run.body.nearly);
   for (const q of run.live) if (liftsPole(q, run.body)) s.emit({ type: 'watchman', up: true }); // band B: the watchman has his pole in the air
+  if (onSofa(run.ride)) for (const q of run.live) if (q !== run.ride!.q && q.x - front < ASIDE.ahead) q.away = true; // whatever stands in the way steps aside for a sofa
   stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
   stepAside(run, front);
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
@@ -176,7 +177,7 @@ function meetThings(run: Run, s: Session): void {
     if (!q.passed && q.x + q.w < b.x - BODY.half) leaveBehind(run, s, q);
     if (q.shoved !== undefined && q.shoved < FIRST.shoveTime) continue;
     if (boards(q, b)) { if (!run.ride) stepOn(run, s, q); continue; } // it never ends a walk
-    if (getsIn(q, b)) { if (!run.ride) sitIn(run, s, q); continue; } // band B: he comes down in a trolley
+    if (getsIn(q, b) || sitsOn(q, b)) { if (!run.ride) sitIn(run, s, q); continue; } // band B: he comes down in a trolley, or on a sofa
     if (run.ride?.q === q) continue; // what carries him is not in his way
     if (inTrolley(run.ride) && hangs(q)) continue; // and in a trolley he sits too low for anything that hangs
     const at = touch(q, b);
@@ -215,13 +216,19 @@ function sitIn(run: Run, s: Session, q: Live): void {
   sitDown(b); run.dropping = false;
   s.emit({ type: 'land', power: clamp(fell / HIC.high) });
   if (run.chain) backOnThePavement(run, s);
-  run.ride = getOn(q, b); s.known.add(q.id); meets(run, s, q);
-  s.emit({ type: 'trolley', on: true });
+  run.ride = getOn(q, b); s.known.add(q.id); meets(run, s, q); gotPast(run, s, q); // on it is past it, for whoever the thumb came back for
+  if (q.id === 'sofa') run.ride.dx = clamp(b.x - q.x - q.w / 2, -0.6, 0.6); // he sits where he came down, if that is on the seat
+  s.emit(q.id === 'sofa' ? { type: 'sofa', on: true } : { type: 'trolley', on: true });
 }
 /** And off it. Once in a walk he has something to say: about the bins, or about which way round he was. A trolley that was not left by a hic stands on its nose and puts him down. */
 function stepOff(run: Run, s: Session, hopped: boolean): void {
   const ride = run.ride!; run.ride = undefined;
   getOff(ride, run.body, hopped);
+  if (onSofa(ride)) { // they put it down, and it throws him on like a lid, over the front man. If a hic took him off it, that was that
+    s.emit({ type: 'sofa', on: false });
+    if (!hopped && !run.fallen && !(run.visit && !run.visit.landed)) { run.ride = ride; bounce(run, s, ride.q); run.ride = undefined; }
+    return;
+  }
   if (inTrolley(ride)) { ride.q.tipped = !hopped; if (!hopped && !run.fallen) run.stumble = STEP; s.emit({ type: 'trolley', on: false, tipped: !hopped || undefined }); return; }
   s.emit({ type: 'skate', on: false, back: ride.back, hopped: hopped || undefined });
   if (run.fallen || run.skated || !run.touched || !(ride.back || ride.n >= SKATE.says)) return;

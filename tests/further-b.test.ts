@@ -7,7 +7,7 @@ import { airTime, hicHeight, isLoud, ownEvery, walkSpeed } from '../src/core/phy
 import { createProgress } from '../src/core/run';
 import { Pace } from '../src/core/pace';
 import { knocksAhead } from '../src/core/live';
-import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, STEP, TROLLEY, WATCHMAN } from '../src/core/tuning';
+import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, SOFA, STEP, TROLLEY, WATCHMAN } from '../src/core/tuning';
 import { lightAt } from '../src/core/way';
 import { TEXT_KEYS } from '../src/content/strings';
 import { createStreet } from '../src/core/street';
@@ -317,5 +317,48 @@ describe('the night watchman', () => {
   it('first stands at 1280 m, and has its words', () => {
     expect(FRESH.watchman).toMatchObject({ from: 1280, first: 'watchman' });
     for (const k of ['fall.watchman.1', 'fall.watchman.2', 'fall.watchman.3', 'twice.watchman', 'name.watchman']) expect(TEXT_KEYS).toContain(k);
+  });
+});
+
+describe('the removal men and their sofa', () => {
+  const v = walkSpeed(1070);
+  /** A sofa `ahead` metres in front of him. `hop`: he lets go a hold of so many seconds so that he comes down `on` metres along it. */
+  const scene = (hop = 0, on = 1.3, ahead = 7, save = createProgress()) => {
+    const g = emptyStreet(1070, { save }), b = g.run.body, q = put(g, 'sofa', b.x + BODY.half + ahead); g.run.touched = true; calm(g);
+    if (hop) { const h = hicHeight(hop), down = airTime(h) / 2 + Math.sqrt(2 * (h - q.hi + 0.1) / HIC.gravity); pass(g, (ahead + BODY.half + on) / v - down - hop); hold(g, hop); }
+    return { g, q, b, save };
+  };
+  it('is not to be walked into, and a small hop ends against it', () => {
+    const into = scene(); until(into.g, () => !!into.g.run.fallen, 3); expect(into.g.run.fallen).toMatchObject({ by: 'sofa', kind: 'trip' }); expect(into.g.view().texts.some(t => /^fall\.sofa\.[123]$/.test(t.key))).toBe(true);
+    const low = scene(); upTo(low.g, low.q.x, 0.8 + 0.1 * v); hold(low.g, 0.1); until(low.g, () => !!low.g.run.fallen || low.b.x > low.q.x + 5, 3); expect(low.g.run.fallen).toMatchObject({ by: 'sofa' });
+  });
+  it('carries whoever comes down on it for 2 s at his own pace, sitting where he landed: his hiccups rest, what stands in the way steps aside, and then it throws him on like a lid', () => {
+    for (const [hop, on] of [[0.6, 1.3], [0.5, 0.5], [0.8, 2.1]] as const) {
+      const { g, q, b, save } = scene(hop, on), events = until(g, () => !!g.run.ride || !!g.run.fallen, 3);
+      expect(g.run.fallen, `${hop} ${on}`).toBeUndefined(); expect(events).toContainEqual({ type: 'sofa', on: true }); expect(b.flying).toBe(false); expect(save.met).toContain('sofa');
+      const x = b.x, bin = put(g, 'bin', x + 5), sat = b.x - q.x; b.clock = 1.9;
+      const more = pass(g, SOFA.carry - 0.1); expect(g.run.ride).toBeDefined(); expect(hics(more)).toEqual([]); expect(b.x - x).toBeCloseTo((SOFA.carry - 0.1) * v, 0); expect(b.x - q.x).toBeCloseTo(sat, 5);
+      expect(bin.away).toBe(true); expect(g.view().hik).toMatchObject({ sofa: { key: q.key }, due: undefined });
+      const off = pass(g, 0.15); expect(off).toContainEqual({ type: 'sofa', on: false }); expect(off.find(e => e.type === 'bounce')).toMatchObject({ id: 'sofa' }); expect(b.flying).toBe(true); expect(q.harmless).toBe(true);
+      until(g, () => !b.flying, 3); expect(b.x - BODY.half).toBeGreaterThan(q.x + q.w); expect(g.run.fallen).toBeUndefined();
+    }
+  });
+  it('lets a hic of his own take him off it sooner', () => {
+    const { g, q, b } = scene(0.6); until(g, () => !!g.run.ride, 3); pass(g, 0.5); const events = hold(g, 0.3);
+    expect(events).toContainEqual({ type: 'sofa', on: false }); expect(hics(events)).toMatchObject([{ how: 'let' }]); expect(g.run.ride).toBeUndefined(); expect(q.harmless).toBe(true); until(g, () => !b.flying, 3); expect(g.run.fallen).toBeUndefined();
+  });
+  it('the way-finder comes down on it, wherever his own hiccup stands, and the o on the pavement stands on its seat', () => {
+    for (const ahead of [10, 11.3, 12.6, 14]) for (const head of [0, 0.7, 1.4]) {
+      const g = emptyStreet(1070), q = put(g, 'sofa', g.run.body.x + ahead), bot = createBot(g, PERFECT, 3); g.run.touched = true; g.run.body.clock = head; let sat = false;
+      while (!g.run.fallen && g.run.body.x < q.x + 6) { bot.play(); g.step(); for (const e of g.drainEvents()) if (e.type === 'sofa' && e.on) sat = true; }
+      expect(g.run.fallen?.by, `${ahead} m, ${head} s`).toBeUndefined(); expect(sat, `${ahead} m, ${head} s`).toBe(true);
+    }
+    const { g, q, b } = scene(); until(g, () => b.x + BODY.half > q.x - 3.6, 3); g.press(); pass(g, 0.6);
+    const o = g.view().marks.find(m => m.kind === 'o')!; expect(o.x).toBeGreaterThan(q.x - BODY.half); expect(o.x).toBeLessThan(q.x + q.w + BODY.half); expect(o.y).toBeCloseTo(q.hi, 1);
+  });
+  it('is announced before it is seen, first stands at 1220 m, and has its words', () => {
+    for (const x of [1220, 1500, 3000]) expect(timeToDecide('sofa', SIZE.sofa, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
+    expect(FRESH.sofa).toMatchObject({ from: 1220, first: 'sofa' });
+    for (const k of ['fall.sofa.1', 'fall.sofa.2', 'fall.sofa.3', 'twice.sofa', 'name.sofa']) expect(TEXT_KEYS).toContain(k);
   });
 });

@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman'; // band B, from 1050 m
+  | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa'; // band B, from 1050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -87,6 +87,7 @@ export interface HikView {
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
   board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
   cart?: { key: number; t: number }; // band B: he sits in a shopping trolley, the obstacle with this key, for so many seconds. His y stays 0: draw him in its basket, 0.5 m along and 0.4 m up, between its far side and its near side. Nothing that hangs can touch him there
+  sofa?: { key: number; t: number }; // band B: he sits on the removal men's sofa, the obstacle with this key, for so many seconds, and they carry him. His y stays 0: draw him on its seat, 1.3 m along and 0.95 m up, behind its arms
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
 }
 
@@ -225,6 +226,7 @@ export type GameEvent =
   | { type: 'seesaw' } // he has come down on the near end of a seesaw, and the bin on its far end is off (a 'bounce' comes with it: the plank throws him on like a lid)
   | { type: 'sneeze' } // the pollen of a flower bed: he sneezes, and is thrown half a metre back, on his feet or in the air
   | { type: 'watchman'; up?: boolean } // a hiccup has woken the night watchman; up: he has his pole in the air
+  | { type: 'sofa'; on: boolean } // he has come down on the removal men's sofa and is carried; or they have put him down again (a 'bounce' comes with that: it throws him on like a lid)
   | { type: 'pramStir' } // the baby in the pram turned over at a middling hiccup. A loud one wakes it, and that is a fall by 'pram'
   | { type: 'trolley'; on: boolean; tipped?: boolean } // he has come down in a shopping trolley and it rolls; or he is out of it again: tipped out at a kerb or when its time was up, or (not tipped) a hic took him out
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }

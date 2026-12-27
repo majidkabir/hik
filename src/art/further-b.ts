@@ -11,6 +11,7 @@ import * as crossing from './further/crossing';
 import * as seesaw from './further/seesaw';
 import * as flowers from './further/flowers';
 import * as watchman from './further/watchman';
+import * as sofa from './further/sofa';
 import { drawObstacle } from './things';
 import type { Pose } from './hik';
 
@@ -27,6 +28,10 @@ export function inCart(pose: Pose, cart: { t: number }, t: number, calm: boolean
 /** The trolley that he sits in, with him in it: `him` draws him with his feet at the origin. */
 export function withHim(p: Pen, o: ObstacleView, e: Env, him: () => void): void {
   trolley.draw(p.ctx, { ...base(p, o, e), ride: true, roll: o.x, inside: () => { const c = p.ctx; c.save(); c.translate(o.w * 50, -36); him(); c.restore(); } });
+}
+/** The removal men's sofa with him on it: `him` draws him with his feet at the origin; `at`: how far along it he sits, metres. */
+export function onTheSofa(p: Pen, o: ObstacleView, e: Env, t: number, at: number, him: () => void): void {
+  sofa.draw(p.ctx, { ...base(p, o, e), walk: o.x, load: Math.min(1, t / 0.2), guest: () => { const c = p.ctx; c.save(); c.translate(at * 100, -95); him(); c.restore(); } });
 }
 /** The seesaw, and the bin on its far end: standing there, or on its way up and out of the picture, turning over. */
 function seesawWithBin(p: Pen, o: ObstacleView, e: Env): void {
@@ -48,6 +53,7 @@ export function bandB(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'seesaw': seesawWithBin(p, o, e); return true;
     case 'flowers': flowers.draw(p.ctx, { ...base(p, o, e), w: o.w, puff: o.puff, blown: o.blown }); return true;
     case 'watchman': watchman.draw(p.ctx, { ...base(p, o, e), w: o.w, wake: o.wake, lift: o.lift }); return true;
+    case 'sofa': sofa.draw(p.ctx, { ...base(p, o, e), walk: o.x }); return true; // they stand, and wait for somebody to say where it goes
     default: return false;
   }
 }

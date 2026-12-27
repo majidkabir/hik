@@ -99,6 +99,7 @@ export interface Run {
   advised?: boolean;                // and the house has had its say about him in this walk
   squeak?: number;                  // band B: seconds left of the squeaky shoe. Not there, or 0: he has none on
   shod?: boolean;                   // and the house has had its say about it in this walk
+  duckling?: { from: number; t: number; mother?: Live }; // band C: a lost duckling is on his hat, since where and for how many seconds; and its mother, once she is there
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may

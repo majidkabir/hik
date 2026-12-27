@@ -15,6 +15,7 @@ import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
+import { stepDuckling } from './far-d';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
@@ -91,6 +92,7 @@ export function step(run: Run, s: Session): void {
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);
   stepCure(run, s);
+  stepDuckling(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -238,7 +240,7 @@ function rustle(run: Run, s: Session, q: Live): void {
   if (s.progress.met.includes('leaves') && run.touched && !run.raked) { run.raked = true; say(run, 'note', 'note.leaves', run.body.x + TEXT.ahead + LEAVES.blind * run.street.speed(run.body.x)); } // where he will be when he can read again
 }
 /** Version 1.5: one of the further things has done what it does to him. He has met it now, and if he falls in a moment, that is why. */
-function did(run: Run, s: Session, q: Live, what: string): void {
+export function did(run: Run, s: Session, q: Live, what: string): void {
   s.known.add(q.id); getToKnow(s, q.id); run.blame = { id: q.id, t: run.t };
   s.emit({ type: 'thing', id: q.id, what });
 }
@@ -274,7 +276,7 @@ function kicked(run: Run, s: Session, q: Live): void {
   if (what === 'miss') s.emit({ type: 'thing', id: q.id, what });
 }
 /** What the house, or the artist, has to say about it: once in a walk, on the pavement in front of him. */
-function note(run: Run, id: ObstacleId): void {
+export function note(run: Run, id: ObstacleId): void {
   if (run.fallen || !run.touched || run.noted.includes(id)) return;
   run.noted.push(id); say(run, 'note', `note.${id}`, run.body.x + TEXT.ahead);
 }

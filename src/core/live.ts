@@ -44,6 +44,7 @@ export interface Live extends Thing {
   did?: boolean;          // band B, the neighbour with a cure: what he thinks of it, once he has seen (`caught`: seconds since)
   above?: boolean;        // band B, a kite string: his feet have been above it since the peg. under: they were not, and he has to duck further on
   under?: boolean;
+  mother?: boolean;       // band C: the lost duckling's mother, who stands where its way home ends. `caught`: seconds since she has it back
 }
 /** Section 18: the street puts up with less, the further from home he is. */
 export function patience(x: number): number {
@@ -218,6 +219,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
     case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = q.called ? 0 : clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts
     case 'leaves': if (q.caught !== undefined) q.caught = Math.min(LEAVES.settles, q.caught + STEP); break; // they come down again, somewhere else
     case 'kite': q.act = Math.max(q.act, clamp((4 - ahead) / 2)); break; // the wind takes it as he comes, and the string is one straight line when he is there
+    case 'duckling': if (q.caught !== undefined) q.caught += STEP; break; // since its mother has it back
     case 'squeak': if (q.caught !== undefined) q.caught = Math.min(SQUEAK.opens, q.caught + STEP); break; // the parcel opens
     case 'cat':
       if (q.off === undefined) { q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break; } // one eye, while he goes over

@@ -23,6 +23,8 @@ const SCENES: Record<string, Scene> = {
   'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+  duckling: { things: [['duckling', 4]], touches: [[1.9, 0.3]] }, // band C: up on his hat, and a hiccup with it
+  'duckling.home': { things: [['duckling', 2]], touches: [], set: (_, game) => { game.run.duckling = { from: game.run.body.x - 76, t: 9 }; } }, // nearly at its mother's
 };
 const REST = 3.4, ROOM = 30;
 
@@ -33,7 +35,7 @@ export function createFarhand(game: Game, what: string): { play(): void } {
     play() {
       if (game.run !== run) { run = game.run; plan = []; free = 1.2; down = false; }
       const b = run.body, s = run.street.at(b.x + 8);
-      s.things.length = 0; s.treats.length = 0; s.zones.length = 0; run.live = run.live.filter(q => q.key > 3e6); run.snacks.length = 0; if (!scene.own) b.clock = Math.min(b.clock, 0.5); // nothing else, and no hiccup of his own
+      s.things.length = 0; s.treats.length = 0; s.zones.length = 0; run.live = run.live.filter(q => q.key > 3e6 || q.mother); run.snacks.length = 0; if (!scene.own) b.clock = Math.min(b.clock, 0.5); // nothing else, and no hiccup of his own
       if (run.fallen || run.visit) { free = run.t + REST; return; }
       if (!plan.length && !down && run.t > free && s.door - b.x > ROOM && !b.flying) {
         const list = scene.things.map(([id, ahead]) => { const x = b.x + BODY.half + ahead; return wake({ key: ++key, id, x, ...sizeOf(id, spotAt(x)), kinder: true }); });

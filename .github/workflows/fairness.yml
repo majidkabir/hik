@@ -9,7 +9,7 @@ on:
     paths: ["src/core/**", "src/content/**", "tests/long/**"]
 
 concurrency:
-  group: fairness
+  group: fairness-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

@@ -1,9 +1,9 @@
 // Band G (3000 to 3500 m, things-100.md 66 to 73): what the things there do, for the walk (step.ts, live.ts), for the copy that looks ahead (marks.ts) and for the way-finder (way.ts).
 import type { Body } from './body';
 import type { Live } from './live';
-import { smooth } from './physics';
-import type { GameEvent } from '../contract';
-import { BODY, SNAIL, STEP, WEDDING } from './tuning';
+import { clamp, smooth } from './physics';
+import type { GameEvent, ObstacleView } from '../contract';
+import { BODY, SNAIL, STEP, WEDDING, YESTERDAY } from './tuning';
 
 type Emit = (e: GameEvent) => void;
 
@@ -29,3 +29,23 @@ export function raise(live: readonly Live[], x: number): number {
 }
 /** Is he in the cake? */
 export const inTheCake = (q: Live, b: Body): boolean => b.x + BODY.half > q.x + WEDDING.cake.at && b.x - BODY.half < q.x + WEDDING.cake.at + WEDDING.cake.w && b.y < WEDDING.cake.hi;
+
+/** Yesterday's Hik goes on by one step. `last`: where the last walk ended, 0 if nowhere. Tells what has just happened. q.lay: where he will fall; q.sat: his pace; q.off: seconds since he fell. */
+export function stepYesterday(q: Live, b: Body, v: number, last: number): 'walks' | 'falls' | 'past' | undefined {
+  const { sees, reach, before } = YESTERDAY, was = q.off;
+  if (q.lay === undefined) {
+    if (q.away || q.x - b.x - BODY.half > sees) return undefined;
+    q.lay = last > q.x + reach[0] && last < q.x + reach[1] ? last : q.x + q.w / 2 + YESTERDAY.else;
+    q.sat = (q.lay - q.w / 2 - q.x) * v / Math.max(0.5, q.lay - before - b.x);
+    return 'walks';
+  }
+  if (was === undefined) { q.x = Math.min(q.lay - q.w / 2, q.x + q.sat! * STEP); if (q.x + q.w / 2 < q.lay - 1e-6) return undefined; q.off = 0; return 'falls'; }
+  q.off = was + STEP;
+  if (!q.called && b.x > q.lay) { q.called = true; return 'past'; }
+  return undefined;
+}
+/** How he looks. */
+export function paleOf(q: Live, x: number): NonNullable<ObstacleView['pale']> {
+  const at = q.x + q.w / 2, { trips, sits, fades } = YESTERDAY;
+  return { stride: q.x * 4.4, trip: q.lay === undefined || q.off !== undefined ? 0 : clamp(1 - (q.lay - at) / trips), fall: clamp((q.off ?? 0) / sits), seen: q.off === undefined ? 0 : clamp((x - at + 1) / 0.8), fade: q.off === undefined ? 0 : clamp((x - at - fades[0]) / (fades[1] - fades[0])) };
+}

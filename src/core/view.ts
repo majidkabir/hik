@@ -13,7 +13,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { lift } from './far-c';
-import { raise } from './far-g';
+import { paleOf, raise } from './far-g';
 import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, WEDDING } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -165,6 +165,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'wedding' ? { at: !q.away && body.x > q.x && body.x < q.x + q.w ? body.x - q.x : undefined, off: fallen?.by === 'wedding' ? clamp(fallen.t / WEDDING.falls) : undefined } : {}),
+    ...(q.id === 'yesterday' ? { pale: paleOf(q, body.x), sat: undefined, off: undefined } : {}),
     ...(q.id === 'snail' ? { squash: q.shy ? clamp(q.shy / 0.15) : undefined } : {}), // band G
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };

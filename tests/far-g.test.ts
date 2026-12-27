@@ -4,7 +4,7 @@ import type { GameEvent, ObstacleId } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, WEDDING } from '../src/core/tuning';
+import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, WEDDING, YESTERDAY } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -12,7 +12,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hold, pass, put, until } from './play';
 
-export const BAND_G = ['wedding', 'snail'] as const satisfies readonly ObstacleId[];
+export const BAND_G = ['yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
 const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
 const FROM = 2800, TO = 4000;
 /** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -84,6 +84,20 @@ describe('a wedding in the street', () => {
   });
   it('the cake can be read for 0.45 s before the last moment to touch', () => {
     const { g, b, q } = scene('wedding', 7); until(g, () => q.x + cake.at < g.view().camX + g.view().streetW, 4); const meets = (q.x + cake.at - b.x - BODY.half) / g.run.street.speed(b.x); expect(meets - 0.18 - 0.42).toBeGreaterThan(0.45); // the rise of a hop that clears it, and the hold for it
+  });
+});
+
+describe("yesterday's Hik", () => {
+  const down = (last?: number) => { const x = scene('yesterday', 8); x.g.run.lastWas = last === undefined ? 0 : x.q.x + last; const events = until(x.g, () => x.q.off !== undefined, 6); return { ...x, events: things(events, 'yesterday') }; };
+  it('walks ahead, and falls exactly where the last walk ended; ours passes himself', () => {
+    const { g, b, q, save, events } = down(8.3), at = q.x + q.w / 2; expect(events).toEqual(['walks', 'falls']); expect(at).toBeCloseTo(g.run.lastWas, 3); expect(at - b.x).toBeGreaterThan(2); expect(at - b.x).toBeLessThan(3); expect(save.met).toContain('yesterday');
+    expect(things(until(g, () => b.x > at + 1.5, 3), 'yesterday')).toEqual(['past']); const { pale } = g.view().obstacles[0]!; expect(pale).toMatchObject({ fall: 1, seen: 1 }); expect(pale!.fade).toBeGreaterThan(0.2); pass(g, 0.05); expect(texts(g)).toContain('note.yesterday'); expect(g.run.fallen).toBeUndefined(); expect(g.run.nears).toEqual([]);
+  });
+  it('if the last walk ended anywhere else, or nowhere, he falls a little way on', () => { for (const last of [undefined, -40, 300]) { const { q } = down(last); expect(q.x - q.shovedFrom).toBeCloseTo(YESTERDAY.else, 1); } });
+  it('once they have met he is also there wherever the last walk ended this far out; and the street is the same, whatever the last walk was', () => {
+    const streets = [undefined, 3400, 3310].map(last => { const g = emptyStreet(3290, { save: { ...createProgress(), met: ['yesterday'], last } }); const t = g.run.street.at(3600).things.map(o => `${o.id} ${o.x}`).join(); g.run.touched = true; if (last === 3310) { expect(g.run.lastWas).toBe(3310); g.run.body.clock = -9; until(g, () => g.run.live.some(o => o.id === 'yesterday' && o.off !== undefined), 4); expect(g.run.live[0]!.x + 0.25).toBeCloseTo(3310, 2); } return t; });
+    expect(new Set(streets).size).toBe(1);
+    const near = emptyStreet(3100, { save: { ...createProgress(), met: ['yesterday'], last: 3120 } }); near.run.body.clock = -9; pass(near, 3); expect(near.run.live.some(o => o.id === 'yesterday')).toBe(false); // never this near to home
   });
 });
 

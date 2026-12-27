@@ -145,6 +145,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
   // band G sizes (3000 to 3500 m)
   wedding: { w: 6.5, lo: 0, hi: 1.9 }, // a table along the street, from the stool to the end. Only the cake on its far end is solid (WEDDING)
+  yesterday: { w: 0.5, lo: 0, hi: 1.2 }, // himself, a day ago. Nothing of him is in anybody's way
   snail: { w: 0.42, lo: 0, hi: 0.32 }, // it overtakes him. Nothing of it is in his way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -331,17 +332,25 @@ export const SNAIL = { from: 1.3, speed: 6.2, near: 1.1, shy: 0.9 };
  * he runs on: raise() in far-g.ts, for the eye). On the last `cake.w` metres stands the cake, `cake.hi` metres higher than the table: hop it. Behind it he comes down to the street, `off` metres of the way, while he is still in the air. `stool`: how high, from where to where.
  */
 export const WEDDING = { table: 0.8, from: 0.7, stool: [0.42, 0.05, 0.55] as const, cake: { at: 5.6, w: 0.9, hi: 1.1 }, off: 1.2, rice: 4.5, falls: 0.9 };
+/**
+ * Yesterday's Hik. A pale one walks ahead, `sees` metres in front of his toes when he sets off, and falls: exactly where the last walk ended (Progress.last), if that is between `reach[0]` and `reach[1]` metres from where he stands; otherwise `else` metres on.
+ * His pace is such that he is down when Hik is still `before` metres behind him. The street does not know where that is: nothing of him is in anybody's way. Once he has been met he is also there wherever the last walk ended this far out,
+ * and stands `sets` metres before it. `trips`: metres before the place at which he stumbles; `sits`: seconds that he takes to be down.
+ */
+export const YESTERDAY = { sees: 5.4, reach: [1.5, 12] as const, else: 4, before: 2.6, sets: 5, trips: 0.7, sits: 0.4, fades: [0.9, 2.2] as const };
 Object.assign(FRESH, {
   wedding: { from: 3000, first: 'wedding' },
   snail: { from: 3290, first: 'snail' },
+  yesterday: { from: 3430, first: 'yesterday' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 Object.assign(ROOM, {
   snail: { entry: 0.2, exit: 0.4 },
+  yesterday: { entry: 0.3, exit: 0.3, trail: 4.5 },
   wedding: { entry: 0.5, exit: 0.6, trail: 1.2 },
 } satisfies typeof ROOM);
 /** Band G: what never ends a walk, what he never bumps into, what is in nobody's way. */
-for (const id of ['snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
-WORDED.push('wedding', 'snail');
+for (const id of ['yesterday', 'snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
+WORDED.push('yesterday', 'wedding', 'snail');
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */

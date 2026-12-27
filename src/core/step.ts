@@ -11,7 +11,8 @@ import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLef
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { raise } from './far-g';
+import { raise, stepYesterday } from './far-g';
+import { freshFrom } from './stretch';
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
@@ -21,7 +22,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, WEDDING } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, SIZE, WEDDING, YESTERDAY } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -309,9 +310,11 @@ function carries(run: Run, s: Session): void {
 }
 /** Band G, 3000 m and further: what they do to him, and what is said about it. */
 function beyond(run: Run, s: Session): void {
-  const b = run.body;
+  const b = run.body, { met } = s.progress, at = run.lastWas - YESTERDAY.sets; // yesterday's Hik is also there wherever the last walk ended, once they have met
+  if (at - b.x < YESTERDAY.sees + 6 && at - b.x > YESTERDAY.sees + 0.6 && met.includes('yesterday') && run.lastWas > freshFrom('yesterday', met) && !run.live.some(q => q.id === 'yesterday')) run.live.push(wake({ key: 0.72, id: 'yesterday', x: at, ...SIZE.yesterday }));
   for (const q of run.live) {
     if (q.id === 'snail' && q.off === 1) note(run, q.id); // it has gone past
+    if (q.id === 'yesterday') { const what = stepYesterday(q, b, run.street.speed(b.x), run.lastWas); if (what === 'falls') did(run, s, q, what); else if (what) s.emit({ type: 'thing', id: q.id, what }); if (what === 'past') note(run, q.id); }
     if (q.id === 'wedding' && !q.away) { // along the table
       const d = b.x - q.x, on = d > WEDDING.from && d < WEDDING.cake.at;
       if (d > -0.5 && !q.called && run.touched) { q.called = true; say(run, 'note', 'seen.wedding', b.x + TEXT.ahead); }

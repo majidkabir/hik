@@ -20,6 +20,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   ; // band C: 1500 to 1730 m
 /** Band G, 3000 to 3500 m (things-100.md, 66 to 73), a line each. */
 export type BandG =
+  | 'yesterday'
   | 'wedding'
   | 'snail'
   ;
@@ -167,6 +168,8 @@ export interface ObstacleView {
   // underpass: `w` all of it, `act` 0..1 while a hic is on its way back, `at` where it came out
   // bags (a neighbour): `act` 0 she holds them out, 0.5 he has them, 1 she is at her own door further on; `off` 0..1 there: she has them back
   // wedding: `at` how far along the table he runs, `act` 0..1 rice in the air, `off` 0..1 he ran into the cake
+  pale?: { stride: number; trip: number; fall: number; seen: number; fade: number };
+  // yesterday: `pale`: his walk, the stumble before he falls, how far down he is, how far he has lifted his hat to the one who passes, how far gone he is
   // snail: `off` 0..1 it is level with him, and then past; `squash` 1..0 it is in its shell, because he hiccuped beside it
   // scaffold: `squash` 1..0 the planks give, `at` where. What stands on its deck has `y`
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
@@ -312,6 +315,7 @@ export type GameEvent =
    *  underpass: 'in', 'out'.
    *  bags: 'take', 'back'.
    *  wedding: 'up' (he is on the table), 'plates' (he comes down on it), 'past' (the cake is behind him).
+   *  yesterday: 'walks', 'falls' (where the last walk ended), 'past'.
    *  snail: 'level' (it is beside him, and going past).
    *  scaffold: 'up', 'low' (which road he took), 'knock' (his hat on the planks), 'end'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.

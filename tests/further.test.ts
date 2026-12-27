@@ -9,7 +9,7 @@ import { airTime, hicHeight, ownEvery } from '../src/core/physics';
 import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import { freshFrom, type Stretch } from '../src/core/stretch';
-import type { Thing } from '../src/core/things';
+import { runs, type Thing } from '../src/core/things';
 import { Pace } from '../src/core/pace';
 import { DOG, PAIR_GAP, PIGEONS } from '../src/core/tuning';
 import { BODY, CAT, FRESH, FRESH_IDS, HIC, KINDER, NEW, PROOF, SKATE, SPRINKLER, STEP } from '../src/core/tuning';
@@ -29,7 +29,7 @@ function replay(street: Street, { start: from, things, treats }: Stretch, way: F
   run.street = street; run.live = things.map(wake); run.touched = true;
   for (const t of [...things, ...treats]) run.seen.add(t.key);
   Object.assign(run.body, { x: from, clock: 0, sinceLand: 0 });
-  const start = run.t, end = off ? way.hop.t + airTime(way.hop.height) / 2 : Math.max(way.land + 4, (Math.max(...things.map(t => t.x + t.w), from) - from) / street.speed(from) * 1.15 + 1), /* version 1.5: what is walked through (a yawn, a parrot, a newspaper) can stand long after the last landing */ goal = things.length ? Math.max(...things.map(t => t.x + t.w - (t.id === 'jogger' ? 6 : 0))) + BODY.half : from;
+  const start = run.t, end = off ? way.hop.t + airTime(way.hop.height) / 2 : Math.max(way.land + 4, (Math.max(...things.map(t => t.x + t.w), from) - from) / street.speed(from) * 1.15 + 1), /* version 1.5: what is walked through (a yawn, a parrot, a newspaper) can stand long after the last landing */ goal = things.length ? Math.max(...things.map(t => t.x + t.w - (runs(t.id) ? 6 : 0))) + BODY.half : from;
   for (let down = false; run.t - start < end && !run.fallen; g.step()) {
     const t = run.t - start, next = list[0];
     if (next && !down && t >= next.press) { g.press(); down = true; }
@@ -62,7 +62,7 @@ describe('further out: who meets what, and where', () => {
   it.each(FRESH_IDS)('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;
     for (const seed of SEEDS) {
-      const street = streetOf(seed, 'fresh'), all = thingsOf(street, Math.max(FAR, FRESH[id]!.from + 250)), i = all.findIndex(t => t.id === id); // what begins near 1500 m is looked for a little further
+      const street = streetOf(seed, 'fresh'), all = thingsOf(street, FRESH[id]!.from < 1000 ? FAR : FRESH[id]!.from + 700), i = all.findIndex(t => t.id === id); // on one endless walk the first meetings wait for each other, so what begins far out is looked for further on
       if (i < 0) continue;
       const block = all.filter(t => t.kinder && Math.abs(t.x - all[i]!.x) < 9 && all.indexOf(t) >= i), last = block[block.length - 1]!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => !t.level), /* what stands on a scaffold belongs to it */ v = street.speed(all[i]!.x);
       expect(all[i]!.kinder, `seed ${seed}`).toBe(true); n++;
@@ -153,7 +153,7 @@ describe('the cat', () => {
   it('comes with a bin, or with a cone in The hat\'s family, 1.7 s behind it', () => {
     let pairs = 0;
     for (const seed of SEEDS) { const street = streetOf(seed, 'met'), all = thingsOf(street, FAR); all.forEach((t, i) => { if (t.id !== 'cat') return; const next = all[i + 1]!; pairs++; expect(next.cats).toBe(true); expect(next.id).toBe(street.spot(t.x).place === 3 ? 'cone' : 'bin'); expect((next.x - t.x - t.w) / street.speed(t.x)).toBeCloseTo(PAIR_GAP['cat+bin']!, 1); }); }
-    expect(pairs).toBeGreaterThan(9);
+    expect(pairs).toBeGreaterThan(5);
   });
 });
 

@@ -43,6 +43,7 @@ export const PHRASES: Record<string, Phrase> = {
   rush: { ids: ['jogger', 'jogger', 'jogger'], gaps: [1.4, 1.4], places: [5], hard: 6, late: 245, firstNight: true },
   moving: { ids: ['ducks', 'jogger'], gaps: [1.45], places: [5], hard: 5, late: 245, fast: true },
   strike: { ids: ['skateboard', 'bin', 'bin'], gaps: [0.95, 0.95], places: [1, 2, 4], hard: 3 }, // version 1.4: a board, and what it is for. On foot it is a hop and two bins
+  shopping: { ids: ['trolley', 'lamp', 'lamp'], gaps: [0.9, 0.12], places: [1, 2, 4], hard: 3 }, // band B: a trolley, and what it is for. On foot it is a hop and two lamp posts to duck under
 };
 export const PHRASE = { chance: 0.55, favourite: 0.5, breath: 0.2, late: 140, apart: 2, tries: 4, settle: 0.6 };
 export const HATS = 3;
@@ -127,6 +128,21 @@ export const SIZE: Record<ObstacleId, Size> = {
   cyclist: { w: 1.75, lo: 0, hi: 1.75 }, // her bicycle, from the back of the back wheel. She passes beside him: only whoever is in the air meets her
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
+  gate: { w: 1.2, lo: 0, hi: HANG }, // shut, and taller than he can go. Open, nothing of it is solid
+  pram: { w: 1.05, lo: 0, hi: 1.05 }, // it stands at the edge of the pavement and he walks past it: nothing of it is solid
+  trolley: { w: 0.95, lo: 0, hi: 0.8 }, // the rim of its basket. Whoever comes down in it rides
+  lead: { w: 2.1, lo: 0, hi: 1.25 }, // a dog, a lead and the jogger, from its nose to her back. Low in front and high behind: LEAD
+  sofa: { w: 2.6, lo: 0, hi: 1.3 }, // two removal men and the sofa between them. He comes down on it from above (SOFA)
+  watchman: { w: 1.4, lo: 0, hi: 0.55 }, // his pole, lying in its forks. Lifted it hangs: WATCHMAN
+  flowers: { w: 1.6, lo: 0, hi: 0.78 }, // a bed at the edge of the pavement: nothing of it is solid
+  seesaw: { w: 2.6, lo: 0, hi: 0.84 }, // the whole plank. Its near end is up, so high; only that end can be landed on (SEESAW)
+  crossing: { w: 2.05, lo: 0, hi: 0.8 }, // from its post to the far side of the bonnet. Only the bonnet is solid, and only while the car is out (CROSSING)
+  squeak: { w: 0.46, lo: 0, hi: 0.32 }, // a parcel. Nothing of it is solid: he walks into it and it opens
+  mower: { w: 0.6, lo: 0, hi: 0.5 }, // a robot lawn-mower, while it is out on the pavement. On the grass nothing of it is in the way
+  letterbox: { w: 0.46, lo: 0, hi: 1.2 }, // a letterbox at the wall. Nothing of it is in the way: it only takes his hat as he goes by
+  leaves: { w: 1.2, lo: 0, hi: 0.8 }, // a wheelbarrow heaped with leaves. Nothing of it stops him: whoever touches it has them in his face
+  kite: { w: 1.75, lo: 0.66, hi: 0.9 }, // a kite string, as far as it is at the height of his head: the part to duck under. Its low end, by the peg, is stepped over (KITE)
+  cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
   bags: { w: 0.7, lo: 0, hi: 1.6 }, // the neighbour with her shopping. She stands beside the way
@@ -156,7 +172,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle'
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
   | 'balloons+undrawn'; // band C
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
@@ -165,7 +181,9 @@ export const POOL: Record<PlaceId, Pick[]> = {
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
-export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4 }; // behind a cat: time for a small hop over it and a real one after
+export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.5, 'flowers+bin': 0.25 }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
+/** Band B: the same for what is more than a pair. Two letterboxes: his hat is in the post from the one to the other. */
+export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
 
 /**
  * Version 1.4, further out: things that nobody meets on the first night. `from`: the first metre at which each may stand. Once a save has met one (Progress.met), it may stand `sooner` metres
@@ -190,6 +208,23 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   parrot: { from: 930, first: 'parrot' },
   cement: { from: 950, first: 'cement' },
   newspaper: { from: 980, first: 'newspaper' },
+  // band B
+  gate: { from: 1050, first: 'gate' },
+  pram: { from: 1080, first: 'pram', then: ['pram+bin'] },
+  trolley: { from: 1100, first: 'trolley' },
+  crossing: { from: 1130, first: 'crossing' },
+  seesaw: { from: 1160, first: 'seesaw' },
+  flowers: { from: 1190, first: 'flowers', then: ['flowers+bin'] },
+  watchman: { from: 1280, first: 'watchman' },
+  sofa: { from: 1220, first: 'sofa' },
+  lead: { from: 1250, first: 'lead' },
+  // band B, from 1310 m
+  squeak: { from: 1310, first: 'squeak' },
+  mower: { from: 1340, first: 'mower' },
+  letterbox: { from: 1370, first: 'letterbox+letterbox', then: ['letterbox+cone+letterbox', 'letterbox+cone+cone+letterbox'] },
+  leaves: { from: 1400, first: 'leaves' },
+  kite: { from: 1430, first: 'kite' },
+  cure: { from: 1460, first: 'cure' },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper'];
@@ -208,7 +243,9 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   football: { entry: 0.3, exit: 0.45, lead: 5 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure'];
+/** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
+export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead'];
 /** What of the further things is announced at the right edge, and so many seconds before it is seen (COMING). */
 export const COMING_FAR: Partial<Record<ObstacleId, number>> = {};
 /**
@@ -256,17 +293,17 @@ export const BAGS = { far: 30, part: 0.5, end: 4, heavy: 0.4, thanks: 0.8, made:
  */
 export const SCAFFOLD = { ramp: 1.6, h: 1.5, under: 0.5, up: 6, low: 5, gives: 0.4 };
 /** Who comes towards him. */
-export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, beachball: BALL };
+export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, lead: JOGGER, beachball: BALL };
 PAIR_GAP['balloons+undrawn'] = 0.1;
 Object.assign(FRESH, {
-  beachball: { from: 1630, first: 'beachball' },
-  boom: { from: 1600, first: 'boom' },
-  scaffold: { from: 1700, first: 'scaffold' },
-  bags: { from: 1660, first: 'bags' },
   underpass: { from: 1500, first: 'underpass' },
-  balloons: { from: 1730, first: 'balloons', then: ['balloons+undrawn'] },
   trampoline: { from: 1540, first: 'trampoline' },
   alarm: { from: 1570, first: 'alarm' },
+  boom: { from: 1600, first: 'boom' },
+  beachball: { from: 1630, first: 'beachball' },
+  bags: { from: 1660, first: 'bags' },
+  scaffold: { from: 1700, first: 'scaffold' },
+  balloons: { from: 1730, first: 'balloons', then: ['balloons+undrawn'] },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 HARMLESS.push('scaffold', 'alarm', 'balloons', 'underpass', 'bags'); SOFT.push('scaffold', 'alarm', 'balloons', 'underpass', 'bags'); NOBODYS.push('underpass', 'bags'); WORDED.push('scaffold', 'alarm', 'balloons', 'underpass', 'bags', 'beachball', 'boom', 'trampoline');
 COMING_FAR.beachball = 0.5;
@@ -303,9 +340,9 @@ export const MATTRESS = { lies: 0.5, edge: 0.1, head: 1.15, in: 0.1, sinks: 0.1,
 export const CEMENT = { slow: 0.5, stride: 0.42, most: 10 };
 /**
  * Version 1.5, yesterday's newspaper. The wind brings it at `speed`, `y` metres up, and where his toes are at its mark it lands on his face: for `blind` seconds the street ahead of him cannot be seen.
- * Any hic of his blows it off at once. If his knees are bent when it comes, it goes over him. Nothing of it ends a walk, and the street leaves the time that he is blind empty. `off`, `in`: seconds that it takes to go and to come, for the eye.
+ * Any hic of his blows it off at once. If his knees are bent when it comes, it goes over him. Nothing of it ends a walk, and the street leaves the time that he is blind empty, and `clear` seconds after it. `off`, `in`: seconds that it takes to go and to come, for the eye.
  */
-export const NEWS = { speed: 3, y: 1.2, blind: 1, off: 0.35, in: 0.08 };
+export const NEWS = { speed: 3, y: 1.2, blind: 1, clear: 0.35, off: 0.35, in: 0.08 };
 /**
  * Version 1.5, a parrot in a window. It says the jogger's word, with her sign at the edge of the picture and as long before it can be seen as she is heard. Nobody comes. Nothing of it is in anybody's way,
  * and whoever jumps has jumped. `says`: seconds that it takes to say it, and to be pleased with itself. `h`: metres from the pavement to the sill.
@@ -341,7 +378,108 @@ export const PUDDLE = { slide: 1.5, time: 0.35, splash: 0.5 };
  * into the garden (`back`: metres a second along and up, and it `drops` behind the wall) and the child cheers for `cheers` seconds. On his feet it goes over his hat. Missing costs nothing. `r`: half the ball. `gone`: seconds until nobody sees it any more.
  */
 export const FOOTBALL = { from: 5, tell: 0.45, foot: 0.12, y: 1.07, speed: 4.5, up: 1.3, falls: 4, r: 0.11, back: [2.6, 4.4] as const, drops: 12, cheers: 1.6, through: 0.3, gone: 1 };
+/**
+ * Band B. A gate across the pavement, shut and too tall. It listens: a hic as loud as startles a lamp post (a hold of `hold` s or more), with his front less than `hears` metres from it, and it swings open in `opens` seconds;
+ * from then on he walks through. Anything smaller it shrugs off (`shrugs` seconds of that), and whoever gets there while it is shut walks into it. `shows`: for so long a hiccup is seen arriving in its horn.
+ * `spare`: the way-finder wants the hic this many metres inside its hearing. It is announced, because the last moment to press is `hold` + `opens` before he is there.
+ */
+export const GATE = { hears: 6, opens: 0.4, hold: 0.5, spare: 0.3, shows: 0.5, shrugs: 0.8, entry: 1.25, exit: 0.1 };
+/**
+ * A pram with a baby asleep in it, at the edge of the pavement: nothing of it is in his way. From `hears` metres in front of it until he is past it, a hic as loud as startles a lamp post wakes the baby,
+ * and then every window opens: that is the end of the walk, and nobody is hurt. One of `stirs` metres or more only makes it turn over (`turns` seconds). His own hiccups are small enough.
+ * Once he knows it, a bin may stand behind it: hold it in beside the baby, and let go when he is past. `quiet`: seconds of street kept free before its hearing begins, so that nothing has to be shouted over there.
+ */
+export const PRAM = { hears: 5, stirs: 1.2, turns: 1.1, wakes: 0.5, quiet: 0.25, exit: 0.1 };
+/**
+ * A shopping trolley that somebody left. To walk into it is to walk into a bin, and a hop takes him over it like one. Whoever comes down in it rides: it rolls with him for `ride` seconds at his own pace,
+ * his own hiccups rest, and nothing that hangs can touch him, because he sits low. Bins and cones go over as under a skateboard; everything else is as on foot, and a hic takes him out of it at the height he held.
+ * At the next kerb, or when its time is up, it stands on its nose (`tips` seconds of that) and puts him down on his feet, rested. Never under something that hangs, or less than `clear` metres in front of it: it rolls on until he is out.
+ * When a hic took him out it rolls on by itself, `rolls` metres a second faster than he walks, for `stops` seconds.
+ */
+export const TROLLEY = { ride: 3, clear: 2.2, tips: 0.45, rolls: 2.5, stops: 1 };
+/**
+ * A pedestrian light beside a drive. Its round begins when his front is `wakes` metres from the post, at one of `beats` moments, so that it is the same for whoever walks at his pace: `green` seconds of green man,
+ * the last `warns` of them flashing, then `red` seconds of red man. `comes` seconds after the red man a car stands across the pavement, its bonnet from `at` metres behind the post, `wide` metres wide, as high as SIZE.crossing:
+ * solid until the green man is back, when it backs away in `backs` seconds. On green he walks through; on red he hops the bonnet. The flashing and the car's coming together are long enough
+ * that a green man who is not flashing when he has to decide is still safe when he is through. The way-finder counts the whole of red as shut.
+ */
+export const CROSSING = { wakes: 8, green: 2.1, warns: 1, red: 1.6, comes: 0.4, backs: 0.25, at: 0.55, wide: 1.5, beats: 8 };
+/**
+ * A seesaw along the pavement: its near end is up, as high as SIZE.seesaw, and a bin stands on its far end, which is on the ground. It is too long to hop and cannot be walked into: he comes down on the near end,
+ * the first `near` metres of it (a whole foot on the edge counts, as in a row of bins). Then the plank goes over in `tips` seconds, the bin is thrown ahead and out of the picture (`flies` seconds to look at),
+ * and the plank throws him on like any lid, over the rest of itself. `entry`, `exit`: seconds of street that it needs before and after.
+ */
+export const SEESAW = { near: 0.9, tips: 0.15, flies: 1, entry: 0.8, exit: 0.35 };
+/**
+ * A flower bed at the edge of the pavement: nothing of it is in his way. When the middle of his feet is `at` metres along it, the pollen has him: he sneezes, and the sneeze throws him `back` metres backwards, at once,
+ * on his feet or in the air (a hop that is in the air there comes down so much shorter). Once for each bed. From `warns` metres before that place the flowers lean his way and let go a yellow cloud; `lies` seconds they lie flat afterwards.
+ * Whatever stops him a moment after a sneeze, he blames the flowers (NEW.blames). The way-finder knows where he is thrown back (Pace), so every street with them is proved; once he knows them, a bin may stand right behind the bed.
+ */
+export const FLOWERS = { at: 1, back: 0.5, warns: 2.6, lies: 0.8, entry: 0.3, exit: 0.1 };
+/**
+ * A night watchman asleep beside his barrier, a pole lying low across the pavement (SIZE.watchman): a long hop takes him over the lot. Any hic with his front less than `hears` metres from it wakes the man:
+ * he starts awake (`wakes` seconds), waits until the gentleman has his feet on the pavement, and lifts the pole in `lifts` seconds, as high as he can: its underside at `under`, its top at `over`. Then it hangs, and he ducks under it.
+ * He never finishes lifting while somebody is at the pole: what is down when he gets there stays down until he is past. The way-finder wants to know which it will be, also when a thumb was 0.05 s off, or goes another way.
+ */
+export const WATCHMAN = { hears: 6, spare: 0.3, wakes: 0.1, lifts: 0.3, under: 0.75, over: 0.95 }; // spare: so many metres either side of the edge of his hearing, the way-finder does not know whether a hic woke him
+/**
+ * Two removal men with a sofa, having a rest. Too long to hop and not to be walked into: he comes down on it from above (a whole foot on its edge counts), and sits. Then they carry him: `carry` seconds at his own pace,
+ * his hiccups rest, and whatever stands in the way steps aside for a sofa. When they put it down it throws him on like a lid, over the front man. A hic of his own takes him off it sooner.
+ * `entry`, `exit`: seconds of street that it needs before and after; it is announced, because it wants a good hold.
+ */
+export const SOFA = { carry: 2, entry: 1, exit: 2.9 };
+/**
+ * The jogger with a dog on a lead. They come towards him at her pace (JOGGER) and are one thing from the dog's nose to her back: the dog `long` metres of it and `dog` high, the lead from its collar (`collar` metres along,
+ * `low` high) up to her hand (`hand`, `high`), and she from `gap` on, as high as SIZE.lead. The lead is as solid as they are, so there is no standing between them: one long hiccup over all of it.
+ * `sees`: so many metres in front of him the dog begins to pull, in `pulls` seconds. `glad`: seconds that it looks up after whoever went over.
+ */
+export const LEAD = { long: 0.75, dog: 0.42, collar: 0.2, low: 0.3, hand: 1.7, high: 0.72, gap: 1.6, sees: 4.5, pulls: 0.25, glad: 1 };
+/** Whoever has met one of these sees nothing for a second. The street behind it is never drawn closer together, as it is behind anything else towards a door: what comes next is seen 0.45 s before it asks for anything. */
+export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
+/** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts and tests/further-c.test.ts. */
+export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
+/**
+ * Band B, from 1310 m. A parcel on the pavement, and in it one new shoe. Nothing of it is solid: he walks into it (his feet on the pavement) and it opens in `opens` seconds, and for `lasts` seconds everything hears him coming.
+ * `hears`: what takes each of his steps for a hiccup as loud as `loud` metres, as far away as it hears a hiccup: the cat is off and takes its bin with it, the pigeons are up before he is there (and his hat stays),
+ * the bicycles go over by themselves. None of that can spoil a way that was proved without the shoe. The pram is not in here: a baby that is woken ends the walk, and with the shoe on nobody could walk past one quietly. Nor is the watchman: his pole in the air is another thing to get past than the one that was proved. Whoever hops the parcel has no shoe.
+ * `every`: it is one shoe, so every second step squeaks.
+ */
+export const SQUEAK = { lasts: 20, opens: 0.35, loud: 1.7, hears: ['cat', 'pigeons', 'bikes'] as ObstacleId[], every: 2, entry: 0.3, exit: 0.1 };
+/**
+ * Band B, from 1460 m. The neighbour with a cure stands at the far end of his garden fence, in nobody's way, and says what to do: hold your breath. The fence is the thing (2.4 m, as long as Preben's hammock):
+ * whoever has a finger down from its first picket to its last has done it, and gets a nod. Whoever has not at any moment there has not: nothing stops him, but it comes double, which is one more
+ * small hiccup a second later (at once after his next landing if he is in the air), as after a kerb; a touch swallows it. `tells`: he clears his throat when his fence is so many metres ahead, and the bubble is
+ * up `talks` metres later, 0.9 s before the fence. `blames`: for so many seconds after not doing it, the cure is his excuse.
+ */
+export const CURE = { tells: 5.2, talks: 1.4, blames: 3 };
+/**
+ * Band B, from 1430 m. A kite string that slants along the pavement: `lo` metres up at the peg, `hi` metres up `w` metres on, where the kite is. There are two ways past it, and they are at two different moments.
+ * Early: over its low end. If his feet are above the string all the way from the peg to `over` metres on (0.3 m rising to 0.46 m: the smallest hiccup does it), he has stepped over it, and the rest of it is behind him.
+ * Late: under it. From `duck[0]` to `duck[1]` metres on, the string is at the height of his head (0.66 m to 0.87 m: `SIZE.kite`): there he bends his knees, as under a lamp post, and lets go when he is out.
+ * Further on it is over his hat. Whoever does neither walks into it at head height. `clear`: so many metres of street behind that stay empty, where the string is still low enough to jump into.
+ */
+export const KITE = { w: 4, lo: 0.3, hi: 1.6, over: 0.5, duck: [1.1, 1.75] as const, clear: 1.2, spare: 0.03 };
+/** How high the string is, so many metres from the peg. */
+export const stringAt = (d: number): number => KITE.lo + (KITE.hi - KITE.lo) * d / KITE.w;
+/**
+ * Band B, from 1400 m. A wheelbarrow heaped with leaves, 1.2 m long and 0.8 m high. It never ends a walk: whoever touches it, on his feet or coming down in it, has the leaves over the whole picture for `blind` seconds
+ * (they slide off one after another, so the street comes back bit by bit), and the barrow is empty after `settles` seconds. Whoever jumps it clean sees everything. `exit`: so long after its back edge
+ * the street stays empty, so that what comes next is read 0.45 s after the last leaf has gone, and before anything has to be done about it.
+ */
+export const LEAVES = { blind: 1, settles: 0.8, exit: 1.1 };
+/**
+ * Band B, from 1370 m. A letterbox at the wall, in nobody's way. It eats his hat as he goes by (in `eats` seconds; only a hat of his own that is on his head) and posts it to the next one, which gives it back in `gives` seconds.
+ * They always stand in twos, `BLOCK_GAPS` apart. Without the hat the cones do not know him: a cone between the two catches no hiccup, and stands where it stands (`Thing.posted`). `sees`: so far away it has seen the hat.
+ * `lost`: if he never gets to the second one, the post brings the hat back after so many seconds. From then on they also come with one cone or two between them, where the street is made of cones.
+ */
+export const LETTERBOX = { eats: 0.35, gives: 0.45, sees: 3, lost: 9, entry: 0.3, exit: 0.1 };
+/**
+ * Band B, from 1340 m. A robot lawn-mower. Its round begins when his front is `wakes` metres away, so that it is the same for whoever walks at his pace: `in` seconds on the grass, where nothing of it is in the way,
+ * then `out` seconds on the pavement, where it is as solid as a bin (0.6 m wide, 0.5 m to the lamp on its aerial). `tell`: its lamp flashes so long before it sets off, and it takes `drives` seconds to drive out,
+ * so it is seen coming 0.75 s before it is in the way. `beats`: at how many moments of the round it can begin.
+ */
+export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, beats: 8 };
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack
@@ -401,7 +539,7 @@ export const FIRST = {
 export const HELP = { short: 100, ahead: 3, notice: 1, margins: [0.2, 0.15, 0.1, 0.05, 0.02] as const, same: 0.3, near: 0.25 };
 
 /** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
-export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55, ...COMING_FAR } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
+export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55, gate: 0.6, pram: 0.5, crossing: 0.5, sofa: 0.5, lead: 0.7, ...COMING_FAR } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
 
 /** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
 export const NEARLY = {

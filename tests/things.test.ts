@@ -5,13 +5,13 @@ import { releaseWindow, shortestHold, timeToDecide, underTime } from '../src/cor
 import { airTime, hicHeight, ownEvery, walkSpeed } from '../src/core/physics';
 import { sizeOf } from '../src/core/sizes';
 import { hangs } from '../src/core/things';
-import { HARMLESS, ROOM } from '../src/core/tuning';
+import { HARMLESS, OWN_RULE, ROOM } from '../src/core/tuning';
 import { BIKES, BODY, GAP, HAT, HIC, COMING, LEAN, NEAR, PACE, SIZE, TRICK, WASHING_KERB } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 const FAST = (PACE.slow + PACE.gain) * (1 + LEAN.part), SLOW = walkSpeed(TRICK.first.lean) * (1 - LEAN.part);
-const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390, cat: 570, sprinkler: 680, skateboard: 780, pigeons: 880, dog: 980, mattress: 800, football: 820, puddle: 840, cyclist: 870, yawn: 900, hose: 920, parrot: 950, cement: 970, newspaper: 1000, alarm: 1590, beachball: 1650, boom: 1620, trampoline: 1560, balloons: 1750, underpass: 1520, bags: 1680, scaffold: 1720 }; // not 550: a door stands at 560
-const sizes = (Object.keys(SIZE) as ObstacleId[]).filter(id => !hangs(SIZE[id]) && id !== 'bikes' && !HARMLESS.includes(id) && !(id in ROOM)); // what never ends a walk has tests of its own (further.test.ts)
+const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390, cat: 570, sprinkler: 680, skateboard: 780, pigeons: 880, dog: 980, mattress: 800, football: 820, puddle: 840, cyclist: 870, yawn: 900, hose: 920, parrot: 950, cement: 970, newspaper: 1000, squeak: 1320, mower: 1350, letterbox: 1380, leaves: 1410, kite: 1440, cure: 1470, gate: 1060, pram: 1090, trolley: 1110, crossing: 1140, seesaw: 1180, flowers: 1200, watchman: 1290, sofa: 1230, lead: 1300, alarm: 1590, beachball: 1650, boom: 1620, trampoline: 1560, balloons: 1750, underpass: 1520, bags: 1680, scaffold: 1720 }; // not 550: a door stands at 560
+const sizes = (Object.keys(SIZE) as ObstacleId[]).filter(id => !hangs(SIZE[id]) && id !== 'bikes' && !HARMLESS.includes(id) && !(id in ROOM) && !OWN_RULE.includes(id)); // what never ends a walk has tests of its own (further.test.ts)
 
 describe('release windows in section 6', () => {
   it.each(sizes)('%s has 0.16 s or more at its slowest and its fastest', id => {

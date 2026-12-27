@@ -95,6 +95,14 @@ export interface Run {
   blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that
   noted: ObstacleId[];              // those of which the note has been written in this walk
   barked?: boolean;                 // the same for a dog
+  posted?: { t: number; back?: number }; // band B: his hat is in the post, for so many seconds; back: seconds since a letterbox gave it back, on its way to his head
+  stamped?: boolean;                // and the house has had its say about that in this walk
+  leaves?: number;                  // band B: seconds left with leaves over the whole picture
+  raked?: boolean;                  // and the house has had its say about them in this walk
+  cure?: { t: number; did: boolean }; // band B: the neighbour has seen whether he held his breath, so many seconds ago
+  advised?: boolean;                // and the house has had its say about him in this walk
+  squeak?: number;                  // band B: seconds left of the squeaky shoe. Not there, or 0: he has none on
+  shod?: boolean;                   // and the house has had its say about it in this walk
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may

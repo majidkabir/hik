@@ -5,6 +5,7 @@ import { bag } from './home';
 import { back, circle, clamp, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline, trace } from './pen';
 import { HAT_SIZE, hatFace, type Ride, tower } from './juice';
 import { looksDown, nearlyPose } from './nearly';
+import { shoe as newShoe } from './further/squeak';
 
 export type Eyes = 'apart' | 'droop' | 'pop' | 'squeeze' | 'oneShut' | 'shut' | 'cross' | 'level' | 'down' | 'wide' | 'proud';
 export type Mouth = 'roar' | 'grin' | 'puff' | 'hic' | 'wavy' | 'sleep' | 'flat' | 'think' | 'smile' | 'dots' | 'smug';
@@ -20,6 +21,7 @@ export interface Pose {
   eyes: Eyes; mouth: Mouth; lookX: number; lookY: number;
   red: number; cheekL: number; cheekR: number; // cheeks: radius in cm, 0 = none
   held: number; cover: number; face: number; roar: number; tint: string; thin: number; // held: 0..1 pulled-together face. cover: hand over the mouth. face: size of the face. thin: arm at the door
+  squeak?: number; // band B: he has the new shoe on, and it is so far through a squeak (0..1)
   specs: boolean; shoes: boolean; carry: '' | FetchId; bag: boolean; sandwich: boolean; noMug: boolean; item: '' | 'key' | 'spoon'; tie: boolean;
   noArms: boolean; mugL: boolean; keyUp: boolean; keyNose: boolean; hatHand: boolean; letters: boolean; flatX: number; flatY: number; // for the visits
   hats: [number, number][]; join: number; lay: number; layAt: number; layStep: number; spill: number; splash: number; sweat: number; // sweat: 0..1, a drop that leaves his brow, behind him. cones on top: [air under it, turn]. join: the newest on its way up. lay: thrown ahead, and standing in a row from layAt on. spill: 0..1 the beer up and back, splash: how high
@@ -133,7 +135,8 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
   const leg = (side: number, f: [number, number, number], sock: boolean): void => {
     const hx = bx(side * 11, 4), hy = by(4), fx = f[0], fy = -f[1] - 8, d = Math.hypot(fx - hx, fy - hy), slack = clamp((hip + 6 - d) * 0.8, 1, 16);
     p.tube(noodle(hx, hy, fx, fy, -slack - 1), 6.6, pink, lw * 0.78);
-    if (sock && !o.shoes) {
+    if (sock && o.squeak !== undefined) newShoe(p, fx, fy, f[2], lw * 0.9, o.squeak); // band B: the new one, where the sock was
+    else if (sock && !o.shoes) {
       p.shape(moved(S(SOCK), fx, fy, f[2], -1, 1), HC.sock, lw * 0.9);
       if (p.halo <= 0) { p.line(moved(S('-4,-5 5,-5.5'), fx, fy, f[2], -1, 1), lw * 1.1, HC.green); p.line(moved(S('-5,0 4,-0.5'), fx, fy, f[2], -1, 1), lw * 1.1, HC.green); }
     } else {

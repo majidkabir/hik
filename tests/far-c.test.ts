@@ -54,7 +54,7 @@ describe('band C: every street out there is proved', () => {
   const both = (seed: number): Street => { if (seed % 2) return known(seed); if (!made.has(seed)) made.set(seed, createStreet(seed, { later: true, rows: true, known: FRESH_IDS.filter(id => !(BAND_C as readonly string[]).includes(id)), kinder: [...BAND_C] })); return made.get(seed)!; };
   it('eight streets from 1300 to 2000 m: each thing of band C stands there, and the way that was found is walked on the real game', () => {
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 8; seed++) { const st = both(seed); for (const s of stretches(st)) { for (const t of s.things) seen.add(t.id); if (s.things.some(t => (BAND_C as readonly string[]).includes(t.id))) { const fell = replay(st, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); } } }
+    for (let seed = 1; seed <= 8; seed++) { const st = both(seed); for (const s of stretches(st, seed % 2 ? TO : 2400)) { for (const t of s.things) seen.add(t.id); if (s.things.some(t => (BAND_C as readonly string[]).includes(t.id))) { const fell = replay(st, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); } } }
     for (const id of BAND_C) expect([...seen], id).toContain(id);
   });
   it('and every release in it may be 0.04 s early or late', () => {

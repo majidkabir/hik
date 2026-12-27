@@ -14,6 +14,8 @@ export interface Thing extends Size {
   kinder?: boolean;     // it stands alone, and is announced sooner
   beat?: number;        // version 1.4, a sprinkler: how far into its round it is when it begins, seconds
   cats?: boolean;       // version 1.4: what stands behind a cat, and is knocked flat if the cat is sent off. A cone that is the cat's does not pass a hiccup on
+  posted?: boolean;     // band B: a cone between two letterboxes. His hat is in the post, so it does not know him: it catches nothing
+  gives?: boolean;      // band B: the letterbox that gives the hat back. It never eats one
   phrase?: string;      // what the street is saying here, if it is a sentence
   asleep?: boolean; wet?: boolean; word?: boolean;
   ghost?: number;       // where the false copy stands, metres from the real one
@@ -26,4 +28,8 @@ export interface Zone { ids: TrickId[]; from: number; to: number }
 export interface Space { from: number; to: number }
 
 export const isPit = (t: Size): boolean => t.hi === 0;
+/** Who comes running towards him: the jogger, and (band B) the jogger with her dog. */
+export const runs = (id: ObstacleId): boolean => id === 'jogger' || id === 'lead';
+/** What is not passed but come down on: one of a row, and (band B) a seesaw. */
+export const landedOn = (t: { id: ObstacleId; row?: boolean }): boolean => !!t.row || t.id === 'seesaw' || t.id === 'sofa' || t.id === 'trampoline';
 export const hangs = (t: Size): boolean => t.lo > 0;

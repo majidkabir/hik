@@ -1,0 +1,48 @@
+// For testing, and for the pictures of band B from 1310 m: ?dist=1400&farc=squeak, or squeak.cat for another way of meeting it (the names are in SCENES).
+// Puts the things in front of him, alone, touches as the scene says, and does it again. tools/far-shots-c.py films it.
+import type { ObstacleId } from '../contract';
+import type { Game } from '../core/game';
+import { wake, type Live } from '../core/live';
+import { spotAt } from '../core/physics';
+import { sizeOf } from '../core/sizes';
+import { BODY } from '../core/tuning';
+
+/** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: his own hiccup is left alone. set: what else they need. */
+interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: boolean; set?(list: Live[], game: Game): void }
+const SCENES: Record<string, Scene> = {
+  squeak: { things: [['squeak', 4.2]] }, // he walks into the parcel, and has a new shoe
+  'squeak.cat': { things: [['squeak', 2.5], ['cat', 9.5], ['bin', 15]], set: ([, , bin]) => { bin!.cats = true; } }, // and the cat hears him coming
+  'squeak.birds': { things: [['squeak', 2.5], ['pigeons', 10], ['bikes', 15.5]] },
+  mower: { things: [['mower', 9]], touches: [[1.62, 0.14]], set: ([m]) => { m!.beat = 0.55; } }, // it is out when he gets there, and he hops it
+  'mower.grass': { things: [['mower', 9]], set: ([m]) => { m!.beat = 1.7; } }, // it has just gone in: he walks through
+  letterbox: { things: [['letterbox', 4], ['letterbox', 10.2]], set: ([, two]) => { two!.gives = true; } }, // the first eats his hat, the second gives it back
+  'letterbox.cone': { things: [['letterbox', 3], ['cone', 8], ['letterbox', 12]], touches: [[0.95, 0.3]], set: ([, cone, two]) => { cone!.posted = true; two!.gives = true; } }, // a cone that does not know him
+  leaves: { things: [['leaves', 4]] }, // he walks into the wheelbarrow
+  'leaves.clean': { things: [['leaves', 6]], touches: [[0.62, 0.45]] }, // and jumps it clean
+  kite: { things: [['kite', 7]], touches: [[1.22, 0.14]] }, // early: over its low end
+  'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
+  cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
+  'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+};
+const REST = 3.4, ROOM = 30;
+
+export function createFarhand(game: Game, what: string): { play(): void } {
+  const scene = SCENES[what] ?? SCENES[what.split('.')[0]!] ?? SCENES.squeak!;
+  let run = game.run, plan: [number, number][] = [], free = 1.2, key = 3e6, down = false;
+  return {
+    play() {
+      if (game.run !== run) { run = game.run; plan = []; free = 1.2; down = false; }
+      const b = run.body, s = run.street.at(b.x + 8);
+      s.things.length = 0; s.treats.length = 0; s.zones.length = 0; run.live = run.live.filter(q => q.key > 3e6); run.snacks.length = 0; if (!scene.own) b.clock = Math.min(b.clock, 0.5); // nothing else, and no hiccup of his own
+      if (run.fallen || run.visit) { free = run.t + REST; return; }
+      if (!plan.length && !down && run.t > free && s.door - b.x > ROOM && !b.flying) {
+        const list = scene.things.map(([id, ahead]) => { const x = b.x + BODY.half + ahead; return wake({ key: ++key, id, x, ...sizeOf(id, spotAt(x)), kinder: true }); });
+        scene.set?.(list, game); run.live.push(...list); run.touched = true; document.documentElement.dataset.far = String(key); // the pictures wait for this
+        plan = (scene.touches ?? []).map(([at, hold]) => [run.t + at, run.t + at + hold]); free = run.t + REST + 6;
+      }
+      const next = plan[0];
+      if (next && !down && run.t >= next[0]) { game.press(); down = true; }
+      if (next && down && run.t >= next[1]) { game.release(); down = false; plan.shift(); }
+    },
+  };
+}

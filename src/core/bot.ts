@@ -8,7 +8,9 @@ import { createRandom, type Random } from './random';
 import type { Run } from './run';
 import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
-import { BAGS, BODY, CEMENT, HIC, HOUSE, LID, NOBODYS, RUNS, SKATE, STEP } from './tuning';
+import { rideLeft } from './skate';
+import { knocksAhead } from './live';
+import { BAGS, BODY, CEMENT, HIC, HOUSE, LID, NOBODYS, RUNS, STEP } from './tuning';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
 import { noticeOf } from './nearly';
@@ -116,7 +118,7 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
 }
 /** Where he stands now, whom he will meet, and `ways`: where he can stand behind the first n of them, if a release may be so much early or late. Times are seconds from now. */
 function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
-  const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
+  const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed, knocksAhead(run.live, b.x)); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
   pace.loud = b.loud ?? 0; pace.loads = run.live.filter(q => q.id === 'bags' && !q.away && !q.harmless).map(q => [q.x - BODY.half, q.x + BAGS.far]); if (b.laden !== undefined) pace.loads.push([-Infinity, b.laden]); pace.tunnels = run.live.filter(q => q.id === 'underpass' && !q.away).map(q => q.x); // band C
   const start: Foothold = {
     land: b.flying ? untilDown(b) : -b.sinceLand, own: true, press: 0, hics: [],
@@ -124,7 +126,7 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
     pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn, road: b.road && { at: b.road.at, t: -9, to: b.road.to },
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
-  if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = SKATE.ride - run.ride.t + ownEvery(b.x); // on a board his hiccups rest
+  if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = rideLeft(run.ride) + ownEvery(b.x); // on a board, and in a trolley, his hiccups rest
   if (b.yawn) start.ownAt = b.yawn + ownEvery(b.x); // yawning, he has none
   else if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
   if (b.echo !== undefined && !b.holding) { start.ownAt = Math.max(start.land + (b.flying ? STEP : 0), b.echo); start.echo = true; }

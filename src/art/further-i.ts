@@ -1,0 +1,17 @@
+// Band I of the further things, from 4000 m, in the game: each drawing of src/art/further/<id>.ts, told what the rules say about it.
+// Local units are centimetres: x from the front edge, y down, pavement at 0 (as in things.ts).
+import type { ObstacleView } from '../contract';
+import type { Pen } from './pen';
+import type { Env } from './things';
+import type { Base } from './further/kit';
+import * as scarecrow from './further/scarecrow';
+
+const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
+
+/** Draws it if it is one of these. */
+export function bandI(p: Pen, o: ObstacleView, e: Env): boolean {
+  switch (o.id) {
+    case 'scarecrow': { const c = p.ctx; c.save(); c.translate(o.w * 50, 0); scarecrow.draw(c, { ...base(p, o, e), greet: o.greet, says: e.tr('greets') }); c.restore(); return true; }
+    default: return false;
+  }
+}

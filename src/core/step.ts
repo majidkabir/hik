@@ -15,6 +15,7 @@ import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepBoy, stepFog } from './band-d';
+import { stepFarI } from './far-i';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
 import { hushed, snaps, stepDuckling, stepStairs, stepWind } from './far-d';
@@ -101,7 +102,7 @@ export function step(run: Run, s: Session): void {
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);
   stepCure(run, s);
-  stepDuckling(run, s); snaps(run, s);
+  stepDuckling(run, s); snaps(run, s); stepFarI(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || (run.stairs && !onSofa(run.ride)) || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is

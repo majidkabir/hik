@@ -152,6 +152,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   scooters: { w: 0.75, lo: 0, hi: 0.55 }, // one of three children on scooters, crouched low: they come towards him one after another
   blower: { w: 4.8, lo: 0, hi: 1.5 }, // a man with a leaf blower at the far end of his wind, beside the way. Nothing of it is solid: BLOWER
   stairs: { w: 3.6, lo: 0, hi: 0.18 }, // six steps up and six down, painted like a glockenspiel. Nothing of them is in the way: he goes up and down them, slower (STAIRS)
+  scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
   bags: { w: 0.7, lo: 0, hi: 1.6 }, // the neighbour with her shopping. She stands beside the way
@@ -367,6 +368,17 @@ Object.assign(FRESH, {
   otherhik: { from: 2300, first: 'otherhik', then: ['otherhik+bin'] },
   bus: { from: 2400, first: 'bus' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
+/**
+ * Band I, 4000 to 4950 m, for masters (things-100.md, 81 to 90). Added to the lists above here, so that the bands do not write in each other's lines. Their numbers are at the end of this file, their rules in far-i.ts.
+ */
+const BAND_I = {
+  scarecrow: { from: 4850, first: 'scarecrow' },
+} satisfies Partial<Record<ObstacleId, Fresh>>;
+Object.assign(FRESH, BAND_I); WORDED.push(...Object.keys(BAND_I) as ObstacleId[]);
+{ const never: ObstacleId[] = ['scarecrow'], nobody: ObstacleId[] = ['scarecrow']; HARMLESS.push(...never); SOFT.push(...never); NOBODYS.push(...nobody); }
+Object.assign(ROOM, {
+  scarecrow: { entry: 0.3, exit: 0.3 },
+} satisfies typeof ROOM);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */
@@ -742,3 +754,8 @@ export const HOME = {
 };
 /** What the street has noticed. */
 export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls: 3 };
+
+/**
+ * Band I, from 4850 m. A scarecrow in a front garden that looks exactly like him. When his toes are `sees` metres from it the neighbours greet it, not him, for `greets` seconds. Nothing to do, and nothing in the way.
+ */
+export const SCARECROW = { sees: 3.6, greets: 1.9 };

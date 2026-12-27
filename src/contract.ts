@@ -16,7 +16,12 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'underpass'
   | 'bags'
   | 'scaffold'
+  | BandG // 3000 to 3500 m
   ; // band C: 1500 to 1730 m
+/** Band G, 3000 to 3500 m (things-100.md, 66 to 73), a line each. */
+export type BandG =
+  | 'snail'
+  ;
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -159,6 +164,7 @@ export interface ObstacleView {
   // balloons: `gone` he has them, and the railing stands there alone
   // underpass: `w` all of it, `act` 0..1 while a hic is on its way back, `at` where it came out
   // bags (a neighbour): `act` 0 she holds them out, 0.5 he has them, 1 she is at her own door further on; `off` 0..1 there: she has them back
+  // snail: `off` 0..1 it is level with him, and then past; `squash` 1..0 it is in its shell, because he hiccuped beside it
   // scaffold: `squash` 1..0 the planks give, `at` where. What stands on its deck has `y`
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
@@ -302,6 +308,7 @@ export type GameEvent =
    *  balloons: 'grab', 'away' (his feet are on the pavement, and they are off).
    *  underpass: 'in', 'out'.
    *  bags: 'take', 'back'.
+   *  snail: 'level' (it is beside him, and going past).
    *  scaffold: 'up', 'low' (which road he took), 'knock' (his hat on the planks), 'end'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */

@@ -124,7 +124,7 @@ function postView(run: Run, q: Live): NonNullable<ObstacleView['post']> {
   return { want: done || p ? 0 : q.act, from, eat: done ? clamp(q.caught! / LETTERBOX.eats) : undefined, full: done && q.caught! >= LETTERBOX.eats && !!p && p.back === undefined };
 }
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
-  if (q.id === 'cyclist' && q.caught === undefined) return []; // she is not there until she rings
+  if ((q.id === 'cyclist' && q.caught === undefined) || (q.id === 'snail' && q.off === undefined)) return []; // she is not there until she rings
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
     key: q.key, id: q.id, x: q.id === 'newspaper' ? (q.off === undefined ? q.x + NEWS.speed * Math.max(0, q.x - body.x - BODY.half) / run.street.speed(body.x) : q.x - NEWS.speed * q.off) : lerp(q.wasX, q.x, part), w: q.w,
@@ -163,6 +163,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
+    ...(q.id === 'snail' ? { squash: q.shy ? clamp(q.shy / 0.15) : undefined } : {}), // band G
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.id === 'bags' && q.harmless) return [real, { ...real, key: q.key + 0.25, x: q.x + BAGS.far, act: 1, off: clamp((q.off ?? 0) / BAGS.thanks) }]; // band C: and there she is again, at her door

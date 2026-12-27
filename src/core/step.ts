@@ -61,7 +61,7 @@ export function step(run: Run, s: Session): void {
     for (const q of run.sights) { q.t += STEP; if (q.hic !== undefined) q.hic += STEP; }
     for (const q of run.live) {
       q.wasX = q.x; q.wasY = q.y;
-      if (RUNS[q.id] || q.id === 'cyclist') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
+      if (RUNS[q.id] || q.id === 'cyclist' || q.id === 'snail') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
     }
     return;
   }
@@ -89,7 +89,7 @@ export function step(run: Run, s: Session): void {
   if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
   for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
-  alarms(run, s); floats(run, s); below(run, s); carries(run, s); climbs(run, s);
+  beyond(run, s); alarms(run, s); floats(run, s); below(run, s); carries(run, s); climbs(run, s);
   stepPost(run, s);
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);
@@ -304,6 +304,12 @@ function carries(run: Run, s: Session): void {
     if (q.off !== undefined) { q.off += STEP; continue; }
     if (run.blame?.id === q.id) run.blame.t = run.t;
     if (b.laden === undefined) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'back' }); note(run, q.id); }
+  }
+}
+/** Band G, 3000 m and further: what they do to him, and what is said about it. */
+function beyond(run: Run, s: Session): void {
+  for (const q of run.live) {
+    if (q.id === 'snail' && q.off === 1) note(run, q.id); // it has gone past
   }
 }
 /** Band C, balloons: he has them from the air, and when his feet are on something again they are off by themselves. */

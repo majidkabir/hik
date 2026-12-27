@@ -45,6 +45,8 @@ const INTO: Record<ObstacleId, Rung[]> = {
   underpass: [[0, 'dripdrop']],
   bags: [[0, 'bagful']],
   scaffold: [[0, 'clonk']],
+  // band G into
+  snail: [[0, 'slither']],
   // band C into
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
   gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
@@ -84,6 +86,8 @@ const THINGS: Record<ObstacleId, Name[]> = {
   underpass: ['dripdrop'],
   bags: ['bagful'],
   scaffold: ['clonk'],
+  // band G things
+  snail: ['slither'],
   // band C things
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
   gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'], flowers: ['atchoo', 'flutter'], watchman: ['hrmph', 'plank', 'tock'], sofa: ['cushion', 'cloth', 'tomp'], lead: ['yip', 'morning', 'tomp'],
@@ -333,6 +337,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'bags': if (what === 'take' || what === 'back') hit('bagful', T - 6, { pan: what === 'take' ? 0.1 : 0.2, rate: what === 'take' ? 1 : 1.1 }); break;
       // Scaffolding: one plank that is not quite fast
       case 'scaffold': if (what !== 'end' && budget.fair('clonk', 3)) hit('clonk', T - 7, { pan: 0.05, rate: what === 'up' ? 1 : 0.85 }); break;
+      // Band G. A snail goes past: one small wet slide, from left to right, and it is not sorry
+      case 'snail': if (what === 'level' && budget.fair('slither', 8)) hit('slither', T - 9, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
       default: break;
     }

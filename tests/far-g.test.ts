@@ -1,0 +1,77 @@
+// Band G (3000 to 3500 m, things-100.md 66 to 73): the rules of each. Who meets what and where, and the save, are in further.test.ts for all of them at once; here each street out there is proved again.
+import { describe, expect, it } from 'vitest';
+import type { GameEvent, ObstacleId } from '../src/contract';
+import { createProgress } from '../src/core/run';
+import { airTime } from '../src/core/physics';
+import { translate } from '../src/content/strings';
+import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP } from '../src/core/tuning';
+import { createStreet, type Street } from '../src/core/street';
+import type { Stretch } from '../src/core/stretch';
+import { wake } from '../src/core/live';
+import type { Foothold } from '../src/core/way';
+import { createBot, PERFECT } from '../src/core/bot';
+import { emptyStreet, hold, pass, put, until } from './play';
+
+export const BAND_G = ['snail'] as const satisfies readonly ObstacleId[];
+const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
+const FROM = 2800, TO = 4000;
+/** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
+const scene = (id: ObstacleId, ahead = 6, dist = 3300) => { const save = createProgress(), g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.touched = true; const b = g.run.body, q = put(g, id, b.x + BODY.half + ahead); b.clock = -9; return { g, b, q, save }; };
+const things = (events: GameEvent[], id: string): string[] => events.flatMap(e => (e.type === 'thing' && e.id === id ? [e.what] : []));
+const texts = (g: ReturnType<typeof emptyStreet>): string[] => g.view().texts.map(t => t.key);
+/** Whoever plays perfectly gets past it, whenever his own hiccup is due. */
+export const passed = (id: ObstacleId, set?: (x: ReturnType<typeof scene>) => void, ahead = 12, beyond = 3): void => { for (let k = 0; k < 8; k++) { const x = scene(id, ahead), bot = createBot(x.g, PERFECT, 3); set?.(x); x.b.clock = 2.0 - k * 0.25; until(x.g, () => { bot.play(); return !!x.g.run.fallen || x.b.x > x.q.x + x.q.w + beyond; }, 15); expect(x.g.run.fallen?.by, `own hic ${k}`).toBeUndefined(); expect(x.g.run.gags).toEqual([]); } };
+/** Streets out there, made once: for a save that knows it all (odd), and for one that meets all of band G now, one after the other. */
+const made = new Map<number, Street>();
+const streetOf = (seed: number): Street => { if (!made.has(seed)) made.set(seed, createStreet(seed, { later: true, rows: true, begin: FROM, known: seed % 2 ? FRESH_IDS : FRESH_IDS.filter(id => !isG(id)), kinder: seed % 2 ? [] : [...BAND_G] })); return made.get(seed)!; };
+const stretches = function* (st: Street, to = TO): Generator<Stretch> { for (let x = FROM; x < to; x = st.at(x).door) yield st.at(x); };
+/** The touches of the way that the generator found, played on the real game; the last release may be `off` seconds early or late (as further.test.ts does it). */
+function replay(st: Street, { start: from, things: list, treats }: Stretch, way: Foothold, off = 0): string | undefined {
+  const g = emptyStreet(5), { run } = g, plan: { press: number; release: number }[] = [];
+  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) plan.unshift({ press: f.press, release: f.hop.t });
+  if (off && plan.length) plan[plan.length - 1]!.release += off;
+  run.street = st; run.live = list.map(wake); run.touched = true;
+  for (const t of [...list, ...treats]) run.seen.add(t.key);
+  Object.assign(run.body, { x: from, clock: 0, sinceLand: 0 });
+  const start = run.t, end = off ? way.hop.t + airTime(way.hop.height) / 2 : Math.max(way.land + 4, (Math.max(...list.map(t => t.x + t.w), from) - from) / st.speed(from) * 1.15 + 1), goal = list.length ? Math.max(...list.map(t => t.x + t.w - (t.id === 'jogger' ? 6 : 0))) + BODY.half : from;
+  for (let down = false; run.t - start < end && !run.fallen; g.step()) {
+    const t = run.t - start, next = plan[0];
+    if (next && !down && t >= next.press) { g.press(); down = true; }
+    if (next && down && t >= next.release) { g.release(); down = false; plan.shift(); }
+    if (!off && !next && run.body.x > goal) return undefined;
+  }
+  if (run.gags.length) return `${run.gags[0]} at ${run.body.x.toFixed(1)} m`;
+  if (run.fallen) return `${run.fallen.by} at ${run.body.x.toFixed(1)} m`;
+  return off ? undefined : `stopped at ${run.body.x.toFixed(1)} m, before ${goal.toFixed(1)} m`;
+}
+
+describe('band G: words, and where each first stands', () => {
+  it.each(BAND_G)('%s has three excuses, a note and a name in every language, and is met beyond 3000 m', id => {
+    for (const lang of ['en', 'da', 'fa'] as const) for (const key of [`fall.${id}.1`, `fall.${id}.2`, `fall.${id}.3`, `note.${id}`, `name.${id}`]) { const text = translate(lang, key); expect(text, key).not.toBe(key); expect(text.length, key).toBeGreaterThan(2); }
+    expect(FRESH[id], id).toBeDefined(); expect(FRESH[id]!.from).toBeGreaterThanOrEqual(3000);
+  });
+});
+
+describe('band G: every street out there is proved', () => {
+  it('sixteen streets from 2800 to 4000 m: each thing of band G stands there, and the way that was found is walked on the real game', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 16; seed++) { const st = streetOf(seed); for (const s of stretches(st)) { for (const t of s.things) seen.add(t.id); if (s.things.some(t => isG(t.id))) { const fell = replay(st, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); } } }
+    for (const id of BAND_G) expect([...seen], id).toContain(id);
+  });
+  it('and every release in it may be 0.04 s early or late', () => {
+    const OFF = PROOF.margin - STEP;
+    for (let seed = 1; seed <= 6; seed++) { const st = streetOf(seed); for (const s of stretches(st)) if (s.things.some(t => isG(t.id))) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (!f.own && f.lid === undefined) for (const off of [-OFF, OFF]) { const fell = replay(st, s, f, off); if (fell) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); } }
+  });
+});
+
+describe('a snail', () => {
+  it('comes up from behind when he is at its mark, overtakes him, and that is all', () => {
+    const { g, b, q, save } = scene('snail', 2); pass(g, 0.2); expect(g.view().obstacles).toEqual([]); // nobody is there yet
+    until(g, () => q.off !== undefined, 2); expect(q.x).toBeLessThan(b.x - 1); expect(g.view().obstacles[0]!.id).toBe('snail');
+    const events = until(g, () => q.x > b.x + 1.5, 4); expect(things(events, 'snail')).toEqual(['level']); expect(save.met).toContain('snail'); pass(g, 0.05); expect(texts(g)).toContain('note.snail');
+    until(g, () => !g.run.live.length, 8); expect(g.run.fallen).toBeUndefined(); expect(g.run.nears).toEqual([]);
+  });
+  it('is in its shell when he hiccups beside it, and goes on all the same', () => {
+    const { g, b, q } = scene('snail', 1); until(g, () => Math.abs(q.x - b.x) < 0.5 && q.off !== undefined, 4); hold(g, 0.05); pass(g, 0.05); expect(g.view().obstacles[0]!.squash).toBe(1); const was = q.x; pass(g, SNAIL.shy); expect(q.x).toBeGreaterThan(was + 4); expect(g.view().obstacles[0]!.squash).toBeUndefined();
+  });
+});

@@ -143,6 +143,8 @@ export const SIZE: Record<ObstacleId, Size> = {
   leaves: { w: 1.2, lo: 0, hi: 0.8 }, // a wheelbarrow heaped with leaves. Nothing of it stops him: whoever touches it has them in his face
   kite: { w: 1.75, lo: 0.66, hi: 0.9 }, // a kite string, as far as it is at the height of his head: the part to duck under. Its low end, by the peg, is stepped over (KITE)
   cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
+  // band G sizes (3000 to 3500 m)
+  snail: { w: 0.42, lo: 0, hi: 0.32 }, // it overtakes him. Nothing of it is in his way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
   bags: { w: 0.7, lo: 0, hi: 1.6 }, // the neighbour with her shopping. She stands beside the way
@@ -317,6 +319,21 @@ Object.assign(ROOM, {
   boom: { entry: 0.3, exit: 0.5 }, // no single hop is asked for
   trampoline: { entry: 0.7, exit: 1.35 }, // behind it: until he is down again
 } satisfies typeof ROOM);
+/**
+ * Band G, 3000 to 3500 m (things-100.md, 66 to 73): for masters. Each is added to the lists above here.
+ * A snail. It comes up from behind (`from` metres behind his heels when his toes are at its mark), goes past at `speed`, a third faster than he walks out there, and that is all. A hiccup less than `near` metres from it and it is
+ * in its shell for `shy` seconds; the shell goes on.
+ */
+export const SNAIL = { from: 1.3, speed: 6.2, near: 1.1, shy: 0.9 };
+Object.assign(FRESH, {
+  snail: { from: 3290, first: 'snail' },
+} satisfies Partial<Record<ObstacleId, Fresh>>);
+Object.assign(ROOM, {
+  snail: { entry: 0.2, exit: 0.4 },
+} satisfies typeof ROOM);
+/** Band G: what never ends a walk, what he never bumps into, what is in nobody's way. */
+for (const id of ['snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
+WORDED.push('snail');
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */

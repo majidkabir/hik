@@ -27,7 +27,7 @@ export const stairsAt = (live: readonly Live[], x: number): Live | undefined => 
 /** How much of his pace is left to him on them. */
 export const climbing = (live: readonly Live[], x: number): number => (stairsAt(live, x) ? STAIRS.pace : 1);
 /** For as long as he is on them nothing comes out of him that is a real hiccup. Before his own step, for the walk and for the copy of him that looks ahead. */
-export function hushed(live: readonly Live[], b: Body): void { if (!stairsAt(live, b.x)) return; if (!b.yawn) { b.hold = 0; b.waiting = 0; b.afters = 0; } b.yawn = STEP * 1.6; }
+export function hushed(live: readonly Live[], b: Body): void { if (!stairsAt(live, b.x)) return; if (!b.yawn) { b.hold = 0; b.waiting = 0; b.afters = 0; b.echo = undefined; } b.yawn = STEP * 1.6; }
 /** Where he is slower, for whoever reckons ahead. */
 export const slowsOf = (things: readonly { id: string; x: number; w: number; away?: boolean }[]): [number, number, number][] => things.filter(q => q.id === 'stairs' && !q.away).map(q => [q.x, q.x + q.w, STAIRS.pace]);
 /** How high the stairs are under him: from step to step on his feet, and a slope in the air. */

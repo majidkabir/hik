@@ -2,6 +2,7 @@
 // What can be recognised comes seldom (budget.ts), and the big hiccups are many different animals (hic.ts, kinds.ts).
 // There is one song, kept for the door, and nobody ever gets to its last note. docs/SOUND.md explains; mix.ts has every level.
 import type { GagId, GameAudio, GameEvent, GameView, HikMode, ObstacleId, PickupId, PlaceId } from '../contract';
+import { wayOf } from '../core/otherway';
 import { HIC, LID } from '../core/tuning';
 import { createBudget } from './budget';
 import { createDesk, type AudioOptions, type HitOptions } from './desk';
@@ -37,6 +38,15 @@ const INTO: Record<ObstacleId, Rung[]> = {
   jogger: [[0, 'tomp'], [0.32, 'morning']],
   mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   squeak: [[0, 'eek']], mower: [[0, 'tock', 1], [0.08, 'whirr', -3]], letterbox: [[0, 'gulp']], leaves: [[0, 'rustle']], cure: [[0, 'tut']], kite: [[0, 'thrum'], [0.12, 'flutter', -4]],
+  alarm: [[0, 'weeoo']],
+  beachball: [[0, 'bop']],
+  boom: [[0, 'dingding']],
+  trampoline: [[0, 'sproing']],
+  balloons: [[0, 'squeeky']],
+  underpass: [[0, 'dripdrop']],
+  bags: [[0, 'bagful']],
+  scaffold: [[0, 'clonk']],
+  // band C into
   duckling: [[0, 'peep']],
   photo: [[0, 'click']],
   geese: [[0.05, 'honk']],
@@ -74,6 +84,15 @@ const THINGS: Record<ObstacleId, Name[]> = {
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
   mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   squeak: ['eek', 'paper'], mower: ['whirr', 'tock'], letterbox: ['gulp', 'flutter', 'hat1'], leaves: ['rustle'], cure: ['ahem', 'tut', 'mmHm'], kite: ['thrum', 'flutter'],
+  alarm: ['weeoo'],
+  beachball: ['bop'],
+  boom: ['dingding'],
+  trampoline: ['sproing'],
+  balloons: ['squeeky'],
+  underpass: ['dripdrop'],
+  bags: ['bagful'],
+  scaffold: ['clonk'],
+  // band C things
   duckling: ['peep', 'quack'],
   photo: ['click', 'paper'],
   geese: ['honk', 'peep'],
@@ -206,7 +225,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     }
     if (how === 'slip') { desk.play(desk.take('hic:slip#0'), { db: MIX.slip + here, to: desk.voice }); world.startle(); return; }
     if (big) { giantHic(); return; }
-    if (how !== 'let' || p < 0.3) { desk.play(desk.take(`hic:small#${(stock = (stock + 1) % 4)}`), { db: MIX.small + here + 3 * p - (lid ? 5 : 0), rate: 0.9 + 0.2 * rnd(), to: desk.voice }); return; }
+    if (how !== 'let' || p < 0.3) { desk.play(desk.take(`hic:small#${(stock = (stock + 1) % 4)}`), { db: MIX.small + here + 3 * p - (lid ? 5 : how === 'echo' ? 6 : 0), rate: 0.9 + 0.2 * rnd(), to: desk.voice }); return; }
     if (p < 0.55) { desk.play(desk.take(`hic:mid#${(stock = (stock + 1) % 4) % 2}`), { db: MIX.mid + here, to: desk.voice }); return; }
     desk.play(desk.take(`hic:${comes}`, false), { db: MIX.big + here + (KIND_LEVEL[comes] ?? 0) + (p - 1) * 4, rate: 0.9 + 0.14 * p, to: desk.voice });
     kinds.heard(comes, desk.now); comes = kinds.choose(desk.now + 6, false, atHome); desk.want(`hic:${comes}`); if (tonight === 'other') desk.want(`hic:~${comes}`);
@@ -314,6 +333,22 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'puddle': if (what === 'slide' && budget.fair('splish', 2)) hit('splish', T - 2, { pan: 0.05, rate: 0.94 + 0.12 * rnd() }); break;
       // A football: a foot on leather, far off. His head on it, nearer; and a child who has seen it, seldom
       case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
+      // Band C. A car alarm: two tones taking turns, small and far too pleased with itself, once; nothing while it is sorry
+      // A beach ball: plastic with holiday air in it, where it lands
+      case 'beachball': if (what === 'land' && budget.fair('bop', 0.5)) hit('bop', T - 9, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;
+      // The boom of a level crossing: a small bell on top of a post, before it comes down
+      case 'boom': if (what === 'bell' && budget.fair('dingding', 4)) hit('dingding', T - 8, { pan: 0.4 }); break;
+      // A trampoline: all its springs, going up with him
+      case 'trampoline': if (what === 'throw') hit('sproing', T - 5, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
+      // Balloons: a hand on rubber. They leave without a word
+      case 'balloons': if (what === 'grab' && budget.fair('squeeky', 3)) hit('squeeky', T - 9, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
+      // The underpass: a drop from the ceiling, when he comes in
+      case 'underpass': if (what === 'in' && budget.fair('dripdrop', 5)) hit('dripdrop', T - 8, { pan: 0.3 }); break;
+      // Her shopping: paper, and what is in it settling
+      case 'bags': if (what === 'take' || what === 'back') hit('bagful', T - 6, { pan: what === 'take' ? 0.1 : 0.2, rate: what === 'take' ? 1 : 1.1 }); break;
+      // Scaffolding: one plank that is not quite fast
+      case 'scaffold': if (what !== 'end' && budget.fair('clonk', 3)) hit('clonk', T - 7, { pan: 0.05, rate: what === 'up' ? 1 : 0.85 }); break;
+      case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
       // Band C, from 1760 m. A lost duckling: one peep when it is up there; and when it is home, its mother, once
       case 'duckling': if (what === 'up') hit('peep', T - 5, { pan: 0.1, rate: 1.05 }); if (what === 'home') { hit('peep', T - 7, { pan: 0.25, rate: 1.15 }); if (budget.fair('duckHome', 20)) hit('quack', T - 6, { t: 0.45, pan: 0.35, rate: 1.05 }); } break;
       // The stairs: a bar of a glockenspiel for each tap, in the key of whoever is playing, up and down again; a shoe against a step for each beat without one; and all six are worth a last one
@@ -444,7 +479,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   /** What kind of evening it is. One stroke when it is written on the pavement, and everything after that sounds a little like it. */
   function dusk(v: GameView): void {
     const now = v.tonight ?? '';
-    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air, now === 'turned'); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
+    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
     if (!opened && v.hik.mode === 'walk' && v.t > 0.9) { opened = true; if (eve.open && budget.fair(`eve ${now}`, 100)) { hit(eve.open[0], MIX.thing - 4 + (eve.open[1] ?? 0), { t: 0.3, rate: eve.open[2] ?? 1, pan: 0.2 }); if (eve.twice) hit(eve.open[0], MIX.thing - 7, { t: 0.44, pan: -0.3 }); } }
   }
 
@@ -489,7 +524,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     if (!card || !on || away || !touched) pulse.rest(); else if (pulse.look(card, performance.now())) wake(true);
     if (!running()) return;
     const t = desk.now, h = v.hik, free = WALKING.has(h.mode), dt = t - last;
-    desk.comeOn(); dusk(v);
+    desk.comeOn(); desk.side(wayOf(v).side); dusk(v);
     if (world.key !== keyWas) desk.heard(`key:${keyWas = world.key}`, t, 0); // for measuring
     if (home.frame(v, music)) { // for once nobody else has anything to say
       if (!past.home) { past.home = true; desk.ending(true); hum.stop(); door.letGo(); desk.hushSong(0.1); finale.due = undefined; world.stop(0.05); talk.hush(); desk.hushTalk(); }

@@ -8,7 +8,7 @@ import { Pace } from './pace';
 import { airTime, hicHeight } from './physics';
 import { say, type Help, type Run, type Session } from './run';
 import { hangs } from './things';
-import { BODY, FIRST, GAP, HELP, HIC, RUNS, KINDER, STEP, TEXT } from './tuning';
+import { BODY, FIRST, GAP, HELP, HIC, KINDER, RUNS, STEP, TEXT } from './tuning';
 import { slowsOf, windsOf } from './far-d';
 import { meet, type Foothold } from './way';
 

@@ -8,6 +8,15 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
+  | 'alarm'
+  | 'beachball'
+  | 'boom'
+  | 'trampoline'
+  | 'balloons'
+  | 'underpass'
+  | 'bags'
+  | 'scaffold'
+  // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs'; // band C, from 1760 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -94,6 +103,10 @@ export interface HikView {
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
   paper?: { t: number; off?: number }; // version 1.5: a newspaper is on his face, for so many seconds. off 0..1: it has been blown off, or has let go
   yawn?: number;         // version 1.5: seconds for which he still yawns, and cannot hiccup at all
+  bunch?: { t: number; off?: number; x: number; y: number; strain: number }; // band C: balloons in his left hand, for `t` seconds; strain 0..1 they carry him. off 0..1: they have let go of him at x, y, and are away
+  laden?: number;        // band C: he has a shopping bag in each hand. 0..1: how much they pull at him
+  road?: 'up' | 'low';  // band C: he is on a scaffold (y counts from the street, as always), or under it
+  loud?: number;         // band C: seconds for which a car alarm still doubles his own hiccups
   slides?: number;       // version 1.5: metres that he still slides, out of a puddle. His feet are together and he leans back
   lies?: { p: number; soft: boolean }; // version 1.5: he lies on a mattress, 0..1 through it. soft: he came down on it; otherwise he walked into it and lies on his face. mode stays 'air'; y is how high he lies
   board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
@@ -146,6 +159,15 @@ export interface ObstacleView {
   // cyclist: she is only there once she has rung. x: the back of her back wheel, which is behind him at first, out of the picture. `act` 1..0: the bell. `sat`: seconds since she was past him. `squash` 1..0: he jumped into her way
   // puddle: `squash` 1..0 after he came down in it, `at` where, `act` 0..1 through his slide out of it, which is `slid` metres long past its far end
   slid?: number;
+  tall?: boolean;
+  // band C. beachball: `y` metres of air under it, `squash` 1..0 since it was on the pavement, `tall`: it is up in a high bounce when it gets to him
+  // boom: `act` 0 down, 1 up; `off` 0..1 its bell is going, it is about to come down
+  // trampoline: `squash` 1..0 after it threw him, `at` where he came down in it. The garden shed behind it is part of it
+  // balloons: `gone` he has them, and the railing stands there alone
+  // underpass: `w` all of it, `act` 0..1 while a hic is on its way back, `at` where it came out
+  // bags (a neighbour): `act` 0 she holds them out, 0.5 he has them, 1 she is at her own door further on; `off` 0..1 there: she has them back
+  // scaffold: `squash` 1..0 the planks give, `at` where. What stands on its deck has `y`
+  // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
   ball?: { x: number; y: number; spin: number; back?: boolean }; // the ball in the air: its middle, in metres from the front edge (minus is towards him) and above the pavement. back: he headed it, and it flies home
   mood?: 'cheer' | 'aw'; // the child, for a moment afterwards: he headed it; it went past
@@ -263,7 +285,7 @@ export interface GameView {
 export type GameEvent =
   | { type: 'step'; pitch: number; squeak?: boolean }     // pitch 0..1 climbs over the last four. squeak: it is the foot with the new shoe on it (every second step, while it lasts)
   | { type: 'holdStart' } | { type: 'full' }
-  | { type: 'hic'; power: number; how: 'own' | 'let' | 'slip' | 'after' | 'house' | 'cone'; big?: boolean; /* from the red zone: the biggest there is */ }
+  | { type: 'hic'; power: number; how: 'own' | 'let' | 'slip' | 'after' | 'echo' | 'house' | 'cone'; big?: boolean; /* from the red zone: the biggest there is */ }
   | { type: 'land'; power: number }
   | { type: 'bounce'; id: ObstacleId; n: number; power: number } | { type: 'big' } | { type: 'startle' }
   | { type: 'hatOn'; n: number } | { type: 'hatLost'; left: number } | { type: 'pavement'; n: number }
@@ -291,6 +313,14 @@ export type GameEvent =
    *  yawn: 'breath' (the neighbour breathes in), 'caught' (he has it), 'over' (he can hiccup again).
    *  cyclist: 'bell' (she rings, behind him), 'passed' (she is past, and he stood still).
    *  puddle: 'slide' (he came down in it, and slides).
+   *  beachball: 'land' (it bounces on the pavement).
+   *  boom: 'bell' (it is about to come down).
+   *  trampoline: 'throw'.
+   *  balloons: 'grab', 'away' (his feet are on the pavement, and they are off).
+   *  underpass: 'in', 'out'.
+   *  bags: 'take', 'back'.
+   *  scaffold: 'up', 'low' (which road he took), 'knock' (his hat on the planks), 'end'.
+   *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */
   | { type: 'thing'; id: ObstacleId; what: string }
   | { type: 'squeak'; on: boolean } // band B: he has walked into the parcel and has the squeaky shoe on; or its 20 s are over
@@ -318,7 +348,7 @@ export type LineEvent = Extract<GameEvent, { type: 'line' }>;
 // src/art/index.ts exports createArt(): Art
 export interface Art {
   // Sizes are CSS pixels; ctx is already scaled for the device pixel ratio. safe = notch and home bar insets.
-  render(ctx: CanvasRenderingContext2D, view: GameView, o: { w: number; h: number; safeTop: number; safeBottom: number; calm: boolean; lang: Lang; tr: (key: string, vars?: Record<string, string | number>) => string }): void;
+  render(ctx: CanvasRenderingContext2D, view: GameView, o: { w: number; h: number; safeTop: number; safeBottom: number; calm: boolean; lang: Lang; tr: (key: string, vars?: Record<string, string | number>) => string; /** For a photograph (poster.ts): also in night 3 he walks to the right. */ photo?: boolean }): void;
   resize(w: number, h: number, dpr: number): void;
   // Small standing pictures for the fridge, buttons and the store.
   sticker(ctx: CanvasRenderingContext2D, id: string, size: number): void;

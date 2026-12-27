@@ -3,8 +3,7 @@ import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
-import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, PIGEONS, PRAM, ROOM, RUNS, SEESAW, SOFA, WASHING_KERB, WATCHMAN, type Size } from './tuning';
-import { KITE, LEAVES, LETTERBOX, SQUEAK } from './tuning';
+import { BODY, CAMERA, COMING, DOG, GAP, HIC, PIGEONS, ROOM, RUNS, WASHING_KERB, type Size, FLOWERS, GATE, PRAM, SEESAW, SOFA, WATCHMAN, KITE, LEAVES, LETTERBOX, SQUEAK } from './tuning';
 
 const WIDE = BODY.half * 2;
 const closing = (id: ObstacleId, v: number): number => v + (RUNS[id]?.speed ?? 0);

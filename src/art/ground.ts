@@ -1,7 +1,7 @@
 // The pavement, everything written on it, the x and the o, and the red pencil. All in CSS pixels.
 import type { GameView, Mark, ObstacleView, PavementText } from '../contract';
 import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, Pen, poly, S, seg, type Shape, Shelf, smooth, spline, stroke } from './pen';
-import { drawText, fromRight, layout, measureText, script, strokesOf, type TextOpts, turned, unturn } from './lettering';
+import { beginsRight, drawText, fromRight, layout, measureText, script, strokesOf, type TextOpts, turned, unturn } from './lettering';
 import { crewIsOut } from './crew-walk';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
 
@@ -171,7 +171,7 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
     for (const t of texts) {
       if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || (crew !== undefined && t.key === 'score') || without.includes(t.key) || (lesson && !chalky(t))) continue; // on paper: houseNotes()
       if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
-      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: 0.2 } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style]; let size = st.size * (t.style === 'title' && script.lang === 'fa' ? 0.8 : 1) * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1); const opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
+      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') || t.key.startsWith('seen.') ? { ...STYLE.note, size: 29, weight: 0.13, top: 0.2 } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style]; let size = st.size * (t.style === 'title' && script.lang === 'fa' ? 0.8 : 1) * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1); const opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
       if (t.style === 'note') { text = sentences(text, size, opts); opts.maxWidth = even(text, size, opts); }
       if (t.style === 'excuse' && script.lang === 'fa') text = sentences(text, size, opts); // short sentences, and tall lines: one under the other
       let L = layout(text, size, opts), x = sx(c, t.x); if (t.style === 'place' && L.width > c.w - 2 * m) { size *= (c.w - 2 * m) / L.width; L = layout(text, size, opts); } // the longest name of a place, in Persian
@@ -182,7 +182,7 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
       if (chalky(t)) { const sat = t.style === 'last', k = c.ppm / 100; rows.push({ t, text, x: sat ? x + (fromRight() ? 22 - 46 * k : 68 * k) : x, y: sat ? c.ground + Math.max(D * 0.17, 40 * u) : Math.min(c.ground + D * st.top, floor - Math.max(size * 1.2, L.height) - 2), w: L.width, h: L.height, size, st, opts }); continue; } // beside its chalk, and above the hats of the metres however high they jump. "You sat here" stands at his feet
       rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * (crew !== undefined && t.style === 'excuse' ? 0.16 : st.top) + (st.stick ? low : 0)) + (hole && t.style === 'place' ? Math.max(0, Math.min(0.4 * c.ppm, floor - c.ground - D * st.top - size)) : 0), w: L.width, h: L.height, size, st, opts });
     }
-    const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); if (!fromRight()) for (const r of stuck) r.x = x; } // one margin
+    const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); const far = Math.max(...stuck.map((r) => r.x + r.w)); if (!fromRight()) for (const r of stuck) r.x = beginsRight() ? far - r.w : x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
       for (let again = 0; again < 6; again++) for (let j = 0; j < i; j++) { const q = rows[j]; if (r.x < q.x + q.w + 8 && q.x < r.x + r.w + 8 && r.y < q.y + q.h && q.y < r.y + r.h) r.y = q.y + q.h + (r.t.key === 'score' ? 0.36 * r.size * 0.77 : q.t.key === 'score' ? 6 * u : 2 * u); }
     });
@@ -308,6 +308,7 @@ const SIGNS: Partial<Record<ObstacleView['id'], [string, number][]>> = {
   pram: [['-20,-2 -16,11 10,11 15,-2 -20,-2 z', 3.4], ['-20,-2 -17,-14 -6,-18 0,-2', 3.2], ['15,-2 24,-10', 3.4], ['-13,16 -9,21 -5,16 -9,12 -13,16 z', 3], ['3,16 7,21 11,16 7,12 3,16 z', 3], ['8,-30 18,-30 8,-20 18,-20', 3.2]], // somebody is asleep in it
   gate: [['-10,-24! 14,-24! 14,22! -10,22! z', 3.4], ['-2,-24 -2,22', 3], ['6,-24 6,22', 3], ['-18,-8 -22,0 -18,8', 3.2], ['-25,-13 -31,0 -25,13', 3.2]], // it wants to be shouted at
   sprinkler: [['0,20 0,4', 3.8], ['-5,3 5,3', 4], ['-3,0 -12,-14 -24,-8 -30,6', 3], ['3,0 12,-14 24,-8 30,6', 3], ['-18,-22 -17,-17', 3.4], ['17,-24 18,-19', 3.4], ['0,-20 0,-14', 3.4]], // it waters
+  beachball: [['0,-20 14,-14 20,0 14,14 0,20 -14,14 -20,0 -14,-14 0,-20 z', 3.6], ['0,-20 -7,0 0,20', 3], ['0,-20 9,0 0,20', 3], ['-13,29 0,25 13,29', 3]], // it bounces
   jogger: [['0,-31 -7,-25 0,-18 7,-25 0,-31 z', 3.4], ['0,-17 2,2', 3.8], ['2,2 -9,9 -12,21', 3.6], ['2,2 11,9 19,14', 3.6], ['1,-12 -10,-6 -15,-12', 3.4], ['1,-12 10,-3 16,-8', 3.4]],
 };
 /** What needs a long hold hangs there twice as large, with how high it is beside it. Whoever is running calls from round the corner. */
@@ -323,7 +324,7 @@ export function comingUp(ctx: Ctx, p: Pen, c: Cam, id: ObstacleView['id'], show:
 }
 // after the first fall ever: a thumb that taps, and the word
 export function again(ctx: Ctx, p: Pen, c: Cam, t: number, text: string, boxes: Box[]): void { // on the last row, beside how far home was. The word only where there is room for it
-  const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, rtl = fromRight(), x = rtl ? 48 * u : c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
+  const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, rtl = beginsRight(), x = rtl ? 48 * u : c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
   const crew = boxes.find((b) => b.key === 'crew'), base = crew ? crew.base + 4 * u : Math.min(Math.max(last ? last.base : 0, under), c.h - 26 * u), tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2, left = rtl ? x + 26 * u : x - 24 * u - w;
   if (crew) { const y = base - 76 * u, X = rtl ? 14 * u : c.w - 14 * u - w; if (boxes.every((b) => b.key === 'crew' || b.y + b.h < y || (rtl ? b.x > X + w + 6 : b.x + b.w < X - 6))) drawText(ctx, text, X, y + size * 0.8, size, { weight: 0.15, color: pens.ink, seed: 3 }); }
   else if (boxes.every((b) => (rtl ? b.x - 16 * u > left + w : b.x + b.w + 16 * u < left) || b.y > base + 6 * u || b.y + b.h < base - size * 0.8)) drawText(ctx, text, left, base, size, { weight: 0.15, color: INK, seed: 3 });

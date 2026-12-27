@@ -1,5 +1,6 @@
 // The small LOST poster in the street, after a fall: on a pole behind the garden wall, for as long as he sits there. The big one is poster.ts, which is only fetched when somebody wants to see it.
 import type { GameView } from '../contract';
+import { wayOf } from '../core/otherway';
 import { drawHik, stand } from './hik';
 import type { Cam } from './ground';
 import { drawText, layout, needsPersian, type TextOpts, turned, unturn } from './lettering';
@@ -12,7 +13,7 @@ export function tape(p: Pen, x: number, y: number, r: number, k = 1): void { p.c
 export function posterSpot(v: GameView, o: { w: number; h: number; safeTop: number }, ground: number): { x: number; y: number; w: number; h: number } | undefined {
   if (!v.poster || !v.hik.fall || v.hik.fall.t < COMES || v.thumb) return undefined;
   const u = Math.min(o.w / 390, o.h / 700), w = 74 * u, h = w * TALL, x = 34 * u, y = Math.max(o.safeTop + 58 * u, ground - 4.1 * o.w / v.streetW - h);
-  return { x: v.tonight === 'turned' ? o.w - x - w : x, y, w, h };
+  return { x: wayOf(v).side < 0 ? o.w - x - w : x, y, w, h };
 }
 const made: { key: string; c?: HTMLCanvasElement } = { key: '' };
 /** The pole stands behind her, and the paper hangs in front of the smoke from her chimney. */

@@ -77,7 +77,7 @@ export function comeBack(run: Run): void {
     h.sig = sig;
     const hop = touchFor(run, q, ahead[1]), pace = new Pace(b.x, run.street.speed); pace.winds = windsOf(run.live); pace.setSlows(slowsOf(run.live));
     if (!hop) wipe(); // nothing to press for now
-    else h.plan = { x: hop.press > 0 ? pace.xAt(hop.press) : b.x + hop.press * v, xEnd: pace.xAt(hop.hop.t) };
+    else h.plan = { x: hop.press > 0 ? pace.xAt(hop.press) : b.x + hop.press * v, xEnd: pace.xAt(hop.hop.t - (hop.hop.late ?? 0)) };
   }
   const { plan } = h;
   if (!plan || (h.thumb && Math.abs(plan.x - h.thumb.x) < HELP.same && Math.abs(plan.xEnd - h.thumb.xEnd) < HELP.same)) return;

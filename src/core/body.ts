@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { ALARM, BAGS, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, SCAFFOLD, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
+import { GUM, ALARM, BAGS, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, SCAFFOLD, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
 
 /** Band C: how high one of his own comes out now. Twice as high while a car alarm is going. */
 const own = (b: Body, height: number): number => (b.loud ? height * ALARM.times : height);
@@ -30,6 +30,9 @@ export interface Body {
   loud?: number;          // band C: seconds for which a car alarm still doubles his own hiccups
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
+  gum?: boolean;          // band I: chewing gum under his shoe: his next hiccup starts late
+  late?: number;          // seconds until it does, on a string
+  lateHic?: Hic;          // and which one it was
   calm?: number;          // band I: seconds for which none of his own comes: an owl has scared them out of him, or it is too cold
   cold?: boolean;         // and after a cold corner two come at once
   pair?: boolean;         // the first of those two is on its way: when his feet touch, the second follows
@@ -59,7 +62,7 @@ export function press(b: Body): boolean {
 /** The finger goes up. On the ground the hic comes out now; in the air it waits for his feet. */
 export function release(b: Body): Hic | undefined {
   if (!b.holding) return undefined;
-  b.holding = false;
+  b.holding = false; if (b.late !== undefined) return undefined; // the one before is still on its string
   const height = hicHeight(b.hold);
   if (b.yawn) { b.taps = (b.taps ?? 0) + 1; return undefined; } // it comes out as a yawn
   if (b.flying) { b.waiting = height; return undefined; }
@@ -82,6 +85,11 @@ export function fly(b: Body, y0: number, v0: number, g: number, time: number): v
 export function weighed(b: Body, hic: Hic): Hic {
   const height = Math.min(hic.height * (b.laden === undefined ? 1 : BAGS.part), b.road?.at === 'low' ? SCAFFOLD.under : Infinity);
   return height === hic.height ? hic : { ...hic, height };
+}
+/** Band I: with chewing gum under his shoe it does not come out yet. True if it is held up. */
+export function heldUp(b: Body, hic: Hic): boolean {
+  if (!b.gum || b.flying) return false;
+  b.gum = undefined; b.late = GUM.late; b.lateHic = hic; if (hic.how === 'slip') b.holding = false; return true;
 }
 export function letOut(b: Body, hic: Hic): void {
   b.slipped = hic.how === 'slip';
@@ -178,7 +186,7 @@ export function joinIn(b: Body): Hic | undefined {
 export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
 
 /** Drops everything he was holding in or had waiting. */
-export function forget(b: Body): void { b.echo = undefined; b.pair = undefined; b.calm = undefined; b.cold = undefined; b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }
+export function forget(b: Body): void { b.echo = undefined; b.pair = undefined; b.calm = undefined; b.cold = undefined; b.gum = b.late = b.lateHic = undefined; b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }
 
 /** Band I: the calm goes by. When a cold one is over, two are due: true if the first comes out in this step; in the air it waits for his feet, and with a finger down there are none. */
 function thaws(b: Body, ownHics: boolean): boolean {
@@ -204,6 +212,10 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.echo) b.echo = Math.max(1e-6, b.echo - STEP);
   if (b.loud) b.loud = b.loud > STEP * 1.5 ? b.loud - STEP : undefined;
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
+  if (b.late !== undefined) { // it is on its way, whatever he does
+    b.late -= STEP; b.clock = 0; if (b.late > STEP / 2) return undefined;
+    const hic = b.lateHic; b.late = b.lateHic = undefined; return hic;
+  }
   const two = thaws(b, ownHics);
   if (b.bed) { stepInBed(b); return undefined; }
   if (b.lying) return stepLying(b);

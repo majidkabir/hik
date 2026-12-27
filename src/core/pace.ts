@@ -1,6 +1,6 @@
 // He never walks slower or faster because of the player, so where he is at any time is known in advance.
 import { smooth } from './physics';
-import { ALARM, BAGS, BLOWER, HIC, LEAN, STEP, UNDERPASS } from './tuning';
+import { GUM, SIZE, ALARM, BAGS, BLOWER, HIC, LEAN, STEP, UNDERPASS } from './tuning';
 import type { Zone } from './things';
 
 /** Band B, the flower bed: at x he is thrown back so many metres, once. i: the step in which that happens, once it is known. */
@@ -38,6 +38,11 @@ export class Pace {
   calmFrom(c: Pace['calms'][number]): number { return c.t ?? this.timeAt(c.x!) + (c.wait ?? 0); }
   /** Can it be told whether his own, due at t, comes before a calm or not at all; and whether he has let go at t before the two come, or not? */
   told(t: number, margin: number, own = false): boolean { return !this.calms.some(c => { const from = this.calmFrom(c); return own ? Math.abs(t - from) <= margin : !!c.two && Math.abs(t - from - c.lasts) <= margin + 2 * STEP; }); }
+  /** Band I: where chewing gum lies, front edges. stuck: whoever has stood since `land` has some under his shoe at t, and his next hiccup is so many seconds late. `now`: he has some already. */
+  gums: number[] = []; gumNow = false;
+  stuck(land: number, t: number): number { return (this.gumNow && land <= 0 && t > 0) || this.gums.some(x => t > this.timeAt(x) && land < this.timeAt(x + SIZE.gum.w)) ? GUM.late : 0; }
+  /** Can it be told, also when he is so much early or late? */
+  clean(land: number, t: number, margin: number): boolean { return !this.gums.some(x => Math.abs(t - this.timeAt(x)) <= margin + 2 * STEP && land < this.timeAt(x + SIZE.gum.w)); }
   /** Where a hiccup comes back: underpasses, from their mouths. */
   tunnels: number[] = [];
   echoes(t: number): boolean { const x = this.tunnels.length ? this.xAt(t) : 0; return this.tunnels.some(m => x > m && x < m + UNDERPASS.long); }

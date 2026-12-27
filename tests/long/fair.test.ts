@@ -22,7 +22,7 @@ const streetOf = (seed: number): Street => createStreet(seed, seed % 4 ? { later
 /** The touches of the way that the generator says it has found, in seconds since the landing. */
 function touches(way: Foothold): { press: number; release: number }[] {
   const list: { press: number; release: number }[] = [];
-  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) list.unshift({ press: f.press, release: f.hop.t });
+  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) list.unshift({ press: f.press, release: f.hop.t - (f.hop.late ?? 0) });
   return list;
 }
 

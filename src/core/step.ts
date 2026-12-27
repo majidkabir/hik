@@ -1,5 +1,5 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { bark, joinIn, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
+import { heldUp, bark, joinIn, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
@@ -28,7 +28,7 @@ import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visit
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
-  const { body, visit } = run;
+  const { body, visit } = run; if (!visit && heldUp(body, hic)) { s.emit({ type: 'thing', id: 'gum', what: 'tight' }); if (run.gum) run.gum.tight = STEP; return; } // band I: it starts late, on a string
   run.hicX = body.x; run.hicY = lift(body, body.x) || undefined; if (body.road?.at === 'low' && !(visit && visit.since === undefined)) { run.planks = { t: 0, x: body.x }; s.emit({ type: 'thing', id: 'scaffold', what: 'knock' }); } // band C: he has hit the deck with his hat
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
@@ -42,7 +42,7 @@ function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): vo
   s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
   if (how !== 'echo' && echoes(run.live, run.body.x)) { run.body.echo = UNDERPASS.after; run.rung = { t: 0, x: run.body.x }; } // band C: it will be back
   for (const q of run.live) if (catches(q, lid, plain)) hear(q, run.body.x + BODY.half, s.emit, height);
-  const baby = run.live.find(q => q.id === 'pram' && q.caught === 0);
+  const baby = run.live.find(q => (q.id === 'pram' || q.id === 'zebra') && q.caught === 0); if (baby?.id === 'zebra' && !run.fallen && !run.visit) { s.emit({ type: 'thing', id: 'zebra', what: 'kick' }); if (!run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); } } // band I: it kicks the air, and his hat
   if (baby && !run.fallen && !(run.visit && !run.visit.landed)) { if (run.sandwich) saveWithSandwich(run, s, baby); else if (forgiving(run)) baby.harmless = true; else fall(run, s, baby); } // band B: he has woken the baby. Nobody is hurt; every window opens
   const lamp = run.live.find(q => q.ear);
   if (lamp) { lamp.ear = undefined; s.emit({ type: 'startle' }); inItsEar(run, s, lamp); }

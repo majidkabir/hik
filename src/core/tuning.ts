@@ -153,6 +153,8 @@ export const SIZE: Record<ObstacleId, Size> = {
   blower: { w: 4.8, lo: 0, hi: 1.5 }, // a man with a leaf blower at the far end of his wind, beside the way. Nothing of it is solid: BLOWER
   stairs: { w: 3.6, lo: 0, hi: 0.18 }, // six steps up and six down, painted like a glockenspiel. Nothing of them is in the way: he goes up and down them, slower (STAIRS)
   musician: { w: 0.9, lo: 0, hi: 1.85 }, // band I. A one-man band on his case, beside the way
+  zebra: { w: 2.8, lo: 0, hi: 1.6 }, // band I. A zebra crossing, with a zebra on it from 0.6 to 2.3 m, beside his line. Nothing of it is solid: it kicks (ZEBRA)
+  gum: { w: 0.3, lo: 0, hi: 0.05 }, // band I. Chewing gum, flat. Only the middle of his feet counts
   owl: { w: 0.5, lo: 0, hi: 1.8 }, // band I. An owl on a post, beside the way
   cold: { w: 1.4, lo: 0, hi: 0.3 }, // band I. A corner where it is winter, beside the way
   scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
@@ -375,15 +377,19 @@ Object.assign(FRESH, {
  * Band I, 4000 to 4950 m, for masters (things-100.md, 81 to 90). Added to the lists above here, so that the bands do not write in each other's lines. Their numbers are at the end of this file, their rules in far-i.ts.
  */
 const BAND_I = {
+  zebra: { from: 4250, first: 'zebra' },
   musician: { from: 4450, first: 'musician' },
+  gum: { from: 4550, first: 'gum' },
   owl: { from: 4650, first: 'owl' },
   cold: { from: 4750, first: 'cold' },
   scarecrow: { from: 4850, first: 'scarecrow' },
 } satisfies Partial<Record<ObstacleId, Fresh>>;
 Object.assign(FRESH, BAND_I); WORDED.push(...Object.keys(BAND_I) as ObstacleId[]);
-{ const never: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow'], nobody: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never); NOBODYS.push(...nobody); }
+{ const never: ObstacleId[] = ['musician', 'gum', 'owl', 'cold', 'scarecrow'], nobody: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never, 'zebra'); NOBODYS.push(...nobody); }
 Object.assign(ROOM, {
   musician: { entry: 0.3, exit: 0.3 },
+  zebra: { entry: 0.2, exit: 0.35, lead: 2.4 }, // in front of it: as far as it hears, and a moment
+  gum: { entry: 0.3, exit: 0.4 },
   owl: { entry: 0.45, exit: 0.3, lead: 3.4 }, // in front of it: as far as its hoot reaches
   cold: { entry: 0.4, exit: 0.1 },
   scarecrow: { entry: 0.3, exit: 0.3 },
@@ -783,3 +789,14 @@ export const OWL = { from: 2.9, fills: 0.45, hoots: 0.7, lasts: 5, end: 4, made:
  * In the air by then: both come when his feet touch. With a finger down there are none, and a finger that comes down between the two swallows the second. From `free` to `after` seconds after that moment nothing stands: he is in the air twice, and has to see again. `end`: metres before a gate.
  */
 export const COLD = { lasts: 3, breath: 1, free: 0.25, after: 1.85, end: 4, made: ['kerb', 'bin', 'lamp', 'cone'] as ObstacleId[] };
+/**
+ * Band I, from 4250 m. A zebra crossing with a zebra on it. It waits, beside his line, with its back to him: nothing of it is solid. But from `hears` metres behind its hind legs (`legs` metres along) until he is past them by `past`, any hiccup that comes out, his own too, and it kicks, in `kicks` seconds:
+ * it kicks the air, and his hat, and he sits down. Whoever is in the air already has had his. Hiccup before it, or hold until its tail is behind him. Announced: the last moment to press is well before it. Nobody is hurt.
+ */
+export const ZEBRA = { hears: 2, legs: 0.6, past: 0.35, wary: 0.45, kicks: 0.45 };
+/**
+ * Band I, from 4550 m. Chewing gum. Whoever treads in it (the middle of his feet, on the pavement) has it under his shoe, and the next hiccup, whichever it is, starts `late` seconds late, on a string. Once: then it lets go, in `snaps` seconds.
+ * The x and the o know. A hop over it is free of it. For `lasts` seconds behind it only what everybody knows stands there.
+ */
+export const GUM = { late: 0.2, snaps: 0.35, lasts: 2.4, end: 4, made: ['kerb', 'bin', 'cone', 'barrier'] as ObstacleId[] };
+OWN_RULE.push('zebra'); BAND_B.push('zebra'); COMING.notice.zebra = 0.5;

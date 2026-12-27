@@ -96,6 +96,7 @@ export interface Run {
   blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that
   noted: ObstacleId[];              // those of which the note has been written in this walk
   barked?: boolean;                 // the same for a dog
+  gum?: { x: number; key: number; tight?: number; snap?: number }; // band I: chewing gum: where the spot is; seconds since it held him up, and since it let go
   calmed?: 'owl' | 'cold'; thawed?: number; // band I: what keeps his own hiccups away now; seconds since the cold let go of the two
   busker?: { t: number; x: number; stop?: number }; // band I: the street musician walks behind him, for so long, and sat there. stop: seconds since Hik fell
   boy?: { t: number; xs: number[] }; // band D: the paper boy has rung, so many seconds ago, and his bundles will lie there

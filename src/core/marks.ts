@@ -1,6 +1,6 @@
 // x and o. Nothing is estimated: a copy of Hik walks ahead with the same code, and we look where he hics and lands.
 import type { Mark } from '../contract';
-import { bark, joinIn, goToBed, letOut, release, shake, stepBody, throwHigh, throwOn, weighed, type Body, type Hic } from './body';
+import { heldUp, bark, joinIn, goToBed, letOut, release, shake, stepBody, throwHigh, throwOn, weighed, type Body, type Hic } from './body';
 import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, sneezes, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
@@ -10,7 +10,7 @@ import { bedDown, beds, lifted, runsOff, steamed, swings, swingOff, paceIn, spla
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEAM, STEP, UNDERPASS, SOFA, TROLLEY } from './tuning';
-import { calms } from './far-i';
+import { calms, treads } from './far-i';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
 type Speed = (x: number) => number;
@@ -25,26 +25,25 @@ class Copy {
     this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'trolley' || q.id === 'seesaw' || q.id === 'sofa' || q.id === 'dog' || q.id === 'trampoline' || q.id === 'swing' || q.id === 'gnomes' || SOFT.includes(q.id) || (hangs(q) && q.id !== 'kite'))).map(q => ({ ...q })); /* a kite string is stepped over, and that is not reckoned here */ this.pollen = live.filter(q => q.id === 'flowers' && q.caught === undefined && !q.away).map(q => ({ ...q }));
     if (ride) { this.ride = { left: rideLeft(ride), back: ride.back, cart: inTrolley(ride), sofa: onSofa(ride) ? this.near.find(q => q.key === ride.q.key) ?? { ...ride.q } : undefined }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
-  private comeOut(hic: Hic): void { hic = weighed(this.b, hic); this.ride = undefined; if (steamed(this.near, this.b)) hic = { ...hic, height: STEAM.high }; letOut(this.b, hic); this.heard(hic); }
+  private comeOut(hic: Hic): boolean { if (heldUp(this.b, hic)) return false; hic = weighed(this.b, hic); this.ride = undefined; if (steamed(this.near, this.b)) hic = { ...hic, height: STEAM.high }; letOut(this.b, hic); this.heard(hic); return true; }
   private heard(hic: Hic, lid?: Live): void { if (hic.how !== 'echo' && echoes(this.near, this.b.x)) this.b.echo = UNDERPASS.after; for (const q of this.near) if (catches(q, lid, hic.plain)) hear(q, this.b.x + BODY.half, quiet, hic.height); }
   /** He lets go. True if it comes out now, false if it waits for his feet. */
   letGo(): boolean {
     const hic = release(this.b);
-    if (hic) this.comeOut(hic);
-    return !!hic;
+    return !!hic && this.comeOut(hic);
   }
   /** One step. `down`: his feet are on something again. `top`: how high that is, if it is a lid. */
   step(): { hic?: Hic; down: boolean; x: number; top?: number; bump: boolean } {
-    const { b, near } = this, flew = b.flying, hic = (hushed(near, b), stepBody(b, this.speed(b.x) * paceIn(near, b), !(this.ride && !this.ride.back))), down = flew && !b.flying;
+    const { b, near } = this, flew = b.flying, wants = (hushed(near, b), stepBody(b, this.speed(b.x) * paceIn(near, b), !(this.ride && !this.ride.back))), down = flew && !b.flying;
     for (const q of this.pollen) sneezes(q, b);
     b.wind = windAt(near, b.x); // band C: a hiccup in there throws him less
-    if (hic) this.comeOut(hic);
+    const hic = wants && this.comeOut(wants) ? wants : undefined; // band I: chewing gum holds it up
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there
     const both = near.some(q => q.id === 'otherhik' && q.caught === 0) ? joinIn(b) : undefined; // and so will another Hik
     if (both) { this.comeOut(both); return { hic: both, down, x: b.x, bump: false }; }
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
-    for (const q of near) { calms(q, b); const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); takesBags(q, b); takesRoad(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } lifted(q, b); }
+    for (const q of near) { calms(q, b); treads(q, b); const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); takesBags(q, b); takesRoad(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } lifted(q, b); }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
     const cart = this.ride ? undefined : near.find(q => getsIn(q, b)); // he will come down in a trolley, and sit

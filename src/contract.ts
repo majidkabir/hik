@@ -18,7 +18,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
   | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' // band D, from 2050 m
-  | 'scarecrow' | 'musician' | 'owl' | 'cold'; // band I, from 4000 m
+  | 'scarecrow' | 'musician' | 'owl' | 'cold' | 'zebra' | 'gum'; // band I, from 4000 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -213,6 +213,8 @@ export interface ObstacleView {
   stays?: number;        // drone: seconds that it still means to stay over his head. bonk: 1..0 since he jumped into it. leaves: 0..1 through flying off
   bonk?: number; leaves?: number;
   roll?: { gap: number; dir: 1 | -1 }; // garage: how high its underside is, metres, and whether it is going up or coming down
+  gum?: { foot: { x: number; y: number }; tight: number; snap?: number }; // band I, gum: a string from the spot to his shoe (metres from the spot, and up); 0..1 it holds him; 0..1 it lets go. Not there: nobody has trodden in it
+  kick?: number;         // band I, zebra: 0..1 through the kick. act: 0..1 it has heard him behind it
   owl?: { breath: number; hoot?: number; after: number }; // band I, owl: 0..1 it fills up; 0..1 through the hoot; 0..1 pleased with itself
   busker?: { on: boolean; ready: number; beat?: number; glad?: number; stop?: number }; // band I, musician. on: he walks behind Hik and plays along (otherwise he sits on his case, ready 0..1); beat: in beats; glad, stop: 0..1
   greet?: number;        // band I, scarecrow: 0..1, a neighbour lifts a hat to it

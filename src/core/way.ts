@@ -5,12 +5,12 @@ import { boomAt, reaches } from './far-c';
 import type { Pace } from './pace';
 import { doorAt, steamAt } from './far-e';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { GEESE, BUCKET, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, stringAt, BUS, GARAGE, GNOMES, OTHER, STEAM } from './tuning';
+import { ZEBRA, GEESE, BUCKET, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, stringAt, BUS, GARAGE, GNOMES, OTHER, STEAM } from './tuning';
 
 /** Band C: which road he took at a scaffold, when, and where it ends. */
 export interface Road { at: 'up' | 'low'; t: number; to: number }
 /** One hop: he leaves the ground at t. */
-export interface Hop { t: number; hold: number; height: number; part?: number; most?: number; /* band C: of what the hold would give; and no higher than this */ wind?: number; /* and what a leaf blower's wind leaves of it. That makes it lower, and not less loud */ bunch?: (h: Hop) => number | undefined; slow?: number } // bunch: band C, when this hop has the balloons in its hand, if it gets them. slow: from when on he comes down slower
+export interface Hop { t: number; hold: number; height: number; part?: number; most?: number; /* band C: of what the hold would give; and no higher than this */ late?: number; /* band I: chewing gum: he let go so much sooner than he left the ground */ wind?: number; /* and what a leaf blower's wind leaves of it. That makes it lower, and not less loud */ bunch?: (h: Hop) => number | undefined; slow?: number } // bunch: band C, when this hop has the balloons in its hand, if it gets them. slow: from when on he comes down slower
 /** How loud it is: as high as it would have been without the wind. */
 const cry = (h: Hop): number => h.height / (h.wind ?? 1);
 /** When his feet are down again after a hop, and how high they are at any moment of it. */
@@ -41,7 +41,7 @@ export function dueOf(pace: Pace, f: Foothold): number {
     if (own < from || (f.land >= to && !(c.two && up < to))) continue; // it has come before, or he came down after
     if (!c.two) own = Math.max(own, to + ownEvery(pace.xAt(to))); else if (f.quiet === undefined || f.quiet < to) own = Math.max(to, f.land);
   }
-  return own;
+  return own + pace.stuck(f.land, own);
 }
 /** Is the hic that comes by itself at `own` the first of two? */
 const firstOfTwo = (pace: Pace, f: Foothold, own: number): boolean => pace.calms.some(c => { const to = pace.calmFrom(c) + c.lasts; return !!c.two && (f.lid ?? f.hop.t) < to && Math.abs(own - Math.max(to, f.land)) < 1e-6; });
@@ -53,6 +53,8 @@ const CLOSE = 0.04; // landing this short before a thing is not a plan
 
 export function meet(pace: Pace, thing: Thing, heardAt?: number): Meeting { return { ...times(pace, thing, heardAt), heardAt }; }
 function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
+  if (thing.id === 'gum') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
+  if (thing.id === 'zebra') return { thing, from: pace.timeAt(thing.x + ZEBRA.legs - ZEBRA.hears - BODY.half), to: pace.timeAt(thing.x + ZEBRA.legs + ZEBRA.past) }; // band I: for as long as he is behind it
   if (thing.id === 'yawn') { const from = (heardAt ?? pace.timeAt(thing.x - YAWN.from - BODY.half)) + YAWN.tell; return { thing, from, to: from + YAWN.lasts }; } // from when it is catching until it is over
   if (thing.id === 'stairs') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) }; // band C: for as long as he is on them
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
@@ -154,6 +156,8 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   const y = (t: number): number => (hop ? upAt(hop, t) : 0);
   if (thing.id === 'blower' || thing.id === 'stairs' || thing.id === 'squeak' || thing.id === 'letterbox' || thing.id === 'leaves') return true; // band B: nor are these
   if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || thing.id === 'flowers' || thing.id === 'balloons' || thing.id === 'scaffold' || thing.id === 'otherhik' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
+  if (thing.id === 'gum') return !hop || Math.abs(downAt(hop) - to) > 2 * PROOF.margin; // band I: he may tread in it or not, but it has to be told which: nobody plans to come down on its far edge
+  if (thing.id === 'zebra') return !hics.some(t => t > from - PROOF.margin && t < to + PROOF.margin); // not one, of any kind
   if (thing.id === 'alarm') return heardAt !== undefined || !hop || !isLoud(cry(hop) + 0.02) || hop.t < from - STEP || hop.t > to + STEP; // band C: nothing loud where it can hear. (Once it is off, it is off.)
   if (thing.id === 'beachball') return thing.tall ? [from, (from + to) / 2, to].every(t => y(t) + BODY.stand < BALL.high - 0.08) : y(from) > BALL.top && y(to) > BALL.top; // band C: under the high one, on his feet or in a small hop, and over the low one
   if (thing.id === 'boom') { // band C: up for as long as he is under it, or his knees bent; and on his feet either way
@@ -262,7 +266,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
 
 /** A row is not in here: it is not passed, he comes down on it. */
 function hopPasses(pace: Pace, near: Meeting[], since: number, press: number, hop: Hop, hics: number[]): boolean {
-  const land = downAt(hop), held = (t: number): boolean => t >= press + BODY.duckTime && t <= hop.t;
+  const land = downAt(hop), held = (t: number): boolean => t >= press + BODY.duckTime && t <= hop.t - (hop.late ?? 0);
   return near.every(m => landedOn(m.thing) || m.to < since || m.from > land || passes(pace, m, hop, held, hics, near));
 }
 
@@ -315,7 +319,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
   if (now.thing.id === 'otherhik') return pastOther(pace, near, from, margin, airHold);
   if (now.thing.id === 'blower') return [from]; // band C: nothing of it is passed. What stands in its wind, or behind it, is hopped from wherever that can be done, and pace.part() knows how high
   if (now.thing.id === 'yawn' || now.thing.id === 'stairs') return pastYawn(pace, near, from, margin);
-  const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
+  const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' || now.thing.id === 'gum' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
   if (from.land >= now.from - edge) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;
     if (!early(from).every(e => hopPasses(pace, near, since, from.press, shifted(hop, e), lid === undefined ? [...hics, hop.t + e] : hics))) return out;
@@ -326,7 +330,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
     }
     return [now.thing.startles && now.to < from.land && from.pressed === undefined ? { ...from, ownAt: from.land + HIC.afterEvery } : from];
   }
-  const own = from.pressed !== undefined ? Infinity : dueOf(pace, from);
+  const own = from.pressed !== undefined ? Infinity : dueOf(pace, from), due = own - pace.stuck(from.land, own); // due: band I, with chewing gum it is on its way a little before
   const walksPast = (f: Foothold, next: number): boolean => {
     const was = chain; chain = f;
     try { return next > now.to + margin && early(f).every(e => passes(pace, now, undefined, still, f.hics.map((t, i) => (i === f.hics.length - 1 ? t + e : t)), near)); } finally { chain = was; }
@@ -338,7 +342,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
   const soonest = Math.max(0, (airHold ? from.lid ?? from.hop.t : from.land) + PROOF.settle);
   const tryHop = (hold: number, t: number): void => {
     const press = t - hold;
-    if (from.pressed === undefined && (press < soonest || t < from.land + PROOF.settle || press > own - margin) || hold < 0.02 || hold > HIC.limit - margin) return;
+    if (from.pressed === undefined && (press < soonest || t < from.land + PROOF.settle || press > due - margin) || hold < 0.02 || hold > HIC.limit - margin) return;
     if (Math.abs(hold - HIC.bigFrom) < margin + 2 * STEP) return; // a big one or not? Nobody can be asked to know
     if (pace.loads.length && pace.part(t - margin - STEP) !== pace.part(t + margin + STEP)) return; // with the bags or without? Nobody can be asked to know
     if (from.quiet !== undefined && (from.pressed === undefined ? press : t - margin) < from.quiet) return; // he is yawning
@@ -346,7 +350,8 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
     if (now.thing.id === 'cyclist' && from.pressed === undefined && press < now.from - CYCLIST.before + CYCLIST.notice) return; // nobody knows about her until she rings
     if (!pace.told(t, margin)) return; // band I: before the two come, or has he swallowed them? Nor that
     if (!pace.sure(t, margin)) return; // band C: in the wind or not? Nobody can be asked to know
-    const hop = shifted({ t, hold, height: 0, part: pace.part(t), most: roof(pace, from, t), wind: pace.wind(t) }, 0), row = landedOn(now.thing);
+    if (!pace.clean(from.land, t, margin)) return; // band I: is there gum under his shoe by then?
+    const late = pace.stuck(from.land, t) || undefined, hop = shifted({ t: t + (late ?? 0), late, hold, height: 0, part: pace.part(t), most: roof(pace, from, t), wind: pace.wind(t) }, 0), row = landedOn(now.thing); t = hop.t;
     for (const e of margin ? [0, -margin, margin] : [0]) {
       const h = shifted(hop, e);
       if (!hopPasses(pace, near, from.land, press, h, [...from.hics, h.t]) || row && comesDown(now, h) === undefined) return;
@@ -360,7 +365,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
     const next = back(pace, { land, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from, road: from.road, ownAt: started ? land + HIC.afterEvery : undefined }, t);
     if (land > now.from || walksPast(next, dueOf(pace, next))) out.push(next);
   };
-  if (hangs(now.thing) || now.thing.id === 'cyclist' || now.thing.id === 'watchman') { // held in until it is behind him; or under his pole, once it is up
+  if (hangs(now.thing) || now.thing.id === 'zebra' || now.thing.id === 'cyclist' || now.thing.id === 'watchman') { // held in until it is behind him; or under his pole, once it is up
     for (let t = now.to + margin + STEP; t < now.to + 0.4; t += 0.08)
       if (from.pressed !== undefined) tryHop(t - from.pressed, t);
       else for (let press = now.from - BODY.duckTime - margin - STEP; press > t - HIC.limit; press -= 0.12) tryHop(t - press, t);
@@ -369,7 +374,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
   for (let t = from.pressed === undefined ? Math.max(earliest, from.land + PROOF.settle) : Math.max(0, from.land); t < now.from; t += 0.04)
     for (const hold of from.pressed === undefined ? holds : [t - from.pressed]) tryHop(hold, t);
 
-  if (own < now.to && pace.sure(own, OWN) && pace.told(own, margin, true)) { // or leave him alone and let his own hic come
+  if (own < now.to && pace.sure(own, OWN) && pace.told(own, margin, true) && pace.clean(from.land, due, margin)) { // or leave him alone and let his own hic come
     const wind = pace.wind(own), height = wind * Math.min(roof(pace, from, own) ?? Infinity, from.echo ? UNDERPASS.height * pace.part(own) : pace.ownHeight(own)), hop = { t: own, hold: 0, height, wind }, alone: Foothold = echoed(pace, from, { land: own + airTime(height), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from, road: from.road }, own);
     if (near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, still, alone.hics, near))) out.push(...past(pace, near, alone, margin, airHold));
   }
@@ -459,7 +464,7 @@ function pastOther(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
   return out;
 }
 const before = (f: Foothold): Foothold => f.before ?? f;
-const shifted = (h: Hop, e: number): Hop => slowly({ part: h.part, most: h.most, bunch: h.bunch, t: h.t + e, hold: h.hold && h.hold + e, wind: h.wind, height: h.hold ? (h.wind ?? 1) * Math.min(h.most ?? Infinity, hicHeight(h.hold + e) * (h.part ?? 1)) : h.height });
+const shifted = (h: Hop, e: number): Hop => slowly({ late: h.late, part: h.part, most: h.most, bunch: h.bunch, t: h.t + e, hold: h.hold && h.hold + e, wind: h.wind, height: h.hold ? (h.wind ?? 1) * Math.min(h.most ?? Infinity, hicHeight(h.hold + e) * (h.part ?? 1)) : h.height });
 
 /** Band C: under a scaffold no hiccup gets him higher than its deck lets him. */
 const roof = (pace: Pace, { road }: Foothold, t: number): number | undefined => (road?.at === 'low' && pace.xAt(t) < road.to ? SCAFFOLD.under : undefined);

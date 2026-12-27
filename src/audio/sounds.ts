@@ -269,6 +269,10 @@ export const KIT = {
   // the doors of a bus: a dry clapper three times for warning, then air let out, and rubber on rubber
   busdoor: () => M(...[0, 0.14, 0.28].map((t): [Buf, number, number] => [tick(1500, 1900, 0.016), t, 0.7]), [air(0.32, [0, 0, 0.08, 1, 0.5, 0.5, 1, 0], [0, 3600, 1, 1900], 0.9), 0.43, 0.5], [hit(0.09, [[170, 1, 0.03], [310, 0.5, 0.02]], 0.002), 0.56, 0.9]),
   // a drone that has found somebody: small rotors, near, and it settles over him. Air and flutter, no tone
+  // two hind hooves against nothing at all, and one of them on stone afterwards
+  clop: () => M([air(0.12, [0, 0, 0.3, 1, 1, 0], [0, 700, 1, 1600], 1.2), 0, 0.6], [hit(0.09, by(WOOD, 1.55, 0.6)), 0.1, 1], [hit(0.08, by(WOOD, 1.42, 0.6)), 0.19, 0.6]),
+  // chewing gum: it stretches, longer and higher, and lets go
+  twang: () => M([u(creak(HI, 0.2, [0, 90, 0.7, 170, 1, 260], [0, 0, 0.3, 0.8, 1, 0], [[520, 1, 0.012], [1300, 0.6, 0.008]], 0.3)), 0, 0.55], [say(0.16, [0, 520, 0.25, 300, 1, 150], [[0, 1200, 1, 500], 1900], [0, 0, 0.05, 1, 0.5, 0.5, 1, 0], { oq: 0.6 }), 0.2, 0.8], [tick(900, 1300, 0.012), 0.2, 0.6]),
   // an owl, once: a short one and a long one, round, from the bottom of a jug. Both slide down, so neither is a note
   hoot: () => { const one = (f: number, d: number): Buf => say(d, [0, f * 0.94, 0.2, f, 1, f * 0.86], [[0, 380, 1, 330], 760], [0, 0, 0.2, 1, 0.6, 0.8, 1, 0], { oq: 0.8, tilt: 900, br: 0.08 }); return M([one(348, 0.16), 0, 0.7], [one(338, 0.42), 0.24, 1]); },
   // a corner where it is winter: four winds that meet, and somebody's teeth

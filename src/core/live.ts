@@ -9,7 +9,7 @@ import { BUS, DRONE, GARAGE, STEAM } from './tuning';
 import { ballY, boomAt, boomHits, elsewhere, shedHits } from './far-c';
 import type { Knock } from './pace';
 import { BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, ALARM, BAGS, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
-import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, GNOMES, OTHER, PAPERS, NEARLY, NOD, STARTLE, STEP } from './tuning';
+import { ZEBRA, ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, GNOMES, OTHER, PAPERS, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   t: number;              // seconds alive
@@ -79,6 +79,7 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
     q.heard = 0;
     if (isLoud(height)) { q.caught = 0; emit({ type: 'gateOpen' }); } else { q.deaf = 0; emit({ type: 'gateDeaf' }); }
   }
+  if (q.id === 'zebra' && ahead + ZEBRA.legs < ZEBRA.hears && -ahead - BODY.half < ZEBRA.legs + ZEBRA.past) q.caught = 0; // band I: any hic behind it, and it kicks (step.ts)
   if (q.id === 'geese' && ahead < GEESE.honks && ahead > -q.w) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'honk' }); }
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && !q.posted && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
@@ -279,6 +280,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       if (q.running && !waits) q.x -= GEESE.speed * STEP;
       if (q.caught !== undefined) { q.caught += STEP; q.act = Math.min(1, q.caught / GEESE.turns); }
       break;
+    case 'zebra': q.act = clamp((ZEBRA.hears + ZEBRA.wary * 4.7 - ahead - ZEBRA.legs) / (ZEBRA.wary * 4.7)); break; // band I: it has heard him coming
     case 'duckling': if (q.caught !== undefined) q.caught += STEP; break; // since its mother has it back
     case 'photo': // three, two, one, and what comes then is far-d.ts
       if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= PHOTO.from) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'three' }); }
@@ -396,7 +398,7 @@ export function clearance(q: Live, b: Body): number {
 export function fallKind(q: Live): FallKind {
   if (isPit(q)) return 'out';
   if (q.id === 'hammock') return 'woken';
-  if (q.id === 'pram') return 'bonk'; // the baby is awake, and what it has to say knocks him over
+  if (q.id === 'pram' || q.id === 'zebra') return 'bonk'; // the baby is awake, and what it has to say knocks him over
   return hangs(q) || q.y > 0.05 || q.struck ? 'bonk' : 'trip';
 }
-export const gone = (q: Live, left: number): boolean => q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.id === 'drone' ? q.w + 4 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'underpass' ? UNDERPASS.long : q.id === 'bags' && q.harmless ? BAGS.far : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it
+export const gone = (q: Live, left: number): boolean => q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.id === 'drone' ? q.w + 4 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'underpass' ? UNDERPASS.long : q.id === 'bags' && q.harmless ? BAGS.far : q.id === 'gum' && q.harmless ? 13 /* as far as its string can go */ : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it

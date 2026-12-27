@@ -14,7 +14,7 @@ import { steamBeat } from './far-e';
 import { STEAM, DOG, LONG, LONG_ROOM, SPRINKLER, DRONE, AGAIN, GARAGE, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
 import { slowsOf, windsOf } from './far-d';
 import { calmsOf } from './far-i';
-import { COLD, OWL } from './tuning';
+import { COLD, GUM, OWL } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -26,7 +26,7 @@ export interface Stretch extends Spot {
   ways: Foothold[];                 // places to stand after the last thing, with the way there
 }
 export interface StretchOptions { firstRun: boolean; nextBoo: number; nextWater?: number; evening?: Tonight; trick?: TrickId; again?: boolean; later?: boolean; rows?: boolean; said?: string[]; stood?: ObstacleId[]; kinder?: ObstacleId[]; known?: readonly ObstacleId[]; clear?: number; horse?: boolean; fetch?: Fetch; hush?: boolean }
-const LASTS: Partial<Record<ObstacleId, number>> = { owl: OWL.lasts + OWL.fills, cold: COLD.lasts + COLD.after }; // seconds
+const LASTS: Partial<Record<ObstacleId, number>> = { owl: OWL.lasts + OWL.fills, cold: COLD.lasts + COLD.after, gum: GUM.lasts }; // seconds
 type Work<T = void> = Generator<void, T>; // yields after every thing, so that it can be made a little at a time
 
 /** Something to put down: a thing, a loaded pair, or a row of the same thing, front to front one throw apart. */
@@ -103,7 +103,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     let ways = s.ways, n = near;
     for (const t of list) if (t.id === 'bags') pace.loads.push([t.x - BODY.half, t.x + BAGS.far]); // and here he carries something
     for (const t of list) if (t.id === 'underpass') pace.tunnels.push(t.x); // band C: from here on a hiccup comes back
-    const calms = pace.calms.length; pace.calms.push(...calmsOf(list)); // band I: and here none of his own comes for a while
+    const calms = pace.calms.length, gums = pace.gums.length; pace.calms.push(...calmsOf(list)); pace.gums.push(...list.filter(t => t.id === 'gum').map(t => t.x)); // band I: and here none of his own comes for a while
     const beds = list.some(t => t.id === 'flowers'), knocks = (things: Thing[]) => things.filter(t => t.id === 'flowers').map(t => ({ x: t.x + FLOWERS.at, back: FLOWERS.back }));
     if (beds) pace.setKnocks(knocks([...s.things, ...list])); // band B: where a flower bed throws him back, the pace has to know before anything behind it is timed
     const blows = list.some(t => t.id === 'blower'); if (blows) pace.winds = windsOf([...s.things, ...list]); // band C
@@ -112,7 +112,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       n = [...n.slice(-3), meet(pace, t)];
       ways = spread(ways.flatMap(f => past(pace, n, f, PROOF.margin, !!t.phrase && !t.row && t !== list[0]))); // inside a sentence he may hold the next one while he flies
       yield;
-      if (!ways.length) { pace.calms.length = calms; if (beds) pace.setKnocks(knocks(s.things)); if (list.some(t => t.id === 'underpass')) pace.tunnels.pop(); if (list.some(t => t.id === 'bags')) pace.loads.pop(); if (blows) pace.winds = windsOf(s.things); if (climbs) pace.setSlows(slowsOf(s.things)); return false; }
+      if (!ways.length) { pace.calms.length = calms; pace.gums.length = gums; if (beds) pace.setKnocks(knocks(s.things)); if (list.some(t => t.id === 'underpass')) pace.tunnels.pop(); if (list.some(t => t.id === 'bags')) pace.loads.pop(); if (blows) pace.winds = windsOf(s.things); if (climbs) pace.setSlows(slowsOf(s.things)); return false; }
     }
     if (list.some(t => t.id === 'scaffold') && !(['up', 'low'] as const).every(at => ways.some(f => f.road?.at === at))) return false; // band C: both roads, or none
     s.ways = ways; near = n; s.things.push(...list);
@@ -283,7 +283,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   /** What the place is made of, as far as he can get past it where he is now. */
   function offered(ids: readonly TrickId[]): Pick[] {
     if (below()) return UNDERPASS.made.filter(id => !o.kinder?.includes(id));
-    if (quietly()) return OWL.made.filter(id => !o.kinder?.includes(id)); // band I
+    if (quietly()) return (s.things.some(t => t.id === 'gum' && back > t.x - 0.1 && back < t.x + GUM.lasts * v()) ? GUM : OWL).made.filter(id => !o.kinder?.includes(id)); // band I
     if (laden()) return BAGS.made.filter(id => !o.kinder?.includes(id) && (!(id in FRESH) || back >= freshFrom(id, o.known)));
     const slowest = v() * (ids.includes('lean') ? 1 - LEAN.part : 1), pool = [...poolFor(spot, ids, more), ...(ids.length || easy || scripted ? [] : fresh())].filter(p =>
       (p !== 'underpass' || roomFor(UNDERPASS.long, back + 5)) && (p !== 'bags' || roomFor(BAGS.far, back + 5)) && (!(p in LASTS) || roomFor(LASTS[p as ObstacleId]! * v(), back + 5)) && longEnough(p) && (p !== 'hammock+ducks' || v() >= DUCKLINGS.from) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));

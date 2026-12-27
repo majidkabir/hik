@@ -13,6 +13,9 @@ const SCENES: Record<string, Scene> = {
   musician: { things: [['musician', 5]], touches: [[2.6, 0.3]] },
   owl: { things: [['owl', 5], ['bin', 12]], touches: [[2.05, 0.55]] }, // one hoot, and then only the thumb
   cold: { things: [['cold', 3], ['bin', 10]], touches: [[1.4, 0.55]], own: true }, // three breaths, a bin in the calm, and two at once
+  zebra: { things: [['zebra', 7]], touches: [[0.9, 0.95]] }, // he holds it in until its tail is behind him
+  'zebra.kick': { things: [['zebra', 7]], touches: [[1.15, 0.1]] },
+  gum: { things: [['gum', 4], ['bin', 9.2]], touches: [[1.0, 0.5]] }, // he treads in it, and lets go a little sooner
   scarecrow: { things: [['scarecrow', 6]] },
 };
 const REST = 3.4, ROOM = 30;

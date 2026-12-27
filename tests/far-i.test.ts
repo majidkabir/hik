@@ -5,11 +5,13 @@ import type { GameEvent, ObstacleId } from '../src/contract';
 import { translate } from '../src/content/strings';
 import { createBot, PERFECT } from '../src/core/bot';
 import { createGame } from '../src/core/game';
+import { topOf } from '../src/core/body';
+import { hicHeight } from '../src/core/physics';
 import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BODY, COLD, FRESH, FRESH_IDS, HIC, KINDER, MUSICIAN, NEW, OWL, PROOF, SCARECROW, STEP } from '../src/core/tuning';
+import { BODY, COLD, FRESH, FRESH_IDS, HIC, KINDER, MUSICIAN, NEW, OWL, PROOF, SCARECROW, STEP, ZEBRA } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
@@ -112,5 +114,33 @@ describe('while an owl or a cold corner lasts', () => {
   it('there is something to do, and only what everybody knows; and it is over before a gate', () => {
     let n = 0; for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who); for (const s of stretches(street)) for (const t of s.things) if (t.id === 'owl' || t.id === 'cold') { const v = street.speed(t.x), end = t.x + v * (t.id === 'owl' ? OWL.lasts : COLD.lasts), inside = s.things.filter(o => o.x > t.x + 0.1 && o.x < end); expect(end).toBeLessThan(s.door - 8); n += inside.length; for (const o of inside) expect(OWL.made, `seed ${seed}`).toContain(o.id); } }
     expect(n).toBeGreaterThan(4);
+  });
+});
+
+describe('the zebra', () => {
+  const scene = (ahead = 6) => { const g = alone(4300), b = g.run.body, q = put(g, 'zebra', b.x + BODY.half + ahead), v = g.run.street.speed(4300); return { g, b, q, legs: (ahead + ZEBRA.legs) / v, v }; };
+  it('waits, and whoever is quiet, or holds it in until its tail is behind him, walks by', () => {
+    const quiet = scene(); pass(quiet.g, 2.4); expect(quiet.g.run.fallen).toBeUndefined(); expect(quiet.g.run.nears).toEqual([]); expect(quiet.g.progress.met).toContain('zebra'); expect(quiet.g.view().texts.map(t => t.key)).toContain('note.zebra');
+    const held = scene(); pass(held.g, held.legs - ZEBRA.hears / held.v - 0.15); expect(held.g.view().obstacles[0]!.act).toBeGreaterThan(0.3); hold(held.g, 0.8); pass(held.g, 1); expect(held.g.run.fallen).toBeUndefined();
+    const before = scene(); pass(before.g, before.legs - ZEBRA.hears / before.v - 0.2); hold(before.g, 0.1); pass(before.g, 1); expect(before.g.run.fallen).toBeUndefined(); // in the air behind it: he has had his
+  });
+  it('kicks the air and his hat at any hiccup behind it, his own too', () => {
+    const { g, legs, v } = scene(); pass(g, legs - ZEBRA.hears / v + 0.05); hold(g, 0.1); expect(g.run.fallen).toMatchObject({ by: 'zebra', kind: 'bonk' }); pass(g, 0.2); expect(g.view().obstacles[0]!.kick).toBeGreaterThan(0.3); expect(g.run.hatOff).toBeGreaterThan(0); expect(excuses(g)).toEqual([expect.stringMatching(/^fall\.zebra\.[123]$/)]);
+    const own = scene(); pass(own.g, own.legs - ZEBRA.hears / own.v + 0.1); own.b.clock = 1.99; pass(own.g, 0.1); expect(own.g.run.fallen?.by).toBe('zebra');
+    const far = scene(); pass(far.g, 0.3); hold(far.g, 0.1); pass(far.g, 0.4); expect(far.g.run.fallen).toBeUndefined();
+  });
+});
+
+describe('chewing gum', () => {
+  const scene = (ahead = 3) => { const g = alone(4600), b = g.run.body, q = put(g, 'gum', b.x + ahead); return { g, b, q }; };
+  const trodden = () => { const c = scene(); until(c.g, () => !!c.b.gum, 2); return c; };
+  it('is trodden in, and the next hiccup starts 0.2 s late, once', () => {
+    const { g, b } = trodden(); pass(g, 0.2); expect(g.view().obstacles[0]!.gum!.foot.x).toBeGreaterThan(0.5); const one = hold(g, 0.3); expect(hics(one)).toEqual([]); expect(has(one, 'gum', 'tight')).toBe(true); expect(b.flying).toBe(false);
+    expect(hics(pass(g, 0.18))).toEqual([]); const out = pass(g, 0.04); expect(hics(out)).toMatchObject([{ how: 'let' }]); expect(topOf(b)).toBeCloseTo(hicHeight(0.3), 1); pass(g, 0.1); expect(g.view().obstacles[0]!.gum!.snap).toBeGreaterThan(0); until(g, () => !b.flying, 2); expect(hics(hold(g, 0.1))).toHaveLength(1);
+  });
+  it('his own is late too, and he feels it coming until it does', () => { const { g, b } = trodden(); b.clock = 1.95; expect(g.view().hik.due).toBeCloseTo(0.25, 1); expect(hics(pass(g, 0.23))).toEqual([]); expect(hics(pass(g, 0.05))).toMatchObject([{ how: 'own' }]); expect(b.flying).toBe(true); });
+  it('the o knows, a touch in between changes nothing, and a hop over it is free of it', () => {
+    const { g, b } = trodden(); g.press(); pass(g, 0.4); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); hold(g, 0.05); until(g, () => b.flying, 1); until(g, () => !b.flying, 2); expect(b.x).toBeCloseTo(o.x, 1);
+    const over = scene(); pass(over.g, 0.35); hold(over.g, 0.15); pass(over.g, 1); expect(over.b.gum).toBeUndefined(); expect(over.q.harmless).toBe(false);
   });
 });

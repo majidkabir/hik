@@ -17,7 +17,7 @@ import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { lift } from './far-c';
 import { stairsUnder } from './far-d';
-import { STAIRS, BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, BUS, DRONE, GNOMES, OTHER, PAPERS, SWING } from './tuning';
+import { GUM, STAIRS, BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, BUS, DRONE, GNOMES, OTHER, PAPERS, SWING } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -105,13 +105,14 @@ function hikView(run: Run, x: number, part: number): HikView {
 function dueOf(run: Run, part: number): number | undefined {
   const { body: b, visit, street } = run;
   if (run.fallen || run.home || rests(run.ride) || b.yawn || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
+  if (b.late !== undefined) return Math.max(0, b.late - part * STEP); // band I: on its string
   if (b.calm) return b.cold && b.calm < HIC.feels ? Math.max(0, b.calm - part * STEP) : undefined; // band I: none for a while, and then two
   if (untilOwn(b) - b.clock > HIC.feels + STEP) return undefined; // not for a long while
   const gate = visit ? Infinity : gateOf(street.at(b.x).door), every = b.afters > 0 ? (): number => HIC.afterEvery : ownEvery;
   for (let x = b.x, clock = b.clock, over = b.over, steps = 1; (steps - 1) * STEP < HIC.feels; steps++) {
     if (over && x >= over.to) over = undefined;
     x += street.speed(x) * STEP * (over ? NEARLY.look.slow : 1); clock += STEP;
-    if (clock >= every(x)) return (steps - part) * STEP;
+    if (clock >= every(x)) return (steps - part) * STEP + (b.gum ? GUM.late : 0);
     if (x >= gate || run.live.some(q => q.id === 'stairs' && !q.away && x >= q.x && x < q.x + q.w)) return undefined; // nor on the stairs
   }
   return undefined;
@@ -175,7 +176,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'bags' ? { act: q.harmless ? 0.5 : 0, off: undefined } : {}),
     ...(q.id === 'scaffold' ? { squash: run.planks ? 1 - run.planks.t / SCAFFOLD.gives : undefined, at: run.planks && run.planks.x - q.x } : {}),
     ...(q.id === 'alarm' && q.caught !== undefined ? { off: clamp((q.caught - ALARM.lasts) / ALARM.shame) } : {}),
-    ...farIView(q),
+    ...farIView(run, q, lerp(run.wasX, body.x, part)),
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),
     ...(q.id === 'crossing' ? crossingView(q) : {}),

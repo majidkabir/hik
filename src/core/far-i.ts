@@ -6,7 +6,7 @@ import { clamp, lerp, smooth } from './physics';
 import type { Pace } from './pace';
 import type { Run, Session } from './run';
 import { did, note } from './step';
-import { BODY, COLD, MUSICIAN, OWL, SCARECROW, STEP } from './tuning';
+import { BODY, COLD, GUM, MUSICIAN, OWL, SCARECROW, STEP, ZEBRA } from './tuning';
 
 /** The scarecrow. He comes by, and somebody lifts a hat to the other one. */
 function greeted(run: Run, s: Session, q: Live): void {
@@ -52,9 +52,22 @@ function calmed(run: Run, s: Session, q: Live): void {
   if (q.id === 'owl' && q.caught === undefined) { if (calms(q, run.body) || q.caught === undefined) return; s.emit({ type: 'thing', id: q.id, what: 'fills' }); return; }
   if (calms(q, run.body)) { run.calmed = q.id === 'owl' ? 'owl' : 'cold'; did(run, s, q, q.id === 'owl' ? 'hoot' : 'cold'); note(run, q.id); }
 }
+/** Chewing gum: does he tread in it now? The middle of his feet, on the pavement. Then the next hiccup is late. */
+export function treads(q: Live, b: Body): boolean {
+  if (q.id !== 'gum' || q.harmless || q.away || b.flying || b.nearly || b.x < q.x || b.x > q.x + q.w) return false;
+  q.harmless = true; b.gum = true; return true;
+}
+/** The string from the spot to his shoe, until it has let go of him. */
+function stringy(run: Run, s: Session): void {
+  const g = run.gum, b = run.body; for (const q of run.live) if (treads(q, b)) { run.gum = { x: q.x + q.w / 2, key: q.key }; did(run, s, q, 'tread'); note(run, q.id); }
+  if (!g) return;
+  if (run.blame?.id === 'gum' && g.snap === undefined) run.blame.t = run.t;
+  if (g.tight) g.tight += STEP;
+  if (g.snap !== undefined) { if ((g.snap += STEP) > GUM.snaps) run.gum = undefined; } else if (!b.gum && b.late === undefined) { g.snap = 0; s.emit({ type: 'thing', id: 'gum', what: 'snap' }); }
+}
 /** One step of all of them. */
 export function stepFarI(run: Run, s: Session): void {
-  if (run.busker) run.busker.t += STEP;
+  if (run.busker) run.busker.t += STEP; stringy(run, s);
   if (run.thawed !== undefined && (run.thawed += STEP) > 1) run.thawed = undefined;
   if (run.calmed && !run.body.calm) { if (run.calmed === 'cold') { run.thawed = 0; s.emit({ type: 'thing', id: 'cold', what: 'two' }); } run.calmed = undefined; }
   for (const q of run.live) {
@@ -64,7 +77,9 @@ export function stepFarI(run: Run, s: Session): void {
   }
 }
 /** What the picture needs to know about them. */
-export function farIView(q: Live): Partial<ObstacleView> {
+export function farIView(run: Run, q: Live, x: number): Partial<ObstacleView> {
+  if (q.id === 'gum') { const g = run.gum; return g?.key === q.key ? { w: Math.max(q.w, x - q.x), gum: { foot: { x: x - 0.1 - q.x - q.w / 2, y: run.body.y }, tight: g.tight ? clamp(g.tight / GUM.late) : 0, snap: g.snap === undefined ? undefined : clamp(g.snap / GUM.snaps) } } : {}; }
+  if (q.id === 'zebra') return { kick: run.fallen?.by === 'zebra' && q.caught !== undefined ? clamp(run.fallen.t / ZEBRA.kicks) : undefined };
   if (q.id === 'musician') return { busker: { on: false, ready: q.act } };
   if (q.id === 'owl' && q.caught !== undefined) return { owl: { breath: q.caught < OWL.fills ? q.caught / OWL.fills : clamp(1 - (q.caught - OWL.fills) / 0.2), hoot: q.caught < OWL.fills ? undefined : clamp((q.caught - OWL.fills) / OWL.hoots), after: clamp((q.caught - OWL.fills - OWL.hoots) / 0.4) } };
   if (q.id === 'cold') return { act: q.caught === undefined ? 0 : clamp(1 - q.caught / 0.8) };

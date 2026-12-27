@@ -37,6 +37,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   squeak: [[0, 'eek']], mower: [[0, 'tock', 1], [0.08, 'whirr', -3]], letterbox: [[0, 'gulp']], leaves: [[0, 'rustle']], cure: [[0, 'tut']], kite: [[0, 'thrum'], [0.12, 'flutter', -4]],
   duckling: [[0, 'peep']],
+  photo: [[0, 'click']],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
   gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
   crossing: [[0, 'bin', -1, 0.72], [0.1, 'tock', -5, 0.9]], // a bonnet
@@ -68,6 +69,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   squeak: ['eek', 'paper'], mower: ['whirr', 'tock'], letterbox: ['gulp', 'flutter', 'hat1'], leaves: ['rustle'], cure: ['ahem', 'tut', 'mmHm'], kite: ['thrum', 'flutter'],
   duckling: ['peep', 'quack'],
+  photo: ['click', 'paper'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
   gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'], flowers: ['atchoo', 'flutter'], watchman: ['hrmph', 'plank', 'tock'], sofa: ['cushion', 'cloth', 'tomp'], lead: ['yip', 'morning', 'tomp'],
 };
@@ -303,6 +305,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
       // Band C, from 1760 m. A lost duckling: one peep when it is up there; and when it is home, its mother, once
       case 'duckling': if (what === 'up') hit('peep', T - 5, { pan: 0.1, rate: 1.05 }); if (what === 'home') { hit('peep', T - 7, { pan: 0.25, rate: 1.15 }); if (budget.fair('duckHome', 20)) hit('quack', T - 6, { t: 0.45, pan: 0.35, rate: 1.05 }); } break;
+      // A street photographer: a shutter, and seldom the paper of the picture
+      case 'photo': if (what === 'flash') hit('click', T - 4, { pan: 0.3 }); if (what === 'new' && budget.fair('photoPaper', 10)) hit('paper', T - 9, { t: 0.35, pan: 0.3, rate: 1.2 }); break;
       default: break;
     }
   }

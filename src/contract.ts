@@ -8,13 +8,15 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'duckling'; // band C, from 1760 m
+  | 'duckling' | 'photo'; // band C, from 1760 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
 export type FetchId = 'milk' | 'postcard' | 'bread' | 'pate' | 'pencil' | 'bulb';
 export type PickupId = 'water' | 'boo' | 'sandwich';
 export type GagId = 'overRoof' | 'spoon' | 'turnsRound' | 'doormat' | 'straightThrough' | 'withThePost' | 'houseHasIt' | 'otherSide' | 'birdBox' | 'highDoor' | 'goodEvening' | 'lace';
+/** Band C: the poses in which the street photographer can catch him. They are kept in the save and hang on the fridge. */
+export type PhotoId = 'walk' | 'feels' | 'knees' | 'shaking' | 'up' | 'high' | 'top' | 'down' | 'landed' | 'slipped' | 'cones' | 'bare';
 export type FallKind = 'trip' | 'bonk' | 'woken' | 'out';
 
 // Wave 2 (docs/FUN.md 2). What each field means to the drawing is said beside it.
@@ -163,6 +165,7 @@ export interface ObstacleView {
   tug?: number;          // lead: 0..1, the dog has seen him and pulls, and the lead is one straight line. The jogger runs 1.6 m behind the dog's nose; `act` is hers, as for a jogger
   glad?: number;         // lead: 0..1..0 after he went over all of it: the dog looks up after him and jumps
   tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
+  shot?: { count: 0 | 1 | 2 | 3; flash?: number; got?: number }; // photo: fingers in the air (3, 2, 1), 0..1 through the flash, 0..1 through holding the picture up
   home?: number;         // duckling, its mother: 0..1, it runs the last metre to her and is under her wing. Not there: it is the lost one
   // Band B, from 1310 m
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out

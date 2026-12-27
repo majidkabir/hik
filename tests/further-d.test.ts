@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { translate } from '../src/content/strings';
+import { keep, load } from '../src/app/saves';
 import { createProgress } from '../src/core/run';
-import { BODY, DUCKLING, FRESH } from '../src/core/tuning';
+import { BODY, DUCKLING, FRESH, HIC, PHOTO, PHOTOS } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 type Game = ReturnType<typeof emptyStreet>;
@@ -35,5 +36,33 @@ describe('the lost duckling', () => {
   it('stays on when he sits down, and it was steering; it has words in three languages', () => {
     const { g, b } = scene(0.5); until(g, () => !!g.run.duckling, 2); pass(g, 4); g.run.street.at(b.x).zones.length = 0; put(g, 'crossout', b.x + 3); until(g, () => !!g.run.fallen, 3);
     expect(excuse(g)).toEqual([expect.stringMatching(/^fall\.duckling\.[123]$/)]); expect(g.view().hik.duckling).toBeGreaterThan(4); worded('duckling');
+  });
+});
+
+describe('the street photographer', () => {
+  const scene = (save = createProgress(), ahead = 6) => { const g = emptyStreet(1910, { save }), b = g.run.body, q = put(g, 'photo', b.x + BODY.half + ahead); b.clock = -99; g.run.touched = true; return { g, q, b, save }; };
+  const flash = (s: ReturnType<typeof scene>): GameEvent[] => until(s.g, () => s.q.at !== undefined, 4);
+  it('stands from 1880 m beside the way: three fingers, two, one, the flash, and he holds the picture up', () => {
+    expect(FRESH.photo).toMatchObject({ from: 1880, first: 'photo' });
+    const s = scene(), { g, b, q, save } = s, shot = () => g.view().obstacles.find(o => o.id === 'photo')!.shot!; until(g, () => q.caught !== undefined, 2); expect(q.x - b.x - BODY.half).toBeCloseTo(PHOTO.from, 1);
+    const seen: number[] = []; for (let i = 0; i < 3; i++) { pass(g, PHOTO.count / 2); seen.push(shot().count); pass(g, PHOTO.count / 2 - 0.01); } expect(seen).toEqual([3, 2, 1]);
+    expect(did(flash(s), 'photo', 'flash')).toBe(true); expect(q.x - b.x - BODY.half).toBeLessThan(2.4); expect(q.x - b.x - BODY.half).toBeGreaterThan(1.8); expect(shot().flash).toBeGreaterThan(0); // far enough in front of the camera that the picture is held up before he is past
+    pass(g, PHOTO.flash + PHOTO.shows + PHOTO.rises + 0.02); expect(shot()).toMatchObject({ count: 0, got: 1 }); expect(save.photos).toEqual(['walk']); expect(keys(g)).toContain('note.photo'); until(g, () => b.x > q.x + 2, 2); expect(g.run.fallen).toBeUndefined();
+  });
+  it('takes him in whatever pose he is in, and there are twelve', () => {
+    const shoot = (set: (s: ReturnType<typeof scene>) => void): string => { const s = scene(); until(s.g, () => (s.q.caught ?? 0) >= 3 * PHOTO.count - 0.03, 4); set(s); flash(s); return s.save.photos![0]!; };
+    const air = (s: ReturnType<typeof scene>, y: number, vy: number): void => { Object.assign(s.b, { flying: true, y0: y, v0: vy, airT: 0, airFor: 2, g: HIC.gravity }); };
+    const got = [shoot(() => {}), shoot(s => { s.b.clock = 1.7; }), shoot(s => s.g.press()), shoot(s => { s.g.press(); s.b.hold = 1; }), shoot(s => air(s, 0.3, 6)), shoot(s => air(s, 2.3, 1)), shoot(s => air(s, 1.2, 0)), shoot(s => air(s, 1, -5)), shoot(s => { s.b.sinceLand = 0.05; }), shoot(s => { air(s, 1, 1); s.b.slipped = true; }), shoot(s => { s.g.run.hats = 2; }), shoot(s => { s.g.run.posted = { t: 0 }; })];
+    expect(got).toEqual([...PHOTOS]);
+  });
+  it('the pictures are kept, each once; an old save has none, and loads; what is no picture is thrown out', () => {
+    const save = createProgress(); expect(save.photos).toBeUndefined(); for (let i = 0; i < 2; i++) flash(scene(save)); expect(save.photos).toEqual(['walk']);
+    const store = (text?: string): Storage => { let v = text ?? null; return { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage; }, s = store();
+    keep({ progress: { ...save, photos: ['walk', 'high'] }, settings: { sound: true, music: true, vibration: true } }, s); expect(load(s).progress.photos).toEqual(['walk', 'high']);
+    expect(load(store(JSON.stringify({ version: 1, best: 212 }))).progress).toMatchObject({ best: 212 }); expect(load(store(JSON.stringify({ version: 1, best: 212 }))).progress.photos).toBeUndefined();
+    expect(load(store(JSON.stringify({ version: 1, photos: ['down', 'down', 'nude', 7, 'constructor'] }))).progress.photos).toEqual(['down']);
+  });
+  it('is what he blames for a moment, and has words in three languages', () => {
+    const s = scene(); flash(s); s.g.run.street.at(s.b.x).zones.length = 0; put(s.g, 'crossout', s.b.x + 3); until(s.g, () => !!s.g.run.fallen, 3); expect(excuse(s.g)).toEqual([expect.stringMatching(/^fall\.photo\.[123]$/)]); worded('photo');
   });
 });

@@ -6,7 +6,7 @@ import { hangs, isPit, type Thing } from './things';
 import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { CROSSING, CYCLIST, DOG, FLOWERS, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
-import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { PHOTO, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -220,6 +220,9 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
     case 'leaves': if (q.caught !== undefined) q.caught = Math.min(LEAVES.settles, q.caught + STEP); break; // they come down again, somewhere else
     case 'kite': q.act = Math.max(q.act, clamp((4 - ahead) / 2)); break; // the wind takes it as he comes, and the string is one straight line when he is there
     case 'duckling': if (q.caught !== undefined) q.caught += STEP; break; // since its mother has it back
+    case 'photo': // three, two, one, and what comes then is far-d.ts
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= PHOTO.from) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'three' }); }
+      break;
     case 'squeak': if (q.caught !== undefined) q.caught = Math.min(SQUEAK.opens, q.caught + STEP); break; // the parcel opens
     case 'cat':
       if (q.off === undefined) { q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break; } // one eye, while he goes over

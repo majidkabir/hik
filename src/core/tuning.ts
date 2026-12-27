@@ -1,5 +1,5 @@
 // Every number of docs/STORY.md. Metres and seconds. Nothing else in src/core holds a number that a designer may want to change.
-import type { GagId, ObstacleId, PavementText, PlaceId, RareId, TrickId, WishId } from '../contract';
+import type { GagId, ObstacleId, PavementText, PhotoId, PlaceId, RareId, TrickId, WishId } from '../contract';
 
 export const STEP = 1 / 120;
 export const PREPARE_EVERY = 4; // steps between two pieces of work on the street behind the next door
@@ -144,6 +144,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   kite: { w: 1.75, lo: 0.66, hi: 0.9 }, // a kite string, as far as it is at the height of his head: the part to duck under. Its low end, by the peg, is stepped over (KITE)
   cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
   duckling: { w: 0.3, lo: 0, hi: 0.26 }, // a lost duckling. Nothing of it is ever in the way: it hops up on to his hat
+  photo: { w: 1.1, lo: 0, hi: 1.8 }, // a street photographer beside the way, with a camera on three legs. Nothing of him is in the way
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -218,13 +219,14 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   cure: { from: 1460, first: 'cure' },
   // band C, from 1760 m
   duckling: { from: 1760, first: 'duckling' },
+  photo: { from: 1880, first: 'photo' },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
-export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling'];
+export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo'];
 /** Version 1.5: what he never bumps into, whatever it does to him otherwise (far.ts). */
-export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling'];
+export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo'];
 /** And what is in nobody's way: the way-finder walks through it, and the bot does not think about it. */
-export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper', 'duckling'];
+export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper', 'duckling', 'photo'];
 /** Seconds of street that such a thing needs in front of it and behind it; `lead`, `trail`: and so many metres more in front and behind, at his pace. */
 export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lead?: number; trail?: number }>> = {
   newspaper: { entry: 0.5, exit: 1.3 }, // behind it: for as long as he sees nothing
@@ -235,9 +237,10 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   puddle: { entry: 0.2, exit: 0.3, trail: 1.5 }, // behind it: the slide, and a moment to see where he is
   football: { entry: 0.3, exit: 0.45, lead: 5 },
   duckling: { entry: 0.4, exit: 0.3 },
+  photo: { entry: 0.4, exit: 0.4 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling', 'photo'];
 /** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
 export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -409,6 +412,12 @@ export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, bea
  * While he has it the ducks step aside, lamp posts bend `sooner` metres earlier for the taller hat, after `says` seconds the pavement says where its mother is, and pigeons and letterboxes leave that hat alone. Nothing gets harder by it.
  */
 export const DUCKLING = { metres: 80, ahead: 9, clear: 1.8, runs: 1.6, home: 0.38, sooner: 1.2, says: 1.4 };
+/**
+ * Band C, from 1880 m. A street photographer beside the way. When his toes are `from` metres from the camera the fingers go up, three, two, one, `count` seconds each, and then the flash (`flash` seconds) takes his picture
+ * in whatever pose he is in; `shows` seconds later the photographer holds it up. Twelve poses (PHOTOS), kept in the save as an optional field (Progress.photos), and they hang on the fridge. `low`, `high`: metres up; `still`: slower than that he is at the top.
+ */
+export const PHOTO = { from: 5.9, count: 0.27, flash: 0.12, shows: 0.08, rises: 0.18, low: 1.2, high: 2, still: 2.5, landed: 0.2 };
+export const PHOTOS: readonly PhotoId[] = ['walk', 'feels', 'knees', 'shaking', 'up', 'high', 'top', 'down', 'landed', 'slipped', 'cones', 'bare'];
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

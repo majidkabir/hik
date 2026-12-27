@@ -15,7 +15,7 @@ import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
-import { stepDuckling } from './far-d';
+import { snaps, stepDuckling } from './far-d';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
@@ -92,7 +92,7 @@ export function step(run: Run, s: Session): void {
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);
   stepCure(run, s);
-  stepDuckling(run, s);
+  stepDuckling(run, s); snaps(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is

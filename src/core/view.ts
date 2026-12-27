@@ -14,7 +14,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
-import { DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -125,6 +125,12 @@ function postView(run: Run, q: Live): NonNullable<ObstacleView['post']> {
   if (q.gives) return { want: 0, from, give: done ? clamp(q.caught! / LETTERBOX.gives) : undefined };
   return { want: done || p ? 0 : q.act, from, eat: done ? clamp(q.caught! / LETTERBOX.eats) : undefined, full: done && q.caught! >= LETTERBOX.eats && !!p && p.back === undefined };
 }
+/** Band C: the photographer's fingers, his flash, and the picture. */
+function shotView(q: Live): ObstacleView['shot'] {
+  if (q.caught === undefined) return { count: 0 };
+  const t = q.caught - 3 * PHOTO.count;
+  return t < 0 ? { count: Math.min(3, Math.ceil(-t / PHOTO.count)) as 1 | 2 | 3 } : { count: t < PHOTO.flash ? 1 : 0, flash: t < PHOTO.flash ? Math.max(0.01, t / PHOTO.flash) : undefined, got: t > PHOTO.flash + PHOTO.shows ? clamp((t - PHOTO.flash - PHOTO.shows) / PHOTO.rises) : undefined };
+}
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
   if (q.id === 'cyclist' && q.caught === undefined) return []; // she is not there until she rings
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
@@ -160,6 +166,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'duckling' && q.mother ? { home: clamp((q.caught ?? 0) / DUCKLING.home) } : {}),
+    ...(q.id === 'photo' ? { shot: shotView(q) } : {}),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];

@@ -1,5 +1,5 @@
 // The state of one walk home. The other modules in this folder change it, view.ts turns it into a picture.
-import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
+import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent, ObstacleId, PavementText, PhotoId, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
 import type { Body } from './body';
 import type { Ride } from './skate';
 import type { Flown } from './pigeons';
@@ -26,6 +26,7 @@ export interface Progress {
   memory: Memory;         // what the street remembers
   nearly: NearlyId[];     // what he has nearly fallen over, in every way there is
   met: ObstacleId[];      // of the hard ones, and (version 1.4) of the ones from further out. The first of each stands alone; what is from further out may come sooner once it is in here
+  photos?: PhotoId[];     // band C: the poses in which the street photographer has caught him. Not there in a save from before, or before the first
   last?: number;          // whole metres at which the walk before this one ended. Not there: nobody has sat down yet, or he went in at his own door
 }
 export const createProgress = (): Progress => { const p: Progress = { best: 0, missed: 0, excuses: [], notes: [], firstDone: false, chain: 0, lids: 0, walks: 0, deck: createDeck(), seen: [], wishes: [], list: [], thought: 0, home: 0, memory: createMemory(), nearly: [], met: [] }; refill(p, true); return p; };

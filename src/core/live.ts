@@ -11,6 +11,7 @@ import { ALARM, BAGS, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, S
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
+  pops?: number[];        // band G, molehills: when each came up (its own clock, t). -1: with him on it
   shy?: number;           // band G, the snail: seconds left in its shell
   t: number;              // seconds alive
   y: number;              // a cone in the air
@@ -342,4 +343,4 @@ export function fallKind(q: Live): FallKind {
   if (q.id === 'pram') return 'bonk'; // the baby is awake, and what it has to say knocks him over
   return hangs(q) || q.y > 0.05 || q.struck ? 'bonk' : 'trip';
 }
-export const gone = (q: Live, left: number): boolean => q.id === 'snail' && q.off !== undefined ? q.x > left + 9 : q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'underpass' ? UNDERPASS.long : q.id === 'bags' && q.harmless ? BAGS.far : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it
+export const gone = (q: Live, left: number): boolean => q.id === 'snail' && q.off !== undefined ? q.x > left + 9 : q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'moles' ? 6 : q.id === 'underpass' ? UNDERPASS.long : q.id === 'bags' && q.harmless ? BAGS.far : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it

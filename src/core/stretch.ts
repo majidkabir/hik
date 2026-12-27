@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { DRAWBRIDGE, SPRINKLER, AGAIN, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
+import { DRAWBRIDGE, MOLES, SPRINKLER, AGAIN, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -70,7 +70,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (b.name) look.phrase = b.name;
     if (b.kinder) look.kinder = true;
     for (const [i, id] of b.ids.entries()) {
-      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, ...(i > 0 && b.ids[0] === 'balloons' ? { w: BALLOONS.hole } : {}), cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(b.ids[0] === 'letterbox' && i > 0 ? (id === 'cone' ? { posted: true } : { gives: true }) : {}), ...(look.kinder && b.ids.length > 1 && (!(id in FRESH) || (i > 0 && id === b.ids[0])) ? { kinder: undefined } : {}) }); // the second letterbox is the same new thing // what stands behind a cat is nothing new
+      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, ...(i > 0 && b.ids[0] === 'balloons' ? { w: BALLOONS.hole } : i > 0 && b.ids[0] === 'moles' ? { w: MOLES.hole } : {}), cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(b.ids[0] === 'letterbox' && i > 0 ? (id === 'cone' ? { posted: true } : { gives: true }) : {}), ...(look.kinder && b.ids.length > 1 && (!(id in FRESH) || (i > 0 && id === b.ids[0])) ? { kinder: undefined } : {}) }); // the second letterbox is the same new thing // what stands behind a cat is nothing new
       const mover = RUNS[id]; if (mover) t.x += mover.startsAt / (walkSpeed(x) + mover.speed) * mover.speed;
       if (id === 'scaffold') { out.push(t, make('kerb', x + SCAFFOLD.low, { level: 'low' }), make('bin', x + SCAFFOLD.up, { level: 'up' })); x += t.w; continue; } // a road each, with something of its own on it
       if (id === 'boom') t.beat = look.kinder || Math.round(x) % 2 ? BOOM.beats.down : BOOM.beats.up; // the first is down
@@ -105,7 +105,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     return true;
   }
   const width = (b: Block, speed = v()): number => (b.beat ? sizeOf(b.ids[0]!, spot).w + b.beat * speed * (b.ids.length - 1)
-    : b.ids.reduce((w, id, i) => w + (i > 0 && b.ids[0] === 'balloons' ? BALLOONS.hole : sizeOf(id, spot, speed).w), 0) + b.gaps.reduce((s, g) => s + g, 0) * speed);
+    : b.ids.reduce((w, id, i) => w + (i > 0 && b.ids[0] === 'balloons' ? BALLOONS.hole : i > 0 && b.ids[0] === 'moles' ? MOLES.hole : sizeOf(id, spot, speed).w), 0) + b.gaps.reduce((s, g) => s + g, 0) * speed);
   /** How a thing from further out stands the first time, here. */
   const firstOf = (id: ObstacleId): Pick => (spot.place === NEW.cones && FRESH[id]!.cones) || FRESH[id]!.first;
   const firstTime = (p: Pick): boolean => FRESH_IDS.some(id => o.kinder?.includes(id) && firstOf(id) === p);

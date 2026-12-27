@@ -13,7 +13,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { lift } from './far-c';
-import { beamAt, bridgeAt, paleOf, raise, shopOf } from './far-g';
+import { beamAt, bridgeAt, hillsOf, paleOf, raise, shopOf } from './far-g';
 import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, WEDDING } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -169,6 +169,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'torch' ? { beam: beamAt(q, q.x - body.x, fallen?.by === 'torch' ? fallen.t : undefined) } : {}),
     ...(q.id === 'crystal' ? { shop: shopOf(q, body) } : {}),
     ...(q.id === 'drawbridge' ? { bridge: bridgeAt(q.beat ?? 0, body.x - q.x) } : {}),
+    ...(q.id === 'moles' ? { hills: hillsOf(q, body.x), act: 0 } : {}),
     ...(q.id === 'snail' ? { squash: q.shy ? clamp(q.shy / 0.15) : undefined } : {}), // band G
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };

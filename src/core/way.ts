@@ -2,10 +2,10 @@
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import { boomAt, reaches } from './far-c';
-import { overWater } from './far-g';
+import { molesRide, overWater } from './far-g';
 import type { Pace } from './pace';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { CRYSTAL, DRAWBRIDGE, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, TORCH, WEDDING, stringAt } from './tuning';
+import { CRYSTAL, DRAWBRIDGE, MOLES, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, TORCH, WEDDING, stringAt } from './tuning';
 
 /** Band C: which road he took at a scaffold, when, and where it ends. */
 export interface Road { at: 'up' | 'low'; t: number; to: number }
@@ -51,6 +51,7 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'balloons') return { thing, from: pace.timeAt(thing.x + BALLOONS.knot - BODY.reach), to: pace.timeAt(thing.x + BALLOONS.knot + BODY.reach) }; // band C: while they are within reach
   if (thing.id === 'scaffold') { const t = pace.timeAt(thing.x); return { thing, from: t, to: t }; } // band C: the moment he is at the foot of the plank
   if (thing.id === 'torch') return { thing, from: pace.timeAt(thing.x - TORCH.from), to: pace.timeAt(thing.x - TORCH.to) }; // band G: for as long as the light is on him
+  if (thing.id === 'moles') return { thing, from: pace.timeAt(thing.x + MOLES.at[thing.next ?? 0]!), to: pace.timeAt(thing.x + MOLES.at[MOLES.at.length - 1]!) }; // band G: from the first to the last of them
   if (thing.id === 'drawbridge') return { thing, from: pace.timeAt(thing.x + DRAWBRIDGE.middle - DRAWBRIDGE.most / 2), to: pace.timeAt(thing.x + DRAWBRIDGE.middle + DRAWBRIDGE.most / 2) }; // band G: where there can be water
   if (thing.id === 'wedding') return { thing, from: pace.timeAt(thing.x + WEDDING.cake.at - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) }; // band G: the cake. Along the table it is as on the pavement
   if (thing.id === 'alarm') return { thing, from: pace.timeAt(thing.x - ALARM.hears - BODY.half), to: pace.timeAt(thing.x - BODY.half) }; // band C: for as long as it can hear him
@@ -128,7 +129,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   const { thing, from, to, heardAt } = m;
   const y = (t: number): number => (hop ? upAt(hop, t) : 0);
   if (thing.id === 'squeak' || thing.id === 'letterbox' || thing.id === 'leaves') return true; // band B: nor are these
-  if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || thing.id === 'flowers' || thing.id === 'balloons' || thing.id === 'scaffold' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
+  if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || thing.id === 'flowers' || thing.id === 'balloons' || thing.id === 'scaffold' || thing.id === 'moles' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
   if (thing.id === 'alarm') return heardAt !== undefined || !hop || !isLoud(hop.height + 0.02) || hop.t < from - STEP || hop.t > to + STEP; // band C: nothing loud where it can hear. (Once it is off, it is off.)
   if (thing.id === 'beachball') return thing.tall ? [from, (from + to) / 2, to].every(t => y(t) + BODY.stand < BALL.high - 0.08) : y(from) > BALL.top && y(to) > BALL.top; // band C: under the high one, on his feet or in a small hop, and over the low one
   if (thing.id === 'drawbridge') { // band G: never with his feet down where there is water then, nor a little before or after
@@ -264,6 +265,7 @@ function pastOne(pace: Pace, near: Meeting[], from: Foothold, margin: number, ai
   const early = (f: Foothold): number[] => (f.own && f.lid === undefined && !f.forced ? [-OWN, 0, OWN] : [-margin, 0, margin]);
   const still = (): boolean => false;
   if (now.thing.id === 'dog') return pastDog(pace, near, from, margin, airHold);
+  if (now.thing.id === 'moles') return pastMoles(pace, near, from, margin, airHold);
   if (now.thing.id === 'yawn') return pastYawn(pace, near, from, margin);
   const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' || now.thing.id === 'torch' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
   if (from.land >= now.from - edge) { // he is still in the air from the last one, and it was checked against everything near
@@ -376,6 +378,32 @@ function pastYawn(pace: Pace, near: Meeting[], from: Foothold, margin: number): 
   if (own > Y0 - margin) return [];
   const height = Math.min(roof(pace, from, own) ?? Infinity, from.echo ? UNDERPASS.height * pace.part(own) : pace.ownHeight(own)), hop: Hop = { t: own, hold: 0, height }, alone: Foothold = echoed(pace, from, { land: own + airTime(height), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from, road: from.road }, own);
   return near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, () => false, alone.hics, near)) ? pastYawn(pace, near, alone, margin) : [];
+}
+/**
+ * Band G, molehills: the first one that comes up while his feet are on the pavement takes him, and from there it is one ride to the end, over whatever is behind the last. If he is in the air by himself when one comes up, the next may have him.
+ * Where it cannot be told which one it will be, there is no way through here. `deep`: he has already hopped once before them; that is enough.
+ */
+function pastMoles(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean, deep = false): Foothold[] {
+  const { thing } = near[near.length - 1]!, first = thing.next ?? 0, when = MOLES.at.map(d => pace.timeAt(thing.x + d)), others = near.slice(0, -1), sure = margin + OWN, last = when[when.length - 1]!;
+  const ride = (i: number, y = 0): Foothold[] => { const { at, t, height } = molesRide(when, i, y), hop: Hop = { t, hold: 0, height }; return [{ land: t + airTime(height), hop, press: t, own: true, lid: at, hics: from.hics, before: from, road: from.road, pressed: from.pressed }]; };
+  if (thing.riding && !from.before) return ride(first, MOLES.top);
+  const i = when.findIndex((t, k) => k >= first && t > from.land);
+  if (i < 0) return from.land > last + sure ? [from] : [];
+  if (when[i]! < from.land + sure || (i > first && when[i - 1]! > from.land - sure)) return []; // down just as one comes up?
+  const own = from.pressed !== undefined ? from.pressed + HIC.limit : from.ownAt ?? ownHicAt(pace, from.land), out: Foothold[] = [], T = when[i]!;
+  if (own > T + sure) out.push(...ride(i));
+  else if (own < T - sure && from.pressed === undefined) { // his own comes first
+    const height = Math.min(roof(pace, from, own) ?? Infinity, from.echo ? UNDERPASS.height * pace.part(own) : pace.ownHeight(own)), hop: Hop = { t: own, hold: 0, height }, alone = echoed(pace, from, { land: own + airTime(height), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from, road: from.road }, own);
+    if (others.every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, () => false, alone.hics, near))) out.push(...pastMoles(pace, near, alone, margin, airHold, deep));
+  }
+  if (deep || from.pressed !== undefined) return out;
+  const soonest = Math.max(0, (airHold ? from.lid ?? from.hop.t : from.land) + PROOF.settle);
+  for (let t = Math.max(T - 2, from.land + PROOF.settle); t < T - sure; t += 0.08) for (const hold of [0.1, 0.34, 0.74]) { // or a hic of his own choosing before them
+    if (t - hold < soonest || t - hold > own - margin) continue;
+    const hop = shifted({ t, hold, height: 0, part: pace.part(t), most: roof(pace, from, t) }, 0);
+    if ((margin ? [0, -margin, margin] : [0]).every(e => hopPasses(pace, others, from.land, t - hold, shifted(hop, e), [...from.hics, t + e]))) out.push(...pastMoles(pace, near, { land: t + airTime(hop.height), hop, press: t - hold, own: false, hics: [...from.hics.slice(-2), t], before: from, road: from.road }, margin, airHold, true));
+  }
+  return out;
 }
 const before = (f: Foothold): Foothold => f.before ?? f;
 const shifted = (h: Hop, e: number): Hop => slowly({ part: h.part, most: h.most, bunch: h.bunch, t: h.t + e, hold: h.hold && h.hold + e, height: h.hold ? Math.min(h.most ?? Infinity, hicHeight(h.hold + e) * (h.part ?? 1)) : h.height });

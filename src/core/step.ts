@@ -11,7 +11,7 @@ import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLef
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { bridgeAt, comesOut, inTheLight, raise, stepYesterday } from './far-g';
+import { bridgeAt, comesOut, inTheLight, popsUp, raise, stepYesterday } from './far-g';
 import { freshFrom } from './stretch';
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
@@ -327,6 +327,10 @@ function beyond(run: Run, s: Session): void {
     if (q.id === 'drawbridge' && !q.away) { // was it in the air that he crossed the water?
       const u = b.x - q.x; if (b.flying && !q.called && bridgeAt(q.beat ?? 0, u).gap > 0.2 && Math.abs(u - DRAWBRIDGE.middle) < 0.2) { q.called = true; did(run, s, q, 'over'); }
       if (u > q.w && !q.caught) { q.caught = 1; if (!q.called) did(run, s, q, 'dry'); note(run, q.id); }
+    }
+    if (q.id === 'moles') { // under his feet
+      const pops = popsUp(q, b); if (pops === 'lift') { run.dropping = false; did(run, s, q, 'pop'); }
+      if (q.harmless && !q.caught && !b.flying) { q.caught = 1; s.emit({ type: 'thing', id: q.id, what: 'over' }); if (q.act) note(run, q.id); }
     }
     if (q.id === 'yesterday') { const what = stepYesterday(q, b, run.street.speed(b.x), run.lastWas); if (what === 'falls') did(run, s, q, what); else if (what) s.emit({ type: 'thing', id: q.id, what }); if (what === 'past') note(run, q.id); }
     if (q.id === 'wedding' && !q.away) { // along the table

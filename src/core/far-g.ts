@@ -1,9 +1,9 @@
 // Band G (3000 to 3500 m, things-100.md 66 to 73): what the things there do, for the walk (step.ts, live.ts), for the copy that looks ahead (marks.ts) and for the way-finder (way.ts).
-import type { Body } from './body';
+import { fly, type Body } from './body';
 import type { Live } from './live';
-import { clamp, smooth } from './physics';
+import { airTime, clamp, smooth } from './physics';
 import type { GameEvent, ObstacleView } from '../contract';
-import { BODY, CRYSTAL, DRAWBRIDGE, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
+import { BODY, CRYSTAL, DRAWBRIDGE, HIC, MOLES, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
 
 type Emit = (e: GameEvent) => void;
 
@@ -84,4 +84,32 @@ export function overWater(beat: number, u: number): boolean { const { gap } = br
 function halfAt(beat: number, u: number): number {
   const { gap } = bridgeAt(beat, u), { rise, half, middle } = DRAWBRIDGE;
   return gap * rise * Math.max(0, 1 - Math.max(0, Math.abs(u - middle) - gap / 2) / half);
+}
+
+/** How fast a mole throws him who is y metres up: always as high, whatever he does. */
+const thrownBy = (i: number, y: number): number => Math.sqrt(2 * HIC.gravity * (peakOf(i) - y));
+const peakOf = (i: number): number => MOLES.top + (i === MOLES.at.length - 1 ? MOLES.throws : MOLES.up);
+/** Molehills: does one come up now? 'lift': he is on it, and is thrown. 'miss': he was in the air by himself. The walk and the copy of him that looks ahead both ask here. */
+export function popsUp(q: Live, b: Body): 'lift' | 'miss' | undefined {
+  if (q.id !== 'moles' || q.harmless || q.away) return undefined;
+  if (!b.flying) q.riding = false;
+  const i = q.next ?? 0;
+  if (b.x < q.x + MOLES.at[i]!) return undefined;
+  const can = (!b.flying || !!q.riding) && !b.bed && !b.lying && !b.nearly;
+  q.next = i + 1; q.pops = [...q.pops ?? [], q.t]; q.harmless = q.next >= MOLES.at.length;
+  if (!can) return 'miss';
+  const y = b.flying ? Math.max(0, b.y) : 0, v = thrownBy(i, y); q.riding = true; q.act = i + 1;
+  b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+  fly(b, y, v, HIC.gravity, (v + Math.sqrt(v * v + 2 * HIC.gravity * y)) / HIC.gravity);
+  return 'lift';
+}
+/** The same for the way-finder: he is on the i-th molehill, y metres up. When the last one throws him, and the hop from the pavement that would look the same from there on. `when`: when he is over each. */
+export function molesRide(when: readonly number[], i: number, y = 0): { at: number; t: number; height: number } {
+  for (let t = when[i]!; ; i++) {
+    const v = thrownBy(i, y); if (i === when.length - 1) return { at: t, t: t - (airTime(peakOf(i)) / 2 - v / HIC.gravity), height: peakOf(i) };
+    const dt = when[i + 1]! - t; y = Math.max(0, y + v * dt - HIC.gravity * dt * dt / 2); t = when[i + 1]!;
+  }
+}
+export function hillsOf(q: Live, x: number): NonNullable<ObstacleView['hills']> {
+  return MOLES.at.map((at, i) => { const since = q.pops?.[i] === undefined ? undefined : q.t - q.pops[i]!, down = since === undefined ? 0 : clamp((since - MOLES.stays) / 0.3); return { x: at - MOLES.wide / 2, crack: since === undefined ? clamp(1 - (q.x + at - x) / MOLES.cracks) : 1, pop: since === undefined ? 0 : clamp(since / 0.1) * (1 - 0.6 * down), load: since === undefined || i >= q.act ? 0 : clamp(1 - since / 0.25) }; });
 }

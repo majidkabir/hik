@@ -5,15 +5,16 @@ import { createProgress } from '../src/core/run';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
 import { bridgeAt } from '../src/core/far-g';
-import { BODY, CRYSTAL, DRAWBRIDGE, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
+import { BODY, CRYSTAL, DRAWBRIDGE, FRESH, FRESH_IDS, MOLES, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
 import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
-import { emptyStreet, hold, pass, put, until } from './play';
+import { topOf } from '../src/core/body';
+import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_G = ['drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
+export const BAND_G = ['moles', 'drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
 const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
 const FROM = 2800, TO = 4000;
 /** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -126,9 +127,30 @@ describe('the drawbridge', () => {
   it('he goes up and down with its halves, a little, and never in a jump', () => {
     const { g, b, q } = at(wide); let was = 0, most = 0, high = 0; until(g, () => { const { y } = g.view().hik; if (!b.flying) { most = Math.max(most, Math.abs(y - was)); high = Math.max(high, y); } was = y; return b.x > q.x + 1; }, 4); expect(high).toBeGreaterThan(0.15); expect(high).toBeLessThan(0.3); expect(most).toBeLessThan(0.02);
   });
-  it('is got past by a perfect player, whichever way it stands and whenever his own hiccup is due; and all four are there on the street', () => {
+  it('is got past by a perfect player, whichever way it stands and whenever his own hiccup is due; the first one on a street is closing', () => {
     for (const beat of DRAWBRIDGE.beats) passed('drawbridge', x => { x.q.beat = beat; });
-    const seen = new Set<unknown>(); for (let seed = 1; seed < 60 && seen.size < 4; seed += 2) for (const s of stretches(createStreet(seed, { later: true, rows: true, begin: FROM, known: FRESH_IDS }))) for (const t of s.things) if (t.id === 'drawbridge') seen.add(t.beat); expect(seen.size).toBeGreaterThan(2);
+    for (let seed = 1; seed <= 16; seed++) for (const s of stretches(streetOf(seed))) for (const t of s.things) if (t.id === 'drawbridge') { expect(DRAWBRIDGE.beats).toContain(t.beat); if (t.kinder) expect(t.beat).toBe(narrow); }
+  });
+});
+
+describe('molehills', () => {
+  const hole = (x: ReturnType<typeof scene>) => { const h = put(x.g, 'undrawn', x.q.x + x.q.w + 0.3); h.w = MOLES.hole; return h; };
+  it('come up under his feet one after another, and each throws him on to the next; the last throws him over whatever is behind it', () => {
+    const x = scene('moles', 3), { g, b, save } = x, h = hole(x); const tops: number[] = [], events = until(g, () => { if (b.flying && b.airT < 0.02) tops.push(topOf(b)); return b.x > h.x + h.w + 1.2; }, 6);
+    expect(things(events, 'moles')).toEqual(['pop', 'pop', 'pop', 'pop', 'over']); expect(hics(events)).toEqual([]); expect(new Set(tops.map(t => t.toFixed(1)))).toEqual(new Set(['1.1', '3.2'])); expect(g.run.fallen).toBeUndefined(); expect(g.run.gags).toEqual([]); expect(save.met).toContain('moles'); pass(g, 0.05); expect(texts(g)).toContain('note.moles');
+  });
+  it('he comes down on each just as it comes up; and his thumb changes nothing about it', () => {
+    for (const thumb of [false, true]) { const { g, b, q } = scene('moles', 2), ys: number[] = []; let n = 0; until(g, () => b.x > q.x - 0.5, 3); if (thumb) g.press(); until(g, () => { if ((q.next ?? 0) > n) { n = q.next!; ys.push(b.y); } if (thumb && n === 2) g.release(); return q.harmless; }, 4); expect(ys).toHaveLength(4); expect(ys[0]).toBe(0); for (const y of ys.slice(1)) expect(Math.abs(y - MOLES.top)).toBeLessThan(0.12); until(g, () => !b.flying, 2); expect(b.x).toBeGreaterThan(q.x + q.w + 0.3 + MOLES.hole); }
+  });
+  it('whoever is in the air when one comes up is not lifted by it, and the next one has him', () => {
+    const { g, b, q } = scene('moles', 3); until(g, () => b.x > q.x - 0.4, 3); hold(g, 0.05); const events = until(g, () => q.harmless, 4); expect(things(events, 'moles')).toEqual(['pop', 'pop', 'pop']); expect(q.pops).toHaveLength(4); expect(g.run.fallen).toBeUndefined();
+  });
+  it('crack the pavement 0.45 s before they come up; the o and the x know where the ride ends', () => {
+    const { g, b, q } = scene('moles', 6); until(g, () => g.view().obstacles[0]!.hills![0]!.crack > 0, 3); expect((q.x + MOLES.at[0]! - b.x) / 4.7).toBeGreaterThan(0.44); until(g, () => q.next === 2, 3); g.press(); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); b.waiting = 0; until(g, () => !b.flying, 4); expect(b.x).toBeLessThan(o.x);
+  });
+  it('are ridden by a perfect player whenever his own hiccup is due, with the hole behind them and a bin in front', () => { passed('moles', hole, 9, 6); passed('moles', x => { hole(x); put(x.g, 'bin', x.q.x - 3.5); }, 9, 6); passed('moles', x => { put(x.g, 'barrier', x.q.x + x.q.w + 6); }, 9, 9); });
+  it('never have a hole behind them the first time, and later they do', () => {
+    let first = 0, later = 0; for (let seed = 1; seed <= 24; seed++) { const all = [...stretches(streetOf(seed), 4400)].flatMap(s => s.things), i = all.findIndex(t => t.id === 'moles'); for (const [k, t] of all.entries()) if (t.id === 'moles') { const wide = all[k + 1]?.w === MOLES.hole; if (k === i && seed % 2 === 0) { first++; expect(wide).toBe(false); } else if (wide) later++; } } expect(first).toBeGreaterThan(3); expect(later).toBeGreaterThan(0);
   });
 });
 

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent, ObstacleId } from '../src/contract';
 import { translate } from '../src/content/strings';
 import { createBot, PERFECT } from '../src/core/bot';
-import { doorAt, doorsAt } from '../src/core/far-e';
+import { doorAt, doorsAt, steamAt, steamBeat } from '../src/core/far-e';
 import { createGame } from '../src/core/game';
 import { wake } from '../src/core/live';
 import { topOf } from '../src/core/body';
@@ -13,7 +13,7 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { runs, type Thing } from '../src/core/things';
-import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, KINDER, NEW, OTHER, PAPERS, PROOF, STEP } from '../src/core/tuning';
+import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, HIC, KINDER, NEW, OTHER, PAPERS, STEAM, PROOF, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -192,5 +192,30 @@ describe('the paper boy', () => {
     const many = new Set<number>();
     for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const all = thingsOf(streetOf(seed, who)); all.forEach((t, i) => { if (t.id !== 'paperboy' || t.nth) return; let n = 1; while (all[i + n]?.nth === n) n++; if (t.kinder) expect(n).toBe(3); many.add(n); }); }
     expect([...many].sort()).toEqual([3, 4]);
+  });
+});
+
+describe('the steam lid', () => {
+  /** A lid that puffs just when he is over it, or is quiet then. */
+  const scene = (on: boolean, ahead = 9) => { const g = alone(2130), b = g.run.body, v = g.run.street.speed(2130), q = put(g, 'steam', b.x + BODY.half + ahead); q.beat = steamBeat(v, on); return { g, q, b, v, there: (ahead + BODY.half + q.w / 2) / v }; };
+  it('rattles for 0.45 s and puffs every 1.5 s, by its own clock', () => {
+    expect(steamAt(0, 0.1).on).toBe(true); expect(steamAt(0, STEAM.lasts + 0.01).on).toBe(false); expect(steamAt(0, 1.51).on).toBe(true); expect(steamAt(0, 1.4)).toMatchObject({ on: false }); expect(steamAt(0, 1.4).p).toBeGreaterThan(0.2); expect(steamAt(0, 0.9).p).toBe(0);
+    const { g, there } = scene(true), events = pass(g, there - 0.1); expect(has(events, 'steam', 'rattle')).toBe(true); expect(has(events, 'steam', 'puff')).toBe(true); expect(g.view().obstacles[0]!.puff).toBeGreaterThanOrEqual(0.3);
+  });
+  it('a hiccup on it as it puffs is the highest jump in the game, however small it was meant to be', () => {
+    const { g, b, there } = scene(true); pass(g, there - 0.1); hold(g, 0.1); expect(topOf(b)).toBeCloseTo(STEAM.high, 1); expect(STEAM.high).toBeGreaterThan(HIC.big); let top = 0; b.clock = -9; pass(g, 1.3, () => { top = Math.max(top, b.y); }); expect(top).toBeGreaterThan(4.3); expect(b.flying).toBe(false); expect(g.run.fallen).toBeUndefined(); expect(g.progress.met).toContain('steam');
+  });
+  it('whoever only walks over it then is lifted off his feet; with a finger down he walks on; and while it is quiet it is a lid', () => {
+    const walk = scene(true), events = until(walk.g, () => walk.b.flying, 3); expect(has(events, 'steam', 'lift')).toBe(true); expect(hics(events)).toEqual([]); expect(topOf(walk.b)).toBeCloseTo(STEAM.lifts, 1); expect(walk.b.x).toBeLessThan(walk.q.x + walk.q.w);
+    const held = scene(true); pass(held.g, held.there - 0.3); held.g.press(); pass(held.g, 0.6); expect(held.b.flying).toBe(false); expect(held.b.x).toBeGreaterThan(held.q.x + held.q.w); held.g.release(); expect(topOf(held.b)).toBeLessThan(2.6);
+    const quiet = scene(false); pass(quiet.g, quiet.there + 0.5); expect(quiet.b.flying).toBe(false); expect(quiet.b.sinceHic).toBeGreaterThan(2);
+  });
+  it('the o on the pavement knows how far that is', () => {
+    const { g, b, there } = scene(true); pass(g, there - 0.12); g.press(); pass(g, 0.12); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); b.head = 0; until(g, () => !b.flying, 3); expect(b.x).toBeCloseTo(o.x, 0);
+  });
+  it('leaves the street behind it empty for as long as that takes, and puffs under his feet two times in three', () => {
+    let on = 0, off = 0;
+    for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who), all = thingsOf(street); all.forEach((t, i) => { if (t.id !== 'steam') return; const v = street.speed(t.x), next = all[i + 1]; if (steamAt(t.beat!, (STEAM.wakes + 0.6) / v).on) on++; else off++; if (next && next.x < street.at(t.x).door) expect(next.x - BODY.half - t.x - t.w - BODY.half, `seed ${seed}`).toBeGreaterThan(airTime(STEAM.high) * v - 0.05); }); }
+    expect(on).toBeGreaterThan(0); expect(off).toBeGreaterThan(0);
   });
 });

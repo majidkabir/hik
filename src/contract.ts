@@ -8,7 +8,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam'; // band D, from 2050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */

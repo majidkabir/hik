@@ -3,9 +3,9 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
-import { doorAt, shutAt } from './far-e';
+import { doorAt, shutAt, steamAt } from './far-e';
 import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
-import { BUS, CROSSING, CYCLIST, DOG, DRONE, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { BUS, CROSSING, CYCLIST, DOG, DRONE, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, STEAM, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, OTHER, PAPERS, NEARLY, NOD, STARTLE, STEP } from './tuning';
@@ -229,6 +229,12 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       if (q.caught < PAPERS.flies && q.caught + STEP >= PAPERS.flies) emit({ type: 'thing', id: q.id, what: 'down' });
       q.caught += STEP;
       break;
+    case 'steam': { // it rattles and puffs by its own clock from when he is so near. act: 1 while it puffs
+      if (q.caught === undefined) { if (ahead > STEAM.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const { on, p } = steamAt(q.beat ?? 0, q.caught), was = q.act; q.act = on ? 1 : p > 0 && p < 0.3 ? 0.5 : 0;
+      if (q.act !== was && q.act) emit({ type: 'thing', id: q.id, what: on ? 'puff' : 'rattle' });
+      break;
+    }
     case 'bus': // bell, shut, and open again
       if (q.caught !== undefined && (q.caught += STEP) >= BUS.warn + BUS.shut + BUS.folds) q.caught = undefined;
       break;

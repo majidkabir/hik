@@ -10,7 +10,7 @@ import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rollsOver, sitDown, sitsOn, under } from './skate';
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
-import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
+import { bedDown, beds, lifted, steamed, paceIn, playBall, splashes, wades, yawns } from './far';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepBoy } from './band-d';
@@ -20,7 +20,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LEAVES, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT, WORDED, BAND_B } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LEAVES, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, SQUEAK, STEAM, STEP, TEXT, WORDED, BAND_B } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -29,6 +29,8 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
   run.hicX = body.x; run.hicY = undefined;
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
+  const vent = steamed(run.live, body) ? run.live.find(q => q.id === 'steam' && q.act >= 1) : undefined; // band D: over a lid that puffs
+  if (vent) { hic = { ...hic, height: STEAM.high }; vent.harmless = true; did(run, s, vent, 'up'); note(run, vent.id); }
   letOut(body, hic);
   tell(run, s, hic);
 }
@@ -206,6 +208,7 @@ function meetThings(run: Run, s: Session): void {
     if (getsIn(q, b) || sitsOn(q, b)) { if (!run.ride) sitIn(run, s, q); continue; } // band B: he comes down in a trolley, or on a sofa
     if (run.ride?.q === q) continue; // what carries him is not in his way
     if (inTrolley(run.ride) && hangs(q)) continue; // and in a trolley he sits too low for anything that hangs
+    if (lifted(q, b)) { did(run, s, q, 'lift'); note(run, q.id); continue; }
     if (splashes(q, b)) { did(run, s, q, 'slide'); note(run, q.id); continue; }
     const bed = beds(q, b); if (bed) { bedDown(q, b, bed); run.lain = q; q.squash = STEP; did(run, s, q, bed); continue; }
     const at = touch(q, b);

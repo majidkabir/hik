@@ -37,6 +37,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   jogger: [[0, 'tomp'], [0.32, 'morning']],
   mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   squeak: [[0, 'eek']], mower: [[0, 'tock', 1], [0.08, 'whirr', -3]], letterbox: [[0, 'gulp']], leaves: [[0, 'rustle']], cure: [[0, 'tut']], kite: [[0, 'thrum'], [0.12, 'flutter', -4]],
+  steam: [[0, 'puff']],
   paperboy: [[0, 'bundle', 1], [0.1, 'paper', -4]],
   otherhik: [[0, 'otherhic']],
   bus: [[0, 'bin', 1, 0.6], [0.12, 'tock', -4, 0.8]],
@@ -72,6 +73,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
   mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   squeak: ['eek', 'paper'], mower: ['whirr', 'tock'], letterbox: ['gulp', 'flutter', 'hat1'], leaves: ['rustle'], cure: ['ahem', 'tut', 'mmHm'], kite: ['thrum', 'flutter'],
+  steam: ['puff', 'lidrattle'],
   paperboy: ['bundle', 'brring', 'paper'],
   otherhik: ['otherhic', 'flutter'],
   bus: ['busdoor', 'bin', 'tock'],
@@ -314,6 +316,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'otherhik': if (what === 'meet') hit('otherhic', T - 2, { t: 0.05, pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;
       // The paper boy: a small bell behind him, and then every bundle as it comes down, which is the beat to hop in
       case 'paperboy': if (what === 'bell') hit('brring', T - 5, { pan: -0.5, rate: 1.28 }); else if (what === 'down') hit('bundle', T - 3, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break;
+      // The steam lid: iron that rattles, and then the street breathes out
+      case 'steam': if (what === 'rattle' && budget.fair('lidrattle', 1.2)) hit('lidrattle', T - 9, { pan: 0.25 }); if (what === 'puff' && budget.fair('puff', 1.2)) hit('puff', T - 7, { pan: 0.2, rate: 0.95 + 0.1 * rnd() }); if (what === 'up') hit('puff', T - 1, { rate: 0.8 }); break;
       // The night bus: its bell, and 0.45 s later both doors
       case 'bus': if (what === 'bell') hit('busdoor', T - 5, { pan: 0.25, rate: 0.97 + 0.06 * rnd() }); break;
       // A drone: its four rotors, once, when it has found him

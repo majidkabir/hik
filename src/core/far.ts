@@ -1,9 +1,9 @@
 // Version 1.5, band A (780 to 980 m): what the things further out do to him. Each never ends a walk by itself unless it says so.
 // The same few lines are used by the walk (step.ts) and by the copy of him that looks ahead for the x and the o (marks.ts), so that those cannot lie.
-import { catchYawn, lieDown, type Body } from './body';
+import { catchYawn, launch, lieDown, type Body } from './body';
 import type { Live } from './live';
 import { clamp } from './physics';
-import { BODY, CEMENT, FOOTBALL, MATTRESS, PUDDLE, STEP, YAWN } from './tuning';
+import { BODY, CEMENT, FOOTBALL, MATTRESS, PUDDLE, STEAM, STEP, YAWN } from './tuning';
 import type { Emit } from './live';
 
 /** A mattress: is he lying down on it now? 'soft': the middle of his feet comes down on it. 'flop': he walked into it. */
@@ -59,6 +59,14 @@ export function yawns(q: Live, b: Body): boolean {
   return true;
 }
 
+/** Band D, a steam lid: a hiccup that comes out over it while it puffs is not as high as he thought. */
+export const steamed = (live: readonly Live[], b: Body): boolean => live.some(q => q.id === 'steam' && q.act >= 1 && !q.away && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w);
+/** And whoever only walks over it then, with nothing held in, is lifted off his feet. Once for each lid. */
+export function lifted(q: Live, b: Body): boolean {
+  if (q.id !== 'steam' || q.act < 1 || q.harmless || q.away || b.flying || b.holding || b.bed || b.cured > 0 || b.x < q.x + STEAM.at || b.x > q.x + q.w) return false;
+  q.harmless = true; b.clock = 0; b.sinceLand = 0; b.over = undefined; launch(b, STEAM.lifts);
+  return true;
+}
 /** Wet cement: is the middle of his feet in it, and on it? */
 export const wades = (q: Live, b: Body): boolean => q.id === 'cement' && !q.away && !b.flying && b.x > q.x && b.x < q.x + q.w;
 /** How much of his pace is left to him where he is: half of it in wet cement. */

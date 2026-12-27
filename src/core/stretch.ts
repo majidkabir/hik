@@ -9,7 +9,9 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone, runs } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { DOG, LONG, LONG_ROOM, CROSSING, DRONE, FLOWERS, GARAGE, MOWER, SPRINKLER } from './tuning';
+import { THROWS } from './tuning';
+import { steamBeat } from './far-e';
+import { STEAM, DOG, LONG, LONG_ROOM, CROSSING, DRONE, FLOWERS, GARAGE, MOWER, SPRINKLER } from './tuning';
 import { BLINDS, BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, NEWS, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
@@ -59,6 +61,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     ...sizeOf(id, spot, walkSpeed(x)), key: Math.round(spot.from) * 100 + ++count, id, x,
     asleep: id === 'bin' && spot.night > 1, startles: id === 'jogger' && spot.night > 1, ...(id === 'sprinkler' ? { beat: (count * 5 + Math.round(x)) % SPRINKLER.beats * (SPRINKLER.on + SPRINKLER.off) / SPRINKLER.beats } : {}),
     ...(id === 'crossing' ? { beat: (count * 5 + Math.round(x)) % CROSSING.beats * (CROSSING.green + CROSSING.red) / CROSSING.beats } : {}),
+    ...(id === 'steam' ? { beat: steamBeat(speedOn(zones)(x), (count + Math.round(x)) % STEAM.of < STEAM.on) } : {}),
     ...(id === 'garage' ? { beat: (count * 3 + Math.round(x)) % GARAGE.beats * GARAGE.every / GARAGE.beats } : {}),
     ...(id === 'mower' ? { beat: (count * 3 + Math.round(x)) % MOWER.beats * (MOWER.in + MOWER.out) / MOWER.beats } : {}), ...extra,
   });
@@ -131,7 +134,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     }
     return false;
   }
-  const gapTo = (entry: number): number => Math.max(tail === 'newspaper' ? v() * (NEWS.blind + NEWS.clear) : 0, v() * (leave + GAP.notice + entry) * Math.max(tail && BLINDS.includes(tail) ? 1 : 0, s.things.length === 1 && firstSlack || slackAt(back, (back - start) / (end - start)) * between(r, 1, 1 + GAP.spread) * (again && s.things.length === 2 ? AGAIN.then : 1))); // and whatever comes after what blinded him, he has seen again before it
+  const gapTo = (entry: number): number => Math.max(tail === 'newspaper' ? v() * (NEWS.blind + NEWS.clear) : 0, v() * (leave + GAP.notice + entry) * Math.max(tail && (BLINDS.includes(tail) || THROWS.includes(tail)) ? 1 : 0, s.things.length === 1 && firstSlack || slackAt(back, (back - start) / (end - start)) * between(r, 1, 1 + GAP.spread) * (again && s.things.length === 2 ? AGAIN.then : 1))); // and whatever comes after what blinded him, he has seen again before it
 
   // A kerb just past his own first hic, as a present.
   function* gift(): Work {

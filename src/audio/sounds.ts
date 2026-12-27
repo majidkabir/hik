@@ -226,6 +226,9 @@ export const KIT = {
   rustle: () => M([air(0.55, [0, 0, 0.06, 1, 0.35, 0.5, 1, 0], [0, 2600, 0.3, 4200, 1, 3000], 0.5, 240), 0, 0.7], [air(0.5, [0, 0, 0.3, 0.6, 1, 0], [0, 5200, 1, 3800], 0.8, 120), 0.3, 0.3], ...[0.52, 0.66, 0.83].map((t, i): [Buf, number, number] => [tick(2400, 3400, 0.012), t + between(0, 0.03), 0.3 - i * 0.07])),
   // a letterbox swallows a hat: one soft gulp down a tin throat. It falls, so it is no note
   gulp: () => u(through(HI, say(0.16, [0, between(300, 330), 0.5, between(170, 190), 1, between(105, 120)], [[0, 520, 1, 300], [0, 1100, 1, 700], 2400], [0, 0, 0.15, 1, 0.6, 0.7, 1, 0], { oq: 0.4, tilt: 1800, br: 0.1 }), [[310, 1, 0.03], [760, 0.6, 0.02], [1900, 0.3, 0.012]], 0.35)),
+  // a manhole lid on the boil: iron on iron, small and quick; and the steam under it, let go
+  lidrattle: () => M(...Array.from({ length: 6 }, (_, i): [Buf, number, number] => [hit(0.05, by(IRON, 1.6, 0.08), 0.001), i * 0.07 + between(0, 0.012), 0.25 + i * 0.09])),
+  puff: () => M([air(0.55, [0, 0, 0.06, 1, 0.4, 0.55, 1, 0], [0, 900, 0.15, 2600, 1, 1300], 0.7), 0, 0.8], [air(0.3, [0, 0, 0.05, 1, 1, 0], [0, 180, 1, 120], 0.9), 0, 0.6]),
   // a bundle of newspapers on the pavement: all of it at once, flat, and the string
   bundle: () => M([hit(0.11, [[105, 1, 0.04], [190, 0.6, 0.025]], 0.003), 0, 0.9], [air(0.12, [0, 0, 0.05, 1, 0.4, 0.4, 1, 0], [0, 1500, 1, 700], 0.8, 40), 0.002, 0.7]),
   // another Hik: the same accident in another throat, narrower and more surprised. It glides, so it is no note

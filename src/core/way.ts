@@ -2,9 +2,9 @@
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
-import { doorAt } from './far-e';
+import { doorAt, steamAt } from './far-e';
 import { hangs, isPit, landedOn, type Thing, runs } from './things';
-import { BIKES, BIN_SITS, BODY, BUS, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GARAGE, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, OTHER, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
+import { BIKES, BIN_SITS, BODY, BUS, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GARAGE, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, OTHER, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEAM, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -34,7 +34,7 @@ export function meet(pace: Pace, thing: Thing, heardAt?: number): Meeting { retu
 function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'yawn') { const from = (heardAt ?? pace.timeAt(thing.x - YAWN.from - BODY.half)) + YAWN.tell; return { thing, from, to: from + YAWN.lasts }; } // from when it is catching until it is over
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
-  if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
+  if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'steam' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   if (thing.id === 'bus') return { thing, from: pace.timeAt(thing.x + BUS.doors[0] - BUS.half), to: pace.timeAt(thing.x + BUS.doors[1] + BUS.half) }; // from the one door to the other
   if (runs(thing.id)) return meetJogger(pace, thing, thing.id === 'otherhik' ? OTHER.apart : undefined);
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
@@ -162,6 +162,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     if (hop && y(top) > BUS.head) return false;
     const near = [...(m.heardAt === undefined ? [] : [m.heardAt]), ...hics.filter(t => { const front = pace.xAt(t) + BODY.half; return front > thing.x - BUS.hears - BUS.spare && front < thing.x + thing.w + 2 * BODY.half; })];
     return BUS.doors.every(d => near.every(t => t + BUS.warn - spare > at(d + BUS.half) || t + BUS.warn + BUS.shut + spare < at(d - BUS.half)));
+  }
+  if (thing.id === 'steam') { // band D: over it while it puffs, or on it while it does not; and nobody lets go on it: what comes of that is a surprise
+    const began = m.heardAt ?? pace.timeAt(thing.x - STEAM.wakes - BODY.half), near = 2 * BODY.half + 0.1, puffs = (t: number): boolean => [-2 * STEP, 2 * STEP].some(e => steamAt(thing.beat ?? 0, t - began + e).on);
+    for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if (y(t) <= 0 && puffs(t)) return false;
+    return !hics.some(t => { const x = pace.xAt(t); return x > thing.x - near && x < thing.x + thing.w + near; });
   }
   if (thing.id === 'garage') { // band D: on his feet, and the door high enough for how he stands, all the way through and a step before and after
     const began = m.heardAt ?? pace.timeAt(thing.x - GARAGE.wakes - BODY.half);

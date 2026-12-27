@@ -9,7 +9,7 @@ import { riding } from './rare';
 import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf } from './band-d';
-import { doorAt, doorsAt } from './far-e';
+import { doorAt, doorsAt, steamAt } from './far-e';
 import { lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
@@ -174,6 +174,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'otherhik' ? { off: undefined, both: q.caught !== undefined && q.caught < OTHER.hops ? q.caught / OTHER.hops : undefined } : {}),
     ...(q.id === 'paperboy' ? { bundle: Math.min(2, q.caught! / PAPERS.flies), from: (boyOf(run)?.at ?? PAPERS.ahead) + body.x - q.x } : {}),
+    ...(q.id === 'steam' && q.caught !== undefined ? { puff: steamAt(q.beat ?? 0, q.caught).p } : {}),
     ...(q.id === 'bus' ? doorsAt(q.caught) : {}),
     ...(q.id === 'drone' ? { ...droneView(q, body.x, run.street.speed(body.x)), bonk: fallen?.by === 'drone' ? clamp(1 - fallen.t / DRONE.bonk) : undefined } : {}),
     ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),

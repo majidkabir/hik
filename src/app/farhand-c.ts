@@ -24,6 +24,8 @@ const SCENES: Record<string, Scene> = {
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
   paperboy: { things: [['paperboy', 11], ['paperboy', 15], ['paperboy', 19]], touches: [[2.15, 0.1], [3.0, 0.1], [3.85, 0.1]], set: list => list.forEach((q, i) => { q.nth = i; }) }, // three hops in his beat
+  steam: { things: [['steam', 8.5]], touches: [[1.2, 0.72]], set: ([q]) => { q!.beat = 1.5 + 0.18 - 8.6 / 4.68; } }, // he lets go on it as it puffs
+  'steam.lift': { things: [['steam', 8.5]], set: ([q]) => { q!.beat = 1.5 + 0.18 - 8.6 / 4.68; } },
   otherhik: { things: [['otherhik', 7]] },
   'otherhik.bin': { things: [['otherhik', 7.5], ['bin', 5.9]], touches: [[0.45, 1.2]] }, // they cross over a bin
   bus: { things: [['bus', 8]], touches: [[1.75, 1.15]] }, // quiet, all the way through

@@ -1,5 +1,5 @@
 // Band D of the further things, from 2050 m: what each of them does at which moment. Pure clocks and sizes, so that the walk (live.ts), the way-finder (way.ts) and the picture (view.ts) all say the same.
-import { BUS, GARAGE } from './tuning';
+import { BUS, GARAGE, STEAM } from './tuning';
 
 /** A garage door, so long after its round began: how high its underside is, metres from the pavement, and which way it is going. `beat`: where in its round it began. */
 export function doorAt(beat: number, since: number): { gap: number; dir: 1 | -1 } {
@@ -15,3 +15,10 @@ export function doorsAt(since: number | undefined): { doors: number; warn: numbe
 }
 /** Are they shut then? */
 export const shutAt = (since: number): boolean => since >= BUS.warn && since < BUS.warn + BUS.shut;
+/** A steam lid, so long after its round began: is it letting off steam; and `p`, 0..1 through one puff for the picture: to 0.3 it rattles, then up and down again. `beat`: where in its round it began. */
+export function steamAt(beat: number, since: number): { on: boolean; p: number } {
+  const { every, lasts, warns, rises } = STEAM, u = (beat + Math.max(0, since)) % every;
+  return { on: since >= 0 && u < lasts, p: u < rises ? 0.3 + 0.7 * u / rises : u >= every - warns ? 0.3 * (u - every + warns) / warns : 0 };
+}
+/** Where in its round a lid has to begin so that it puffs just when he is over it; or so that it is quiet then. */
+export const steamBeat = (speed: number, on: boolean): number => { const there = (STEAM.wakes + 0.6) / speed, at = on ? STEAM.lasts / 2 : STEAM.lasts + 0.3; return ((at - there) % STEAM.every + STEAM.every) % STEAM.every; };

@@ -9,6 +9,7 @@ import * as drone from './further/drone';
 import * as garage from './further/garage';
 import * as otherhik from './further/otherhik';
 import * as paperboy from './further/paperboy';
+import * as steam from './further/steam';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -27,6 +28,7 @@ export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
       const u = Math.min(1, o.bundle), c = p.ctx; c.save(); c.translate(((o.from ?? 0) + 1) * 100 * (1 - u), 0); // out of his hand, in a low bow, to where it lies
       paperboy.draw(c, { ...base(p, o, e), mode: 'bundle', y: 1.2 * (1 - u * u), spin: (1 - u) * -5, landed: u < 1 ? 0 : 2 - o.bundle }); c.restore(); return true;
     }
+    case 'steam': steam.draw(p.ctx, { ...base(p, o, e), puff: o.puff }); return true;
     case 'garage': garage.draw(p.ctx, { ...base(p, o, e), gap: o.roll?.gap, dir: o.roll?.dir }); return true;
     default: return false;
   }

@@ -167,8 +167,8 @@ describe('the thumb comes back', () => {
     fallOver(g); again(g); fallOver(g, 'lamp'); again(g); expect(g.progress.memory.stuck).toEqual({ by: 'lamp', n: 1 }); expect(g.run.help).toBeUndefined(); // something else between
     fallOver(g, 'lamp'); again(g); expect(g.run.help).toEqual({ id: 'lamp' }); expect(HELP.short).toBe(100); expect(KINDER.twice).toBe(2);
   });
-  it('whatever it is, somebody who does what the thumb says gets past it, whenever his own hic is due', () => {
-    const kinds = (Object.keys(SIZE) as ObstacleId[]).filter(id => id !== 'kerb'), shown: Record<string, number> = {};
+  it('whatever it is, somebody who does what the thumb says gets past it, whenever his own hic is due', () => { // not the boom: this is 15 m from home, where he is so slow that he would be under it for longer than anybody can hold, and it never stands before 1400 m. Its way is in tests/far-c.test.ts
+    const kinds = (Object.keys(SIZE) as ObstacleId[]).filter(id => id !== 'kerb' && id !== 'boom'), shown: Record<string, number> = {};
     for (const id of kinds) for (const head of [0, 0.5, 1, 1.5, 2]) {
       const g = stuckOn(id); until(g, () => !g.run.body.flying); g.run.body.clock = head; // his own hic comes at another moment each time
       const q = put(g, id, g.run.body.x + 13); Object.assign(q, sizeOf(id, spotAt(q.x), walkSpeed(q.x))); // as the street would have it: the ducks bring two of the children to somebody this slow

@@ -220,10 +220,10 @@ export const ALARM = { hears: 4, lasts: 4, times: 2, shame: 0.6 };
 export const BALL = { speed: 0.8, startsAt: 8.6, pace: 5.5, high: 1.75, low: 0.28, g: 9, top: 0.92 };
 /**
  * The boom of a level crossing. It begins its round when his toes are `wakes` metres from the post: `up` seconds up, the last `warn` of them with its bell going, `moves` seconds on its way down, `down` seconds down, and up again.
- * `beats`: where in that round it begins, so that it is either down for all the time that he is under it, or up. Down, he ducks (`thick`: a boom); up, he walks, and whoever jumps then may meet it on its way to the sky.
+ * The round is counted in the metres that he walks, `pace` of them to a second, so that it is the same for everybody. `beats`: where in it the boom begins, so that it is either down for all the time that he is under it, or up. Down, he ducks (`thick`: a boom); up, he walks, and whoever jumps then may meet it on its way to the sky.
  * `post`: metres from its front edge to where the boom begins; `clear`: so near the post nothing of it counts. `lean`: how far up it goes, radians.
  */
-export const BOOM = { wakes: 7, up: 1.7, warn: 0.5, moves: 0.3, down: 1.4, beats: { down: 1.0, up: 2.5 }, post: 0.15, clear: 0.15, long: 2.5, thick: 0.14, lean: 1.36 };
+export const BOOM = { wakes: 7, pace: 4.65, up: 1.7, warn: 0.5, moves: 0.3, down: 1.4, beats: { down: 1.0, up: 2.5 }, post: 0.15, clear: 0.15, long: 2.5, thick: 0.14, lean: 1.36 };
 /**
  * A garden trampoline, and a garden shed right behind it. Come down on it, and it throws him `throws` metres up, whatever he does with his thumb: over the shed. Walk into it and he falls over it; jump over it and there is the shed,
  * from `shed` to `ends` metres behind its front edge, `wall` metres high at its sides and `roof` in the middle. When it has thrown him, neither is in his way any more. `rings`: seconds that it rings, for the eye.

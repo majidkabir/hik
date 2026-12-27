@@ -81,8 +81,8 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   if (thing.id === 'alarm') return heardAt !== undefined || !hop || !isLoud(hop.height + 0.02) || hop.t < from - STEP || hop.t > to + STEP; // band C: nothing loud where it can hear. (Once it is off, it is off.)
   if (thing.id === 'beachball') return thing.tall ? [from, (from + to) / 2, to].every(t => y(t) + BODY.stand < BALL.high - 0.08) : y(from) > BALL.top && y(to) > BALL.top; // band C: under the high one, on his feet or in a small hop, and over the low one
   if (thing.id === 'boom') { // band C: up for as long as he is under it, or his knees bent; and on his feet either way
-    const began = m.heardAt ?? pace.timeAt(thing.x - BOOM.wakes - BODY.half); if (hop && hop.t < to && hop.t + airTime(hop.height) > from) return false;
-    return (held(from) && held(to)) || [-0.05, 0.25, 0.5, 0.75, 1.05].every(k => boomAt(thing.beat ?? BOOM.beats.down, from + (to - from) * k - began).up >= 1);
+    if (hop && hop.t < to && hop.t + airTime(hop.height) > from) return false;
+    return (held(from) && held(to)) || [-0.05, 0.25, 0.5, 0.75, 1.05].every(k => boomAt(thing.beat ?? BOOM.beats.down, (BOOM.wakes + (thing.w + 2 * BODY.half) * k) / BOOM.pace).up >= 1);
   }
   if (thing.id === 'hose') { // over it for as long as it is tight and he is at it
     const tight = (m.heardAt ?? pace.timeAt(thing.x - HOSE.from - BODY.half)) + HOSE.tell, a = Math.max(from, tight) - 2 * STEP, b = Math.min(to, tight + HOSE.tight) + 2 * STEP;

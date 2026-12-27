@@ -8,7 +8,7 @@ export const EN: Lines = {
 [sent:milk !gave #errand] Sent out for milk.
 [sent:milk !gave #errand] Sent out for milk. Only milk.
 [sent:milk !gave #errand] It was one pint of milk.
-[sent:milk !gave #errand] Went to get milk. We drink it black now.
+[sent:milk !gave #errand] Went for milk. We take our tea black now.
 [sent:milk !gave #errand] Went out for milk. The shop is next door.
 [sent:pate !gave #errand] Sent out for liver pâté.
 [sent:bread !gave #errand] Sent out for bread. The good kind.
@@ -105,7 +105,7 @@ export const EN: Lines = {
 [pic:waltz waltz] Last seen dancing with a jogger. / The jogger was only trying to get past.
 [waltz] Had one waltz on the pavement. / There was no music.
 [look] Walked straight over a hole. / Nobody has mentioned it.
-[duckling] Jumped a whole family of ducks. / They ducked.
+[duckling] Jumped a whole family of ducks. / The ducks were not consulted.
 [ear] Hiccuped in the ear of a lamp post. / It says it is fine. Very loudly.
 [by:jogger] Met somebody out running, {n} m too far. / Only one of them meant to be there.
 [by:jogger] Somebody said good morning. / It was a bit early for that.
@@ -133,7 +133,7 @@ export const EN: Lines = {
 [pic:hand] Somebody drew a door, to help. / It was nearly a good idea.
 [pic:moon] Last seen in front of the moon. / The moon had come down to look.
 [left pic:fall] Sat down {left} m before the door. / We could see each other.
-[doors3 #doors] Passes by every half a minute. / We have stopped waving.
+[doors3 #doors] Passes by twice a minute. / We have stopped waving.
 [near !pic:door #doors] Was {cm} cm from the door. / Is now {n} m from the door.
 [door !pic:door #doors] Walked {n} m past the right house. / It was the one with the light on.
 [startle !by:lamp] A lamp post got a fright on the way. / It would like an apology.
@@ -181,7 +181,7 @@ export const EN: Lines = {
 [=gag:spoon] bring the spoon as well.
 [=gag:withThePost] fits through the letter box.
 [=gag:highDoor] ring once. Then wait.
-[=gag:birdBox] the birds want a word.
+[=gag:birdBox] the birds would like some sleep.
 [=gag:overRoof] use the door this time.
 [=gag:lace] bring scissors.
 [=door] stop at the door. Not after.
@@ -204,7 +204,7 @@ export const EN: Lines = {
 [=belly] this side up.
 [=waltz] the next dance is ours.
 [=look] do not say "hole".
-[=duckling] the ducks want a word.
+[=duckling] the ducks have questions.
 [=ear] say sorry. In its other ear.
 [=by:jogger] walk. Don't run.
 [=word] read it aloud.
@@ -236,7 +236,7 @@ export const EN: Lines = {
 [tonight:tidy] Somebody has tidied up. / Everything is back where it belongs. / One thing is {n} m from where it belongs. / put back.
 [tonight:hush woken] Please read this quietly. / They had only just gone to sleep. / {woken} of them are up again. / shh.
 [tonight:hush !woken] Please read this quietly. / They have only just gone to sleep. / One of them on the pavement. {n} m off. / shh.
-[tonight:birthday] The hat had a birthday. / It was only going to be close family. / Now there are {hats} hats, and nobody will leave. / save us some cake.
+[tonight:birthday] The hat had a birthday party. / It was only going to be close family. / Now there are {hats} hats, and nobody will leave. / save us some cake.
 [tonight:ducks] The ducks are moving house. / Somebody offered to help carry. / The ducks have arrived. {n} m ago. / look between the ducks.
 [tonight:morning] It is morning already. / We kept dinner warm. Now it's breakfast. / Last seen {n} m from the table. / two eggs. Ask how.
 [tonight:laundry] Washing day. Everything is out. / So is one of us. {n} m out. / Only one sock came back. / hang up to dry.

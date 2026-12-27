@@ -28,6 +28,36 @@ import * as trampoline from './trampoline';
 import * as alarm from './alarm';
 import * as boom from './boom';
 import * as beachball from './beachball';
+import * as underpass from './underpass';
+import * as bags from './bags';
+import * as scaffold from './scaffold';
+import * as balloons from './balloons';
+import * as duckling from './duckling';
+import * as bucket from './bucket';
+import * as blower from './blower';
+import * as stairs from './stairs';
+import * as photo from './photo';
+import * as geese from './geese';
+import * as scooters from './scooters';
+import * as paperboy from './paperboy';
+import * as steam from './steam';
+import * as swing from './swing';
+import * as garage from './garage';
+import * as gnomes from './gnomes';
+import * as otherhik from './otherhik';
+import * as fog from './fog';
+import * as bus from './bus';
+import * as drone from './drone';
+import * as bubble from './bubble';
+import * as band from './band';
+import * as castle from './castle';
+import * as carpet from './carpet';
+import * as feather from './feather';
+import * as plank from './plank';
+import * as revolving from './revolving';
+import * as fountain from './fountain';
+import * as springs from './springs';
+import * as walkway from './walkway';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -65,6 +95,36 @@ export const THINGS: Record<string, Thing> = {
   alarm: thing(alarm.draw, [{ name: 'asleep, armed', s: { t: 0.35 }, w: 2.6, key: true }, { name: 'alarm', s: { t: 0.7, alarm: 1 }, w: 2.6, x: 0.7, key: true }, { name: 'alarm, other lamp', s: { t: 0.87, alarm: 1 }, w: 2.6, x: 0.7 }, { name: 'ashamed', s: { t: 0.7, shame: 1 }, w: 2.6 }]),
   boom: thing(boom.draw, [{ name: 'down: duck', s: { t: 0.7 }, w: 2.9, x: 0.7, key: true }, { name: 'going up 0.5', s: { t: 0.7, up: 0.5 }, w: 2.9, x: 0.7, up: 2.6 }, { name: 'up', s: { t: 0.7, up: 1 }, w: 2.9, x: 0.7, up: 3, key: true }, { name: 'tell: warn', s: { t: 0.72, up: 1, warn: 1 }, w: 2.9, x: 0.7, up: 3, key: true }]),
   beachball: thing(beachball.draw, [{ name: 'high', s: { t: 0.7, y: 1.5, spin: 0.4, trail: [{ x: 0.9, y: 1.5 }, { x: 1.25, y: 1.15 }, { x: 1.5, y: 0.7 }] }, w: 1.8, up: 2.6, key: true }, { name: 'lands', s: { t: 0.7, y: 0, land: 0.5, spin: 1.5 }, w: 1.2 }, { name: 'low', s: { t: 0.7, y: 0.25, spin: 2.2, trail: [{ x: 0.85, y: 0.5 }, { x: 1.1, y: 0.38 }] }, w: 1.5, key: true }]),
+  underpass: thing(underpass.draw, [{ name: 'the mouth and inside', s: { t: 0.7, len: 12, to: 7.4 }, w: 7, x: 0.3, up: 3.2, key: true }, { name: 'echo going out', s: { t: 0.7, len: 12, from: 0.6, to: 7.4, echo: 0.3, echoX: 3.6 }, w: 7, x: -0.6, up: 3.2 }, { name: 'echo coming back', s: { t: 0.7, len: 12, from: 0.6, to: 7.4, echo: 0.75, echoX: 3.6 }, w: 7, x: -0.6, up: 3.2, key: true }, { name: 'the end', s: { t: 0.7, len: 12, from: 7 }, w: 6, x: -6.7, up: 3.2 }]),
+  bags: thing(bags.draw, [{ name: 'tell: offer', s: { t: 0.7 }, w: 1, x: 1, key: true }, { name: 'carried', s: { t: 0.7, mode: 'carried' }, w: 0.6, x: 0.6 }, { name: 'carried, heavy', s: { t: 0.85, mode: 'carried', heavy: 1 }, w: 0.6, x: 0.6, key: true }, { name: 'her door', s: { t: 0.7, mode: 'door' }, w: 1, x: 0.7 }, { name: 'thanks', s: { t: 0.7, mode: 'door', thanks: 1 }, w: 1, x: 1.2, key: true }]),
+  scaffold: thing(scaffold.draw, [{ name: 'the high road', s: { t: 0.7, len: 7 }, w: 7.2, x: 0.3, up: 3, key: true }, { name: 'he landed on it', s: { t: 1.4, len: 7, bounce: 0.8, landX: 3 }, w: 7.2, x: 0.3, up: 3 }]),
+  balloons: thing(balloons.draw, [{ name: 'tied', s: { t: 0.7 }, w: 0.9, x: 0.5, up: 2.6, key: true }, { name: 'held', s: { t: 0.9, held: true }, w: 0.7, x: 0.6, up: 2.6 }, { name: 'carrying: strain', s: { t: 0.7, held: true, strain: 1 }, w: 0.7, x: 0.6, up: 2.6, key: true }, { name: 'away 0.4', s: { t: 0.7, held: true, away: 0.4 }, w: 1.2, x: 0.6, up: 2.9 }]),
+  duckling: thing(duckling.draw, [{ name: 'lost: peeps', s: { t: 0.2 }, w: 0.6, key: true }, { name: 'looks the other way', s: { t: 2.3 }, w: 0.6 }, { name: 'on his hat', s: { t: 0.7, mode: 'hat' }, w: 0.5 }, { name: 'on his hat, in the air', s: { t: 0.7, mode: 'hat', air: 1 }, w: 0.5, key: true }, { name: 'home 0.4', s: { t: 0.7, mode: 'home', p: 0.4 }, w: 1, x: 1.2, key: true }, { name: 'home', s: { t: 0.7, mode: 'home', p: 1 }, w: 1, x: 0.6 }]),
+  bucket: thing(bucket.draw, [{ name: 'swings away', s: { t: 0.7, angle: 0.55, speed: 0.3 }, w: 1.6, x: 1.5, up: 3.1, key: true }, { name: 'coming through', s: { t: 0.7, angle: 0, speed: -1 }, w: 1.6, x: 1.5, up: 3.1, key: true }, { name: 'the other end', s: { t: 0.7, angle: -0.6, speed: 0 }, w: 1.6, x: 1.5, up: 3.1 }]),
+  blower: thing(blower.draw, [{ name: 'hums', s: { t: 0.7 }, w: 1, x: 1.2 }, { name: 'tell: rev', s: { t: 0.7, rev: 1 }, w: 1, x: 1.3, key: true }, { name: 'on', s: { t: 0.7, on: 1, reach: 3 }, w: 1, x: 3.2, key: true }]),
+  stairs: thing(stairs.draw, [{ name: 'the next one', s: { t: 0.7 }, w: 3.8, key: true }, { name: 'on step 2', s: { t: 0.7, lit: 2, since: 0.3 }, w: 3.8, key: true }, { name: 'on the way down', s: { t: 0.9, lit: 8, since: 0.6 }, w: 3.8 }]),
+  photo: thing(photo.draw, [{ name: 'under the cloth', s: { t: 0.7 }, w: 1.3, x: 0.4 }, { name: 'tell: three', s: { t: 0.7, count: 3 }, w: 1.3, x: 0.4, up: 2.4, key: true }, { name: 'one', s: { t: 0.7, count: 1 }, w: 1.3, x: 0.4, up: 2.4 }, { name: 'flash', s: { t: 0.7, count: 1, flash: 0.5 }, w: 1.3, x: 0.8, up: 2.9, key: true }, { name: 'got it', s: { t: 0.7, got: 1 }, w: 1.3, x: 0.4, up: 2.4, key: true }]),
+  geese: thing(geese.draw, [{ name: 'in a row', s: { t: 0.2 }, w: 2.3, key: true }, { name: 'she looks back', s: { t: 1.25 }, w: 2.3 }, { name: 'honk', s: { t: 0.7, honk: 1 }, w: 2.6, x: 0.9, key: true }]),
+  scooters: thing(scooters.draw, [{ name: 'the first, rings', s: { t: 0.7, bell: 1 }, w: 1.4, key: true }, { name: 'the second', s: { t: 0.8, kid: 1 }, w: 1.4 }, { name: 'the third: whee', s: { t: 0.9, kid: 2, whee: 1 }, w: 1.4, key: true }]),
+  paperboy: thing(paperboy.draw, [{ name: 'rides', s: { t: 0.7 }, w: 1.6 }, { name: 'tell: arm back', s: { t: 0.75, wind: 1, beat: 0.5 }, w: 1.6, key: true }, { name: 'thrown', s: { t: 0.8, wind: -1 }, w: 1.8, key: true }, { name: 'bundle flies', s: { t: 0.7, mode: 'bundle', y: 0.9, spin: 0.8 }, w: 0.6, up: 1.6 }, { name: 'bundle lands', s: { t: 0.7, mode: 'bundle', landed: 0.8 }, w: 0.7, key: true }]),
+  steam: thing(steam.draw, [{ name: 'quiet', s: { t: 0.2 }, w: 1, up: 2.2 }, { name: 'peeks', s: { t: 1.7 }, w: 1, up: 2.2 }, { name: 'tell: rattles', s: { t: 0.7, puff: 0.2 }, w: 1, up: 2.2, key: true }, { name: 'puff', s: { t: 0.7, puff: 0.6 }, w: 1, up: 2.2, key: true }]),
+  swing: thing(swing.draw, [{ name: 'comes back for him', s: { t: 0.7, angle: -0.5 }, w: 2.1, x: 1, up: 2.5, key: true }, { name: 'forward', s: { t: 0.7, angle: 0.7 }, w: 2.6, up: 2.5 }, { name: 'let go', s: { t: 0.7, angle: 0.9, thrown: 0.8 }, w: 2.8, up: 2.5, key: true }]),
+  garage: thing(garage.draw, [{ name: 'shut', s: { t: 0.7, gap: 0 }, w: 1.6, up: 2.7 }, { name: 'going up: duck', s: { t: 0.7, gap: 0.7, dir: 1 }, w: 1.6, up: 2.7, key: true }, { name: 'up', s: { t: 0.7, gap: 1.6, dir: 0 }, w: 1.6, up: 2.7 }, { name: 'coming down', s: { t: 0.72, gap: 1.1, dir: -1 }, w: 1.6, up: 2.7, key: true }]),
+  gnomes: thing(gnomes.draw, [{ name: 'to attention', s: { t: 0.7 }, w: 3.4, key: true }, { name: 'tell: the first sways', s: { t: 0.82, sway: 1 }, w: 3.4 }, { name: 'fall 2.5', s: { t: 0.7, fall: 2.5 }, w: 3.4, key: true }, { name: 'all down: a ramp', s: { t: 0.7, fall: 6 }, w: 3.6, key: true }]),
+  otherhik: thing(otherhik.draw, [{ name: 'walks', s: { t: 0.7 }, w: 0.8, x: 0.7, key: true }, { name: 'tell: sees him', s: { t: 0.7, meet: 1 }, w: 0.8, x: 0.7 }, { name: 'the hiccup they share', s: { t: 0.7, meet: 1, hic: 0.5 }, w: 0.8, x: 0.7, up: 2.4, key: true }]),
+  fog: thing(fog.draw, [{ name: 'he sees 3 m', s: { t: 0.7, view: { w: 7.5, h: 3 }, pings: [{ x: 5.6, k: 0.3 }] }, w: 7.4, x: 0, up: 3, key: true }, { name: 'thin, a sound up high', s: { t: 2, view: { w: 7.5, h: 3 }, thick: 0.5, pings: [{ x: 6, y: 1.8, k: 0.6 }] }, w: 7.4, x: 0, up: 3 }]),
+  bus: thing(bus.draw, [{ name: 'doors open', s: { t: 0.7, doors: 1 }, w: 5.6, x: 0.6, up: 2.8, key: true }, { name: 'tell: warn', s: { t: 0.7, doors: 1, warn: 1 }, w: 5.6, x: 0.6, up: 2.8 }, { name: 'half shut', s: { t: 0.7, doors: 0.5, warn: 1 }, w: 5.6, x: 0.6, up: 2.8 }, { name: 'shut', s: { t: 0.7 }, w: 5.6, x: 0.6, up: 2.8, key: true }]),
+  drone: thing(drone.draw, [{ name: 'hovers, 5 left', s: { t: 0.7 }, w: 0.7, x: 0.7, up: 2.9, key: true }, { name: '2 left', s: { t: 0.95, left: 2 }, w: 0.7, x: 0.7, up: 2.9 }, { name: 'bonk', s: { t: 0.72, bonk: 0.8 }, w: 0.7, x: 0.7, up: 2.9, key: true }, { name: 'away 0.4', s: { t: 0.7, away: 0.4 }, w: 1.2, x: 0.7, up: 3.2 }]),
+  bubble: thing(bubble.draw, [{ name: 'waits, with its pot', s: { t: 0.7, pot: true }, w: 1, x: 1.3, up: 2, key: true }, { name: 'floats', s: { t: 1.1, y: 0.9 }, w: 1, x: 0.9, up: 2.7, key: true }, { name: 'pop 0.4', s: { t: 0.7, y: 0.9, pop: 0.4 }, w: 1.3, x: 1.3, up: 3 }]),
+  band: thing(band.draw, [{ name: 'tuba: high', s: { t: 0.7 }, w: 0.9, x: 0.6, up: 2.2, key: true }, { name: 'drum', s: { t: 0.72, who: 'drum' }, w: 0.9, x: 0.6 }, { name: 'flute: low', s: { t: 0.9, who: 'flute' }, w: 0.8, x: 0.6, key: true }, { name: 'tuba, he went over', s: { t: 0.8, awe: 1 }, w: 0.9, x: 0.8, up: 2.4 }]),
+  castle: thing(castle.draw, [{ name: 'breathes, first star', s: { t: 0.7 }, w: 3.9, up: 2.8, key: true }, { name: 'second landing', s: { t: 0.7, spot: 1, press: 1, done: 1 }, w: 3.9, up: 2.8, key: true }]),
+  carpet: thing(carpet.draw, [{ name: 'tell: it comes rolling', s: { t: 0.7, len: 2.5 }, w: 0.6, x: 3.2, key: true }, { name: 'nearly out', s: { t: 0.7, len: 4.4, full: 5 }, w: 0.6, x: 4.9 }, { name: 'he is on it', s: { t: 0.7, len: 5, full: 5, on: 1 }, w: 0.6, x: 5.4, key: true }]),
+  feather: thing(feather.draw, [{ name: 'the fight', s: { t: 0.7 }, w: 1.3, x: 1.8, up: 3.1, key: true }, { name: 'a face', s: { t: 1.5 }, w: 1.3, x: 1.8, up: 3.1 }, { name: 'the one that finds him', s: { t: 0.7, mode: 'feather', y: 1.2 }, w: 0.6, x: 0.6 }, { name: 'tickle', s: { t: 0.72, mode: 'feather', y: 0.8, tickle: 1 }, w: 0.6, x: 0.8, key: true }]),
+  plank: thing(plank.draw, [{ name: 'over the trench', s: { t: 0.7 }, w: 5, x: 0.9, key: true }, { name: 'he is on it', s: { t: 0.7, hikX: 1.6 }, w: 5, x: 0.9 }, { name: 'a small one got out: wobble', s: { t: 0.74, hikX: 2.4, wobble: 1 }, w: 5, x: 0.9, key: true }]),
+  revolving: thing(revolving.draw, [{ name: 'far side open', s: { t: 0.7, turn: 0.1 }, w: 2, up: 2.7, key: true }, { name: 'shut to the far side', s: { t: 0.7, turn: 0.8 }, w: 2, up: 2.7, key: true }, { name: 'put out right', s: { t: 0.7, turn: 0.2, spat: 1 }, w: 2.2, up: 2.7 }, { name: 'put out wrong', s: { t: 0.7, turn: 1.7, spat: 1, wrong: true }, w: 2, x: 0.8, up: 2.7 }]),
+  fountain: thing(fountain.draw, [{ name: 'quiet', s: { t: 0.7, jets: [0, 0, 0] }, w: 3.5 }, { name: 'tell: the first fills its cheeks', s: { t: 0.7, jets: [0.2, 0, 0] }, w: 3.5, key: true }, { name: 'one up, the next fills', s: { t: 0.7, jets: [1, 0.15, 0] }, w: 3.5, key: true }, { name: 'in turn', s: { t: 0.7, jets: [0.4, 1, 0.2] }, w: 3.5 }]),
+  springs: thing(springs.draw, [{ name: 'the pair', s: { t: 0.7 }, w: 0.8, key: true }, { name: 'a beat on', s: { t: 0.95 }, w: 0.8 }, { name: 'worn', s: { t: 0.7, mode: 'worn' }, w: 0.4, x: 0.4 }, { name: 'worn, landing', s: { t: 0.7, mode: 'worn', squash: 1 }, w: 0.4, x: 0.4, key: true }]),
+  walkway: thing(walkway.draw, [{ name: 'runs', s: { t: 0.7, len: 6 }, w: 6.6, x: 0.6, key: true }, { name: 'he is on it', s: { t: 0.83, len: 6, on: 1 }, w: 6.6, x: 0.6 }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

@@ -43,6 +43,11 @@ import * as paperboy from './paperboy';
 import * as steam from './steam';
 import * as swing from './swing';
 import * as garage from './garage';
+import * as gnomes from './gnomes';
+import * as otherhik from './otherhik';
+import * as fog from './fog';
+import * as bus from './bus';
+import * as drone from './drone';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -95,6 +100,11 @@ export const THINGS: Record<string, Thing> = {
   steam: thing(steam.draw, [{ name: 'quiet', s: { t: 0.2 }, w: 1, up: 2.2 }, { name: 'peeks', s: { t: 1.7 }, w: 1, up: 2.2 }, { name: 'tell: rattles', s: { t: 0.7, puff: 0.2 }, w: 1, up: 2.2, key: true }, { name: 'puff', s: { t: 0.7, puff: 0.6 }, w: 1, up: 2.2, key: true }]),
   swing: thing(swing.draw, [{ name: 'comes back for him', s: { t: 0.7, angle: -0.5 }, w: 2.1, x: 1, up: 2.5, key: true }, { name: 'forward', s: { t: 0.7, angle: 0.7 }, w: 2.6, up: 2.5 }, { name: 'let go', s: { t: 0.7, angle: 0.9, thrown: 0.8 }, w: 2.8, up: 2.5, key: true }]),
   garage: thing(garage.draw, [{ name: 'shut', s: { t: 0.7, gap: 0 }, w: 1.6, up: 2.7 }, { name: 'going up: duck', s: { t: 0.7, gap: 0.7, dir: 1 }, w: 1.6, up: 2.7, key: true }, { name: 'up', s: { t: 0.7, gap: 1.6, dir: 0 }, w: 1.6, up: 2.7 }, { name: 'coming down', s: { t: 0.72, gap: 1.1, dir: -1 }, w: 1.6, up: 2.7, key: true }]),
+  gnomes: thing(gnomes.draw, [{ name: 'to attention', s: { t: 0.7 }, w: 3.4, key: true }, { name: 'tell: the first sways', s: { t: 0.82, sway: 1 }, w: 3.4 }, { name: 'fall 2.5', s: { t: 0.7, fall: 2.5 }, w: 3.4, key: true }, { name: 'all down: a ramp', s: { t: 0.7, fall: 6 }, w: 3.6, key: true }]),
+  otherhik: thing(otherhik.draw, [{ name: 'walks', s: { t: 0.7 }, w: 0.8, x: 0.7, key: true }, { name: 'tell: sees him', s: { t: 0.7, meet: 1 }, w: 0.8, x: 0.7 }, { name: 'the hiccup they share', s: { t: 0.7, meet: 1, hic: 0.5 }, w: 0.8, x: 0.7, up: 2.4, key: true }]),
+  fog: thing(fog.draw, [{ name: 'he sees 3 m', s: { t: 0.7, view: { w: 7.5, h: 3 }, pings: [{ x: 5.6, k: 0.3 }] }, w: 7.4, x: 0, up: 3, key: true }, { name: 'thin, a sound up high', s: { t: 2, view: { w: 7.5, h: 3 }, thick: 0.5, pings: [{ x: 6, y: 1.8, k: 0.6 }] }, w: 7.4, x: 0, up: 3 }]),
+  bus: thing(bus.draw, [{ name: 'doors open', s: { t: 0.7, doors: 1 }, w: 5.6, x: 0.6, up: 2.8, key: true }, { name: 'tell: warn', s: { t: 0.7, doors: 1, warn: 1 }, w: 5.6, x: 0.6, up: 2.8 }, { name: 'half shut', s: { t: 0.7, doors: 0.5, warn: 1 }, w: 5.6, x: 0.6, up: 2.8 }, { name: 'shut', s: { t: 0.7 }, w: 5.6, x: 0.6, up: 2.8, key: true }]),
+  drone: thing(drone.draw, [{ name: 'hovers, 5 left', s: { t: 0.7 }, w: 0.7, x: 0.7, up: 2.9, key: true }, { name: '2 left', s: { t: 0.95, left: 2 }, w: 0.7, x: 0.7, up: 2.9 }, { name: 'bonk', s: { t: 0.72, bonk: 0.8 }, w: 0.7, x: 0.7, up: 2.9, key: true }, { name: 'away 0.4', s: { t: 0.7, away: 0.4 }, w: 1.2, x: 0.7, up: 3.2 }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

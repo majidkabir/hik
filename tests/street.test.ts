@@ -1,3 +1,4 @@
+import { runs } from '../src/core/things';
 import { describe, expect, it } from 'vitest';
 import type { ObstacleId, TrickId } from '../src/contract';
 import { createStreet } from '../src/core/street';
@@ -83,7 +84,7 @@ describe('the tricks of section 3', () => {
     expect(all.some(s => s.zones.some(z => z.ids.length === 2))).toBe(true);
   });
   it('starts on a clear stretch', () => {
-    for (const s of all) for (const z of s.zones) for (const t of s.things) if (t.id !== 'jogger') expect(t.x + t.w <= z.from || t.x >= z.from, `${t.id} at ${t.x}, trick at ${z.from}`).toBe(true);
+    for (const s of all) for (const z of s.zones) for (const t of s.things) if (!runs(t.id)) expect(t.x + t.w <= z.from || t.x >= z.from, `${t.id} at ${t.x}, trick at ${z.from}`).toBe(true);
   });
   it('one eye shut: everything in it has a copy 1.6 m away, and is a thing that can be there twice', () => {
     for (const { s, from, to } of uses('oneEye')) for (const t of s.things) if (t.x >= from && t.x + t.w <= to && t.id !== 'jogger') {

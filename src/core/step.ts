@@ -7,7 +7,7 @@ import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
 import { catches, clearance, fallKind, gone, hear, lidUnder, liftsPole, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
-import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rollsOver, sitDown, sitsOn, under } from './skate';
+import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLeft, rollsOver, sitDown, sitsOn, under } from './skate';
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
@@ -76,7 +76,7 @@ export function step(run: Run, s: Session): void {
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
   stepThings(run.live, front, s.emit, !!run.body.nearly);
   for (const q of run.live) if (liftsPole(q, run.body)) s.emit({ type: 'watchman', up: true }); // band B: the watchman has his pole in the air
-  if (onSofa(run.ride)) for (const q of run.live) if (q !== run.ride!.q && q.x - front < ASIDE.ahead) q.away = true; // whatever stands in the way steps aside for a sofa
+  if (onSofa(run.ride)) { const reach = Math.min(ASIDE.ahead, rideLeft(run.ride!) * run.street.speed(run.body.x) + 0.3); for (const q of run.live) if (q !== run.ride!.q && q.x - front < reach) q.away = true; } // whatever he would get to while he sits steps aside for a sofa. What stands further on stays as it is: the street has reckoned with it
   stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
   stepAside(run, front);
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);

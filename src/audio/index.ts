@@ -38,6 +38,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   alarm: [[0, 'weeoo']],
   beachball: [[0, 'bop']],
   boom: [[0, 'dingding']],
+  trampoline: [[0, 'sproing']],
   // band C into
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
 };
@@ -66,6 +67,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   alarm: ['weeoo'],
   beachball: ['bop'],
   boom: ['dingding'],
+  trampoline: ['sproing'],
   // band C things
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
 };
@@ -304,6 +306,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'beachball': if (what === 'land' && budget.fair('bop', 0.5)) hit('bop', T - 9, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;
       // The boom of a level crossing: a small bell on top of a post, before it comes down
       case 'boom': if (what === 'bell' && budget.fair('dingding', 4)) hit('dingding', T - 8, { pan: 0.4 }); break;
+      // A trampoline: all its springs, going up with him
+      case 'trampoline': if (what === 'throw') hit('sproing', T - 5, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
       default: break;
     }

@@ -4,7 +4,7 @@ import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physi
 import { boomAt } from './far-c';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { ALARM, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SPRINKLER, STEP, YAWN } from './tuning';
+import { ALARM, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SPRINKLER, STEP, TRAMPOLINE, YAWN } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -119,10 +119,12 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   return [from, (from + to) / 2, to].every(t => y(t) > sitting(thing.hi, t - woken));
 }
 
+/** What he does not get past but comes down on, and is thrown on by: one of a row, and (band C) a trampoline. */
+const throws = (t: Thing): boolean => !!t.row || t.id === 'trampoline';
 /** A row is not in here: it is not passed, he comes down on it. */
 function hopPasses(pace: Pace, near: Meeting[], since: number, press: number, hop: Hop, hics: number[]): boolean {
   const land = hop.t + airTime(hop.height), held = (t: number): boolean => t >= press + BODY.duckTime && t <= hop.t;
-  return near.every(m => m.thing.row || m.to < since || m.from > land || passes(pace, m, hop, held, hics, near));
+  return near.every(m => throws(m.thing) || m.to < since || m.from > land || passes(pace, m, hop, held, hics, near));
 }
 
 /** When his feet come down on the lid of m, if this hop brings them there. */
@@ -134,8 +136,8 @@ function comesDown({ thing, from, to }: Meeting, hop: Hop): number | undefined {
 }
 /** From a lid at `at` he flies on, untouched. */
 function thrown(f: Foothold, at: number, { id, hi }: Thing): Foothold {
-  const height = hi + LID.plain, hop = { t: at - (airTime(height) - airTime(LID.plain)) / 2, hold: 0, height };
-  return { land: hop.t + airTime(height), hop, press: hop.t, own: true, lid: at, hics: id === 'cone' ? f.hics : [...f.hics.slice(-2), at], before: f };
+  const up = id === 'trampoline' ? TRAMPOLINE.throws : LID.plain, height = hi + up, hop = { t: at - (airTime(height) - airTime(up)) / 2, hold: 0, height };
+  return { land: hop.t + airTime(height), hop, press: hop.t, own: true, lid: at, hics: id !== 'bin' ? f.hics : [...f.hics.slice(-2), at], before: f };
 }
 
 /**
@@ -152,7 +154,7 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
   if (from.land >= now.from) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;
     if (!early(from).every(e => hopPasses(pace, near, since, from.press, shifted(hop, e), lid === undefined ? [...hics, hop.t + e] : hics))) return out;
-    if (now.thing.row) {
+    if (throws(now.thing)) {
       const at = comesDown(now, hop);
       return at !== undefined && early(from).every(e => comesDown(now, shifted(hop, e)) !== undefined) ? [thrown(from, at, now.thing)] : out;
     }
@@ -172,7 +174,7 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
     if (Math.abs(hold - HIC.bigFrom) < margin + 2 * STEP) return; // a big one or not? Nobody can be asked to know
     if (from.quiet !== undefined && (from.pressed === undefined ? press : t - margin) < from.quiet) return; // he is yawning
     if (now.thing.id === 'cyclist' && from.pressed === undefined && press < now.from - CYCLIST.before + CYCLIST.notice) return; // nobody knows about her until she rings
-    const hop = shifted({ t, hold, height: 0 }, 0), row = now.thing.row;
+    const hop = shifted({ t, hold, height: 0 }, 0), row = throws(now.thing);
     for (const e of margin ? [0, -margin, margin] : [0]) {
       const h = shifted(hop, e);
       if (!hopPasses(pace, near, from.land, press, h, [...from.hics, h.t]) || row && comesDown(now, h) === undefined) return;

@@ -9,6 +9,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'alarm'
   | 'beachball'
   | 'boom'
+  | 'trampoline'
   ; // band C: 1500 to 1730 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -141,6 +142,7 @@ export interface ObstacleView {
   tall?: boolean;
   // band C. beachball: `y` metres of air under it, `squash` 1..0 since it was on the pavement, `tall`: it is up in a high bounce when it gets to him
   // boom: `act` 0 down, 1 up; `off` 0..1 its bell is going, it is about to come down
+  // trampoline: `squash` 1..0 after it threw him, `at` where he came down in it. The garden shed behind it is part of it
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
   ball?: { x: number; y: number; spin: number; back?: boolean }; // the ball in the air: its middle, in metres from the front edge (minus is towards him) and above the pavement. back: he headed it, and it flies home
@@ -244,6 +246,7 @@ export type GameEvent =
    *  puddle: 'slide' (he came down in it, and slides).
    *  beachball: 'land' (it bounces on the pavement).
    *  boom: 'bell' (it is about to come down).
+   *  trampoline: 'throw'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */
   | { type: 'thing'; id: ObstacleId; what: string }

@@ -1,6 +1,6 @@
 // x and o. Nothing is estimated: a copy of Hik walks ahead with the same code, and we look where he hics and lands.
 import type { Mark } from '../contract';
-import { bark, goToBed, letOut, release, shake, stepBody, throwOn, type Body, type Hic } from './body';
+import { bark, goToBed, letOut, release, shake, stepBody, throwHigh, throwOn, type Body, type Hic } from './body';
 import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
@@ -18,7 +18,7 @@ class Copy {
   private readonly near: Live[];
   private ride?: { left: number; back: boolean }; // version 1.4: the skateboard under him, or the one he is about to get on
   constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed, ride?: Ride) {
-    this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || SOFT.includes(q.id) || hangs(q))).map(q => ({ ...q }));
+    this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || q.id === 'trampoline' || SOFT.includes(q.id) || hangs(q))).map(q => ({ ...q }));
     if (ride) { this.ride = { left: SKATE.ride - ride.t, back: ride.back }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
   private comeOut(hic: Hic): void { this.ride = undefined; letOut(this.b, hic); this.heard(hic); }
@@ -45,6 +45,7 @@ class Copy {
     const lid = lidUnder(near, b), bump = b.flying && near.some(q => hangs(q) && touch(q, b) === 'body');
     if (!lid) return { hic, down, x: b.x, bump };
     if (lid.id === 'hammock') { const x = middleOf(lid); goToBed(b, x); lid.harmless = true; return { down: true, x, top: HAMMOCK.y, bump }; }
+    if (lid.id === 'trampoline') { throwHigh(b, lid.hi); lid.harmless = true; return { down: true, x: b.x, top: lid.hi, bump }; }
     const top = lid.hi + lid.y, thrown = throwOn(b, top);
     lid.harmless = true;
     if (thrown) this.heard(thrown, lid);

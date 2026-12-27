@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { ALARM, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, WATER } from './tuning';
+import { ALARM, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, TRAMPOLINE, WATER } from './tuning';
 
 /** Band C: how high one of his own comes out now. Twice as high while a car alarm is going. */
 const own = (b: Body, height: number): number => (b.loud ? height * ALARM.times : height);
@@ -88,6 +88,12 @@ export function throwOn(b: Body, top: number): Hic | undefined {
   if (b.holding) return undefined;
   b.sinceHic = 0;
   return { how: 'let', height, plain };
+}
+/** Band C: a trampoline throws him, from `top` metres up. It is not a hiccup, and nothing that he does with his thumb changes it: what was waiting for his feet is gone, a finger that is down stays down. */
+export function throwHigh(b: Body, top: number): void {
+  const up = upSpeed(TRAMPOLINE.throws);
+  b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+  fly(b, top, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * top)) / HIC.gravity);
 }
 /** He comes down beside Preben. Nothing comes out, and nobody wakes. */
 export function goToBed(b: Body, middle: number): void {

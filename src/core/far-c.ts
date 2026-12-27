@@ -2,7 +2,7 @@
 import { hitHeight, type Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
-import { BALL, BODY, BOOM } from './tuning';
+import { BALL, BODY, BOOM, TRAMPOLINE } from './tuning';
 
 /** Metres of air under a beach ball whose front is `ahead` metres in front of his toes. `tall`: it is at the top of a high bounce where they meet; otherwise of a low one. */
 export function ballY(ahead: number, tall: boolean): number {
@@ -25,4 +25,10 @@ export function boomHits(q: Live, b: Body): boolean {
   const thick = BOOM.thick / Math.cos(smooth(q.act) * BOOM.lean), head = b.y + hitHeight(b);
   for (let i = 0; i <= 4; i++) { const lo = underside(q.act, b.x + BODY.half * (i / 2 - 1) - q.x - BOOM.post); if (head > lo && b.y < lo + thick) return true; }
   return false;
+}
+
+/** The garden shed behind a trampoline: is he in it? Its roof is low at the sides. */
+export function shedHits(q: Live, b: Body): boolean {
+  const { shed, ends, wall, roof } = TRAMPOLINE, at = clamp(b.x - q.x, shed, ends), half = (ends - shed) / 2;
+  return b.x + BODY.half > q.x + shed && b.x - BODY.half < q.x + ends && b.y < wall + (roof - wall) * (1 - Math.abs(at - shed - half) / half);
 }

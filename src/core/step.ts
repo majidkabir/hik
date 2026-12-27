@@ -1,5 +1,5 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
+import { bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
@@ -14,7 +14,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, WORDED } from './tuning';
+import { ALARM, ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, WORDED } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -179,7 +179,8 @@ function meetThings(run: Run, s: Session): void {
   const b = run.body;
   if (b.nearly) return; // enough has happened to him
   const lid = lidUnder(run.live, b);
-  if (lid) bounce(run, s, lid);
+  if (lid?.id === 'trampoline') { throwHigh(b, lid.hi); lid.harmless = true; lid.passed = true; lid.squash = STEP; lid.at = b.x - lid.x; run.dropping = false; did(run, s, lid, 'throw'); say(run, 'note', 'note.trampoline', b.x + airTime(TRAMPOLINE.throws) * run.street.speed(b.x) + TEXT.ahead); } // band C
+  else if (lid) bounce(run, s, lid);
   if (run.safe > 0) { run.safe = Math.max(0, run.safe - STEP); return; }
   for (const q of run.live) {
     q.nearest = Math.min(q.nearest, clearance(q, b));
@@ -191,6 +192,7 @@ function meetThings(run: Run, s: Session): void {
     const at = touch(q, b);
     if (at === 'hat' && !run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
+    if (q.id === 'trampoline') q.struck = b.x + BODY.half > q.x + TRAMPOLINE.shed;
     if (q.id === 'skateboard') continue; // he is over it, or under way
     if (q.id === 'cyclist') q.flat = STEP; // she wobbles, whatever becomes of him
     if (q.id === 'cat' && b.flying) { scare(q, s.emit); continue; } // he comes down on it: it is off from under his feet. Only whoever walks into it falls over it

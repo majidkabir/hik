@@ -9,13 +9,16 @@ export interface TrampolineState extends Base {
   pressX?: number; // metres from the front edge to where; the middle if not said
   squash?: number; // 1..0 after it threw him
   shed?: boolean;  // draw the shed behind it too
+  shedX?: number;  // metres that it stands further on than drawn
 }
 export function draw(ctx: Ctx, s: TrampolineState): void {
   const k = start(ctx, s, 181), { p, w, t } = k, sq = s.squash ?? 0, u = 1 - sq, hit = sq > 0 ? 1 : 0, pr = Math.max(clamp(s.press ?? 0), hit * pressed(u) * 0.6), ring = hit * ringing(u) * (k.calm ? 0.4 : 1), px = (s.pressX ?? 0.8) * 100, dip = pr * 34 - ring * 16;
   if (s.shed) { // behind, and it has seen people fly over before
+    ctx.save(); ctx.translate((s.shedX ?? 0) * 100, 0);
     F(p, '200,0! 201,-170! 368,-171! 369,0! z', C.wood, w); if (k.ink) for (const x of [234, 268, 302, 336]) seg(p, [x, -168, x + 1, -2], w * 0.6); F(p, '188,-166! 284,-232! 382,-167! z', C.dark, w * 1.05);
     p.shape(poly([222, -128, 262, -128, 262, -88, 222, -88]), '#fff3cf', w * 0.8); if (hit) { eye(p, 235, -110, 5, w * 0.7, -0.5, -0.9); eye(p, 249, -110, 5, w * 0.7, -0.5, -0.9); } else if (k.ink) { seg(p, [242, -128, 242, -88], w * 0.6); seg(p, [222, -108, 262, -108], w * 0.6); }
     F(p, '292,0! 292,-104! 340,-105! 340,0! z', C.teal, w * 0.9); if (k.ink) p.fill(circle(300, -52, 2.6), p.ink);
+    ctx.restore();
   }
   // legs
   for (const x of [22, 138]) { seg(p, [x - 14, 0, x - 8, -30, x, -46], w * 1.5, C.steel); seg(p, [x + 14, 0, x + 8, -30, x, -46], w * 1.5, C.steel); }

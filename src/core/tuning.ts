@@ -128,6 +128,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
   // band C sizes
+  trampoline: { w: 1.6, lo: 0, hi: 0.5 }, // the trampoline alone. Its garden shed is behind it (TRAMPOLINE)
   boom: { w: 2.65, lo: 0.74, hi: 0.88 }, // the boom of a level crossing when it is down. The post is beside the way
   beachball: { w: 0.6, lo: 0, hi: 0.6 }, // the ball itself, on the pavement. How high it is where: far-c.ts
   alarm: { w: 2.3, lo: 0, hi: 1.2 }, // a parked car, asleep at the kerb. It stands beside the way: nothing of it is in his way
@@ -223,18 +224,25 @@ export const BALL = { speed: 0.8, startsAt: 8.6, pace: 5.5, high: 1.75, low: 0.2
  * `post`: metres from its front edge to where the boom begins; `clear`: so near the post nothing of it counts. `lean`: how far up it goes, radians.
  */
 export const BOOM = { wakes: 7, up: 1.7, warn: 0.5, moves: 0.3, down: 1.4, beats: { down: 1.0, up: 2.5 }, post: 0.15, clear: 0.15, long: 2.5, thick: 0.14, lean: 1.36 };
+/**
+ * A garden trampoline, and a garden shed right behind it. Come down on it, and it throws him `throws` metres up, whatever he does with his thumb: over the shed. Walk into it and he falls over it; jump over it and there is the shed,
+ * from `shed` to `ends` metres behind its front edge, `wall` metres high at its sides and `roof` in the middle. When it has thrown him, neither is in his way any more. `rings`: seconds that it rings, for the eye.
+ */
+export const TRAMPOLINE = { throws: 4, shed: 2.6, ends: 4.3, wall: 1.66, roof: 2.3, drawn: 2.0, rings: 0.7 };
 /** Who comes towards him. */
 export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, beachball: BALL };
 Object.assign(FRESH, {
   beachball: { from: 1630, first: 'beachball' },
   boom: { from: 1600, first: 'boom' },
+  trampoline: { from: 1540, first: 'trampoline' },
   alarm: { from: 1570, first: 'alarm' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
-HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm', 'beachball', 'boom');
+HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm', 'beachball', 'boom', 'trampoline');
 COMING_FAR.beachball = 0.5;
 Object.assign(ROOM, {
   alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears
   beachball: { entry: 0.75, exit: 0.5 },
+  trampoline: { entry: 0.7, exit: 1.35 }, // behind it: until he is down again
 } satisfies typeof ROOM);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */

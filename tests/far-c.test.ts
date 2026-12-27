@@ -5,7 +5,7 @@ import { createProgress } from '../src/core/run';
 import { topOf } from '../src/core/body';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { ALARM, BALL, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP } from '../src/core/tuning';
+import { ALARM, BALL, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -13,7 +13,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_C = ['alarm', 'beachball', 'boom'] as const;
+export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline'] as const;
 /** A street with nothing on it and nothing drunk about it, somewhere in band C. */
 const street = (dist: number, save = createProgress()) => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.touched = true; return g; };
 const things = (events: GameEvent[], id: string): string[] => events.flatMap(e => (e.type === 'thing' && e.id === id ? [e.what] : []));
@@ -126,5 +126,26 @@ describe('the boom of a level crossing', () => {
   });
   it('is passed by a perfect player whichever way it stands, whenever his own hiccup is due', () => {
     for (const beat of [down, up]) for (let k = 0; k < 8; k++) { const { g, b, q } = scene(beat, 10), bot = createBot(g, PERFECT, 3); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 2; }, 8); expect(g.run.fallen, `beat ${beat}, own hic ${k}`).toBeUndefined(); }
+  });
+});
+
+describe('the trampoline', () => {
+  const scene = (ahead = 3, dist = 1560) => { const save = createProgress(), g = street(dist, save), b = g.run.body, q = put(g, 'trampoline', b.x + BODY.half + ahead); b.clock = -9; return { g, b, q, save }; };
+  const onto = (x = scene(), held = 0.2) => { until(x.g, () => x.q.x - x.b.x < 1.6 + held * 4.6, 3); hold(x.g, held); return x; };
+  it('throws whoever comes down on it over the shed, and nothing has to be done', () => {
+    const { g, b, q, save } = onto(), events = until(g, () => q.harmless, 2); expect(things(events, 'trampoline')).toEqual(['throw']); expect(topOf(b)).toBeCloseTo(q.hi + TRAMPOLINE.throws, 1); expect(topOf(b)).toBeGreaterThan(1.7 * HIC.high); expect(save.met).toContain('trampoline'); expect(hics(events)).toEqual([]);
+    let near = 9; const down = until(g, () => { const d = b.x - q.x; if (d > TRAMPOLINE.shed - BODY.half && d < TRAMPOLINE.ends + BODY.half) near = Math.min(near, b.y - (Math.abs(d - 3.45) < 0.5 ? TRAMPOLINE.roof : TRAMPOLINE.wall)); return !b.flying; }, 3);
+    expect(near).toBeGreaterThan(0); expect(b.x).toBeGreaterThan(q.x + TRAMPOLINE.ends); expect(hics(down)).toEqual([]); expect(g.run.fallen).toBeUndefined(); expect(texts(g)).toContain('note.trampoline');
+  });
+  it('and his thumb changes nothing about it: held, or let go in the air', () => {
+    const { g, b, q } = onto(); g.press(); until(g, () => q.harmless, 2); expect(topOf(b)).toBeCloseTo(q.hi + TRAMPOLINE.throws, 1); expect(b.holding).toBe(true); g.release(); until(g, () => !b.flying, 3); expect(g.run.fallen).toBeUndefined(); expect(b.x).toBeGreaterThan(q.x + TRAMPOLINE.ends);
+  });
+  it('is fallen over by whoever walks into it; and whoever jumps over it finds the shed', () => {
+    const { g } = scene(); until(g, () => !!g.run.fallen, 3); expect(g.run.fallen).toMatchObject({ by: 'trampoline', kind: 'trip' }); expect(texts(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.trampoline\.[123]$/)]);
+    const over = scene(6); until(over.g, () => over.q.x - over.b.x < 5.3, 3); hold(over.g, 0.9); until(over.g, () => !!over.g.run.fallen || over.q.harmless, 3); expect(over.q.harmless).toBe(false); expect(over.g.run.fallen).toMatchObject({ by: 'trampoline', kind: 'bonk' });
+  });
+  it('the x and the o know about it; and a perfect player always comes down on it', () => {
+    const { g, q } = scene(5); until(g, () => q.x - g.run.body.x < 2.2, 3); g.press(); pass(g, 0.15); expect(g.view().marks.find(m => m.kind === 'o')?.y ?? 0).toBeCloseTo(q.hi, 1);
+    for (let k = 0; k < 8; k++) { const { g: h, b, q: t } = scene(10), bot = createBot(h, PERFECT, 3); put(h, 'bin', t.x + 9); b.clock = 2.0 - k * 0.25; until(h, () => { bot.play(); return !!h.run.fallen || b.x > t.x + 11; }, 8); expect(h.run.fallen, `own hic ${k}`).toBeUndefined(); }
   });
 });

@@ -145,6 +145,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
   duckling: { w: 0.3, lo: 0, hi: 0.26 }, // a lost duckling. Nothing of it is ever in the way: it hops up on to his hat
   photo: { w: 1.1, lo: 0, hi: 1.8 }, // a street photographer beside the way, with a camera on three legs. Nothing of him is in the way
+  geese: { w: 2.1, lo: 0, hi: 0.5 }, // a goose and her three children, walking his way. So high with her neck down (GEESE.neck while it is up)
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -220,6 +221,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   // band C, from 1760 m
   duckling: { from: 1760, first: 'duckling' },
   photo: { from: 1880, first: 'photo' },
+  geese: { from: 1910, first: 'geese' },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo'];
@@ -240,7 +242,7 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   photo: { entry: 0.4, exit: 0.4 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling', 'photo'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling', 'photo', 'geese'];
 /** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
 export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -363,7 +365,7 @@ export const LEAD = { long: 0.75, dog: 0.42, collar: 0.2, low: 0.3, hand: 1.7, h
 /** Whoever has met one of these sees nothing for a second. The street behind it is never drawn closer together, as it is behind anything else towards a door: what comes next is seen 0.45 s before it asks for anything. */
 export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts and tests/further-c.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure'];
+export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure', 'geese'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
 /**
  * Band B, from 1310 m. A parcel on the pavement, and in it one new shoe. Nothing of it is solid: he walks into it (his feet on the pavement) and it opens in `opens` seconds, and for `lasts` seconds everything hears him coming.
@@ -418,6 +420,13 @@ export const DUCKLING = { metres: 80, ahead: 9, clear: 1.8, runs: 1.6, home: 0.3
  */
 export const PHOTO = { from: 5.9, count: 0.27, flash: 0.12, shows: 0.08, rises: 0.18, low: 1.2, high: 2, still: 2.5, landed: 0.2 };
 export const PHOTOS: readonly PhotoId[] = ['walk', 'feels', 'knees', 'shaking', 'up', 'high', 'top', 'down', 'landed', 'slipped', 'cones', 'bare'];
+/**
+ * Band C, from 1910 m. A goose and her three children walk his way, slower (`speed`, metres a second towards him: less than none), from when he is `startsAt` metres behind them. One long hiccup past the whole family: she is `long` metres of it, the children the rest, `child` high.
+ * Any hic less than `honks` metres behind them, and she turns on him in `turns` seconds: her neck goes flat and long, from `neck` metres up down to SIZE.geese, and the children run on. That only makes it easier: the way-finder reckons with her neck up. Nobody is ever touched: whoever does not get over them is told off, and sits down.
+ */
+export const GEESE = { speed: -0.6, startsAt: 9, honks: 5, turns: 0.15, lasts: 1.6, long: 0.8, neck: 0.8, child: 0.35 };
+/** Who moves by themselves: so many metres a second towards him, from when they are so many metres in front of him. */
+export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, lead: JOGGER, geese: GEESE };
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack
@@ -477,7 +486,7 @@ export const FIRST = {
 export const HELP = { short: 100, ahead: 3, notice: 1, margins: [0.2, 0.15, 0.1, 0.05, 0.02] as const, same: 0.3, near: 0.25 };
 
 /** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
-export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55, gate: 0.6, pram: 0.5, crossing: 0.5, sofa: 0.5, lead: 0.7 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
+export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55, gate: 0.6, pram: 0.5, crossing: 0.5, sofa: 0.5, lead: 0.7, geese: 0.5 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
 
 /** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
 export const NEARLY = {

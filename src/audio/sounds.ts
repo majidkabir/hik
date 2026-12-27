@@ -196,6 +196,8 @@ export const KIT = {
   yay: () => { const f = between(470, 520), one = (g: number, d: number): Buf => say(d, [0, g * 0.9, 0.5, g * 1.25, 1, g * 1.4], [[0, 760, 1, 520], [0, 1800, 1, 2500], 3300], [0, 0, 0.15, 1, 0.75, 0.8, 1, 0], { oq: 0.45, tilt: 4500, br: 0.08 }); return M([one(f, 0.13), 0, 0.8], [one(f * 1.12, 0.22), 0.16, 1]); },
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // band C. A goose: two honks through the nose, the second one higher and about him
+  honk: () => { const f = between(268, 288), one = (g: number, d: number): Buf => say(d, [0, g * 0.86, 0.25, g * 1.1, 1, g * 0.9], [[0, 820, 0.5, 1150, 1, 900], 1650, 2700], [0, 0, 0.1, 1, 0.7, 0.8, 1, 0], { oq: 0.35, tilt: 5000, br: 0.06 }); return M([one(f, 0.17), 0, 0.85], [one(f * 1.13, 0.24), 0.21, 1]); },
   // band C. An old camera: the shutter goes, something comes back into its place, and a flash pan breathes out
   click: () => M([tick(1900, 2600, 0.01), 0, 0.8], [hit(0.05, by(IRON, 0.9, 0.12), 0.001), 0.012, 0.35], [tick(1300, 1700, 0.012), 0.075, 0.7], [air(0.22, [0, 0, 0.05, 1, 1, 0], [0, 2600, 1, 900], 0.8), 0.02, 0.4]),
   // a sausage dog that has seen somebody: one small yip, and the panting it never stopped

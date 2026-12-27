@@ -4,7 +4,11 @@ import type { GameEvent } from '../src/contract';
 import { translate } from '../src/content/strings';
 import { keep, load } from '../src/app/saves';
 import { createProgress } from '../src/core/run';
-import { BODY, DUCKLING, FRESH, HIC, PHOTO, PHOTOS } from '../src/core/tuning';
+import { createBot, PERFECT } from '../src/core/bot';
+import { releaseWindow, timeToDecide } from '../src/core/gaps';
+import { walkSpeed } from '../src/core/physics';
+import { geeseUnder } from '../src/core/way';
+import { BODY, COMING, DUCKLING, FRESH, GEESE, HIC, PHOTO, PHOTOS, SIZE } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 type Game = ReturnType<typeof emptyStreet>;
@@ -65,4 +69,35 @@ describe('the street photographer', () => {
   it('is what he blames for a moment, and has words in three languages', () => {
     const s = scene(); flash(s); s.g.run.street.at(s.b.x).zones.length = 0; put(s.g, 'crossout', s.b.x + 3); until(s.g, () => !!s.g.run.fallen, 3); expect(excuse(s.g)).toEqual([expect.stringMatching(/^fall\.photo\.[123]$/)]); worded('photo');
   });
+});
+
+describe('the geese', () => {
+  const v = walkSpeed(1930), closing = v + GEESE.speed;
+  /** They are walking already, her tail `ahead` metres in front of his toes. */
+  const scene = (ahead = 7, save = createProgress()) => { const g = emptyStreet(1910, { save }), b = g.run.body, q = put(g, 'geese', b.x + BODY.half + ahead); q.running = true; b.clock = -99; g.run.touched = true; g.run.street.at(b.x).zones.length = 0; return { g, q, b, save }; };
+  /** He lets go a hold of so many seconds with her tail `at` metres in front of his toes. */
+  const over = (held: number, at: number) => { const s = scene(); until(s.g, () => s.q.x - s.b.x - BODY.half <= at + held * closing, 5); const events = hold(s.g, held); until(s.g, () => !!s.g.run.fallen || s.b.x - BODY.half > s.q.x + s.q.w + 0.3, 4); return { ...s, events }; };
+  it('walk his way, slower: her neck up, the children low behind', () => {
+    expect(FRESH.geese).toMatchObject({ from: 1910, first: 'geese' });
+    const { g, q } = scene(), x = q.x; pass(g, 0.5); expect(q.x - x).toBeCloseTo(-0.5 * GEESE.speed, 2); expect(-GEESE.speed).toBeLessThan(v / 4);
+    expect(geeseUnder(-1, -0.1)).toBe(0); expect(geeseUnder(-0.4, 0.1)).toBe(GEESE.neck); expect(geeseUnder(-0.4, 0.1, 1)).toBe(SIZE.geese.hi); expect(geeseUnder(0.9, 1.4)).toBe(GEESE.child); expect(geeseUnder(2.2, 2.7)).toBe(0);
+  });
+  it('honk when he hiccups behind them, and her neck goes flat; further away nobody minds', () => {
+    const { g, q } = scene(4.5), events = [...hold(g, 0.1), ...pass(g, GEESE.turns + 0.02)]; expect(did(events, 'geese', 'honk')).toBe(true); expect(q.act).toBe(1); expect(g.view().obstacles[0]).toMatchObject({ id: 'geese', act: 1, wary: expect.any(Number) });
+    const far = scene(6.5); expect(did([...hold(far.g, 0.1), ...pass(far.g, 0.05)], 'geese', 'honk')).toBe(false);
+  });
+  it('one long hiccup goes past the whole family; whoever does not get over them is told off', () => {
+    const long = over(0.88, 0.35); expect(long.g.run.fallen).toBeUndefined(); expect(did(long.events, 'geese', 'honk')).toBe(true); expect(long.save.met).toContain('geese');
+    const small = over(0.15, 0.4); expect(small.g.run.fallen).toMatchObject({ by: 'geese', kind: 'trip' }); expect(excuse(small.g)).toEqual([expect.stringMatching(/^fall\.geese\.[123]$/)]);
+    const into = scene(2); until(into.g, () => !!into.g.run.fallen, 3); expect(into.g.run.fallen).toMatchObject({ by: 'geese' });
+  });
+  it('leave 0.16 s or more in which to let go, wherever they can stand', () => { for (const x of [1710, 1910, 5000]) expect(releaseWindow('geese', SIZE.geese, HIC.full, walkSpeed(x))).toBeGreaterThan(0.16); for (const x of [1710, 1910, 5000]) expect(timeToDecide('geese', SIZE.geese, x, walkSpeed(x))).toBeGreaterThan(COMING.least); });
+  it('the way-finder goes over them, wherever his own hiccup stands', () => {
+    for (const ahead of [14, 15.3, 16.6]) for (const head of [0, 0.7, 1.4]) {
+      const g = emptyStreet(1910), q = put(g, 'geese', g.run.body.x + ahead), bot = createBot(g, PERFECT, 3); g.run.touched = true; g.run.body.clock = head;
+      while (!g.run.fallen && g.run.body.x < q.x + 4) { bot.play(); g.step(); g.drainEvents(); }
+      expect(g.run.fallen?.by, `${ahead} m, ${head} s`).toBeUndefined(); expect(g.run.gags).toEqual([]);
+    }
+  });
+  it('are announced before they are seen, and have words in three languages', () => { const g = emptyStreet(1910); put(g, 'geese', g.run.body.x + 14); g.run.body.clock = -99; until(g, () => !!g.view().coming?.length, 4); expect(g.view().coming).toMatchObject([{ id: 'geese' }]); worded('geese'); });
 });

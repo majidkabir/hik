@@ -1,13 +1,13 @@
 // Section 6, "Gaps": how much time one thing leaves, and how much the next one needs.
 import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
-import { hangs, isPit, runs } from './things';
+import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
-import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, JOGGER, PIGEONS, PRAM, ROOM, SEESAW, SOFA, WASHING_KERB, WATCHMAN, type Size } from './tuning';
+import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, PIGEONS, PRAM, ROOM, RUNS, SEESAW, SOFA, WASHING_KERB, WATCHMAN, type Size } from './tuning';
 import { KITE, LEAVES, LETTERBOX, SQUEAK } from './tuning';
 
 const WIDE = BODY.half * 2;
-const closing = (id: ObstacleId, v: number): number => (runs(id) ? v + JOGGER.speed : v);
+const closing = (id: ObstacleId, v: number): number => v + (RUNS[id]?.speed ?? 0);
 /** Seconds from leaving the ground to being higher than the thing. */
 const rise = (height: number, s: Size): number => airTime(height) / 2 - Math.sqrt(2 * Math.max(0, height - s.hi) / HIC.gravity);
 

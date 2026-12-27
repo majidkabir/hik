@@ -2,8 +2,8 @@
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
-import { hangs, isPit, landedOn, type Thing, runs } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
+import { hangs, isPit, landedOn, type Thing } from './things';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, RUNS, GEESE, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -34,7 +34,7 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'yawn') { const from = (heardAt ?? pace.timeAt(thing.x - YAWN.from - BODY.half)) + YAWN.tell; return { thing, from, to: from + YAWN.lasts }; } // from when it is catching until it is over
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
   if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
-  if (runs(thing.id)) return meetJogger(pace, thing);
+  const moves = RUNS[thing.id]; if (moves) return meetRunner(pace, thing, moves);
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
   if (thing.id === 'flowers') { const t = pace.timeAt(thing.x + FLOWERS.at - 2 * STEP); return { thing, from: t, to: t }; } // the moment of the sneeze. What it does to him the pace knows
   if (thing.id === 'seesaw') return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + SEESAW.near + BODY.half) }; // its near end, where he comes down
@@ -42,11 +42,11 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'pram') return { thing, from: pace.timeAt(thing.x - PRAM.hears - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) }; // for as long as the baby can hear him
   return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) };
 }
-function meetJogger(pace: Pace, thing: Thing): Meeting {
-  const start = Math.max(0, pace.timeAt(thing.x - JOGGER.startsAt - BODY.half)); // if she is on her way already, thing.x is where she is now
+function meetRunner(pace: Pace, thing: Thing, { speed, startsAt }: { speed: number; startsAt: number }): Meeting {
+  const start = Math.max(0, pace.timeAt(thing.x - startsAt - BODY.half)); // if she is on her way already, thing.x is where she is now
   const when = (x: number): number => { // both are moving; a few rounds settle it
     let t = start;
-    for (let i = 0; i < 8; i++) t = pace.timeAt(x - JOGGER.speed * (t - start));
+    for (let i = 0; i < 8; i++) t = pace.timeAt(x - speed * (t - start));
     return t;
   };
   return { thing, from: when(thing.x - BODY.half), to: when(thing.x + thing.w + BODY.half) };
@@ -104,6 +104,8 @@ export function leadUnder(from: number, to: number): number {
   const line = to > LEAD.collar && from < LEAD.hand ? lerp(LEAD.low, LEAD.high, (Math.min(to, LEAD.hand) - LEAD.collar) / (LEAD.hand - LEAD.collar)) : 0;
   return Math.max(line, to > 0 && from < LEAD.long ? LEAD.dog : 0);
 }
+/** Band C: how high the goose and her children are between two places, metres from her tail. turned: 0..1, her neck is flat. */
+export const geeseUnder = (from: number, to: number, turned = 0): number => (to <= 0 || from >= SIZE.geese.w ? 0 : from < GEESE.long ? lerp(GEESE.neck, SIZE.geese.hi, turned) : GEESE.child);
 /** Is a robot mower out on the pavement, so long after its round began? `beat`: where in its round it began. */
 export const mowing = (beat: number, since: number): boolean => since >= 0 && (beat + since) % (MOWER.in + MOWER.out) >= MOWER.in;
 /** How high a bin is, so long after a hic woke it. */
@@ -147,6 +149,10 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   }
   if (thing.id === 'lead') { // over the dog, over the lead, over her: each at the moment when he is above it
     for (let t = from; t <= to + STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= leadUnder(front - 2 * BODY.half, front)) return false; }
+    return true;
+  }
+  if (thing.id === 'geese') { // over the whole family, with her neck up
+    for (let t = from; t <= to + STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= geeseUnder(front - 2 * BODY.half, front)) return false; }
     return true;
   }
   if (thing.id === 'mower') { // over it whenever it is out while he is there, and a little before and after: he cannot walk early or late

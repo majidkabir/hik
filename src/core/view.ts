@@ -1,5 +1,4 @@
 // The picture of a run that drawing and sound get. Nothing here changes anything.
-import { runs } from './things';
 import type { GameView, HikMode, HikView, HouseView, NearlyView, ObstacleView } from '../contract';
 import { hitHeight, untilOwn } from './body';
 import { camera } from './camera';
@@ -14,8 +13,8 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
-import { PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
-import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
+import { GEESE, PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, RUNS, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -54,7 +53,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
 /** Things that need an early touch and are just about to come into the picture. */
 function comingUp(run: Run, x: number, right: number): GameView['coming'] {
   const v = run.street.speed(x);
-  return run.live.filter(q => noticeOf(q) && !q.away && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (runs(q.id) ? JOGGER.speed : 0)), of: noticeOf(q) })).filter(c => c.in < c.of);
+  return run.live.filter(q => noticeOf(q) && !q.away && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (RUNS[q.id]?.speed ?? 0)), of: noticeOf(q) })).filter(c => c.in < c.of);
 }
 
 function modeOf(run: Run): HikMode {
@@ -166,6 +165,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'duckling' && q.mother ? { home: clamp((q.caught ?? 0) / DUCKLING.home) } : {}),
+    ...(q.id === 'geese' ? { wary: clamp((5 - q.x + body.x) / 2), act: q.caught !== undefined && q.caught > GEESE.lasts ? Math.max(0, 1 - (q.caught - GEESE.lasts) / 0.4) : q.act } : {}),
     ...(q.id === 'photo' ? { shot: shotView(q) } : {}),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };

@@ -5,6 +5,7 @@ import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Base } from './further/kit';
 import * as duckling from './further/duckling';
+import * as geese from './further/geese';
 import * as photo from './further/photo';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
@@ -16,6 +17,7 @@ export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'duckling': if (o.home === 0) { duckling.duck(p, 44, 0, 1.02, e.lw, false, 0, false); return true; } duckling.draw(p.ctx, { ...base(p, o, e), mode: o.home === undefined ? 'lost' : 'home', p: o.home }); return true;
     case 'photo': photo.draw(p.ctx, { ...base(p, o, e), ...o.shot }); return true;
+    case 'geese': geese.draw(p.ctx, { ...base(p, o, e), wary: o.wary, honk: o.act }); return true;
     default: return false;
   }
 }

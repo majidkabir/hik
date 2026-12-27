@@ -7,8 +7,8 @@ import type { Memory } from './memory';
 import { Pace } from './pace';
 import { airTime, hicHeight } from './physics';
 import { say, type Help, type Run, type Session } from './run';
-import { hangs, runs } from './things';
-import { BODY, FIRST, GAP, HELP, HIC, JOGGER, KINDER, STEP, TEXT } from './tuning';
+import { hangs } from './things';
+import { BODY, FIRST, GAP, HELP, HIC, RUNS, KINDER, STEP, TEXT } from './tuning';
 import { meet, type Foothold } from './way';
 
 const forgetApology = (run: Run): void => { run.texts = run.texts.filter(t => t.key !== 'shoved'); };
@@ -69,7 +69,7 @@ export function comeBack(run: Run): void {
   h.held = b.holding;
   if (h.thumb && held && !b.holding && b.x >= h.thumb.xEnd - HELP.near * v) { h.over = true; return; } // he has let go where it said, or nearly. The pencil has said its piece, and it stays until he is over
   const ahead = run.live.filter(o => !o.away && !o.harmless && !o.startled && o.id !== 'kerb' && o.x + o.w > b.x - BODY.half).sort((a, c) => a.x - c.x); // a kerb is trouble, and never the end
-  const turn = ahead[0] === q && q.x - b.x <= HELP.ahead * (v + (runs(q.id) ? JOGGER.speed : 0)) && !run.visit && !b.bed && !b.nearly && !b.over && b.cured <= 0 && run.clear <= 0 && !(q.shoved !== undefined && q.shoved < FIRST.shoveTime);
+  const turn = ahead[0] === q && q.x - b.x <= HELP.ahead * (v + (RUNS[q.id]?.speed ?? 0)) && !run.visit && !b.bed && !b.nearly && !b.over && b.cured <= 0 && run.clear <= 0 && !(q.shoved !== undefined && q.shoved < FIRST.shoveTime);
   if (!turn) { wipe(); h.sig = undefined; return; }
   const sig = `${b.holding ? Math.round((run.t - b.hold) / STEP) : ''}|${b.flying}|${Math.round((run.t - b.sinceLand) / STEP)}|${q.shoved === undefined}`;
   if (sig !== h.sig) { // he has done something: reckon again

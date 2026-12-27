@@ -294,7 +294,7 @@ function take(pace: Pace, thing: Thing, f: Foothold, margin: number): Foothold[]
 function pastOne(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean): Foothold[] {
   const { thing, to } = near[near.length - 1]!, all = plainWays(pace, near, from, margin, airHold);
   if (thing.id !== 'gnomes') return all;
-  return all.flatMap(f => (f.land > to + margin + STEP ? [f] : f.pressed !== undefined || f.land > to - margin - STEP || (f.ownAt ?? ownHicAt(pace, f.land)) < to + margin ? [] : [thrown(f, to, { ...thing, hi: GNOMES.ramp })]));
+  return all.flatMap(f => (f.land > to + margin + STEP ? [f] : f.pressed !== undefined || f.land > to - margin - STEP || ownOf(pace, f) < to + margin ? [] : [thrown(f, to, { ...thing, hi: GNOMES.ramp })]));
 }
 function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean): Foothold[] {
   const now = near[near.length - 1]!, out: Foothold[] = [];
@@ -429,14 +429,14 @@ function pastYawn(pace: Pace, near: Meeting[], from: Foothold, margin: number): 
  * On his feet with nothing held: a small one. Where it cannot be told whether he has just come down or not, there is no way through here.
  */
 function pastOther(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean, deep = false): Foothold[] {
-  const T = near[near.length - 1]!.from, out: Foothold[] = [], { pressed } = from, own = pressed !== undefined ? Infinity : from.ownAt ?? ownHicAt(pace, from.land);
+  const T = near[near.length - 1]!.from, out: Foothold[] = [], { pressed } = from, own = pressed !== undefined ? Infinity : ownOf(pace, from);
   if (from.quiet !== undefined && T < from.quiet + margin) return T < from.quiet - margin ? [from] : [];
   if (from.land >= T + margin) { const { lid, hop } = from, since = lid ?? before(from).land; return hopPasses(pace, near, since, from.press, hop, from.hics) ? [from] : out; }
   if (from.land > T - margin - STEP) return out;
   const soonest = Math.max(0, (airHold ? from.lid ?? from.hop.t : from.land) + PROOF.settle), last = Math.min(own, T);
   const height = own <= T ? pace.ownHeight(last) : HIC.low; // a car alarm makes his own twice as high
   const alone = { t: last, hold: 0, height }, ownHop: Foothold = { land: last + airTime(height), hop: alone, press: last, own: true, hics: [...from.hics.slice(-2), last], before: from };
-  if (pressed === undefined && !(height !== HIC.low && own > T - margin) && [-OWN, 0, OWN].every(e => hopPasses(pace, near, from.land, last + e, shifted(alone, e), [...from.hics, last + e]))) { // left alone: his own, or the one they share
+  if (pressed === undefined && (own > T + margin || (pace.sure(own, OWN) && !from.vague)) && !(height !== HIC.low && own > T - margin) && [-OWN, 0, OWN].every(e => hopPasses(pace, near, from.land, last + e, shifted(alone, e), [...from.hics, last + e]))) { // left alone: his own, or the one they share
     if (ownHop.land > T + margin || own > T) out.push(ownHop); else if (ownHop.land < T - margin && !deep) out.push(...pastOther(pace, near, ownHop, margin, airHold, true));
   }
   const tryIt = (hold: number, t: number): void => { // he lets go at t, or they do it for him at T

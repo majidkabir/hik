@@ -9,7 +9,7 @@ import { airTime, hicHeight } from './physics';
 import { say, type Help, type Run, type Session } from './run';
 import { hangs } from './things';
 import { BODY, FIRST, GAP, HELP, HIC, RUNS, KINDER, STEP, TEXT } from './tuning';
-import { windsOf } from './far-d';
+import { slowsOf, windsOf } from './far-d';
 import { meet, type Foothold } from './way';
 
 const forgetApology = (run: Run): void => { run.texts = run.texts.filter(t => t.key !== 'shoved'); };
@@ -75,7 +75,7 @@ export function comeBack(run: Run): void {
   const sig = `${b.holding ? Math.round((run.t - b.hold) / STEP) : ''}|${b.flying}|${Math.round((run.t - b.sinceLand) / STEP)}|${q.shoved === undefined}`;
   if (sig !== h.sig) { // he has done something: reckon again
     h.sig = sig;
-    const hop = touchFor(run, q, ahead[1]), pace = new Pace(b.x, run.street.speed); pace.winds = windsOf(run.live);
+    const hop = touchFor(run, q, ahead[1]), pace = new Pace(b.x, run.street.speed); pace.winds = windsOf(run.live); pace.setSlows(slowsOf(run.live));
     if (!hop) wipe(); // nothing to press for now
     else h.plan = { x: hop.press > 0 ? pace.xAt(hop.press) : b.x + hop.press * v, xEnd: pace.xAt(hop.hop.t) };
   }

@@ -32,6 +32,7 @@ const CLOSE = 0.04; // landing this short before a thing is not a plan
 export function meet(pace: Pace, thing: Thing, heardAt?: number): Meeting { return { ...times(pace, thing, heardAt), heardAt }; }
 function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'yawn') { const from = (heardAt ?? pace.timeAt(thing.x - YAWN.from - BODY.half)) + YAWN.tell; return { thing, from, to: from + YAWN.lasts }; } // from when it is catching until it is over
+  if (thing.id === 'stairs') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) }; // band C: for as long as he is on them
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
   if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   const moves = RUNS[thing.id]; if (moves) return meetRunner(pace, thing, moves);
@@ -123,7 +124,7 @@ export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SIT
 function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) => boolean, hics: number[], near: readonly Meeting[]): boolean {
   const { thing, from, to } = m;
   const y = (t: number): number => (hop ? hopY(hop.height, t - hop.t) : 0);
-  if (thing.id === 'blower' || thing.id === 'squeak' || thing.id === 'letterbox' || thing.id === 'leaves') return true; // band B: nor are these
+  if (thing.id === 'blower' || thing.id === 'stairs' || thing.id === 'squeak' || thing.id === 'letterbox' || thing.id === 'leaves') return true; // band B: nor are these
   if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || thing.id === 'flowers' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
   if (thing.id === 'hose') { // over it for as long as it is tight and he is at it
     const tight = (m.heardAt ?? pace.timeAt(thing.x - HOSE.from - BODY.half)) + HOSE.tell, a = Math.max(from, tight) - 2 * STEP, b = Math.min(to, tight + HOSE.tight) + 2 * STEP;
@@ -239,7 +240,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
   const still = (): boolean => false;
   if (now.thing.id === 'dog') return pastDog(pace, near, from, margin, airHold);
   if (now.thing.id === 'blower') return [from]; // band C: nothing of it is passed. What stands in its wind, or behind it, is hopped from wherever that can be done, and pace.part() knows how high
-  if (now.thing.id === 'yawn') return pastYawn(pace, near, from, margin);
+  if (now.thing.id === 'yawn' || now.thing.id === 'stairs') return pastYawn(pace, near, from, margin);
   const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
   if (from.land >= now.from - edge) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;

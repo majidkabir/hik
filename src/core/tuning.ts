@@ -149,6 +149,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   bucket: { w: 2.1, lo: 0.69, hi: HANG }, // the window cleaner's bucket on its rope: as far as it swings at the height of his head. Its underside where it is lowest; where it is, and when: BUCKET
   scooters: { w: 0.75, lo: 0, hi: 0.55 }, // one of three children on scooters, crouched low: they come towards him one after another
   blower: { w: 4.8, lo: 0, hi: 1.5 }, // a man with a leaf blower at the far end of his wind, beside the way. Nothing of it is solid: BLOWER
+  stairs: { w: 3.6, lo: 0, hi: 0.18 }, // six steps up and six down, painted like a glockenspiel. Nothing of them is in the way: he goes up and down them, slower (STAIRS)
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -228,11 +229,12 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   bucket: { from: 1790, first: 'bucket' },
   scooters: { from: 1950, first: 'scooters+scooters+scooters' },
   blower: { from: 1820, first: 'blower', then: ['blower+undrawn'] },
+  stairs: { from: 1850, first: 'stairs' },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
-export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo', 'blower'];
+export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo', 'blower', 'stairs'];
 /** Version 1.5: what he never bumps into, whatever it does to him otherwise (far.ts). */
-export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo', 'blower'];
+export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', 'duckling', 'photo', 'blower', 'stairs'];
 /** And what is in nobody's way: the way-finder walks through it, and the bot does not think about it. */
 export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper', 'duckling', 'photo'];
 /** Seconds of street that such a thing needs in front of it and behind it; `lead`, `trail`: and so many metres more in front and behind, at his pace. */
@@ -247,9 +249,10 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   duckling: { entry: 0.4, exit: 0.3 },
   photo: { entry: 0.4, exit: 0.4 },
   blower: { entry: 0.4, exit: 0.2 },
+  stairs: { entry: 0.5, exit: 0.3 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling', 'photo', 'geese', 'bucket', 'scooters', 'blower'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'duckling', 'photo', 'geese', 'bucket', 'scooters', 'blower', 'stairs'];
 /** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
 export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'geese', 'bucket', 'scooters'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -442,6 +445,12 @@ export const SCOOTERS = { speed: 2, startsAt: 11, rings: 10, bell: 1.1, glad: 0.
  * A hiccup that comes out while the middle of his feet is in the wind throws him only `part` as high, and so not as far: hold longer, or jump before it. It is still as loud. Nothing of it ends a walk by itself; once he knows it, there is a piece of missing pavement in the wind (`blower+undrawn`: about 1.4 m into it).
  */
 export const BLOWER = { reach: 4, revs: 2.4, part: 0.7, starts: 0.15, stops: 0.4 };
+/**
+ * Band C, from 1850 m. Stairs in the middle of the pavement, `steps` up and as many down, painted like the bars of a glockenspiel; `tread` metres each, `riser` metres higher than the last. He climbs at `pace` of his own and takes them two at a time, which makes six beats of 0.4 s.
+ * On the stairs there is no real hiccup, his own neither: a tap (let go) is a small one that carries him up the next two steps, `skips` seconds of it and `up` metres high, and plays a note. A beat without one, and he stubs his toe. Nothing of that ends a walk.
+ * All six played, and his next own hiccup is skipped. Whoever taps nothing walks out of them with a whole wait before his next one: that is what the way-finder reckons with. A finger that is down when they end begins to load there.
+ */
+export const STAIRS = { steps: 6, tread: 0.3, riser: 0.18, pace: 0.32, skips: 0.24, up: 0.16, beats: 6, lit: 0.45 };
 /** Who moves by themselves: so many metres a second towards him, from when they are so many metres in front of him. */
 export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, lead: JOGGER, geese: GEESE, scooters: SCOOTERS };
 /**

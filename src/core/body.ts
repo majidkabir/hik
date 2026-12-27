@@ -18,6 +18,7 @@ export interface Body {
   bed?: { t: number; x: number; y: number; to: number }; // he lies in a hammock: seconds, where he came in, and where he lies
   lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
+  taps?: number;          // band C: how often he has let go where no hiccup can come out. On the stairs that is a small one, and a note
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
@@ -49,7 +50,7 @@ export function release(b: Body): Hic | undefined {
   if (!b.holding) return undefined;
   b.holding = false;
   const height = hicHeight(b.hold);
-  if (b.yawn) return undefined; // it comes out as a yawn
+  if (b.yawn) { b.taps = (b.taps ?? 0) + 1; return undefined; } // it comes out as a yawn
   if (b.flying) { b.waiting = height; return undefined; }
   return { how: 'let', height };
 }

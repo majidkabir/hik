@@ -1,11 +1,11 @@
 // Band C, from 1760 m (things 39 to 45): what each of them does to him. What is solid, and when, is in live.ts and way.ts like everything else's.
 import type { PhotoId } from '../contract';
 import { wake, type Live } from './live';
-import { clamp } from './physics';
+import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Run, Session } from './run';
 import { did, note } from './step';
-import { untilOwn } from './body';
-import { ASIDE, BLOWER, BODY, DUCKLING, HIC, LAMP, PHOTO, SIZE, STEP } from './tuning';
+import { untilOwn, type Body } from './body';
+import { ASIDE, BLOWER, BODY, DUCKLING, HIC, LAMP, PHOTO, SIZE, STAIRS, STEP } from './tuning';
 import { gateOf } from './visit';
 
 /** The wind of a leaf blower: what is left of a hiccup that comes out at x. */
@@ -21,6 +21,36 @@ export function stepWind(run: Run, s: Session): void {
     if (q.act && b.x < q.x + BLOWER.reach && run.blame?.id === q.id) run.blame.t = run.t;
     if (q.act && q.off === undefined && b.x >= q.x + BLOWER.reach) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'over' }); if (!q.kinder) note(run, q.id); }
   }
+}
+/** Band C: the stairs that he is on, if he is on any. From above, too: they are nothing to jump over. */
+export const stairsAt = (live: readonly Live[], x: number): Live | undefined => live.find(q => q.id === 'stairs' && !q.away && x >= q.x && x < q.x + q.w);
+/** How much of his pace is left to him on them. */
+export const climbing = (live: readonly Live[], x: number): number => (stairsAt(live, x) ? STAIRS.pace : 1);
+/** For as long as he is on them nothing comes out of him that is a real hiccup. Before his own step, for the walk and for the copy of him that looks ahead. */
+export function hushed(live: readonly Live[], b: Body): void { if (!stairsAt(live, b.x)) return; if (!b.yawn) { b.hold = 0; b.waiting = 0; b.afters = 0; } b.yawn = STEP * 1.6; }
+/** Where he is slower, for whoever reckons ahead. */
+export const slowsOf = (things: readonly { id: string; x: number; w: number; away?: boolean }[]): [number, number, number][] => things.filter(q => q.id === 'stairs' && !q.away).map(q => [q.x, q.x + q.w, STAIRS.pace]);
+/** How high the stairs are under him: from step to step on his feet, and a slope in the air. */
+export function stairsUnder(live: readonly Live[], x: number, flying: boolean): number {
+  const q = live.find(o => o.id === 'stairs' && !o.away && x >= o.x - STAIRS.tread && x < o.x + o.w + STAIRS.tread); if (!q) return 0;
+  const n = STAIRS.steps, d = (x - q.x) / STAIRS.tread, top = (i: number): number => (i < 0 || i >= 2 * n ? 0 : i < n ? i + 1 : 2 * n - i);
+  if (flying) return STAIRS.riser * clamp(Math.min(d + 1, 2 * n + 1 - d), 0, n);
+  const i = Math.floor(d); return STAIRS.riser * lerp(top(i - 1), top(i), smooth((d - i) / 0.45)); // his foot is up before the rest of him
+}
+/** The stairs: six beats, a note for each tap in its own beat, and a stubbed toe for a beat without one. */
+export function stepStairs(run: Run, s: Session): void {
+  const b = run.body, q = stairsAt(run.live, b.x), was = run.stairs;
+  if (q && was?.q !== q) { run.stairs = { q, played: [], taps: b.taps ?? 0, beat: 0, t: 9 }; did(run, s, q, 'foot'); }
+  const c = run.stairs;
+  if (!c) return;
+  c.t += STEP;
+  const beat = q ? Math.floor((b.x - c.q.x) / (c.q.w / STAIRS.beats)) : STAIRS.beats, tapped = (b.taps ?? 0) > c.taps; c.taps = b.taps ?? 0;
+  if (beat !== c.beat) { if (!c.played.includes(c.beat) && !b.flying) { run.stumble = STEP; s.emit({ type: 'thing', id: 'stairs', what: 'stub' }); } c.beat = beat; }
+  if (q && tapped && !b.flying) { c.t = 0; if (!c.played.includes(beat)) { c.played.push(beat); s.emit({ type: 'thing', id: 'stairs', what: `note${beat}` }); } }
+  if (run.blame?.id === 'stairs') run.blame.t = run.t;
+  if (q) return;
+  const all = c.played.length === STAIRS.beats; if (all) { b.clock = -ownEvery(b.x); s.emit({ type: 'thing', id: 'stairs', what: 'all' }); }
+  run.stairs = undefined; if (!c.q.kinder) note(run, 'stairs');
 }
 /** A lost duckling. He comes to it and it is on his hat; its mother stands 80 m on, and has it back. It costs nothing, and she has a word about it that nobody understands. */
 export function stepDuckling(run: Run, s: Session): void {

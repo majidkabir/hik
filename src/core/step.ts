@@ -15,7 +15,7 @@ import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
-import { snaps, stepDuckling, stepWind } from './far-d';
+import { hushed, snaps, stepDuckling, stepStairs, stepWind } from './far-d';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
@@ -66,7 +66,7 @@ export function step(run: Run, s: Session): void {
   }
   if (stepRare(run, s)) return;
   walk(run, s);
-  stepWind(run, s); // before anything else can make him hiccup
+  stepStairs(run, s); stepWind(run, s); // before anything else can make him hiccup
   for (const q of run.live) if (sneezes(q, run.body)) { run.blame = { id: q.id, t: run.t }; if (!run.visit) run.stumble = STEP; s.known.add(q.id); meets(run, s, q); s.emit({ type: 'sneeze' }); } // band B: the pollen of a flower bed throws him back
   stepSights(run, s);
   const front = run.body.x + BODY.half;
@@ -96,13 +96,14 @@ export function step(run: Run, s: Session): void {
   stepDuckling(run, s); snaps(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
-  if (run.ride && (run.fallen || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
+  if (run.ride && (run.fallen || (run.stairs && !onSofa(run.ride)) || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
   if (!run.fallen) notice(run, s);
 }
 
 function walk(run: Run, s: Session): void {
   const { body: b, street, visit } = run, wasCured = b.cured > 0, fell = b.flying ? topOf(b) : 0, walking = street.speed(b.x) * paceIn(run.live, b);
   const speed = visit ? visitSpeed(visit, b.x, walking) : walking;
+  hushed(run.live, b);
   const wants = stepBody(b, speed, (!visit || !!visit.landed) && !rests(run.ride)), hic = (visit && stepVisit(run, s)) ?? wants;
   if (fell && !b.flying) {
     run.dropping = false;

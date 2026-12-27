@@ -23,6 +23,8 @@ const SCENES: Record<string, Scene> = {
   'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+  stairs: { things: [['stairs', 4]], touches: [0, 1, 2, 3, 4, 5].map(i => [1.0 + i * 0.405, 0.12] as [number, number]) }, // a tap on every other step
+  'stairs.walk': { things: [['stairs', 4]] }, // and none: he stubs his toe
   blower: { things: [['blower', 6]], touches: [[1.3, 0.4]] }, // a hiccup in the wind is not much of one
   'blower.hole': { things: [['blower', 6], ['undrawn', 7.4]], touches: [[0.95, 0.62]] }, // hold longer, and the missing pavement is behind him
   'blower.out': { things: [['blower', 6], ['undrawn', 7.4]], touches: [[1.3, 0.2]] },

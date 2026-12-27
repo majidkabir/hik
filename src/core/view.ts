@@ -13,7 +13,8 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
-import { BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { stairsUnder } from './far-d';
+import { STAIRS, BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, RUNS, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -80,7 +81,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    paper: run.paper && { ...run.paper }, yawn: b.yawn, slides: b.slide,
+    paper: run.paper && { ...run.paper }, lift: stairsUnder(run.live, x, b.flying) || undefined, skip: run.stairs && run.stairs.t < STAIRS.skips ? run.stairs.t / STAIRS.skips : undefined, yawn: run.stairs ? undefined : b.yawn, slides: b.slide,
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
     sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
     duckling: run.duckling?.t, wind: b.wind !== undefined || undefined, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
@@ -102,7 +103,7 @@ function dueOf(run: Run, part: number): number | undefined {
     if (over && x >= over.to) over = undefined;
     x += street.speed(x) * STEP * (over ? NEARLY.look.slow : 1); clock += STEP;
     if (clock >= every(x)) return (steps - part) * STEP;
-    if (x >= gate) return undefined;
+    if (x >= gate || run.live.some(q => q.id === 'stairs' && !q.away && x >= q.x && x < q.x + q.w)) return undefined; // nor on the stairs
   }
   return undefined;
 }
@@ -165,6 +166,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'duckling' && q.mother ? { home: clamp((q.caught ?? 0) / DUCKLING.home) } : {}),
+    ...(q.id === 'stairs' && run.stairs?.q === q ? { lit: clamp(Math.floor((body.x - q.x) / STAIRS.tread), 0, 11), since: clamp(run.stairs.t / STAIRS.lit) } : {}),
     ...(q.id === 'blower' ? { blow: { rev: q.caught === undefined || q.act ? 0 : 1, on: !q.act ? 0 : q.off === undefined ? 1 : clamp(1 - q.off / BLOWER.stops) } } : {}),
     ...(q.id === 'scooters' ? { kid: q.kid ?? 0, bell: q.caught !== undefined ? clamp(2 - 2 * q.caught / SCOOTERS.bell) : undefined, whee: q.off !== undefined && !fallen && q.off < SCOOTERS.glad ? Math.min(1, 3 * Math.sin(Math.PI * q.off / SCOOTERS.glad)) : undefined, off: undefined } : {}),
     ...(q.id === 'bucket' ? { swing: { angle: bucketAt(q.beat ?? 0, q.caught ?? 0).angle, speed: Math.cos(Math.PI * 2 * ((q.beat ?? 0) + (q.caught ?? 0)) / BUCKET.every) } } : {}),

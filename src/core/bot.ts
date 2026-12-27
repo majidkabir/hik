@@ -9,7 +9,7 @@ import type { Live } from './live';
 import { CEMENT, HIC, HOUSE, RUNS, LID, NOBODYS, STEP } from './tuning';
 import { rideLeft } from './skate';
 import { knocksAhead } from './live';
-import { windsOf } from './far-d';
+import { slowsOf, windsOf } from './far-d';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
 import { noticeOf } from './nearly';
@@ -117,7 +117,7 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
 }
 /** Where he stands now, whom he will meet, and `ways`: where he can stand behind the first n of them, if a release may be so much early or late. Times are seconds from now. */
 function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
-  const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed, knocksAhead(run.live, b.x)); pace.winds = windsOf(run.live); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
+  const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed, knocksAhead(run.live, b.x)); pace.winds = windsOf(run.live); pace.setSlows(slowsOf(run.live)); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
   const start: Foothold = {
     land: b.flying ? b.airFor - b.airT : -b.sinceLand, own: true, press: 0, hics: [],
     hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g) } : { t: -9, hold: 0, height: 0 },

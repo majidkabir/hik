@@ -43,6 +43,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   bucket: [[0, 'tock', 1, 0.7], [0.06, 'slosh', -1]],
   scooters: [[0, 'tring', -3], [0.1, 'tomp', -2]],
   blower: [[0, 'blow']],
+  stairs: [[0, 'curb']],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
   gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
   crossing: [[0, 'bin', -1, 0.72], [0.1, 'tock', -5, 0.9]], // a bonnet
@@ -79,6 +80,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   bucket: ['slosh', 'tock'],
   scooters: ['tring', 'yay', 'wheels', 'tomp'],
   blower: ['blow', 'flutter'],
+  stairs: ['curb', 'tock'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
   gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'], flowers: ['atchoo', 'flutter'], watchman: ['hrmph', 'plank', 'tock'], sofa: ['cushion', 'cloth', 'tomp'], lead: ['yip', 'morning', 'tomp'],
 };
@@ -314,6 +316,9 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
       // Band C, from 1760 m. A lost duckling: one peep when it is up there; and when it is home, its mother, once
       case 'duckling': if (what === 'up') hit('peep', T - 5, { pan: 0.1, rate: 1.05 }); if (what === 'home') { hit('peep', T - 7, { pan: 0.25, rate: 1.15 }); if (budget.fair('duckHome', 20)) hit('quack', T - 6, { t: 0.45, pan: 0.35, rate: 1.05 }); } break;
+      // The stairs: a bar of a glockenspiel for each tap, in the key of whoever is playing, up and down again; a shoe against a step for each beat without one; and all six are worth a last one
+      case 'stairs': { const i = what.startsWith('note') ? Number(what[4]) : what === 'all' ? 6 : -1; if (what === 'stub') hit('curb', T - 9, { pan: 0, rate: 1.1 }); if (i < 0) break;
+        for (const [m, d] of stairs(world.key, 0, [1, 3, 5, 6, 4, 2, 8][i]!)) if (d > -9) { const [slot, rate] = slotFor('tick', m), go = (): void => { desk.play(desk.get(slot), { db: MIX.lid - 2 + d, rate, pan: 0.02 * i }); }; if (i === 6) desk.soon(0.12, go); else go(); } break; }
       // A leaf blower: as long as he is in it, once, and not often
       case 'blower': if (what === 'rev' && budget.fair('blow', 6)) hit('blow', T - 8, { pan: 0.4, rate: 0.95 + 0.1 * rnd() }); break;
       // Three children on scooters: one bell between them, and the last of them has something to say about him

@@ -13,11 +13,15 @@ export class Pace {
   private reach(steps: number): void {
     const { xs, knocks } = this;
     while (xs.length <= steps) {
-      const x = xs[xs.length - 1]!; let next = x + this.speedAt(x) * STEP;
+      const x = xs[xs.length - 1]!; let next = x + this.speedAt(x) * this.slow(x) * STEP;
       for (const k of knocks) if (k.i === undefined && x < k.x && next >= k.x) { next -= k.back; k.i = xs.length; } // the step in which he gets there is the step in which he is thrown back
       xs.push(next);
     }
   }
+  /** Band C: where he is slower, on foot and in the air, and how much of his pace is left there. */
+  private slows: readonly (readonly [from: number, to: number, part: number])[] = [];
+  private slow(x: number): number { for (const [a, b, k] of this.slows) if (x >= a && x < b) return k; return 1; }
+  setSlows(slows: Pace['slows']): void { const from = Math.min(...this.slows.map(s => s[0]), ...slows.map(s => s[0])); this.slows = slows; if (Number.isFinite(from)) this.forget(from); }
   /** Where he is thrown back, from now on. What was worked out from the first of them on is worked out again. */
   setKnocks(knocks: readonly Knock[]): void {
     const from = Math.min(...this.knocks.map(k => k.x), ...knocks.map(k => k.x));

@@ -12,7 +12,7 @@ import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
 import { bucketAt, geeseUnder } from '../src/core/way';
-import { BLOCK_GAPS, BLOWER, BODY, BUCKET, COMING, DUCKLING, FRESH, FRESH_IDS, GEESE, HIC, PHOTO, PHOTOS, PROOF, SCOOTERS, SIZE, STEP } from '../src/core/tuning';
+import { BLOCK_GAPS, BLOWER, BODY, BUCKET, COMING, DUCKLING, FRESH, FRESH_IDS, GEESE, HIC, PHOTO, PHOTOS, PROOF, SCOOTERS, SIZE, STAIRS, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hold, pass, put, replay, until } from './play';
 
@@ -186,8 +186,39 @@ describe('the leaf blower', () => {
   });
 });
 
+describe('the stairs', () => {
+  const scene = (ahead = 2, save = createProgress()) => { const g = emptyStreet(1910, { save }), b = g.run.body, q = put(g, 'stairs', b.x + BODY.half + ahead); b.clock = 0.2; g.run.touched = true; g.run.street.at(b.x).zones.length = 0; return { g, q, b, save }; };
+  const beat = (STAIRS.steps * 2 * STAIRS.tread) / STAIRS.beats / STAIRS.pace / walkSpeed(1912), what = (events: GameEvent[]): string[] => events.flatMap(e => (e.type === 'thing' && e.id === 'stairs' ? [e.what] : []));
+  it('stand from 1850 m: he goes up and down them at a third of his pace, and nothing real comes out of him there', () => {
+    expect(FRESH.stairs).toMatchObject({ from: 1850, first: 'stairs' }); expect(SIZE.stairs.w).toBeCloseTo(STAIRS.steps * 2 * STAIRS.tread, 5); expect(beat).toBeGreaterThan(0.36); expect(beat).toBeLessThan(0.45);
+    const { g, b, q, save } = scene(0.5); until(g, () => !!g.run.stairs, 1); expect(save.met).toContain('stairs'); b.clock = 99; const t = g.run.t; let high = 0; const events = until(g, () => { high = Math.max(high, g.view().hik.lift ?? 0); return b.x >= q.x + q.w; }, 5);
+    expect(events.filter(e => e.type === 'hic')).toEqual([]); expect(g.run.t - t).toBeCloseTo(STAIRS.beats * beat, 1); expect(high).toBeCloseTo(STAIRS.steps * STAIRS.riser, 2); expect(b.clock).toBeLessThan(0.05); expect(b.y).toBe(0); expect(g.run.fallen).toBeUndefined();
+    pass(g, 0.2); expect(g.view().hik.lift).toBeUndefined(); expect(g.view().hik.yawn).toBeUndefined();
+  });
+  it('a tap in each beat plays its note, and all six are worth a rest: his next own hiccup is skipped', () => {
+    const { g, b } = scene(0.5); until(g, () => !!g.run.stairs, 1); const events: GameEvent[] = []; pass(g, 0.05);
+    for (let i = 0; i < 6; i++) { events.push(...hold(g, 0.1), ...pass(g, 0.02)); expect(g.view().hik.skip).toBeGreaterThan(0); expect(g.view().obstacles[0]!.lit).toBeGreaterThanOrEqual(2 * i); expect(g.view().obstacles[0]!.lit).toBeLessThan(2 * i + 2); events.push(...pass(g, beat - 0.12)); }
+    events.push(...pass(g, 0.2)); expect(what(events)).toEqual(['note0', 'note1', 'note2', 'note3', 'note4', 'note5', 'all']); expect(b.clock).toBeLessThan(-1.5); expect(g.run.stairs).toBeUndefined(); expect(keys(g)).toContain('note.stairs'); expect(events.some(e => e.type === 'hic')).toBe(false);
+  });
+  it('a beat without one is a stubbed toe, and no more than that; two taps in one beat are one note', () => {
+    const { g, b, q } = scene(0.5), walked = until(g, () => b.x > q.x + q.w + 0.1, 5); expect(what(walked)).toEqual(['foot', ...Array<string>(6).fill('stub')]); expect(g.run.fallen).toBeUndefined();
+    const two = scene(0.5); until(two.g, () => !!two.g.run.stairs, 1); const events = [...hold(two.g, 0.05), ...pass(two.g, 0.05), ...hold(two.g, 0.05), ...pass(two.g, 0.05)]; expect(what(events)).toEqual(['note0']);
+  });
+  it('a hiccup from in front of them comes down on them, wherever that is; and what he was holding begins again behind them', () => {
+    const { g, b, q } = scene(2); hold(g, 0.6); until(g, () => !b.flying, 2); expect(b.x).toBeGreaterThan(q.x); expect(b.x).toBeLessThan(q.x + q.w); expect(g.run.stairs).toBeDefined(); expect(g.view().hik.lift).toBeGreaterThan(0);
+    const held = scene(0.6); held.g.press(); until(held.g, () => held.b.x > held.q.x + held.q.w, 5); expect(held.b.hold).toBeLessThan(0.05); expect(held.b.holding).toBe(true); pass(held.g, 0.3); expect(held.g.release()).toBeUndefined(); expect(held.b.flying).toBe(true);
+  });
+  it('the x on the pavement knows that his hiccup waits until he is off them', () => {
+    const { g, b, q } = scene(1); b.clock = 1.7; pass(g, 0.02); const x = g.view().marks.find(m => m.kind === 'x' && !m.edge)?.x; if (x !== undefined) expect(x).toBeGreaterThan(q.x + q.w); until(g, () => b.x > q.x + q.w, 5); expect(until(g, () => b.flying, 3).filter(e => e.type === 'hic')).toMatchObject([{ how: 'own' }]);
+  });
+  it('the way-finder knows how long they take: a perfect player gets past what stands behind them', () => {
+    for (let k = 0; k < 6; k++) { const s = scene(11), bin = put(s.g, 'bin', s.q.x + s.q.w + 9), bot = createBot(s.g, PERFECT, 3); s.b.clock = k * 0.35; until(s.g, () => { bot.play(); s.g.drainEvents(); return !!s.g.run.fallen || s.b.x > bin.x + 3; }, 12); expect(s.g.run.fallen?.by, `clock ${k * 0.35}`).toBeUndefined(); expect(s.g.run.gags).toEqual([]); }
+  });
+  it('have words in three languages', () => worded('stairs'));
+});
+
 describe('from 1500 m to 2100 m every street is proved, with these on it', () => {
-  const MINE = ['duckling', 'photo', 'geese', 'bucket', 'scooters', 'blower'] as ObstacleId[], FAR = 2100, streets = [1, 2, 3, 4, 5, 6].map(seed => createStreet(seed, { later: true, rows: true, ...(seed % 2 ? { known: FRESH_IDS } : { kinder: [...MEETS], known: FRESH_IDS.filter(id => FRESH[id]!.from < 1700) }) }));
+  const MINE = ['duckling', 'photo', 'geese', 'bucket', 'scooters', 'blower', 'stairs'] as ObstacleId[], FAR = 2100, streets = [1, 2, 3, 4, 5, 6].map(seed => createStreet(seed, { later: true, rows: true, known: FRESH_IDS, ...(seed % 2 ? {} : { kinder: MINE }) }));
   const mine = function* (): Generator<[number, Street, Stretch]> { for (const [i, street] of streets.entries()) for (let x = 0; x < FAR; x = street.at(x).door) { const s = street.at(x); if (s.things.some(t => MINE.includes(t.id))) yield [i + 1, street, s]; } };
   it('the way that was found is walked on the real game', () => {
     const met = new Set<ObstacleId>(); for (const [seed, street, s] of mine()) { for (const t of s.things) met.add(t.id); const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); }

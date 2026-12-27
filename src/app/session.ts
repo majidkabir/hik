@@ -10,6 +10,7 @@ export interface Parts {
   feel(events: GameEvent[], view: GameView): void;
   keep(): void;                     // the save
   between(): void;                  // a new walk begins
+  door?(): void;                    // he has come to a door: nothing is in the way for a moment
   words(events: GameEvent[], view: GameView): string | undefined; // what a screen reader says now, if anything
 }
 export interface Session {
@@ -27,7 +28,7 @@ export interface Session {
 
 const DOZING = 3; // seconds after a fall, when only his z's still move
 
-export function createSession({ game, audio, loop, screens, feel, keep, between, words }: Parts): Session {
+export function createSession({ game, audio, loop, screens, feel, keep, between, door, words }: Parts): Session {
   let stopped = 0, gone = false; // gone: the app was left while he was on his way in. No page comes up; the street waits until somebody is back
 
   /** Sound, vibration and saving happen at the touch itself, not at the next picture. */
@@ -35,7 +36,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     const events = game.drainEvents(), view = game.view(loop.part);
     audio.events(events); audio.frame(view); feel(events, view);
     if (events.some(worthKeeping)) keep();
-    if (events.some(e => e.type === 'restart')) between();
+    if (events.some(e => e.type === 'restart')) between(); else if (door && events.some(e => e.type === 'gate')) door();
     const aloud = words(events, view);
     if (aloud) screens.tell(aloud);
   }

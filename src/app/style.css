@@ -4,3 +4,6 @@ body { position: fixed; inset: 0; display: grid; place-items: center; -webkit-te
 /* the padding only tells stage.ts where the notch and the home bar are */
 #frame { position: relative; contain: layout; /* the handle of the fridge hangs on the fridge, not on the window */ box-sizing: border-box; overflow: hidden; padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); }
 #frame > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline-offset: -4px; }
+/* A phone on its side, on the web: the frame is a strip 219 px wide, and a page in it was cut off. A page that is not the pause is then as wide as a phone, over the middle of the strip */
+#frame.paged { overflow: visible; }
+#frame.paged > .page { left: 50%; right: auto; width: max(100%, min(100vw, 390px)); translate: -50% 0; }

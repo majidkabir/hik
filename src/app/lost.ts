@@ -66,7 +66,7 @@ export function openPoster(page: HTMLElement, kept: Kept, { lost, lang, tr, keep
   function draw(): void {
     const box = nameBox(sheet.tonight), part = (v: number, of: number): string => `${v / of * 100}%`;
     page.style.setProperty('--wall', wallOf(sheet)); hung.style.transform = `rotate(${tiltOf(sheet.seed, sheet.tonight) + (upsideDown(sheet.tonight) ? Math.PI : 0)}rad)`;
-    field.style.cssText = `left:${part(box.x, SIZE.w)};width:${part(box.w, SIZE.w)};top:${part(box.y - box.h * 0.74, SIZE.h)};height:${part(box.h, SIZE.h)}`; hint.style.top = part(box.y - box.h * 0.72, SIZE.h);
+    field.style.cssText = `left:${part(box.x, SIZE.w)};width:${part(box.w, SIZE.w)};top:${part(box.y - box.h * 0.77, SIZE.h)};height:${part(box.h, SIZE.h)}`; hint.style.top = part(box.y - 22, SIZE.h); // the question stands beside the name, under the frame of the picture and not across it
     say();
     for (const c of [under, hand]) { c.width = SIZE.w * SCALE; c.height = SIZE.h * SCALE; } // nothing of the last one
     todo = [() => { drawPaper(under, sheet, SCALE); write(); }, () => { drawPicture(under, sheet, shot, SCALE, lang, tr); }];

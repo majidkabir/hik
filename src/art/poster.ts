@@ -37,8 +37,8 @@ export const tiltOf = (seed: number, tonight?: TonightId): number => tonight ===
 /** Never wider than its place: a long line is written a little smaller. */
 function fit(text: string, size: number, wide: number, o: TextOpts): number { const w = layout(text, size, o).width; return w > wide ? size * wide / w : size; }
 /** The red line, which is what people laugh at: it may use nearly all of the paper. redSize: how big will this be written? Persian letters are narrow and tall, and can be read when they are smaller. */
-const RED_LINE = { size: 18.4, wide: WIDE - 16 };
-export const redSize = (text: string): number => fit(text, RED_LINE.size, RED_LINE.wide, { weight: 0.13 });
+const RED_LINE = { size: 18.4, wide: WIDE - 16 }, redFull = (text: string): number => (needsPersian(text) ? 17 : RED_LINE.size);
+export const redSize = (text: string): number => fit(text, redFull(text), RED_LINE.wide, { weight: 0.13 });
 export const readable = (text: string): number => (needsPersian(text) ? 13.4 : 14.6);
 export function write(ctx: Ctx, text: string, y: number, size: number, o: TextOpts, wide = WIDE - 32, x = MID): number { const s = fit(text, size, wide, o); drawText(ctx, text, x, y, s, { align: 'center', drunk: 0.7, ...o }); return s; }
 
@@ -108,11 +108,14 @@ export function drawSheet(ctx: Ctx, s: Sheet): void {
   sheet(ctx, p, s);
   const o: TextOpts = { color: P.ink, weight: 0.125, drunk: neat ? 0 : 0.7, seed: s.seed % 89 };
   const joined = needsPersian(s.title); // tall hats and low tails
-  write(ctx, s.title, L.title[0] - (joined ? 13 * L.title[1] / 65 : 0), L.title[1] * (joined ? 0.65 : s.title.length > 4 ? 0.94 : 1), { color: eve === 'hush' ? P.ink : P.red, weight: eve === 'hush' ? 0.12 : s.title.length > 4 && !joined ? 0.165 : 0.19, seed: s.seed % 13 + 1, drunk: neat ? 0 : 1 }, WIDE - 40);
+  const long = s.title.length > 4 && !joined; // six fat letters that all lean: N and E of SAVNET were one blob. A long word gets air between its letters, and staggers less
+  write(ctx, s.title, L.title[0] - (joined ? 13 * L.title[1] / 65 : 0), L.title[1] * (joined ? 0.65 : long ? 0.94 : 1), { color: eve === 'hush' ? P.ink : P.red, weight: eve === 'hush' ? 0.12 : long ? 0.165 : 0.19, seed: s.seed % 13 + 1, drunk: neat ? 0 : long ? 0.7 : 1, spread: long ? 3 : 0 }, WIDE - 40);
   if (eve === 'snow') for (let i = 0; i < 40; i++) { p.begin(i); p.fill(circle(hash(i, 1) * SIZE.w, 40 + hash(i, 2) * (SIZE.h - 50), 1.6 + 2 * hash(i, 3)), i % 2 ? '#fff' : '#dfeaf2'); } // behind the writing
   frame(ctx, p, s, L, P);
-  s.lines.forEach((t, i) => write(ctx, t, L.lines + i * 19.2, eve === 'hush' ? 15.5 : 17.8, { ...o, seed: o.seed! + i * 7 }));
-  write(ctx, s.found, L.found, RED_LINE.size, { ...o, color: P.red, weight: 0.13 }, RED_LINE.wide);
+  // Persian has hats and tails: a line needs a line and a third (docs/PERSIAN.md). Three of them and the red one are written smaller and further apart, and begin lower, clear of the dashed line under the name
+  const fa = s.lines.some(needsPersian), three = s.lines.filter(Boolean).length > 2, size = eve === 'hush' ? 15.5 : fa ? (three ? 15.6 : 16.6) : 17.8, pitch = fa ? (three ? 20 : 22.4) : 19.2, down = !fa ? 0 : L.strips > 0 ? 2.5 : -2;
+  s.lines.forEach((t, i) => write(ctx, t, L.lines + down + i * pitch, size, { ...o, drunk: fa ? Math.min(o.drunk!, 0.4) : o.drunk, seed: o.seed! + i * 7 }));
+  write(ctx, s.found, L.found + (down > 0 ? 1.5 : 0), redFull(s.found), { ...o, color: P.red, weight: 0.13, drunk: fa ? Math.min(o.drunk!, 0.4) : o.drunk }, RED_LINE.wide);
   extras(ctx, p, s, L, P); ctx.restore(); lastly(ctx, p, s);
 }
 /** The whole paper hangs a little crooked, and once in a while it hangs on its head. */

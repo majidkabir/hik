@@ -5,10 +5,12 @@ import { PAVEMENT } from '../art/sheet';
 import { posterSpot } from '../art/small';
 import { boastSpot, crewOnButton, plane, type Spot } from '../art/boast';
 import { drawBoxes } from './boxes';
-import { createQuality, SHARP } from './quality';
+import { createQuality, SHARP, SHARP_KEY, sharpAtStart } from './quality';
 import { createSamples } from './samples';
 
 const WIDEST = 0.76, FRAME = 9 / 16; // a tablet held upright fills the screen; anything wider gets a portrait frame
+const kept = (): string | null => { try { return localStorage.getItem(SHARP_KEY); } catch { return null; } };
+const keep = (level: number): void => { try { localStorage.setItem(SHARP_KEY, String(level)); } catch { /* full, or private browsing: it is learnt again */ } };
 
 export type Translate = Parameters<Art['render']>[2]['tr'];
 export interface Look { calm: boolean; lang: Lang; tr: Translate }
@@ -19,6 +21,8 @@ export interface Stage {
   draw(view: GameView, look: Look): void;
   /** Between two walks: the only moment when redrawing everything at another sharpness is not seen. */
   between(): void;
+  /** At a door, where nothing is in the way: a phone that cannot keep up does not have to wait for a fall to draw less sharply. */
+  door(): void;
   sticker(id: string, size: number): HTMLElement;
   /** Where the small LOST poster hangs, once it does. */
   poster(view: GameView): ReturnType<typeof posterSpot>;
@@ -31,7 +35,7 @@ export interface Stage {
 /** `boxes`: draw plain hit boxes instead of the art. `fps`: show how long frames take. */
 export function createStage(frame: HTMLElement, { boxes, fps }: { boxes: boolean; fps: boolean }): Stage {
   const art = createArt(), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { alpha: false })!;
-  const size = { w: 0, h: 0, safeTop: 0, safeBottom: 0 }, quality = createQuality(), show = fps ? readout(frame) : undefined;
+  const size = { w: 0, h: 0, safeTop: 0, safeBottom: 0 }, quality = createQuality(sharpAtStart(kept(), navigator.hardwareConcurrency)), show = fps ? readout(frame) : undefined;
   frame.prepend(canvas);
   const sharpness = (): number => Math.min(quality.sharpness, window.devicePixelRatio || 1);
 
@@ -71,7 +75,10 @@ export function createStage(frame: HTMLElement, { boxes, fps }: { boxes: boolean
       quality.worked(ms); show?.work(ms);
     },
     between() {
-      if (quality.judge()) fit();
+      if (quality.judge()) { fit(); keep(quality.level); }
+    },
+    door() {
+      if (quality.judge(true)) { fit(); keep(quality.level); }
     },
     sticker(id, edge) {
       const c = document.createElement('canvas'), dpr = Math.min(SHARP[0], window.devicePixelRatio || 1), pen = c.getContext('2d')!;

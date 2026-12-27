@@ -5,7 +5,7 @@ import { createProgress } from '../src/core/run';
 import { topOf } from '../src/core/body';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { ALARM, BAGS, BALL, BALLOONS, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE, UNDERPASS } from '../src/core/tuning';
+import { ALARM, BAGS, BALL, BALLOONS, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, SCAFFOLD, STEP, TRAMPOLINE, UNDERPASS } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -13,7 +13,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline', 'balloons', 'underpass', 'bags'] as const;
+export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline', 'balloons', 'underpass', 'bags', 'scaffold'] as const;
 /** A street with nothing on it and nothing drunk about it, somewhere in band C. */
 const street = (dist: number, save = createProgress()) => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.touched = true; return g; };
 const things = (events: GameEvent[], id: string): string[] => events.flatMap(e => (e.type === 'thing' && e.id === id ? [e.what] : []));
@@ -224,5 +224,32 @@ describe('her shopping bags', () => {
   });
   it('are carried home by a perfect player', () => {
     for (let k = 0; k < 6; k += 2) { const { g, b, q } = scene(3), bot = createBot(g, PERFECT, 3); put(g, 'kerb', q.x + 5); put(g, 'lamp', q.x + 10); put(g, 'hose', q.x + 17); put(g, 'bikes', q.x + 23); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + 31; }, 12); expect(g.run.fallen, `own hic ${k}`).toBeUndefined(); }
+  });
+});
+
+describe('the scaffolding', () => {
+  const scene = (ahead = 4, dist = 1720) => { const save = createProgress(), g = street(dist, save), b = g.run.body, x = b.x + BODY.half + ahead, q = put(g, 'scaffold', x), kerb = put(g, 'kerb', x + SCAFFOLD.low), bin = put(g, 'bin', x + SCAFFOLD.up); kerb.level = 'low'; bin.level = 'up'; bin.asleep = true; b.clock = -9; return { g, b, q, kerb, bin, save }; };
+  it('is walked up by whoever comes to the plank, and up there it is a pavement like any other: a hop is as high, a bin is a bin, and the kerb below is nobody\'s business', () => {
+    const { g, b, q, bin, kerb, save } = scene(), events = until(g, () => !!b.road, 3); expect(things(events, 'scaffold')).toEqual(['up']); expect(save.met).toContain('scaffold'); expect(g.view().hik.y).toBeLessThan(0.1);
+    until(g, () => b.x > q.x + SCAFFOLD.ramp + 0.1, 2); expect(b.y).toBe(0); expect(g.view().hik).toMatchObject({ y: SCAFFOLD.h, mode: 'walk', road: 'up' }); expect(g.view().obstacles.find(o => o.id === 'bin')!.y).toBe(SCAFFOLD.h);
+    hold(g, 0.6); const top = topOf(b); expect(top).toBeGreaterThan(1.5); until(g, () => b.vy < 0, 1); expect(g.view().hik.y).toBeCloseTo(SCAFFOLD.h + top, 1);
+    const down = until(g, () => !b.road, 4); expect(g.run.fallen).toBeUndefined(); expect(bin.passed).toBe(true); expect(b.x).toBeCloseTo(q.x + q.w, 0); expect(things([...down, ...pass(g, 0.02)], 'scaffold')).toEqual(['end']); expect(g.view().hik.y).toBeLessThan(0.05); expect(texts(g)).toContain('note.scaffold'); expect(kerb.harmless).toBe(false);
+    const { g: h } = scene(); until(h, () => !!h.run.fallen, 6); expect(h.run.fallen!.by).toBe('bin'); expect(texts(h).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.scaffold\.[123]$/)]);
+  });
+  it('is gone under by whoever has his knees bent at the plank: down there no hiccup gets higher than half a metre, and the bin above is nobody\'s business', () => {
+    const { g, b, q, bin } = scene(); until(g, () => q.x - b.x < 0.8, 3); g.press(); const events = until(g, () => !!b.road, 1); expect(things(events, 'scaffold')).toEqual(['low']); expect(g.view().hik).toMatchObject({ road: 'low' }); pass(g, 0.7); g.release(); g.drainEvents(); expect(topOf(b)).toBeCloseTo(SCAFFOLD.under, 2); expect(g.view().obstacles.find(o => o.id === 'scaffold')!.squash).toBeGreaterThan(0.9);
+    until(g, () => b.x > q.x + q.w + 0.5, 4); expect(g.run.fallen).toBeUndefined(); expect(bin.harmless).toBe(false); expect(g.run.nears).toEqual([]); hold(g, 0.6); expect(topOf(b)).toBeGreaterThan(1.5);
+  });
+  it('the o knows how high the deck is, and how low', () => {
+    const { g, b, q } = scene(); until(g, () => b.x > q.x + 1.7, 3); g.press(); pass(g, 0.15); const o = g.view().marks.find(m => m.kind === 'o')!; expect(o.y).toBeCloseTo(SCAFFOLD.h, 1); g.release(); until(g, () => !b.flying, 2); expect(b.x).toBeCloseTo(o.x, 1);
+    const low = scene(); until(low.g, () => low.q.x - low.b.x < 0.6, 3); low.g.press(); pass(low.g, 0.6); const p = low.g.view().marks.find(m => m.kind === 'o')!; expect(p.y).toBeUndefined(); low.g.release(); until(low.g, () => !low.b.flying, 2); expect(low.b.x).toBeCloseTo(p.x, 1);
+  });
+  it('a perfect player gets to the other end of it, whenever his own hiccup is due', () => {
+    for (let k = 0; k < 8; k++) { const { g, b, q } = scene(6), bot = createBot(g, PERFECT, 3); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 1; }, 8); expect(g.run.fallen, `own hic ${k}`).toBeUndefined(); expect(g.run.tripped, `own hic ${k}`).toBeLessThan(0); }
+  });
+  it('on every street both roads are proved, and what was found on either is walked on the real game', () => {
+    let n = 0; for (const seed of [2, 4, 6, 8, 10, 12]) { const st = createStreet(seed, { later: true, rows: true, kinder: ['scaffold'], known: FRESH_IDS.filter(id => id !== 'scaffold') }); for (const s of stretches(st)) { const i = s.things.findIndex(t => t.id === 'scaffold'); if (i < 0) continue; n++; expect(s.things.slice(i + 1, i + 3).map(t => t.level)).toEqual(['low', 'up']);
+      const roads = new Map<string, Foothold>(); for (const w of s.ways) for (let f: Foothold | undefined = w; f; f = f.before) if (f.road && !roads.has(f.road.at)) roads.set(f.road.at, w); for (const [at, w] of roads) { const fell = replay(st, s, w); if (fell) expect.fail(`seed ${seed}, ${s.from} m, ${at}: ${fell}`); } } }
+    expect(n).toBeGreaterThan(3);
   });
 });

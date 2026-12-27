@@ -10,18 +10,18 @@ import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { echoes, grabs, takesBags } from './far-c';
+import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
   const { body, visit } = run;
-  run.hicX = body.x; run.hicY = undefined;
+  run.hicX = body.x; run.hicY = lift(body, body.x) || undefined; if (body.road?.at === 'low' && !(visit && visit.since === undefined)) { run.planks = { t: 0, x: body.x }; s.emit({ type: 'thing', id: 'scaffold', what: 'knock' }); } // band C: he has hit the deck with his hat
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
   hic = weighed(body, hic); letOut(body, hic);
@@ -78,7 +78,7 @@ export function step(run: Run, s: Session): void {
   if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
   for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
-  alarms(run, s); floats(run, s); under(run, s); carries(run, s);
+  alarms(run, s); floats(run, s); under(run, s); carries(run, s); climbs(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -258,6 +258,18 @@ function under(run: Run, s: Session): void {
     if (!inside && q.caught && !q.off && b.x > q.x) { q.off = 1; s.emit({ type: 'thing', id: q.id, what: 'out' }); note(run, q.id); }
   }
 }
+/** Band C, the scaffolding: he is at the foot of the plank, and takes one road or the other. At the end of it he has something to say. */
+function climbs(run: Run, s: Session): void {
+  const b = run.body, p = run.planks;
+  if (p && (p.t += STEP) > SCAFFOLD.gives) run.planks = undefined;
+  if (b.road?.at === 'up' && b.sinceLand === 0 && !b.flying) run.planks = { t: 0, x: b.x };
+  for (const q of run.live) {
+    const at = takesRoad(q, b); if (at) { q.caught = 0; did(run, s, q, at); }
+    if (q.id !== 'scaffold' || q.caught === undefined || q.off !== undefined) continue;
+    if (run.blame?.id === q.id && b.road) run.blame.t = run.t;
+    if (!b.road) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'end' }); note(run, q.id); }
+  }
+}
 /** Band C, her shopping: he has it as he goes by, and at her door she has it back. */
 function carries(run: Run, s: Session): void {
   const b = run.body;
@@ -326,12 +338,12 @@ function bounce(run: Run, s: Session, q: Live): void {
   q.harmless = true; q.nearest = 9;
   if (bed) run.bed = q; else q.squash = STEP;
   run.dropping = false;
-  run.lids.push({ x, y, n, t: 0 });
+  run.lids.push({ x, y: y + lift(b, x), n, t: 0 });
   if (run.touched) { p.lids++; p.chain = Math.max(p.chain, n); }
   s.emit({ type: 'bounce', id: q.id, n, power: hic ? hicPower(hic.height) : 0 });
   if (q.id === 'cone' && run.hats < HATS) { q.gone = true; s.emit({ type: 'hatOn', n: ++run.hats }); }
   if (!hic) return; // he is lying down, or still holding it in
-  run.hicX = b.x; run.hicY = y;
+  run.hicX = b.x; run.hicY = y + lift(b, b.x);
   tell(run, s, hic, q);
 }
 /** So many lids without the pavement. It is said when it is worth saying. */
@@ -359,7 +371,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };
-  run.nears.push({ ...near, y: q.hi + q.y, t: 0 });
+  run.nears.push({ ...near, y: q.hi + q.y + lift(b, near.x), t: 0 });
   s.emit({ type: 'near', ...near });
 }
 

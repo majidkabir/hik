@@ -89,6 +89,7 @@ export interface Run {
   yawning?: boolean;                // he has caught a yawn, and it is not over
   bunch?: { t: number; off?: number; x: number; y: number }; // band C: the balloons that he has, seconds; 0..1 through leaving him, and where that was
   rung?: { t: number; x: number };  // band C: a hic in an underpass, on its way back, and where it came out
+  planks?: { t: number; x: number }; // band C: the planks of a scaffold give under him, or jump over his hat: seconds, and where
   alarmed?: boolean;                // band C: a car alarm is going, and doubles his own hiccups
   paper?: { t: number; off?: number }; // a newspaper is on his face: seconds, and 0..1 through going
   blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that

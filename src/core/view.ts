@@ -11,7 +11,8 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN } from './tuning';
+import { lift } from './far-c';
+import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -64,7 +65,7 @@ function modeOf(run: Run): HikMode {
 function hikView(run: Run, x: number, part: number): HikView {
   const { body: b, fallen } = run;
   return {
-    x, y: lerp(run.wasY, b.y, part), vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
+    x, y: lerp(run.wasY, b.y, part) + lift(b, x), road: b.road?.at, vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
     holding: b.holding, hold: b.holding ? b.hold : 0, holdLimit: b.limit,
     strain: b.holding ? clamp((b.hold - HIC.full) / (b.limit - HIC.full)) : 0,
     hitH: hitHeight(b), stride: lerp(run.wasStride, run.stride, part),
@@ -112,7 +113,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
   const real: ObstacleView = {
     key: q.key, id: q.id, x: q.id === 'newspaper' ? (q.off === undefined ? q.x + NEWS.speed * Math.max(0, q.x - body.x - BODY.half) / run.street.speed(body.x) : q.x - NEWS.speed * q.off) : lerp(q.wasX, q.x, part), w: q.w,
     lo: q.id !== 'lamp' ? q.lo : lerp(LAMP.straight, q.lo, shy(q) ? 0 : smooth(q.act)), hi: q.hi, t: q.t,
-    y: y || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
+    y: y + (q.level === 'up' ? SCAFFOLD.h : 0) || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
     fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
     asleep: q.asleep, wet: q.wet, word: q.word, aside: q.aside || undefined, plank: q.plank || undefined,
     squash: q.squash ? 1 - q.squash / LID.squash : undefined, startled: shy(q) || undefined, guest: q === run.bed && body.bed ? body.bed.t / HAMMOCK.time : undefined, gone: q.gone || undefined,
@@ -129,6 +130,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'trampoline' ? { squash: q.squash ? 1 - q.squash / TRAMPOLINE.rings : undefined, at: q.at } : {}),
     ...(q.id === 'underpass' ? { w: UNDERPASS.long, act: run.rung ? run.rung.t / UNDERPASS.after : 0, at: run.rung && run.rung.x - q.x } : {}),
     ...(q.id === 'bags' ? { act: q.harmless ? 0.5 : 0, off: undefined } : {}),
+    ...(q.id === 'scaffold' ? { squash: run.planks ? 1 - run.planks.t / SCAFFOLD.gives : undefined, at: run.planks && run.planks.x - q.x } : {}),
     ...(q.id === 'alarm' && q.caught !== undefined ? { off: clamp((q.caught - ALARM.lasts) / ALARM.shame) } : {}),
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),

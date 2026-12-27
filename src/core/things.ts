@@ -5,6 +5,7 @@ import type { Size } from './tuning';
 export interface Thing extends Size {
   key: number; id: ObstacleId;
   x: number;            // front edge; a jogger's is where she starts from
+  level?: 'up' | 'low'; // band C: on the deck of a scaffold, or under it. Only on that road is it in his way
   tall?: boolean;       // band C, a beach ball: it is up in a high bounce when it gets to him
   gift?: boolean;       // a kerb that he may walk into
   startles?: boolean;   // second night: her good morning brings on a hiccup, a second after he lands

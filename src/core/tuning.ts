@@ -128,6 +128,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
   // band C sizes
+  scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
   bags: { w: 0.7, lo: 0, hi: 1.6 }, // the neighbour with her shopping. She stands beside the way
   underpass: { w: 1.5, lo: 0, hi: 2.6 }, // the mouth of it. How long it is: UNDERPASS. Nothing of it is in his way
   balloons: { w: 0.5, lo: 0, hi: 0.3 }, // the railing that they are tied to. It is beside the way
@@ -248,19 +249,26 @@ export const UNDERPASS = { long: 16, after: 0.8, height: 0.5, end: 4, made: ['ke
  * What stands in that piece of street can be got past like that, and is one thing at a time: `made`. All of it is behind him `end` metres before a gate. `heavy`: seconds that they pull at him after a hiccup, for the eye.
  */
 export const BAGS = { far: 30, part: 0.5, end: 4, heavy: 0.4, thanks: 0.8, made: ['kerb', 'lamp', 'bikes', 'washing', 'hammock', 'hose', 'puddle'] as ObstacleId[] };
+/**
+ * Scaffolding: two pavements for a stretch, and a plank that leads up, `ramp` metres long, to a deck `h` metres above the street. Whoever comes to the foot of the plank walks up it; whoever has his knees bent there goes under.
+ * Everything up there is as on the street, only higher: what stands on the deck (Thing.level 'up', `up` metres on) is in nobody's way below, and the other way round (`low`). Below, the deck is so low that a hiccup of any kind gets him no higher
+ * than `under` metres, and the planks jump. The way-finder proves both roads. `gives`: seconds that the planks give under him, for the eye.
+ */
+export const SCAFFOLD = { ramp: 1.6, h: 1.5, under: 0.5, up: 6, low: 5, gives: 0.4 };
 /** Who comes towards him. */
 export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, beachball: BALL };
 PAIR_GAP['balloons+undrawn'] = 0.1;
 Object.assign(FRESH, {
   beachball: { from: 1630, first: 'beachball' },
   boom: { from: 1600, first: 'boom' },
+  scaffold: { from: 1700, first: 'scaffold' },
   bags: { from: 1660, first: 'bags' },
   underpass: { from: 1500, first: 'underpass' },
   balloons: { from: 1730, first: 'balloons', then: ['balloons+undrawn'] },
   trampoline: { from: 1540, first: 'trampoline' },
   alarm: { from: 1570, first: 'alarm' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
-HARMLESS.push('alarm', 'balloons', 'underpass', 'bags'); SOFT.push('alarm', 'balloons', 'underpass', 'bags'); NOBODYS.push('underpass', 'bags'); WORDED.push('alarm', 'balloons', 'underpass', 'bags', 'beachball', 'boom', 'trampoline');
+HARMLESS.push('scaffold', 'alarm', 'balloons', 'underpass', 'bags'); SOFT.push('scaffold', 'alarm', 'balloons', 'underpass', 'bags'); NOBODYS.push('underpass', 'bags'); WORDED.push('scaffold', 'alarm', 'balloons', 'underpass', 'bags', 'beachball', 'boom', 'trampoline');
 COMING_FAR.beachball = 0.5;
 Object.assign(ROOM, {
   alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears
@@ -268,6 +276,7 @@ Object.assign(ROOM, {
   balloons: { entry: 0.5, exit: 0.3, trail: 4 }, // behind them: where he comes down if he has taken them in a small hop
   underpass: { entry: 0.2, exit: 0.3 },
   bags: { entry: 0.3, exit: 0.3 },
+  scaffold: { entry: 0.6, exit: 0.4 },
   boom: { entry: 0.3, exit: 0.5 }, // no single hop is asked for
   trampoline: { entry: 0.7, exit: 1.35 }, // behind it: until he is down again
 } satisfies typeof ROOM);

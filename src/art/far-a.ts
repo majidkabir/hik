@@ -19,6 +19,7 @@ import { TRAMPOLINE } from '../core/tuning';
 import { draw as balloons } from './further/balloons';
 import { draw as underpass } from './further/underpass';
 import { draw as bags } from './further/bags';
+import { draw as scaffold } from './further/scaffold';
 import { draw as alarm } from './further/alarm';
 import { draw as cement } from './further/cement';
 import { draw as newspaper } from './further/newspaper';
@@ -47,6 +48,7 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
     case 'balloons': balloons(c, { ...b, bare: !!o.gone }); break;
     case 'underpass': underpass(c, { ...b, len: o.w, echo: o.act, echoX: o.at, from: e.seen?.[0], to: e.seen?.[1] }); break;
     case 'bags': bags(c, { ...b, mode: o.act > 0 ? 'door' : 'offer', thanks: o.off ?? 0 }); break;
+    case 'scaffold': scaffold(c, { ...b, len: o.w, bounce: o.squash, landX: o.at }); break;
     case 'alarm': alarm(c, { ...b, alarm: o.act, shame: o.off ?? 0 }); break; // band C
     default: break;
   }

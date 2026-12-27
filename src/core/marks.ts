@@ -6,7 +6,7 @@ import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from 
 import type { Run } from './run';
 import { boards, type Ride } from './skate';
 import { bedDown, beds, paceIn, splashes, yawns } from './far';
-import { echoes, grabs, takesBags } from './far-c';
+import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEP, UNDERPASS } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
@@ -37,7 +37,7 @@ class Copy {
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
-    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); takesBags(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } }
+    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); takesBags(q, b); takesRoad(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
     const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');
@@ -54,13 +54,15 @@ class Copy {
   }
 }
 const quiet = (): void => {};
+/** Band C: on a scaffold the mark is on the deck. */
+const high = (b: Body, top?: number): number | undefined => (lift(b, b.x) ? lift(b, b.x) + (top ?? 0) : top);
 
 /** Where and when the next hic comes out if the player changes nothing. It may be on a lid. */
 export function nextHic(body: Body, speed: Speed, within: number, gate = Infinity, live: readonly Live[] = [], ride?: Ride): Ahead | 'gate' | undefined {
   const c = new Copy(body, live, speed, ride);
   for (let t = STEP; t <= within; t += STEP) {
     const { hic, top } = c.step();
-    if (hic) return { x: c.b.x, y: top, after: t };
+    if (hic) return { x: c.b.x, y: high(c.b, top), after: t };
     if (c.b.x >= gate) return 'gate';
   }
   return undefined;
@@ -75,7 +77,7 @@ export function landing(body: Body, speed: Speed, live: readonly Live[] = [], ri
   for (;;) {
     const s = c.step();
     bump ||= s.bump;
-    if (out && s.down) return { x: s.x, y: s.top, bump };
+    if (out && s.down) return { x: s.x, y: high(c.b, s.top), bump };
     out ||= !!s.hic;
   }
 }

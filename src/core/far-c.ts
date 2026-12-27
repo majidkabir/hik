@@ -2,7 +2,7 @@
 import { hitHeight, type Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
-import { BAGS, BALL, BALLOONS, BODY, BOOM, TRAMPOLINE, UNDERPASS } from './tuning';
+import { BAGS, BALL, BALLOONS, BODY, BOOM, SCAFFOLD, TRAMPOLINE, UNDERPASS } from './tuning';
 
 /** Metres of air under a beach ball whose front is `ahead` metres in front of his toes. `tall`: it is at the top of a high bounce where they meet; otherwise of a low one. */
 export function ballY(ahead: number, tall: boolean): number {
@@ -46,3 +46,15 @@ export function takesBags(q: Live, b: Body): boolean {
   q.harmless = true; b.laden = q.x + BAGS.far;
   return true;
 }
+
+/** A scaffold: he is at the foot of the plank. With his knees bent he goes under it, otherwise up. */
+export function takesRoad(q: Live, b: Body): 'up' | 'low' | undefined {
+  if (q.id !== 'scaffold' || q.harmless || q.away || b.x < q.x || b.nearly) return undefined;
+  q.harmless = true; b.road = { at: b.holding && !b.flying ? 'low' : 'up', from: q.x, to: q.x + q.w };
+  return b.road.at;
+}
+/** How high the walk goes over the street, x metres along the scaffold: up the plank, along the deck, down the other plank. */
+export const deckAt = (d: number, long: number): number => (d <= 0 || d >= long ? 0 : SCAFFOLD.h * Math.min(1, d / SCAFFOLD.ramp, (long - d) / SCAFFOLD.ramp));
+export const lift = ({ road }: Body, x: number): number => (road?.at === 'up' ? deckAt(x - road.from, road.to - road.from) : 0);
+/** Is this on the other road? */
+export const elsewhere = (q: { level?: 'up' | 'low' }, b: Body): boolean => q.level !== undefined && q.level !== b.road?.at;

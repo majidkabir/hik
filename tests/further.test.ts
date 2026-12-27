@@ -64,7 +64,7 @@ describe('further out: who meets what, and where', () => {
     for (const seed of SEEDS) {
       const street = streetOf(seed, 'fresh'), all = thingsOf(street, Math.max(FAR, FRESH[id]!.from + 250)), i = all.findIndex(t => t.id === id); // what begins near 1500 m is looked for a little further
       if (i < 0) continue;
-      const block = all.filter(t => t.kinder && Math.abs(t.x - all[i]!.x) < 9 && all.indexOf(t) >= i), last = block[block.length - 1]!, before = all[i - 1], after = all[all.indexOf(last) + 1], v = street.speed(all[i]!.x);
+      const block = all.filter(t => t.kinder && Math.abs(t.x - all[i]!.x) < 9 && all.indexOf(t) >= i), last = block[block.length - 1]!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => !t.level), /* what stands on a scaffold belongs to it */ v = street.speed(all[i]!.x);
       expect(all[i]!.kinder, `seed ${seed}`).toBe(true); n++;
       if (before && before.x > street.at(all[i]!.x).start) expect((all[i]!.x - before.x - before.w) / v, `seed ${seed}, before`).toBeGreaterThan(KINDER.room * 0.95);
       if (after && after.x < street.at(all[i]!.x).door) expect((after.x - last.x - last.w) / v, `seed ${seed}, after`).toBeGreaterThan(KINDER.room * 0.95);

@@ -1,5 +1,6 @@
 // Plays the game with the same two calls that a thumb has. It only knows what is on the screen.
 import type { Game } from './game';
+import { elsewhere } from './far-c';
 import { untilDown } from './body';
 import { camera } from './camera';
 import { Pace } from './pace';
@@ -53,7 +54,7 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (RUNS[q.id]?.speed ?? 0)); // it is announced at the edge
     for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q) && (q.id !== 'cyclist' || q.caught !== undefined)) sight.set(q.key, t); // a cyclist is known by her bell
-    const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
+    const known = live.filter(q => !q.away && !q.harmless && !q.startled && !elsewhere(q, b) && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;
     aim = undefined;
     if (tries && !b.holding && !down && (!plan || t < plan.press)) { const p = tries.street(run); if (p) { plan = p; knew = ''; asked = -9; committed = p.release + 2 * STEP; } }
@@ -120,7 +121,7 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
   const start: Foothold = {
     land: b.flying ? untilDown(b) : -b.sinceLand, own: true, press: 0, hics: [],
     hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g), ...(b.floats ? { slow: Math.max(0, b.v0 / b.g - b.airT) } : {}) } : { t: -9, hold: 0, height: 0 },
-    pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn,
+    pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn, road: b.road && { at: b.road.at, t: -9, to: b.road.to },
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
   if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = SKATE.ride - run.ride.t + ownEvery(b.x); // on a board his hiccups rest

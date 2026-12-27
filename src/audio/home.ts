@@ -49,9 +49,9 @@ export function createHome(desk: Desk) {
         ...[3.7, 4.9, 5.7, 6.6, 7.2].map((t): Cue => [t + between(-0.2, 0.2), () => play('switch', MIX.home - 24, { pan: between(-0.9, 0.9), rate: between(0.8, 1.2) })]), // the neighbours, one after another
       ],
       // Everybody is asleep. Nearly
-      hic: [[0, () => { if (wall) desk.play(desk.take('hic:small#0'), { db: MIX.small - 9, to: wall.in }); }], [0.12, () => inside('switch', MIX.home - 13)]],
+      hic: [[0, () => { if (wall) desk.play(desk.take('hic:small#0'), { db: MIX.endHic, to: wall.in }); }], [0.12, () => inside('switch', MIX.home - 13)]],
       out: [
-        [0.33, () => { play('handle', MIX.home - 9); play('opens', MIX.home - 12, { t: 0.1 }); }], ...[1.3, 1.56, 1.82, 2.08, 2.34].map((t, i): Cue => [t, () => kit('shoe', MIX.step + (i % 2 ? 1 : 3), 0.97 + 0.05 * (i % 2))]), // two of them!
+        [0.33, () => { play('handle', MIX.home - 9); play('opens', MIX.home - 12, { t: 0.1 }); }], ...[1.3, 1.56, 1.82, 2.08, 2.34].map((t, i): Cue => [t, () => kit('shoe', MIX.endStep + (i % 2 ? 1 : 3), 0.97 + 0.05 * (i % 2))]), // two of them!
         [2.5, () => play('bag', MIX.home - 9)], [2.86, () => { kit('shut', MIX.home - 2); kit('pane', MIX.home - 16); }], [4.12, () => play('handle', MIX.home - 8)], [4.42, () => play('handle', MIX.home - 9, { rate: 1.06 })],
       ],
     };

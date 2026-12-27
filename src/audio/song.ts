@@ -34,9 +34,6 @@ export const PHRASES = { A, B, C, D, E };
 /** What somebody in a window plays, once in a long while. */
 export const OURS: Phrase[] = [PHRASES.A, PHRASES.B, PHRASES.C, PHRASES.E];
 
-/** The last four footsteps before his own hiccup go up, a tone at a time. Where they begin is different every run. */
-export const climb = (pitch: number, key: number): number => 72 + key + 2 * Math.min(3, Math.max(0, Math.round(pitch * 4) - 1));
-
 /** Six bicycle bells, a pile of thirds from D. The next third after E is G, so that one is skipped. */
 export const BELLS = [74, 78, 81, 84, 88, 95];
 

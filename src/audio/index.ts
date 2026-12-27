@@ -17,10 +17,11 @@ import { createHum } from './hum';
 import { createLids } from './lids';
 import { cuesOf, FOR, WALTZ } from './nearly';
 import { createKinds, KIND_LEVEL } from './kinds';
-import { gain, HIC_BY_PLACE, MIX } from './mix';
+import { gain, HIC_BY_PLACE, MIX, SEND } from './mix';
 import { createQuiet, EVENING } from './quiet';
-import type { Inst, Name } from './sounds';
-import { BELLS, climb, ENDING } from './song';
+import { climb, cluckFor, CLUCKS, fromG, nearest, rateFor } from './key';
+import { GLUG, HEY, type Inst, type Name } from './sounds';
+import { BELLS, ENDING } from './song';
 import { createTalk } from './talk';
 import { createWorld } from './world';
 
@@ -43,7 +44,7 @@ const ENDS: Record<'trip' | 'bonk' | 'woken' | 'out', Rung[]> = {
 };
 /** The end of the song needs everybody at once. */
 const TOGETHER: [Inst, number, number][] = [['still', 54, 66], ['house', 51, 75], ['reed', 57, 66], ['bom', 45, 51], ['hum', 63, 75], ['hik', 63, 75], ['horn', 81, 81]];
-const STREET: Name[] = ['shoe', 'sock', 'land', 'alight', 'oof', 'whoosh', 'curb', 'latch', 'keys', 'tock', 'scuff', 'circle', 'tomp', 'bend', 'hop', 'breath', 'stagger', 'whoa', 'lean'];
+const STREET: Name[] = ['shoe', 'sock', 'land', 'alight', 'mp', 'oof', 'whoosh', 'curb', 'latch', 'keys', 'tock', 'scuff', 'circle', 'tomp', 'bend', 'hop', 'breath', 'stagger', 'whoa', 'lean'];
 /** Who has something to say about a really big one. Three or four of them, but nobody who has said it a moment ago: after the third big one in a row they have all gone to bed. */
 const NEIGHBOURHOOD: Name[] = ['shutter', 'sash', 'fardog', 'cough', 'shh', 'meow', 'claps', 'cutlery', 'knock'];
 /** The rest of what may be wanted without a warning: a wish that comes true, somebody who is glad, a door that has been missed again. */
@@ -76,7 +77,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       desk.play(desk.get(slot), { t, db, rate, pan, len, band: true, ...(inst === 'hik' ? { says: 'shut' as const } : {}) });
     },
   };
-  const budget = createBudget(() => desk.now), finale = createFinale(out), hum = createHum(desk), door = createDoor(desk, finale), talk = createTalk(desk, budget);
+  const budget = createBudget(() => desk.now), finale = createFinale(out), hum = createHum(desk, () => world.key), door = createDoor(desk, finale), talk = createTalk(desk, budget);
   const world = createWorld(desk), quiet = createQuiet(desk, budget), kinds = createKinds(), lids = createLids(desk, world), home = createHome(desk), aside = createTimeline(), slip = createTimeline(), funny = createTimeline();
 
   // ---------- everything is made ahead of time, the street first
@@ -85,7 +86,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   desk.want('hic:plain'); desk.want('hic:double'); kinds.run();
   let giants: number[] = [], giant = 0; // the biggest ones, all of them before any comes back
   const nextGiant = (): void => { if (!giants.length) { giants = Array.from({ length: HUGE }, (_, i) => i).sort(() => rnd() - 0.5); if (giants[0] === giant) giants.reverse(); } giant = giants.shift()!; desk.want(`hic:huge${giant}`); };
-  let ready: PlaceId | 0 = 0, gagReady = '', carries = false, onPaper = false, chalked = false, hundreds = 0, material = 0, key = 0;
+  let ready: PlaceId | 0 = 0, gagReady = '', carries = false, onPaper = false, chalked = false, hundreds = 0, material = 0, from = 0, keyWas = 0;
   const met = new Set<number>();
   const wantNotes = (list: [Inst, number, number][]): void => { for (const [i, a, z] of list) for (let m = a; m <= z; m += 3) { desk.keep([`inst:${i}:${m}`]); desk.want(`inst:${i}:${m}`); } };
   /** What a list of cues needs. */
@@ -103,7 +104,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     for (const q of v.pickups) if (q.fetch && !met.has(-q.key - 1)) { met.add(-q.key - 1); desk.wantKit([FETCHED[q.fetch]], 2); }
     if (ready !== v.place) {
       const first = !ready; ready = v.place;
-      if (first) { desk.want('leak'); counting(); desk.keep([...STREET, ...TALKING, ...ALWAYS].map((n) => `kit:${n}`)); desk.wantKit(ALWAYS); desk.wantKit(STREET); desk.wantKit(TALKING); nextGiant(); desk.wantKit(['pane', ...NEIGHBOURHOOD], 2); wantNotes(TOGETHER); for (const m of BELLS) { desk.keep([`bell:${m}`]); desk.want(`bell:${m}`); } }
+      if (first) { desk.want('leak'); counting(); desk.keep([...STREET, ...TALKING, ...ALWAYS].map((n) => `kit:${n}`)); desk.wantKit(ALWAYS); desk.wantKit(STREET); desk.wantKit(TALKING); nextGiant(); desk.wantKit(['pane', ...NEIGHBOURHOOD], 2); wantNotes(TOGETHER); for (const m of BELLS) { desk.keep([`bell:${m}`]); desk.want(`bell:${m}`); } for (const m of PANES) { desk.keep([`pane:${m}`]); desk.want(`pane:${m}`); } }
       
       desk.wantKit(EVENING[v.place], 2);
     }
@@ -119,11 +120,13 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     if (g && g !== gagReady) { gagReady = g; desk.wantKit(GAGS[g].cues.map((c) => c[1]), 2); }
   }
 
-  /** What counts him down, and from which note: another one every run. */
+  /** What counts him down, and from which step of the stair: another one every walk. The hum takes other stairs, too. Which key, the street decides (key.ts). */
   function counting(): void {
-    material = (material + 1 + Math.floor(rnd() * 2)) % 3; key = Math.floor(rnd() * 8) - 4;
-    for (const p of [0.25, 0.5, 0.75, 1]) desk.want(`cluck:${climb(p, key)}:${material}`);
+    material = (material + 1 + Math.floor(rnd() * 2)) % 3; from = Math.floor(rnd() * 3); hum.walk();
+    for (const m of CLUCKS) desk.want(cluckFor(m, material)[0]);
   }
+  /** A light goes on behind a window: a pane, on a step of the key. */
+  const PANES = [87, 90, 93, 96], light = (m: number, db: number, t: number, pan: number): void => { const base = Math.round(m / 3) * 3; desk.soon(t, () => { desk.play(desk.get(`pane:${base}`), { db, pan, rate: 2 ** ((m - base) / 12) }); }); };
 
   // ---------- events
   let foot = 0, lastHic = -1, cured = false, result = 0, story = 0, stock = 0, song = false, still = 0, eased = false, bikes = 0;
@@ -131,7 +134,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   const climbs = (list: readonly Rung[], db: number): void => { for (const [t, n, d = 0, rate = 1] of list) hit(n, db + d, { t, rate }); };
   /** Makes room in the music for something that is being told. */
   function dim(db: number, seconds: number): void { story = Math.max(story, desk.now + seconds); desk.music.gain.setTargetAtTime(gain(db), desk.now, 0.05); }
-  const ring = (i: number, db: number): void => { desk.play(desk.get(`bell:${BELLS[clamp(i, 0, 5)]}`), { db, pan: (i - 2.5) * 0.14, rate: 0.998 + 0.004 * rnd() }); };
+  const ring = (i: number, db: number): void => { desk.play(desk.get(`bell:${BELLS[clamp(i, 0, 5)]}`), { db, pan: (i - 2.5) * 0.14, rate: (0.998 + 0.004 * rnd()) * 2 ** (fromG(world.key) / 12) }); }; // the same six, in the key of whoever is playing
 
   function step(pitch: number): void {
     foot ^= 1;
@@ -140,8 +143,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     if (view?.rare?.phase === 'ride') { hit('clop', MIX.step + 9, { rate: foot ? 1.06 : 0.92 }); return; }
     const spoilt = tonight === 'tidy' && desk.now - lastHic < 2.5, feet = spoilt ? undefined : eve.feet, both = view?.hik.shoes; // he has them both now
     const paper = view?.place === 4, shoe: Name = feet ? feet[foot]! : both && !paper ? 'shoe' : paper ? (foot ? 'pshoe' : 'psock') : foot ? 'shoe' : 'sock';
-    hit(shoe, MIX.step + (spoilt ? 0 : eve.step ?? 0) + (foot ? 1.5 : both ? 0.5 : -1) + 2 * rnd() - 1, { pan: foot ? 0.08 : -0.08, rate: 0.94 + 0.12 * rnd() });
-    if (pitch > 0.05) { talk.hush(); world.under(); desk.under(); desk.play(desk.get(`cluck:${climb(pitch, key)}:${material}`), { to: desk.front, db: MIX.count + (pitch - 1) * 4 + (world.playing ? 4 : 0) }); }
+    hit(shoe, MIX.step + (spoilt ? 0 : eve.step ?? 0) + (foot ? 1.5 : both ? 0.5 : -1) + 2 * rnd() - 1 - (pitch > 0.05 ? 8 : 0), { pan: foot ? 0.25 : -0.25, rate: 0.94 + 0.12 * rnd() });
+    if (pitch > 0.05) { talk.hush(); world.under(); desk.under(); const [slot, rate] = cluckFor(climb(pitch, world.key, from), material); desk.play(desk.get(slot), { to: desk.front, rate, db: MIX.count + (pitch - 1) * 4 + (world.playing ? 4 : 0) }); }
     if (tonight === 'other' && !doors) hit(foot ? 'sock' : 'shoe', MIX.step - 5, { t: 0.13, pan: -0.6, rate: 0.9 }); // there is one more out tonight
     // Bicycles that are lying down ring once more as he walks across them.
     const x = view?.hik.x ?? 0, o = view?.obstacles.find((b) => b.id === 'bikes' && b.fallen && x > b.x && x < b.x + b.w);
@@ -196,19 +199,19 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   function thaw(): void { if (still) { still = 0; desk.freeze(false); } }
   /** And then the biggest there is. Lights go on, and in a while the street has an opinion, never in quite the same order. */
   function giantHic(): void {
-    desk.play(desk.take(`hic:huge${giant}`, false), { db: MIX.huge + HIC_BY_PLACE[view?.place ?? 1], to: desk.voice }); nextGiant(); world.startle(true);
-    if (budget.fair('pane', 50)) for (let i = 0; i < 3; i++) hit('pane', MIX.thing - 4 - i, { t: 0.42 + i * 0.13 + 0.05 * rnd(), rate: 0.84 + i * 0.12, pan: [-0.5, 0.4, 0][i]! });
+    desk.play(desk.take(`hic:huge${giant}`, false), { db: MIX.huge + HIC_BY_PLACE[view?.place ?? 1], to: desk.voice, far: SEND.huge }); nextGiant(); world.startle(true); // far: this one really goes over the roofs
+    if (budget.fair('pane', 50)) for (let i = 0; i < 3; i++) light(nearest([90, 93, 95][i]!, world.key), MIX.thing - 4 - i, 0.42 + i * 0.13 + 0.05 * rnd(), [-0.5, 0.4, 0][i]!);
     for (let i = 0, t = 1.35 + 0.3 * rnd(); i < 4; i++, t += 0.32 + 0.4 * rnd()) { const n = budget.any(NEIGHBOURHOOD, 65); if (n) hit(n, MIX.thing - 3, { t, pan: rnd() * 1.4 - 0.7, rate: 0.92 + 0.16 * rnd() }); }
     desk.wantKit(NEIGHBOURHOOD, 2);
   }
 
   function land(power: number): void {
     const p = clamp(power, 0, 1);
-    hit(p < 0.45 ? 'alight' : 'land', MIX.land - (p < 0.45 ? 1 : 0) + 8 * p, { rate: 1.12 - 0.22 * p + 0.06 * rnd() }); foot = 1;
+    hit(p < 0.45 ? 'alight' : 'land', MIX.land - (p < 0.45 ? 1 : 0) + 6 * p - (story ? 5 : 0), { rate: 1.12 - 0.22 * p + 0.06 * rnd() }); foot = 1;
     if (cured) return;
-    if (tonight === 'snow') hit('floomp', MIX.land + 8 + 6 * p, { rate: 1.1 - 0.2 * p });
-    if ((view?.house?.climb ?? 0) >= 3 && p > 0.5 && view?.hik.mode === 'visit') hit('mattress', MIX.land + 13); // she thinks of everything
-    if (p > 0.5 && !story && budget.fair('oof', 80)) hit('oof', MIX.land + 4 + 3 * p, { t: 0.03, rate: 0.95 + 0.2 * rnd() });
+    if (tonight === 'snow') hit('floomp', MIX.landed + 8 + 6 * p, { rate: 1.1 - 0.2 * p });
+    if ((view?.house?.climb ?? 0) >= 3 && p > 0.5 && view?.hik.mode === 'visit') hit('mattress', MIX.landed + 13); // she thinks of everything
+    if (p > 0.5 && !story && budget.fair('oof', 80)) hit('oof', MIX.landed + 4 + 3 * p, { t: 0.03, rate: 0.95 + 0.2 * rnd() });
     if (result) { // it was a good one, and the number is on the pavement now: the house on her note, and him on his
       dim(MIX.underMeasure, 2.2);
       desk.play(desk.get(`two:${result}`), { db: MIX.measure, t: desk.now + 0.06, to: desk.voice, says: 'dip' }); result = 0;
@@ -242,7 +245,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     const T = MIX.thing, a = (t: number, more: HitOptions = {}): HitOptions => ({ t, ...more });
     switch (e.type) {
       case 'step': step(clamp(e.pitch, 0, 1)); break;
-      case 'holdStart': break; // frame() follows hik.holding, so the hum cannot get stuck
+      // The finger is down: his lips shut on it, at once, dry and in the hand. Tuned to where the hum begins. The hum itself follows hik.holding in frame(), so it cannot get stuck.
+      case 'holdStart': if (!cured) desk.play(desk.get(desk.version('mp')), { to: desk.front, db: MIX.pop + rnd() - 0.5, rate: 2 ** ((hum.bottom - 57) / 12) * (0.99 + 0.02 * rnd()) }); break;
       case 'full': break; // the hum shakes, and says so better
       case 'hic': hic(e.how, e.power, e.how === 'house' && all.some((x) => x.type === 'gag' && x.id === 'houseHasIt'), !!e.big, all.some((x) => x.type === 'bounce')); break;
       case 'bounce': lids.bounce(e.id, e.n, clamp(e.power, 0, 1), all.some((x) => x.type === 'hic') ? HIC.low + (HIC.high - HIC.low) * e.power : LID.held, music); break;
@@ -265,7 +269,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
         break;
       case 'nearly': talk.hush(); if (e.id === 'waltz' && music) { world.hush(1.6); for (const [t, inst, m, db] of WALTZ) out.note(inst, m, desk.now + t, 0.17, MIX.lid - 2 + db, 0.1); } break; // the rest is read off the view, see passes()
       case 'pickup':
-        if (e.id === 'water') { if (!view?.pickups.some((q) => q.fetch && !q.taken && Math.abs(q.x - view!.hik.x) < 1.2)) hit('glug', T + 2); } // hers have sounds of their own, see frame()
+        if (e.id === 'water') { if (!view?.pickups.some((q) => q.fetch && !q.taken && Math.abs(q.x - view!.hik.x) < 1.2)) hit('glug', T + 2, { rate: rateFor([GLUG], world.key), tuned: true }); } // hers have sounds of their own, see frame()
         else if (e.id === 'sandwich') climbs([[0, 'sash', -1], [0.3, 'paper'], [0.42, 'splat', -6, 1.3], [0.6, 'mmYes', 1]], T);
         else { hit('cloth', T); hit('boo', T + 1, a(0.03)); cure(true); }
         break;
@@ -282,7 +286,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
         hit('whoosh', T - 9, { rate: 0.75 + 0.2 * rnd() }); break;
       case 'place': break; // other things can be heard there, see quiet.ts
       case 'trick': if (e.on && e.id === 'lean' && budget.fair('lean')) hit('lean', T - 6); break;
-      case 'record': hit('chalk', T); hit('hey', T, a(0.12)); break;
+      case 'record': hit('chalk', T); hit('hey', T, a(0.12, { rate: rateFor(HEY, world.key), tuned: true })); break;
       case 'sight': case 'sightHic': case 'rare': case 'wish': case 'wishes': case 'homing': case 'lock': case 'homeIn': case 'homeHic': break; // frame() reads them off the view, picture by picture
       default: { const nothing: never = e; void nothing; } // a new event has to be given a sound, or a reason
     }
@@ -352,10 +356,12 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     if (!running()) return;
     const t = desk.now, h = v.hik, free = WALKING.has(h.mode), dt = t - last;
     desk.comeOn(); dusk(v);
+    if (world.key !== keyWas) desk.heard(`key:${keyWas = world.key}`, t, 0); // for measuring
     if (home.frame(v, music)) { // for once nobody else has anything to say
-      if (!past.home) { past.home = true; hum.stop(); door.letGo(); desk.hushSong(0.1); finale.due = undefined; world.stop(0.05); talk.hush(); desk.hushTalk(); }
+      if (!past.home) { past.home = true; desk.ending(true); hum.stop(); door.letGo(); desk.hushSong(0.1); finale.due = undefined; world.stop(0.05); talk.hush(); desk.hushTalk(); }
       door.lamp(v, false); last = t; stride = h.stride; return;
     }
+    if (past.home) desk.ending(false);
     passes(v);
     // Feet are the clock.
     const ds = h.stride - stride;

@@ -6,6 +6,7 @@ import { NIGHT, PLACE_ENDS } from '../core/tuning';
 import type { Desk } from './desk';
 import { recording } from './door';
 import { between, clamp, pick, rnd } from './dsp';
+import { HOMES } from './key';
 import { LETS_GO, type Inst } from './instruments';
 import { gain, MIX } from './mix';
 import type { Mood } from './tonight';
@@ -23,6 +24,12 @@ const WHERE: Record<Player, Window> = {
 const KEYS: Record<Player, readonly number[]> = {
   trumpet: [65, 63, 66], radio: [68, 70, 65], choir: [65, 63, 67], accordion: [69, 71, 66], recorder: [77, 79, 74], brass: [63, 58, 60], piano: [65, 63, 68], shower: [53, 51, 55],
 };
+/** Another key every time, but one in which nothing else on the street has to be out of tune with him (key.ts): the nearest of those to where his instrument lies. */
+export function keyFor(who: Player, isMinor: boolean, shift = 0): number {
+  const fits: number[] = [];
+  for (let k = Math.min(...KEYS[who]) - 1 + shift; k <= Math.max(...KEYS[who]) + 2 + shift; k++) if (HOMES.includes((k + (isMinor ? 3 : 0)) % 12)) fits.push(k);
+  return pick(fits);
+}
 const MOST_COMPANY = 5;
 const PLAYERS = Object.keys(TUNES) as Player[];
 /** Our own song, for the thirteenth in a row: somebody has heard it somewhere, too. */
@@ -58,7 +65,7 @@ export function createWorld(desk: Desk) {
     const at = ((part.get(who) ?? Math.floor(rnd() * 4)) + 1) % 4, n = asked ?? at % 2, middle = asked === undefined && !special && at > 1; if (!special) part.set(who, at); asked = undefined;
     let beat = FEEL[who].beat * between(0.95, 1.06) * (mood.beat ?? 1);
     for (const k of [1, 1.5, 2, 3]) if (Math.abs(stepTime * k / beat - 1) < 0.1) { beat = stepTime * k; break; } // his steps are nearly the same anyway
-    planned = { who, notes: [], beat, n, ours: special, name: `${who} ${special ? 'ours' : n + 1}${middle ? 'b' : ''}`, key: special ? (who === 'recorder' ? 79 : 67) : pick(KEYS[who]) + (rnd() < 0.5 ? 0 : 1) + (mood.key ?? 0), company: -1, tune: ((t) => (mood.back ? turnedRound(t) : t))(special ? ours() : middle ? fromTheMiddle(read(TUNES[who][n]!)) : read(TUNES[who][n]!)) };
+    planned = { who, notes: [], beat, n, ours: special, name: `${who} ${special ? 'ours' : n + 1}${middle ? 'b' : ''}`, key: special ? (who === 'recorder' ? 79 : 67) : keyFor(who, minor(who, n), mood.key ?? 0), company: -1, tune: ((t) => (mood.back ? turnedRound(t) : t))(special ? ours() : middle ? fromTheMiddle(read(TUNES[who][n]!)) : read(TUNES[who][n]!)) };
     order(planned);
   }
 

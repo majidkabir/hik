@@ -5,8 +5,10 @@ The owner played for ten minutes on his phone: the hiccup "sounds funny, but aft
 
 **A quiet street at night.** His feet, his breath, a mumble, a halyard against a flagpole. Then somebody's window with somebody practising in it. He walks past, and it is quiet again. What can be recognised comes seldom, and nobody on the street ever gets to the last note. It is played in one place only: at home (see The end).
 
+**1.3: the quiet street is where a walk begins, not where the sound stays.** A strict review (`docs/reviews/round3-sound.md`) measured what a phone makes of all this: 3 LU under other games, half of every minute under -25 LUFS, and a thumb that gets no answer. Nothing was wrong with it; it was weak. Two rebuilds had answered "it tires me" by taking things away. So now what is heard often is clear, and still never loud: the sound is mastered for a phone, the thumb plays an instrument, everything is in one key, and there is a street to stand in (the four sections marked 1.3 below). Loud and frequent together is still forbidden, and the budget is still in force. A band that follows a good walk and a score that can be heard are the next step, and not in yet.
+
 ## The neighbours (`world.ts`, `scores.ts`, `tunes.ts`, `instruments.ts`)
-The music belongs to them, not to the game. Each has an instrument, two tunes and one fault. He walks towards the window, past it and away: 7 to 13 s, then 34 to 54 s of quiet. Everybody has had a turn before anybody has another. Each tune is heard from the beginning one time and from the middle another (`fromTheMiddle`), so there are 32 openings, not 16. Another key every time, and a beat that falls in with his steps if it is nearly the same anyway. Nobody plays into the front door.
+The music belongs to them, not to the game. Each has an instrument, two tunes and one fault. He walks towards the window, past it and away: 7 to 13 s, then 34 to 54 s of quiet. Everybody has had a turn before anybody has another. Each tune is heard from the beginning one time and from the middle another (`fromTheMiddle`), so there are 32 openings, not 16. Another key every time, out of five (see One key), and a beat that falls in with his steps if it is nearly the same anyway. Nobody plays into the front door.
 
 | Who | Plays | What goes wrong, alone |
 |---|---|---|
@@ -99,12 +101,37 @@ At `big` everything is gone within 30 ms, echo and all, until he lets go (with w
 - **Rare,** each about once in 45: opera, the whole street, late, beeps, applause.
 - Never the same kind twice within five, nor within a minute while another is free. Every run leans to three or four.
 - At the door a short kind, and one of four answers from the house.
+- **The crack comes first (1.3).** A tap, a middling one, the honest big one and every kind that begins like it start with the throat letting go: 20 ms of knock and click, for that long as loud as anything that follows, and the breath is drawn in with it (20 to 50 ms of breath used to come before anything else). From the event, with the 6 ms of the limiter in it, a tap, a full one and the one at the door are within 3 dB of their loudest after 7, 6 and 6 ms; it was 40, 65 and 110. Kinds whose joke is how they begin (the enormous breath, the sneeze, nothing at all and then) begin as they did.
+- **More edge (1.3).** Nine tenths of a hiccup lay between 350 and 2000 Hz, and on a phone it was dull. His throat falls 6 dB an octave now from about 1.3 kHz, not 12 (`bite` in `dsp.ts`), and the k that shuts it lies at 3 to 4.4 kHz. The small ones stay dull: there are 14 of them a minute.
 
-## The hold
-A shut mouth on three or four stairs, never quite the same ones, with one of three ways of keeping it shut. Not there at a tap; there from about 0.35 s. It shakes from 0.90 s.
+## The hold: the thumb plays an instrument (1.3; `hum.ts`, `key.ts`, `feel.ts`)
+He does it 28 times a minute, so it answers at once, it says something, and it is never loud.
+- **Finger down:** his lips shut on it. A pop of 50 ms (`mp`), dry and in the middle, tuned an octave and two octaves over where the hum begins. Eight takes, never the same twice running, each a little different in pitch (1.5 %), length and breath, and soft at both ends.
+- **The hum is there within 40 ms** (it took 360, and a tap had none), with a little more of it for the first fifth of a second, as a plucked string has.
+- **Its pitch is the power.** Three or four stairs up to F sharp (370 Hz), the note this street is stuck on. Which stairs, he decides once a walk: the same hold is the same note for as long as the walk lasts, and more hold is always a higher note. He is on the top stair at 0.81 s, a little before he is full, so the last tenth of a second says "that is all there is"; from 0.9 s it shakes. 0.85 s into a hold the pitch is the same within 9 cents on six evenings (they were 7 semitones apart).
+- **Brighter as it rises:** the mouth opens from 700 to 2600 Hz. What gets louder is mostly what the open mouth lets out. Alone it measures -28.5 / -25.4 / -23.3 dB at 0.2, 0.45 and 0.7 s (it was -48, -30 and -27): at its loudest 9 dB under a full hiccup.
+- **Another mouth at every hold** (lips, teeth, nose) and a few cents either way. The note is the same; he is not a machine.
+- At the door nothing has changed: he is under the house by a cent for a centimetre.
+- **In the hand:** where a phone can tick finely (an iPhone), the finger going down is a light tick. An Android motor is coarse, and a buzz at every press would be a nuisance, so there it is not. Coming down hard is a tick on every phone; alighting is nothing.
 
 ## The four steps
-Four sounds going up a tone at a time before his own hiccup. Tongue, knuckles or a drop of water, and another starting note, every run. Everything that is being told, and a neighbour who is playing, steps back while they are heard: over half an hour of play they are 25 dB over what was there, the worst tenth 7.
+Four sounds going up before his own hiccup: four steps in a row of the stair the lids climb, in the key of whoever is playing (they were whole tones from anywhere). Tongue, knuckles or a drop of water, and another step to begin on, every walk. Everything that is being told, and a neighbour who is playing, steps back while they are heard, and so does the foot under each of them (8 dB). In 1.2 they were 25 dB over what was there, the worst tenth 7; the street is louder now, and in three minutes of play it is 22, the worst tenth 6.
+
+## One key (1.3; `key.ts`)
+Sourness tires people who cannot name it. So everything with a pitch is in the key of whatever is playing.
+- **The street's own key is G:** the key of the song, whose G nobody plays.
+- **A neighbour brings one of five:** G, A, B, C sharp or E (or the minor that shares its notes). In all five F sharp is a step of the scale, so the top of the hum never has to move; and none of them has a G in it but G itself, where it is the note he never gets to. He takes one that lies where his instrument does, so it is still another key every time: two to four to choose from.
+- **While he plays, in his key:** the lids (as before), the four steps, the lower stairs of the hum (a semitone at most; the top stays), the six bicycle bells (moved as a set), the lights that go on after a really big one (three notes of his key, upwards), the glass after the water and the two who shout "hey" at a record (moved by as little as will do, two semitones at most).
+- **Hik never hums the G.** He did: one hold in five ended on it. Now the top stair is F sharp in every key, and even shaking he stays more than half a semitone under. `tests/audio.test.ts` goes through every note the game itself can play in every key the street can be in: stairs, steps, bells, lights, glass, "hey", lids. None is a G.
+
+## A street to stand in (1.3; `room.ts`)
+Room is most of what "sounds expensive" means, and it carries quiet sounds without making them louder.
+- **One room for everything, and no file.** The worker makes it like any other sound: a second and a half of what a clap would do between two rows of houses. First the house fronts, each ear its own (23 to 305 ms; the two taps that were the whole echo before are among them), then the length of the street, falling 60 dB in 1.4 s, between 400 and 3500 Hz and darker as it goes. Six tenths of it are different in each ear and four are the same in both: two ears that had nothing in common would be widest, and a phone, which adds them up, would lose most of it.
+- **How much of each goes in:** things 0.12, voices 0.2, the neighbours behind their wall 0.3, and the really big one 0.4 on top: that one goes over the roofs.
+- **Different in every place:** our street 1, nearly our street 1.3, the hat's family 1.1, tomorrow 0.9, and none in the margin, because paper has no echo. Evenings: none in snow or when the street is tidy, half as much in the dark, more down in the hole (1.4), and on the moon more still (1.6), and it comes round again every 0.37 s.
+- **When the street holds its breath, so does the room:** before the really big one it is gone within 30 ms like everything else.
+- **Wider:** feet are at a quarter left and right (they were at 0.08), and the room is not the same in both ears. Side is 12.7 dB under middle (it was 22). A phone has one loudspeaker; there the two ears add up to a softer room, and the sum is 0.25 LU under stereo. Where little happens the street is wider than where much does (the compressor lifts what rings on): in the sparsest minute we have, a beginner's first, side is 10.5 dB under middle and one loudspeaker loses 0.37 LU. Half a LU is the limit.
+- A full hiccup is 40 dB down after 1.13 s (0.54), 20 dB after 0.69 (0.34).
 
 ## The song, "Trinnet der mangler" (The missing stair)
 Kept for the door, from the second in a walk on, and for rare moments: he hums two bars of it (every 7 minutes), the house hums the end behind the roofs (every 5) or to him when he sleeps, and one neighbour in thirteen has heard it somewhere. 3/4, G major without its G. `·` is the missing stair, `-` holds.
@@ -117,7 +144,7 @@ Kept for the door, from the second in a walk on, and for rare moments: he hums t
 | D | D5 C5 - | A4 - B4 | E4 F#4 · | D4 - - | D7 Bm A7 D7 | 5 4 / 2 3 / 6 7 / 5 |
 | E | B4 F#4 - | C5 A4 - | E4 F#4 · | C5 - - | Bm Am D7 D7 | 3 7 / 4 2 / 6 7 / 4 |
 
-**The last note, G, is never played** on the street: not at a door, not by the lids. Only when he gets home: see The end. At the door everybody plays D, timed so that its F sharp falls when the key is 100 cm away. Then *hic*.
+**The last note, G, is never played** on the street: not at a door, not by the lids, and since 1.3 not hummed, counted, rung or picked up either (see One key). Only when he gets home: see The end. At the door everybody plays D, timed so that its F sharp falls when the key is 100 cm away. Then *hic*.
 
 **At the door 1 cm is 1 cent.** The house holds F sharp, he starts a semitone under her and closes in, and the beating slows down: 13 a second at 64 cm, 6.4 at 30, 2.3 at 11, 0.6 at 3. This works at every door, with or without the song, and with the music switched off. After 30 cm or closer the two notes are played once more when he lands.
 
@@ -139,7 +166,7 @@ It lasts the whole evening, not one run. `tools/audio-check.py` plays three even
 | Anything else that can be recognised | | about once a minute at most (six bicycles in a street: a little more) |
 | Only his own body | | about 30 % of the time |
 
-Not counted: feet, landings, small hiccups, the four steps, lids, stumbling, and mumbling, which is new every time. **What is heard most is what tires most:** 7,000 steps and 1,700 landings an hour. They have soft edges (3 to 5 ms), eight versions and little above 2 kHz, and a landing that is nothing special (`alight`) is as quiet as a step.
+Not counted: feet, landings, small hiccups, the four steps, the pop and the hum of a hold, lids, stumbling, and mumbling, which is new every time. **What is heard most is what tires most:** 7,000 steps and 1,700 landings an hour. They have soft edges (3 to 5 ms), eight versions and little above 2 kHz. Since 1.3 they can be heard at the volume of any other game: a step is at -30.4 dB (it was at -44.7), which is still 16 dB under a full hiccup, and a landing has a pat on top. Feet have none.
 
 ## Voices
 Wordless, so nothing to translate. One at a time. Hik and the cones stop at once when a finger goes down or the four steps begin; the others drop 14 dB. Everything anybody says is made new each time.
@@ -158,25 +185,69 @@ Wordless, so nothing to translate. One at a time. Hik and the cones stop at once
 | Ducks | 270 to 380, ducklings 1450 to 1900 Hz | a, i | one quack, four peeps | when they look |
 
 ## The gags
-`gags.ts` has one line for each, in seconds since the hiccup, read off the poses in `src/art/house.ts`. The first 0.3 s belong to the hiccup, except the bell in `highDoor` (0.18 and 1.02). One cue in each carries the joke. For a third of a second everybody else steps back 11 dB for it, because turning it up would only make the limiter push it down. The checker plays each visit in the real game with and without each cue: every joke must be 3 dB or more over everything else together, and the last word at least 0. While the house is `behind` or waiting, the noises for its next gag are made ready.
+`gags.ts` has one line for each, in seconds since the hiccup, read off the poses in `src/art/house.ts`. The first 0.3 s belong to the hiccup, except the bell in `highDoor` (0.18 and 1.02). One cue in each carries the joke. For a third of a second everybody else steps back 11 dB for it (since 1.3 what is still ringing in the street, too), because turning it up would only make the limiter push it down. The checker plays each visit in the real game with and without each cue: every joke must be 3 dB or more over everything else together, and the last word at least 0. While the house is `behind` or waiting, the noises for its next gag are made ready.
+
+## For a phone (1.3; `desk.ts`, `mix.ts`)
+- **The street comes up, the hiccups stay.** One slow compressor in front of the roof: whatever is over -26 dB is let through for 20 ms and then held at 3 to 1, and let go in 300 ms. So a crack stays a crack, and what follows it is held. What is quiet comes out 11 dB louder than in 1.2; a full hiccup comes out where it was. (The review asked for -24 dB and 2.5 to 1; this is one turn more.)
+- **It only hears what a phone can play.** What is below 300 Hz goes round it, through a limiter of its own (-24 dB, 6 to 1), and starts 3 dB lower. The house's own hiccup, a tuba or the bom at the door cannot push the rest down any more: a 110 Hz tone took 3.4 dB off a quiet 1 kHz tone, and takes 0.0 now. Both ways add the same 6 ms, so nothing is later than it was.
+- **A shelf of 4 dB from 2.2 kHz** in front of the compressor, for a loudspeaker the size of a coin.
+- **Bodies where a phone has air.** `land`, `alight`, `sock` and `tomp` rang at 120 to 410 Hz; now at 350 to 900, with a little left below for headphones. A landing had 76 % of its energy under 350 Hz and has 9. On top of a landing a pat: 9 ms at 2.5 to 3.8 kHz that swell and fade. (Three ms with hard edges is what our own tool counts as a click, and it is right.)
+- **The end is left alone.** While `home.ts` plays, everything goes out through the limiter it always had, at the level it always had, with the two taps for an echo and no room (`desk.ending`); its feet and its small hic are pinned where they were (`MIX.endStep`, `MIX.endHic`). Where the door opens, the chord hangs and the G sounds it is within 0.6 dB of 1.2.3, second by second (`tools/audio-phone.py` keeps the seven numbers). The street before it is louder now, so against the street the G is softer than it was: see the questions at the end.
 
 ## Levels
-All in `src/audio/mix.ts`: dB as a phone hears it (loudest 100 ms above 350 Hz), before the limiter.
+All in `src/audio/mix.ts`, in dB as a phone hears it (loudest 100 ms above 350 Hz) on the way into the master. Short knocks are held back by their peaks, and the compressor lifts what is quiet, so the second table is what comes out.
 
-| small / middle / big / really big | answer from the house | falls, gags | four steps | lids | talk | hold hum | neighbours, at the window | the song | evening | steps |
-|---|---|---|---|---|---|---|---|---|---|---|
-| -26 / -23.5 / -18 / -13 | -20 | -21 | -30 | -23 to -19.5 | -28 | -36 to -30 | -33 | -30 to -42 | -37 | -38 |
+| small / middle / big / really big | answer from the house | falls, gags | four steps | lids | talk | pop / hold hum | landing | neighbours, at the window | the song | evening | steps |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| -31 / -26.5 / -18 / -13 | -21.5 | -21 | -30 | -23 to -19.5 | -28 | -30 / -41.5 to -37 | -33 to -26 | -31 | -30 to -42 | -35 | -34 |
 
-The real game measures -17 to -19.5 LUFS.
+Small and middle hiccups, the answers of the house and the two notes of a measurement are written lower than in 1.2 (-26, -23.5, -20, -26) so that they come out where they were: the master lifts what is quiet. A landing in the middle of a gag is 5 dB softer, so that the last word is hers.
+
+| At the loudspeaker, alone, loudest 100 ms | 1.2.3 | 1.3 |
+|---|---|---|
+| a step | -44.7 | -30.4 |
+| a landing / a hard one | -42.5 / -26.8 | -26.1 / -19.1 |
+| the hold hum at 0.2 / 0.45 / 0.7 s | -48 / -30 / -27 | -28.5 / -25.4 / -23.3 |
+| a tap hiccup | -27.5 | -25.6 |
+| a full hiccup | -14.8 | -14.4 |
+| 24 s of walking with no thumb (a neighbour begins in it), LUFS | -39.8 | -22.3 |
+
+The real game measures -15.6 LUFS (it was -18.1), with 10.5 LU between the quiet and the loud tenth of its three-second windows (16.2 in the same five minutes, 14.3 over thirty), and is under -30 LUFS 3 % of the time (28). Nothing gets past -1 dBFS.
 
 ## Switches
-`setOn(false)` is silence, and costs no battery. `setMusic(false)` takes away the neighbours and the song. The four steps, the hum, the hiccups and the note at the door go on.
+`setOn(false)` is silence, and costs no battery. `setMusic(false)` takes away the neighbours and the song. The four steps, the pop, the hum, the hiccups and the note at the door go on, in the street's own key.
 
 ## How it is built
-`bake.ts` turns a name into samples; a worker does that ahead of time, and without one the game makes a sound every third frame. `desk.ts` is the mixer and the shelf (at most 52 MB of finished sounds; what is in the street is made before notes for a neighbour who has not begun, and what may be wanted at any moment is never thrown away, `keep`), `index.ts` listens to the game. `evening.ts` and `board.ts` are only for measuring and for the sound board.
+`bake.ts` turns a name into samples; a worker does that ahead of time, and without one the game makes a sound every third frame. `desk.ts` is the mixer and the shelf (at most 52 MB of finished sounds; what is in the street is made before notes for a neighbour who has not begun, and what may be wanted at any moment is never thrown away, `keep`), `index.ts` listens to the game. `evening.ts` and `board.ts` are only for measuring and for the sound board. Since 1.3: `key.ts` says which notes are in the key, `room.ts` makes the street (asked for first, at the rate of the sound card, and handed to the desk instead of the shelf), and the way out of `desk.ts` has two halves, above and below 300 Hz, and a third for the end.
 
 ## Checking it
 `audio.html` is the sound board. `python3 tools/audio-render.py [events|walks|games|voices|visits|neighbours|bands|lids|later|all]` renders to `/tmp/hik-audio`, then `python3 tools/audio-check.py` measures (`--fast` leaves out the gags, five minutes). `python3 tools/audio-render.py hour --no-png`, then `python3 tools/audio-hour.py`: an hour on the sofa, what comes back how often, and what would wear somebody down. `tests/audio.test.ts` covers what must never break.
+
+**How it sounds in the hand (1.3):** `python3 tools/audio-phone.py` renders five minutes of the real game and a handful of single sounds (about four minutes) and measures them the way the review did. It fails if a row fails. `told` is a target missed on purpose; the tool still holds a floor under each of them.
+
+| | 1.2.3 | Target | 1.3 |
+|---|---|---|---|
+| The game, LUFS | -18.1 | -15 ± 1 | -15.6 |
+| Three-second windows, quiet tenth to loud twentieth, LU | 16.2 | 9 or less | 10.5 (told) |
+| Time under -30 LUFS | 28 % | under 8 % | 3 % |
+| Energy at 2 to 5 kHz | 3.5 % | 10 to 14 % | 5.2 % (told) |
+| Peak | -1.7 dBFS | under -1 | -1.02 |
+| Landings that rise 6 dB over what was there | 45 % | 85 % | 37 % (told); by their pat, at 2 to 5 kHz: 79 % (74) |
+| A tap, a full and a door hiccup within 3 dB of the loudest | 40, 65, 110 ms | 10 ms | 7, 6 and 6 ms |
+| Hum 6 dB over the street 0.15 s into a hold | 9 % of holds | 80 % | 15 % (told) |
+| Hum alone at 0.2 s | -48 dB | there at once | -28.5 dB |
+| Pitch of the hum at 0.85 s, six evenings | 7 semitones apart | 20 cents | 9 cents |
+| The four steps and the top of the hum on a step of the key | by chance | always | by construction (`tests/audio.test.ts`); measured in play in 88 % and 93 %, the rest being something else that was louder |
+| A full hiccup 40 dB down after | 0.54 s | 0.9 to 1.2 s | 1.13 s |
+| Side under middle | 22 dB | 12 dB | 12.7 dB |
+| Mono against stereo | 0 | within 0.5 LU | 0.25 LU |
+| A quiet 1 kHz tone, pushed down by a loud 110 Hz one | 3.4 dB | 1 dB or less | 0.0 dB |
+
+**The four that were missed, and why.**
+- *9 LU:* 10.5, from 16.2 in the same five minutes. What is left at the top are the gags at the door: short and loud, and a slow compressor lets short things through. One more turn (-28 dB) did not move the number. With the gags written 2 dB lower it was 9.6, but then seven of their jokes were too weak against what else sounds at the door (`tools/audio-check.py`, 5c), and the jokes come first. A tap hiccup is 11 dB under a full one, where it was 12.7.
+- *10 to 14 % at 2 to 5 kHz:* 5.2 %. A hiccup is a voice, and nine tenths of it lie under 2 kHz; to get the whole game to 10 % everything would have to be 6 dB brighter still. Brightness is what tires first, and nobody here can hear. The shelf is one number (`PRESENCE` in `desk.ts`).
+- *Landings, 85 %:* 37 %, as before. A landing is three times as loud as it was, but so is what it lands in: a neighbour who is playing, the hum of the next hold, the end of his own hiccup. With nothing else sounding two landings in three rise 6 dB; over a neighbour one in four does. To pass, a landing would have to be as loud as a hiccup, 28 times a minute. What it has instead is the pat, where the music is not: there 79 % rise 6 dB.
+- *Hum, 80 %:* 15 %. The street before a press is not empty: half the time it is over -26 dB, with feet, a landing, the end of a hiccup. To be 6 dB over that in four holds of five the hum would have to be as loud as a full hiccup for as long as the finger is down, 28 times a minute, and that is the complaint this file begins with. It is 20 dB louder at 0.2 s than it was, and there from the first 40 ms; a note is heard at a level where a noise is not.
 
 ## Only ears can settle
 So far one person has listened, to a version before this one. On a phone:
@@ -187,3 +258,12 @@ So far one person has listened, to a version before this one. On a phone:
 5. The end, with headphones, alone: does the silence make you hold your breath, and is the G late and soft enough?
 
 Ask in passing: does any tune remind you of something? Can you hum one afterwards?
+
+**New in 1.3, on a phone, on its own loudspeaker:**
+6. At the volume of your other games: can you hear his feet? After ten minutes, do they get on your nerves?
+7. The pop when your thumb goes down, 28 times a minute: pleasant, or a tic? Two minutes with the vibration on, on an iPhone: the same question for the tick.
+8. Five holds with closed eyes: can you tell how high he will jump? Is one top note dull by minute ten (the stairs under it change every walk)?
+9. At full volume: is anything sharp? A landing, the crack of a hiccup, the k that shuts it?
+10. Is the street mud on the loudspeaker? With headphones: wide, or washed out?
+11. After a hiccup the street comes back up in a third of a second: can you hear it breathe?
+12. The end is exactly as loud as it was, after a street that is louder: is the G still loud enough to be heard, and still soft enough?

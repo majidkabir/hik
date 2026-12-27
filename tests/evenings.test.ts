@@ -163,11 +163,14 @@ describe('hardly ever', () => {
 });
 
 it('what the hand feels', () => {
-  const felt: string[] = [], feel = createFeel({ tick: () => felt.push('tick'), firm: () => felt.push('firm'), thump: () => felt.push('thump') }), view = { ...emptyStreet(100).view(), t: 1 };
+  const felt: string[] = [], feel = createFeel({ tick: () => felt.push('tick'), firm: () => felt.push('firm'), thump: () => felt.push('thump'), touch: () => felt.push('touch') }), view = { ...emptyStreet(100).view(), t: 1 };
   const after = (...events: GameEvent[]): string[] => { felt.length = 0; feel(events, view); view.t += 0.2; feel([], view); view.t += 1; return [...felt]; };
   const lid = (n: number): GameEvent[] => [{ type: 'bounce', id: 'bin', n, power: 0 }, { type: 'hic', how: 'let', power: 0 }];
   expect([1, 2, 3, 4, 5, 8].map(n => after(...lid(n))[0])).toEqual(['tick', 'tick', 'firm', 'tick', 'firm', 'firm']);
   expect(after({ type: 'big' })).toEqual(['firm']); expect(after({ type: 'hic', how: 'let', power: 1, big: true })).toEqual(['thump', 'tick']); expect(after({ type: 'hic', how: 'own', power: 0 })).toEqual(['thump']);
   expect(after({ type: 'stumble' })).toEqual(['tick', 'tick']); expect(after({ type: 'hatLost', left: 0 })).toEqual(['tick']); expect(after({ type: 'pavement', n: 3 })).toEqual([]);
+  // The thumb: a finger going down is felt where the motor is fine enough, coming down hard on every phone, alighting on none. A lid, a hiccup or a fall in the same moment has the hand to itself.
+  expect(after({ type: 'holdStart' })).toEqual(['touch']); expect(after({ type: 'land', power: 0.8 })).toEqual(['tick']); expect(after({ type: 'land', power: 0.3 })).toEqual([]);
+  expect(after({ type: 'land', power: 1 }, { type: 'holdStart' })).toEqual(['tick']); expect(after({ type: 'holdStart' }, { type: 'hic', how: 'own', power: 0 })).toEqual(['thump']);
   expect(LATER.goes).toBeLessThan(EVENING.from);
 });

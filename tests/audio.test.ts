@@ -18,9 +18,23 @@ import { EVES } from '../src/audio/tonight';
 import { stairs } from '../src/audio/lids';
 import { fromTheMiddle, read, TUNES, type Player } from '../src/audio/tunes';
 import { centsFor } from '../src/audio/door';
+import { onPhone, seedRnd } from '../src/audio/dsp';
+import { climb, cluckFor, CLUCKS, fit, fromG, HOMES, humNote, inKey, nearest, STAIR, STAIRS, stairsIn, STREET } from '../src/audio/key';
+import { ROOM, room } from '../src/audio/room';
+import { GLUG, HEY } from '../src/audio/sounds';
+import { keyFor } from '../src/audio/world';
+import { evening } from '../src/audio/evening';
 import { HOUSE } from '../src/core/tuning';
 
 const isG = (m: number): boolean => Math.round(m) % 12 === 7;
+/** Every key the street can be in: its own, and the five a neighbour may bring (as the home note between C4 and B4, which is how world.ts says it). */
+const KEYS = [...new Set([STREET, ...HOMES.map((h) => 60 + h)])];
+/** Everything with a pitch that the game itself plays in a key, by note: the stairs of the hum, the four steps, the bells, the lights, the glass and "hey". The lids are in `lids`. */
+const pitched = (home: number): number[] => [
+  ...STAIRS.flatMap((_, w) => stairsIn(w, home)), ...[0, 1, 2].flatMap((from) => [0.25, 0.5, 0.75, 1].map((p) => climb(p, home, from))),
+  ...BELLS.map((m) => m + fromG(home)), ...[90, 93, 95].map((m) => nearest(m, home)), GLUG + fit([GLUG], home), ...HEY.map((m) => m + fit(HEY, home))];
+/** Milliseconds until a sound is within 3 dB of its loudest, 2 ms at a time: how tools/audio-phone.py and the reviewer measure "at once". */
+const within3dB = (x: Float32Array, sr: number): number => { const w = Math.floor(sr * 0.002), e: number[] = []; let s = 0; for (let i = 0; i < x.length; i++) { s += x[i]! * x[i]!; if (i >= w) s -= x[i - w]! * x[i - w]!; e.push(s); } const top = Math.max(...e); return ((e.findIndex((v) => v > top / 2) - w / 2) / sr) * 1000; };
 
 describe('the song', () => {
   it('has no last note anywhere it is written down', () => {
@@ -42,6 +56,103 @@ describe('the song', () => {
   });
   it('limps: every phrase has bars that are short-long or long-short', () => {
     for (const p of Object.values(PHRASES)) for (const bar of p.bars.slice(0, 2)) expect(bar.map((n) => n[2]).sort()).toEqual([1, 2]);
+  });
+});
+
+describe('the G', () => {
+  it('is not hummed, counted, rung or picked up either, in any key the street can be in', () => {
+    for (const home of KEYS) { const all = pitched(home); expect(all.length).toBeGreaterThan(40); expect(all.filter(isG), `${home}`).toEqual([]); }
+    // He used to hum it in one hold of five. Now the top stair is F sharp in every key, and even shaking he stays more than half a semitone under the G.
+    for (const home of KEYS) for (let w = 0; w < STAIRS.length; w++) { expect(stairsIn(w, home).at(-1)).toBe(66); expect(humNote(stairsIn(w, home), 3, 1)).toBeLessThan(66.5); }
+  });
+  it('is in no key a neighbour may bring, but as the note he never gets to', () => {
+    for (const h of HOMES) { const scale = [0, 2, 4, 5, 7, 9, 11].map((s) => (h + s) % 12); expect(scale.includes(6), `${h}`).toBe(true); expect(scale.filter((n) => n === 7), `${h}`).toEqual(h === 7 ? [7] : []); } // F sharp in all of them
+    for (const who of Object.keys(TUNES) as Player[]) for (const minor of [false, true]) for (const shift of [0, -5, 1, 4, 5, 7]) for (let i = 0; i < 12; i++) {
+      const k = keyFor(who, minor, shift); expect(HOMES, `${who} ${k}`).toContain((k + (minor ? 3 : 0)) % 12);
+    }
+  });
+});
+
+describe('one key', () => {
+  it('is the lids\' own stair, and with it they never play a G in any of the five', () => {
+    for (const home of KEYS) for (const from of [0, 1, 3, 4]) for (let n = 1; n < 14; n++) for (const [m] of stairs(home, from, n)) { expect(STAIR, `${home} ${m}`).toContain((m - home + 120) % 12); expect(isG(m), `${home} ${m}`).toBe(false); }
+  });
+  it('puts the four steps on four steps of it, going up, from another one every walk', () => {
+    for (const home of KEYS) for (const from of [0, 1, 2]) {
+      const four = [0.25, 0.5, 0.75, 1].map((p) => climb(p, home, from)); expect(four.every((m, i) => !i || m > four[i - 1]!), `${home}`).toBe(true);
+      for (const m of four) { expect(STAIR, `${home} ${m}`).toContain((m - home + 120) % 12); expect(m).toBeGreaterThanOrEqual(69); expect(m).toBeLessThanOrEqual(81); const [slot, rate] = cluckFor(m, 1); expect(CLUCKS.map((c) => `cluck:${c}:1`)).toContain(slot); expect(Math.abs(Math.log2(rate) * 12)).toBeLessThan(1.001); }
+    }
+    expect(new Set([0, 1, 2].map((from) => climb(0.25, STREET, from))).size).toBe(3);
+  });
+  it('moves the bells, the lights, the glass of water and "hey" onto it, by as little as will do', () => {
+    for (const home of KEYS) {
+      for (const m of pitched(home)) expect(inKey(m, home), `${home} ${m}`).toBe(true);
+      expect(Math.abs(fromG(home))).toBeLessThanOrEqual(6); expect(Math.abs(fit([GLUG], home))).toBeLessThanOrEqual(1); expect(Math.abs(fit(HEY, home))).toBeLessThanOrEqual(2);
+      const lights = [90, 93, 95].map((m) => nearest(m, home)); expect(lights[0]! < lights[1]! && lights[1]! < lights[2]!, `${home}`).toBe(true);
+    }
+    expect([fromG(STREET), fit([GLUG], STREET), fit(HEY, STREET)]).toEqual([0, 0, 0]); // in the street's own key everything is where it was written
+  });
+});
+
+describe('the thumb', () => {
+  it('gets its answer at once: a tap, a middling hiccup, the honest big one and the one at the door crack before they do anything else', () => {
+    seedRnd(11);
+    for (const what of ['small', 'mid', 'plain', 'double']) for (let i = 0; i < 12; i++) {
+      const { data, sr } = bake(`hic:${what}`); // 4 ms here; the limiter's look-ahead adds 6 on the way out, and 10 is the promise (it was 40, 65 and 110)
+      expect(within3dB(data, sr), what).toBeLessThanOrEqual(4); expect(within3dB(onPhone(data.slice(), sr), sr), `${what} on a phone`).toBeLessThanOrEqual(4.5);
+    }
+  });
+  it('plays the same note for the same hold through a whole walk, a higher one for more of it, and F sharp when he is full', () => {
+    for (let w = 0; w < STAIRS.length; w++) {
+      const own = stairsIn(w, STREET);
+      for (const home of KEYS) {
+        const st = stairsIn(w, home); expect(st.every((m, i) => !i || m > st[i - 1]!), `${w} ${home}`).toBe(true);
+        for (let h = 0; h <= 0.9; h += 0.01) {
+          if (h > 0.04 && h < 0.8) expect(humNote(st, h + 0.01), `${w} ${home} ${h}`).toBeGreaterThan(humNote(st, h)); // never stands still: pitch is power
+          expect(Math.abs(humNote(st, h) - humNote(own, h)), `${w} ${home} ${h}`).toBeLessThanOrEqual(1);                  // whoever is playing moves it a semitone at most
+        }
+        expect(Math.abs(humNote(st, 0.85) - 66) * 100, `${w} ${home}`).toBeLessThanOrEqual(20); expect(humNote(st, 0.9)).toBe(66); // 0.85 s into a hold: within 20 cents, in every walk and every key (it was 7 semitones)
+      }
+    }
+  });
+  it('pops when the finger goes down: soft at both ends, over in 60 ms, and never quite the same', () => {
+    seedRnd(4); const takes = Array.from({ length: 8 }, () => bake('kit:mp'));
+    for (const { data, sr } of takes) {
+      expect(data.length / sr).toBeLessThan(0.06); expect(Math.abs(data[0]!)).toBeLessThan(1e-3); expect(within3dB(data, sr)).toBeLessThan(3);
+      let rise = 0; for (let i = 1; i < sr * 0.0005; i++) rise = Math.max(rise, Math.abs(data[i]! - data[i - 1]!)); expect(rise / Math.max(...data.map(Math.abs)), 'no step in the first half millisecond').toBeLessThan(0.2);
+    }
+    expect(new Set(takes.map((t) => t.data.length)).size).toBeGreaterThan(4);
+  });
+});
+
+describe('four minutes of the real game, with a sound card that only takes notes', () => {
+  it('pops at every finger, keeps the street in a key it may be in, and deals the really big ones like cards', () => {
+    vi.stubGlobal('AudioBuffer', class { length: number; sampleRate: number; duration: number; numberOfChannels: number; private data: Float32Array[];
+      constructor(o: { length: number; sampleRate: number; numberOfChannels: number }) { this.length = o.length; this.sampleRate = o.sampleRate; this.numberOfChannels = o.numberOfChannels; this.duration = o.length / o.sampleRate; this.data = Array.from({ length: o.numberOfChannels }, () => new Float32Array(o.length)); }
+      getChannelData(c: number) { return this.data[c]!; } });
+    const { heard, events } = evening(4, 21), slots = heard.map((h) => h[0].split('#')[0]!), count = (what: string): number => slots.filter((x) => x === what).length;
+    const holds = events.filter((e) => e[1] === 'holdStart').length; expect(holds).toBeGreaterThan(60);
+    expect(count('kit:mp')).toBeGreaterThan(holds * 0.9); expect(count('kit:mp')).toBeLessThanOrEqual(holds);       // not while he is cured
+    const keys = slots.filter((x) => x.startsWith('key:')).map((x) => Number(x.slice(4))); expect(keys.length).toBeGreaterThan(2); for (const k of keys) expect(KEYS, `${k}`).toContain(k);
+    const clucks = slots.filter((x) => x.startsWith('cluck:')); expect(clucks.length).toBeGreaterThan(20); for (const c of clucks) expect(CLUCKS, c).toContain(Number(c.split(':')[1]));
+    const giants = slots.filter((x) => x.startsWith('hic:huge')); expect(giants.length).toBeGreaterThan(3); expect(giants.every((g, i) => !i || g !== giants[i - 1]), giants.join()).toBe(true); // one of seven, never the same twice running
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('the street', () => {
+  it('is made, not recorded: two ears that are only partly alike, a second and a half long, with nothing in it that a phone cannot play', () => {
+    seedRnd(2); const sr = 44100, x = room(sr), n = x.length / 2, L = x.subarray(0, n), R = x.subarray(n), sum = (a: Float32Array, b: Float32Array, from = 0, to = n): number => { let s = 0; for (let i = from; i < to; i++) s += a[i]! * b[i]!; return s; };
+    expect(n).toBe(Math.floor(ROOM.seconds * sr)); expect(x.every(Number.isFinite)).toBe(true);
+    for (const ear of [L, R]) {
+      expect(sum(ear, ear)).toBeCloseTo(1, 2);                                                                   // what goes in comes out as loud as it went
+      expect(sum(ear, ear, 0, Math.floor(0.02 * sr))).toBeLessThan(1e-6);                                       // nothing before the first house front
+      expect(10 * Math.log10(sum(ear, ear, n - sr * 0.3, n) / sum(ear, ear, sr * 0.05, sr * 0.35))).toBeLessThan(-35); // it falls
+      expect(Math.abs(ear[n - 1]!)).toBeLessThan(1e-6);
+      const low = ear.slice(); let l = 0; const k = 1 - Math.exp((-2 * Math.PI * 200) / sr); for (let i = 0; i < n; i++) { l += (low[i]! - l) * k; low[i] = l; } expect(sum(low, low)).toBeLessThan(0.05); // under 200 Hz
+    }
+    expect(sum(L, R)).toBeGreaterThan(0.15); expect(sum(L, R)).toBeLessThan(0.5); // partly the same in both ears: wide for two, and one small loudspeaker does not lose it all
+    const other = bake('room:1:48000'); expect(other.sr).toBe(48000); expect(other.data.length).toBe(2 * Math.floor(ROOM.seconds * 48000));
   });
 });
 

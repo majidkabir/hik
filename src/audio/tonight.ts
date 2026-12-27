@@ -14,7 +14,7 @@ export interface Eve {
   says?: readonly [readonly Name[], rest: number, dB: number];    // after a hic that was worth something, and not again for so many seconds
   mood?: Mood;
   air?: number;                                                   // Hz. Everything is heard through this
-  room?: readonly [cut: number, echo: number];
+  room?: readonly [cut: number, echo: number, long?: number];          // long: how much of it comes round again
   feet?: readonly [Name, Name]; step?: number;                    // dB
   twice?: boolean;
 }
@@ -36,7 +36,7 @@ export const EVES: Record<TonightId, Eve> = {
   other: { quiet: ['fardog', 'halyard', 'drip', 'leaves', 'moth'], room: [2100, 0.02] }, // he has company over there, and that is the only echo
   snow: { open: ['floomp', 3], quiet: ['floomp', 'dig', 'halyard', 'nothing', 'slippers'], mood: { beat: 1.12, cut: 0.6 }, air: 1500, room: [1100, 0], feet: ['snowshoe', 'snowsock'], step: 7 },
   turned: { open: ['whoosh', 2], mood: { back: true } },
-  moon: { open: ['moonhop', 2], quiet: ['nothing', 'moth', 'halyard', 'leaves', 'fardog'], says: [['moonhop'], 5, -7], mood: { who: ['trumpet', 'piano', 'shower'], lead: 'saw', key: 4, beat: 1.25, soon: true }, room: [3200, 0.24] },
+  moon: { open: ['moonhop', 2], quiet: ['nothing', 'moth', 'halyard', 'leaves', 'fardog'], says: [['moonhop'], 5, -7], mood: { who: ['trumpet', 'piano', 'shower'], lead: 'saw', key: 4, beat: 1.25, soon: true }, room: [3200, 0.2, 0.45] },
   swapped: { open: ['hop', 6], quiet: ['knock', 'creak', 'sash', 'hiksnore', 'drip'], feet: ['hop', 'tip'], step: 6 },
   none: { quiet: [], room: [4000, 0], feet: ['cshoe', 'cshoe'], step: 1 },
 };

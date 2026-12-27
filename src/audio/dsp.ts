@@ -45,6 +45,7 @@ export interface Voice {
   tr?: [number, number];   // lip or throat flutter: rate, depth 0..1
   vib?: [number, number];  // rate, semitones
   drive?: number;       // >0 squashes it, as in a small plastic tube
+  bite?: number;        // how hard the folds slap shut: 0 is a voice that falls 12 dB an octave, 5 one that falls 6 from 1.3 kHz up, where a phone is clearest
 }
 
 /** A throat (KLGLOTT88 pulse with band-limited closure) and a mouth (formants in series). */
@@ -55,7 +56,7 @@ export function sing(sr: number, v: Voice): Float32Array {
   const oq = v.oq ?? 0.55, tk = 1 - Math.exp((-2 * Math.PI * (v.tilt ?? 3500)) / sr);
   let ph = rnd() * 0.3, amp = 0, br = 0, inc = 0, drift = 0, tilt = 0, lastA = at(v.a, 0), lastB = at(v.br ?? 0, 0), da = 0, dbr = 0;
   amp = lastA; br = lastB;
-  const vp = rnd() * 6.28;
+  const vp = rnd() * 6.28, bite = v.bite ?? 0; let before = 0;
   for (let i = 0; i < n; i++) {
     if (i % STEP === 0) {
       const x = i / n, s = i / sr;
@@ -81,7 +82,7 @@ export function sing(sr: number, v: Voice): Float32Array {
     const q = (ph - oq) / inc; // the closure is a step; round it over two samples
     if (q > -1 && q < 0) g += 0.5 * (1 + q) * (1 + q); else if (q >= 0 && q < 1) g -= 0.5 * (1 - q) * (1 - q);
     let s = g * amp + (rnd() * 2 - 1) * br * (ph < oq ? 1 : 0.45);
-    tilt += (s - tilt) * tk; s = tilt;
+    tilt += (s - tilt) * tk; s = tilt + bite * (tilt - before); before = tilt;
     for (let k = 0; k < nf; k++) {
       const y = ga[k]! * s + b1[k]! * y1[k]! + b2[k]! * y2[k]!;
       y2[k] = y1[k]!; y1[k] = y; s = y;
@@ -171,6 +172,13 @@ function edge(b: Float32Array, sr: number): Float32Array {
   const n = b.length, i0 = Math.min(n >> 2, Math.floor(sr * 0.0006)), i1 = Math.min(n >> 1, Math.floor(sr * 0.008));
   for (let i = 0; i < i0; i++) b[i]! *= i / i0;
   for (let i = 0; i < i1; i++) b[n - 1 - i]! *= i / i1;
+  return b;
+}
+
+/** What a small loudspeaker makes of it: nothing much below about 350 Hz. Changes the array it is given. */
+export function onPhone(b: Float32Array, sr: number): Float32Array {
+  const k = Math.exp((-2 * Math.PI * 350) / sr); let l1 = 0, l2 = 0, x1 = 0, x2 = 0;
+  for (let i = 0; i < b.length; i++) { const x = b[i]!; l1 = k * (l1 + x - x1); x1 = x; l2 = k * (l2 + l1 - x2); x2 = l1; b[i] = l2; }
   return b;
 }
 

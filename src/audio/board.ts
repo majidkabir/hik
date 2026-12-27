@@ -38,7 +38,7 @@ export const EVENTS: Record<string, Scene> = {
   'hic own': { d: 0.8, events: now({ type: 'hic', how: 'own', power: 0 }) },
   'hic let small': { d: 0.8, events: now({ type: 'hic', how: 'let', power: 0.2 }) },
   'hic let half': { d: 0.8, events: now({ type: 'hic', how: 'let', power: 0.55 }) },
-  'hic let full': { d: 1, events: now({ type: 'hic', how: 'let', power: 1 }) },
+  'hic let full': { d: 2.4, events: now({ type: 'hic', how: 'let', power: 1 }) },
   'hic slip': { d: 1.2, events: now({ type: 'hic', how: 'slip', power: 0.35 }) },
   'hic after': { d: 0.7, events: now({ type: 'hic', how: 'after', power: 0 }) },
   'hic house': { d: 1.8, events: now({ type: 'hic', how: 'house', power: 1 }) },
@@ -210,8 +210,15 @@ async function neighbour(who: Player, tune: number, seed: number, company = 0): 
   }
   const b = await ctx.startRendering(); return { sr, ch: [b64(b.getChannelData(0)), b64(b.getChannelData(1))], log: [], ms: 0, worst: 0 };
 }
+/** The way out by itself, for tools/audio-phone.py: tones [Hz, dB, from, to] straight into the desk, dry. `end`: through what the end of it all goes through. */
+async function master(tones: [number, number, number, number][], d = 2, end = false): Promise<{ sr: number; ch: string[] }> {
+  const sr = 44100, ctx = new OfflineAudioContext(2, Math.ceil(d * sr), sr), desk = createDesk({ ctx, seed: 1 });
+  desk.build(ctx, true); desk.ending(end);
+  for (const [f, db, a, z] of tones) { const n = Math.floor((z - a) * sr), b = ctx.createBuffer(1, n, sr), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = 0.1414 * Math.sin((6.283185 * f * i) / sr) * Math.min(1, i / 300, (n - i) / 300); desk.play(b, { db, t: a, to: desk.front }); }
+  const b = await ctx.startRendering(); return { sr, ch: [b64(b.getChannelData(0)), b64(b.getChannelData(1))] };
+}
 const b64 = (f: Float32Array): string => { const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); let o = ''; for (let i = 0; i < u.length; i += 0x8000) o += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(o); };
-Object.assign(window, { hikEvening: evening, hikRender: render, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikBake: bake, hikKinds: { common: COMMON, rare: RARE }, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES).filter((n) => !n.startsWith('hour')), hour: Object.keys(GAMES).filter((n) => n.startsWith('hour')), visits: Object.keys(DOORS), nearly: Object.keys(NEAR), voices: Object.keys(SPEECH), neighbours: NEIGHBOURS, bands: BANDS, later: Object.keys(LATER), lids: Object.keys(LID_SCENES) } });
+Object.assign(window, { hikEvening: evening, hikRender: render, hikMaster: master, hikNotes: notes, hikGags: GAGS, hikHic: hiccup, hikBake: bake, hikKinds: { common: COMMON, rare: RARE }, hikScenes: { events: [...Object.keys(EVENTS), ...Object.keys(BARE)], walks: Object.keys(WALKS), games: Object.keys(GAMES).filter((n) => !n.startsWith('hour')), hour: Object.keys(GAMES).filter((n) => n.startsWith('hour')), visits: Object.keys(DOORS), nearly: Object.keys(NEAR), voices: Object.keys(SPEECH), neighbours: NEIGHBOURS, bands: BANDS, later: Object.keys(LATER), lids: Object.keys(LID_SCENES) } });
 
 // ---------- the board
 const audio = createAudio();

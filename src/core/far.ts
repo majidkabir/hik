@@ -1,9 +1,9 @@
 // Version 1.5, band A (780 to 980 m): what the things further out do to him. Each never ends a walk by itself unless it says so.
 // The same few lines are used by the walk (step.ts) and by the copy of him that looks ahead for the x and the o (marks.ts), so that those cannot lie.
-import { catchYawn, launch, lieDown, type Body } from './body';
+import { catchYawn, fly, launch, lieDown, type Body } from './body';
 import type { Live } from './live';
 import { clamp } from './physics';
-import { BODY, CEMENT, FOOTBALL, MATTRESS, PUDDLE, STEAM, STEP, YAWN } from './tuning';
+import { BODY, CEMENT, FOOTBALL, LID, MATTRESS, PUDDLE, STEAM, STEP, SWING, YAWN } from './tuning';
 import type { Emit } from './live';
 
 /** A mattress: is he lying down on it now? 'soft': the middle of his feet comes down on it. 'flop': he walked into it. */
@@ -66,6 +66,14 @@ export function lifted(q: Live, b: Body): boolean {
   if (q.id !== 'steam' || q.act < 1 || q.harmless || q.away || b.flying || b.holding || b.bed || b.cured > 0 || b.x < q.x + STEAM.at || b.x > q.x + q.w) return false;
   q.harmless = true; b.clock = 0; b.sinceLand = 0; b.over = undefined; launch(b, STEAM.lifts);
   return true;
+}
+/** Band D, a swing: does he come down on its seat now? From above, on his way down. Whoever is too low for that has walked into it. */
+export const swings = (q: Live, b: Body): boolean => q.id === 'swing' && !q.harmless && !q.away && b.flying && !b.nearly && !b.bed && b.vy < 0 && b.y < q.hi && b.y >= q.hi - LID.row && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w;
+/** Then it throws him, far and flat. Not a hiccup. A finger that is down stays down. */
+export function swingOff(q: Live, b: Body): void {
+  const up = Math.sqrt(2 * SWING.gravity * SWING.up);
+  q.harmless = true; q.off = 0; b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+  fly(b, q.hi, up, SWING.gravity, (up + Math.sqrt(up * up + 2 * SWING.gravity * q.hi)) / SWING.gravity);
 }
 /** Wet cement: is the middle of his feet in it, and on it? */
 export const wades = (q: Live, b: Body): boolean => q.id === 'cement' && !q.away && !b.flying && b.x > q.x && b.x < q.x + q.w;

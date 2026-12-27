@@ -15,7 +15,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, OTHER, PAPERS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, OTHER, PAPERS, PRAM, SWING, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import { CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
@@ -175,6 +175,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'otherhik' ? { off: undefined, both: q.caught !== undefined && q.caught < OTHER.hops ? q.caught / OTHER.hops : undefined } : {}),
     ...(q.id === 'paperboy' ? { bundle: Math.min(2, q.caught! / PAPERS.flies), from: (boyOf(run)?.at ?? PAPERS.ahead) + body.x - q.x } : {}),
     ...(q.id === 'steam' && q.caught !== undefined ? { puff: steamAt(q.beat ?? 0, q.caught).p } : {}),
+    ...(q.id === 'swing' ? { swung: q.off === undefined ? -0.55 * smooth(clamp((SWING.pulls - (q.x - body.x)) / (SWING.pulls - 1))) : clamp(q.off / SWING.rings) } : {}),
     ...(q.id === 'bus' ? doorsAt(q.caught) : {}),
     ...(q.id === 'drone' ? { ...droneView(q, body.x, run.street.speed(body.x)), bonk: fallen?.by === 'drone' ? clamp(1 - fallen.t / DRONE.bonk) : undefined } : {}),
     ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),

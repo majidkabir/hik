@@ -235,6 +235,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       if (q.act !== was && q.act) emit({ type: 'thing', id: q.id, what: on ? 'puff' : 'rattle' });
       break;
     }
+    case 'swing': if (q.off !== undefined) q.off += STEP; break; // since it let him go
     case 'bus': // bell, shut, and open again
       if (q.caught !== undefined && (q.caught += STEP) >= BUS.warn + BUS.shut + BUS.folds) q.caught = undefined;
       break;

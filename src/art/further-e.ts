@@ -10,6 +10,8 @@ import * as garage from './further/garage';
 import * as otherhik from './further/otherhik';
 import * as paperboy from './further/paperboy';
 import * as steam from './further/steam';
+import * as swing from './further/swing';
+import { SWING } from '../core/tuning';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -29,6 +31,10 @@ export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
       paperboy.draw(c, { ...base(p, o, e), mode: 'bundle', y: 1.2 * (1 - u * u), spin: (1 - u) * -5, landed: u < 1 ? 0 : 2 - o.bundle }); c.restore(); return true;
     }
     case 'steam': steam.draw(p.ctx, { ...base(p, o, e), puff: o.puff }); return true;
+    case 'swing': { // its frame begins before its seat
+      const u = o.swung ?? 0, gone = o.off !== undefined, a = gone ? Math.cos(u * 9) * 0.95 * (1 - u) * (u < 0.12 ? u / 0.12 : 1) : u + (e.calm || u < -0.1 ? 0 : Math.sin(o.t * 2.1) * 0.08), c = p.ctx;
+      c.save(); c.translate(-SWING.at * 100, 0); swing.draw(c, { ...base(p, o, e), angle: a, thrown: gone ? 1 - u : 0 }); c.restore(); return true;
+    }
     case 'garage': garage.draw(p.ctx, { ...base(p, o, e), gap: o.roll?.gap, dir: o.roll?.dir }); return true;
     default: return false;
   }

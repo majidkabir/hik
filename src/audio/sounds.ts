@@ -32,6 +32,8 @@ const knock = (k = 1): Buf => M([hit(0.16, by(WOOD, k)), 0, 1], [air(0.012, [0, 
 const tick = (lo: number, hi: number, d = 0.009): Buf => { const x = air(d, [0, 0, 0.25, 1, 0.55, 0.6, 1, 0], between(lo, hi), 2.5), k = 1 - Math.exp((-2 * Math.PI * 4500) / HI); let a = 0, b = 0; for (let i = 0; i < x.length; i++) { a += (x[i]! - a) * k; b += (a - b) * k; x[i] = b; } return u(x); };
 /** The top of a landing: sole on stone, where a phone is clearest. */
 const pat = (): Buf => tick(2500, 3800);
+/** What only a landing has: grit under a sole, 5 to 7 kHz, where nothing else on this street is. Soft at both ends, so it is no click; it is heard because it is alone up there, not because it is loud. */
+const grit = (): Buf => air(0.03, [0, 0, 0.2, 1, 0.5, 0.5, 1, 0], [0, between(5600, 6400), 1, between(5200, 5800)], 4);
 /** A window pane with a light going on behind it, as a note. */
 export const pane = (f: number): Buf => hit(0.16, [[f, 1, 0.14], [2500, 0.5, 0.05], [3700, 0.3, 0.02]], 0.002);
 /** What can be heard as a note in things that are picked up or called out: the glass after the water, and the two who shout "hey". index.ts moves them to the nearest step of the key. */
@@ -65,9 +67,9 @@ export const KIT = {
   pshoe: () => { const k = between(0.9, 1.1); return M([hit(0.05, [[620 * k, 1, 0.022], [1150 * k, 0.7, 0.012]], 0.003), 0, 0.9], [air(0.07, [0, 0, 0.25, 1, 1, 0], [0, 1500 * k, 1, 2000 * k], 0.9), 0, 0.45]); },
   psock: () => air(0.1, [0, 0, 0.35, 1, 1, 0], [0, between(1000, 1300), 1, between(750, 950)], 0.9),
   cshoe: () => hit(0.05, [[880, 1, 0.03], [1760, 0.4, 0.02]]), // cured: both feet the same, and in tune
-  land: () => M([hit(0.16, by([[176, 0.35, 0.11], [358, 1, 0.1], [540, 0.9, 0.07], [835, 0.6, 0.04], [1260, 0.22, 0.022]], between(0.93, 1.08)), 0.003), 0, 1], [pat(), 0, between(0.4, 0.52)], [air(0.1, [0, 0.2, 0.15, 1, 1, 0], [0, between(900, 1300), 1, 450], 0.8), 0, between(0.25, 0.4)], [air(0.05, [0, 0, 0.3, 1, 1, 0], 900, 0.8), 0.045, 0.3]),
+  land: () => M([hit(0.16, by([[176, 0.35, 0.11], [358, 1, 0.1], [540, 0.9, 0.07], [835, 0.6, 0.04], [1260, 0.22, 0.022]], between(0.93, 1.08)), 0.003), 0, 1], [pat(), 0, between(0.4, 0.52)], [grit(), 0.006, between(0.26, 0.34)], [air(0.1, [0, 0.2, 0.15, 1, 1, 0], [0, between(900, 1300), 1, 450], 0.8), 0, between(0.25, 0.4)], [air(0.05, [0, 0, 0.3, 1, 1, 0], 900, 0.8), 0.045, 0.3]),
   // most landings are nothing to speak of: both feet, one after the other, and the knees
-  alight: () => { const k = between(0.88, 1.12), t = between(0.018, 0.045); return M([hit(0.1, [[200 * k, 0.3, 0.06], [384 * k, 1, 0.06], [640 * k, 0.75, 0.04], [985 * k, 0.3, 0.022]], 0.004), 0, 0.9], [hit(0.09, [[425 * k, 1, 0.05], [735 * k, 0.6, 0.03]], 0.005), t, 0.6], [pat(), 0, between(0.24, 0.32)], [air(0.08, [0, 0, 0.3, 1, 1, 0], [0, 900, 1, 500], 0.8), 0.01, between(0.2, 0.4)]); },
+  alight: () => { const k = between(0.88, 1.12), t = between(0.018, 0.045); return M([hit(0.1, [[200 * k, 0.3, 0.06], [384 * k, 1, 0.06], [640 * k, 0.75, 0.04], [985 * k, 0.3, 0.022]], 0.004), 0, 0.9], [hit(0.09, [[425 * k, 1, 0.05], [735 * k, 0.6, 0.03]], 0.005), t, 0.6], [pat(), 0, between(0.24, 0.32)], [grit(), 0.006, between(0.2, 0.27)], [air(0.08, [0, 0, 0.3, 1, 1, 0], [0, 900, 1, 500], 0.8), 0.01, between(0.2, 0.4)]); },
   oof: () => say(0.14, [0, 330, 1, 190], [[0, 520, 1, 330], [0, 900, 1, 700], 2400], [0, 0, 0.1, 1, 1, 0], { br: 0.15 }),
   scuff: () => air(0.19, [0, 0, 0.15, 1, 0.6, 0.5, 1, 0], [0, 2300, 1, 700], 1, 260),
   // he trips: a toe, and then the feet try to catch up with the rest of him

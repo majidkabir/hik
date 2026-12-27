@@ -83,9 +83,9 @@ describe('walking over it', () => {
     expect(g.drainLines()).toEqual([{ type: 'line', id: 'last', n: 30, both: undefined }]);
     expect(chalk(g)[0]!.passed).toBeLessThan(2 * STEP);
     pass(g, 0.5); expect(chalk(g)[0]!.passed).toBeCloseTo(0.5, 1); expect(g.drainLines()).toEqual([]);
-    until(g, () => { clear(g); return g.run.body.x > 48; });
+    const events = until(g, () => { clear(g); return g.run.body.x > 48; });
     expect(g.drainLines()).toEqual([{ type: 'line', id: 'sitting', n: 48, both: undefined }]);
-    expect(g.drainEvents().some(e => (e.type as string) === 'line')).toBe(false); // apart from the others, until sound has an answer for it
+    expect(events.filter(e => e.type === 'line')).toEqual([{ type: 'line', id: 'sitting', n: 48, both: undefined }]); // and with the others, since 1.3: the sound answers it
   });
   it('says so when the outline is also the best of this sitting', () => {
     const g = emptyStreet(0, { save: knows({ last: 30 }), sitting: 30 });
@@ -152,12 +152,12 @@ describe('the street does not know', () => {
   it('and the same walk, step for step, to the same fall', () => {
     const walk = (g: Game): { steps: number; trail: number[]; by?: string; events: string[]; lines: number } => {
       const bot = createBot(g, PRACTISED, 11), trail: number[] = [], events: string[] = []; let steps = 0, lines = 0;
-      while (!g.run.fallen && g.run.body.x < 420) { bot.play(); g.step(); steps++; if (steps % 30 === 0) trail.push(g.run.body.x, g.run.body.y); for (const e of g.drainEvents()) events.push(e.type); lines += g.drainLines().length; g.view(); }
+      while (!g.run.fallen && g.run.body.x < 420) { bot.play(); g.step(); steps++; if (steps % 30 === 0) trail.push(g.run.body.x, g.run.body.y); for (const e of g.drainEvents()) if (e.type !== 'line') events.push(e.type); lines += g.drainLines().length; g.view(); }
       return { steps, trail, by: g.run.fallen?.by, events, lines };
     };
     const a = walk(createGame(options({ save: knows() }))), b = walk(createGame(options({ save: knows({ last: 120 }), sitting: 260 })));
     expect(a.steps).toBeGreaterThan(40 / STEP); // a real walk
-    expect({ ...b, lines: 0 }).toEqual(a); expect(a.lines).toBe(0);
+    expect({ ...b, lines: 0 }).toEqual(a); expect(a.lines).toBe(0); // everything but the chalk itself, which is an event of its own
     expect(b.lines).toBe(b.trail.at(-2)! > 260 ? 2 : b.trail.at(-2)! > 120 ? 1 : 0);
   });
 });

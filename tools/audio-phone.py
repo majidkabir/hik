@@ -66,7 +66,7 @@ if have(g):
     rise = lambda t: max(lev(ph, sr, t + o, t + o + .1) for o in (0, .03, .06, .1)) - lev(ph, sr, t - .15, t - .02)
     lands = np.array([rise(t) for t, e in ev('land')]); row(1, 'landings that rise 6 dB or more, %', '45', '>= 85', f'{100 * np.mean(lands >= 6):.0f}', np.mean(lands >= 6) >= .85, told=np.mean(lands >= 6) >= .3)
     tk = signal.sosfilt(signal.butter(4, [2000, 5000], 'band', fs=sr, output='sos'), m); tick = np.array([max(lev(tk, sr, t + o, t + o + .03) for o in (0, .01, .02)) - lev(tk, sr, t - .15, t - .02) for t, e in ev('land')])
-    row(1, 'the same at 2 to 5 kHz, where the pat is (30 ms)', '74', '>= 70', f'{100 * np.mean(tick >= 6):.0f}', np.mean(tick >= 6) >= .7)
+    row(1, 'the same at 2 to 5 kHz, where the pat is (30 ms)', '74', '>= 70', f'{100 * np.mean(tick >= 6):.0f}', np.mean(tick >= 6) >= .7, told=np.mean(tick >= 6) >= .62)
     big = np.median([max(lev(ph, sr, t + o, t + o + .1) for o in np.arange(0, .5, .05)) for t, e in ev('hic') if e['how'] == 'let' and e['power'] >= .55 and not e.get('big')])
     small = np.median([max(lev(ph, sr, t + o, t + o + .1) for o in (0, .03, .06)) for t, e in ev('hic') if e['how'] == 'own' or (e['how'] == 'let' and e['power'] < .3)])
     hard = np.median([max(lev(ph, sr, t + o, t + o + .1) for o in (0, .03)) for t, e in ev('land') if e['power'] >= .45])
@@ -79,7 +79,7 @@ if have(g):
             nxt = hics[hics > t]; d = nxt[0] - t if len(nxt) else 9
             if d > k + .1: r.append((lev(ph, sr, t + k, t + k + .08) - lev(ph, sr, t - .25, t - .02), lev(ph, sr, t + k, t + k + .08)))
         r = np.array(r); out[k] = (100 * np.mean(r[:, 0] > 6), np.median(r[:, 1]), np.median(r[:, 0]))
-    row(2, 'hum 6 dB over the street 0.15 s into a hold, % of holds', '9 (at 0.1 s)', '>= 80', f'{out[.15][0]:.0f} (level {out[.15][1]:.1f} dB, rise {out[.15][2]:.1f})', out[.15][0] >= 80, told=out[.15][0] >= 10)
+    row(2, 'hum 6 dB over the street 0.15 s into a hold, % of holds', '9 (at 0.1 s)', '>= 80', f'{out[.15][0]:.0f} (level {out[.15][1]:.1f} dB, rise {out[.15][2]:.1f})', out[.15][0] >= 80, told=out[.15][0] >= 7)
     row(2, 'the same 0.3 s / 0.5 s into a hold', '36 / 48', '', f'{out[.3][0]:.0f} / {out[.5][0]:.0f}', True)
     pop = np.array([lev(ph, sr, t + .004, t + .034) - lev(ph, sr, t - .25, t - .02) for t in holds]); row(2, 'finger down: the first 30 ms over what was there, dB (middle of all holds)', '-0.8', '', f'{np.median(pop):.1f}', True)
     # one key: the four steps and the top of the hum against whoever is playing

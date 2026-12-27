@@ -79,6 +79,8 @@ export function createHum(desk: Desk, home: () => number) {
   }
   return {
     start, stop, move, get on() { return !!held; },
+    /** The sound card is another one: what was made on the old one is gone. */
+    forget(): void { held = undefined; waves.length = 0; },
     /** Another walk: other stairs to the same top. */
     walk(): void { which = (which + 1 + Math.floor(rnd() * (STAIRS.length - 1))) % STAIRS.length; },
     /** Where the hum begins. The lip pop is tuned to it. */

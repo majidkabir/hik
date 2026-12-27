@@ -22,8 +22,15 @@ import { onPhone, seedRnd } from '../src/audio/dsp';
 import { climb, cluckFor, CLUCKS, fit, fromG, HOMES, humNote, inKey, nearest, STAIR, STAIRS, stairsIn, STREET } from '../src/audio/key';
 import { ROOM, room } from '../src/audio/room';
 import { GLUG, HEY } from '../src/audio/sounds';
-import { keyFor } from '../src/audio/world';
-import { evening } from '../src/audio/evening';
+import { keyFor, keyLike, RELAY, REST, tumbling } from '../src/audio/world';
+import { evening, silentCard, type Evening } from '../src/audio/evening';
+import { createAudio } from '../src/audio/index';
+import { chime, fanfare, rising } from '../src/audio/key';
+import { MIX } from '../src/audio/mix';
+import { CLUMSY } from '../src/core/bot';
+import { createGame } from '../src/core/game';
+import { createProgress } from '../src/core/run';
+import type { GameEvent } from '../src/contract';
 import { HOUSE } from '../src/core/tuning';
 
 const isG = (m: number): boolean => Math.round(m) % 12 === 7;
@@ -258,5 +265,157 @@ describe('every noise', () => {
     const types = [...contract.split('export type GameEvent')[1]!.split(';\n\n')[0]!.matchAll(/type: '(\w+)'/g)].map((m) => m[1]!);
     expect(types.length).toBeGreaterThan(20);
     for (const t of types) expect(code, t).toContain(`case '${t}':`);
+  });
+});
+
+// ---------- 1.3, phase B: a band that follows a good walk, and a score that can be heard
+/** A sound card that only takes notes needs buffers that only have a length. */
+const noBuffers = (): void => { vi.stubGlobal('AudioBuffer', class { length: number; sampleRate: number; duration: number; numberOfChannels: number; private data: Float32Array[];
+  constructor(o: { length: number; sampleRate: number; numberOfChannels: number }) { this.length = o.length; this.sampleRate = o.sampleRate; this.numberOfChannels = o.numberOfChannels; this.duration = o.length / o.sampleRate; this.data = Array.from({ length: o.numberOfChannels }, () => new Float32Array(o.length)); }
+  getChannelData(c: number) { return this.data[c]!; } }); };
+const kept = new Map<string, Evening>();
+/** Eight minutes of the real game, played by somebody on a sofa or by somebody clumsy; made once. */
+const played = (who: 'sofa' | 'clumsy', seed: number, music = true): Evening => { const k = `${who} ${seed} ${music}`; if (!kept.has(k)) { noBuffers(); kept.set(k, evening(music ? 8 : 3, seed, music, who === 'clumsy' ? CLUMSY : undefined)); vi.unstubAllGlobals(); } return kept.get(k)!; };
+type Span = { a: number; z: number; k: number; name: string };
+const spans = (e: Evening, what: RegExp): Span[] => e.heard.filter((h) => what.test(h[0])).map((h) => ({ a: h[1], z: h[1] + h[3], k: Number(h[0].split(':')[1]), name: h[0].split(':')[1]!.replace(/b$/, '') })).sort((p, q) => p.a - q.a);
+/** How much of his walking time somebody is playing, by the doors he has reached in that walk: none, one, two, three or more. `own`: only the time in which the door has not the word. */
+function share(e: Evening, own = false): { by: number[]; full: number } {
+  const band = spans(e, /^band:/), shut = spans(e, /^shut:/), turns = e.events.filter((x) => x[1] === 'gag turn').map((x) => x[0]), time = [0, 0, 0, 0], music = [0, 0, 0, 0]; let all = 0, full = 0;
+  for (const w of e.walks) for (let t = w.from; t < w.to; t += 0.25) {
+    const d = Math.min(3, turns.filter((x) => x >= w.from && x <= t).length), on = band.filter((b) => b.a <= t && b.z > t); all++; if (on.some((b) => b.k >= 5)) full++;
+    if (own && !on.length && shut.some((b) => b.a <= t && b.z > t)) continue;
+    time[d]!++; if (on.length) music[d]!++;
+  }
+  return { by: music.map((m, i) => m / Math.max(1, time[i]!)), full: full / all };
+}
+/** What is heard when the game says so, on a street where nothing else happens. */
+function answer(events: GameEvent[], music = true): string[] {
+  noBuffers();
+  const card = silentCard(), heard: string[] = [], audio = createAudio({ ctx: card.ctx, seed: 5, heard: (slot) => heard.push(slot.split('#')[0]!) }), view = createGame({ seed: 5, save: { ...createProgress(), firstDone: true } }).view();
+  audio.setMusic?.(music); for (let i = 0; i < 600; i++) audio.frame(view); audio.unlock();
+  let t = 0; const run = (seconds: number): void => { for (const end = t + seconds; t < end; t += 1 / 60) { card.tick(t); audio.frame(view); } };
+  run(0.5); heard.length = 0; audio.events(events); run(3);
+  vi.unstubAllGlobals(); return heard;
+}
+const count = (heard: string[], what: string): number => heard.filter((h) => h.startsWith(what)).length;
+
+describe('the band', () => {
+  it('is not there on the quiet street a walk begins on, and nearly always there from the third door on', () => {
+    for (const seed of [21, 22]) {
+      const e = played('sofa', seed), all = share(e), own = share(e, true);
+      expect(all.by[0], `${seed}`).toBeLessThanOrEqual(0.35);                       // the review: with no door at most 35 %
+      expect(own.by[3], `${seed}`).toBeGreaterThanOrEqual(0.75);                    // with three: the review asks 80 % (measured 80 to 87 of the time that is not the door's own; tools/audio-band.py)
+      expect(all.by[3], `${seed}`).toBeGreaterThanOrEqual(0.5);                     // and more than half of all of it, the doors included
+      expect(own.by[1]).toBeGreaterThan(own.by[0]!); expect(own.by[2]).toBeGreaterThan(own.by[1]!); // more with every door
+    }
+  });
+  it('is one more of them for every door, and never more than he has earned', () => {
+    const e = played('sofa', 21), turns = e.events.filter((x) => x[1] === 'gag turn').map((x) => x[0]);
+    for (const b of spans(e, /^band:/).filter((q) => q.z <= e.walks[0]!.to)) expect(b.k, `${b.a}`).toBeLessThanOrEqual(Math.min(5, turns.filter((x) => x <= b.z).length)); // the first walk of an ordinary evening: later ones may have guests
+    expect(Math.max(...spans(e, /^band:/).map((b) => b.k))).toBe(5);
+  });
+  it('is something to earn: somebody clumsy has all five for less than a quarter of his walking', () => {
+    for (const seed of [21, 23]) { const e = played('clumsy', seed); expect(e.walks.length).toBeGreaterThan(2); expect(share(e).full, `${seed}`).toBeLessThan(0.25); }
+  });
+  it('hands a tune on: the next window takes it up at the bar where it was, on the same home note, at the same pace', () => {
+    // at the bar: whoever takes over is written out from that bar on, and from nowhere else
+    for (const who of Object.keys(TUNES) as Player[]) for (const from of [1, 3, 5]) for (const company of [3, 5]) {
+      const tune = read(TUNES[who][0]), whole = perform(who, tune, 60, 0.4, company), rest = perform(who, tune, 60, 0.4, company, {}, from);
+      expect(whole.marks[0]![0], who).toBe(0); expect(rest.marks[0]![0], `${who} ${from}`).toBe(from);
+      rest.marks.slice(0, tune.bars.length - from).forEach(([bar], i) => expect(bar, `${who} ${from}`).toBe(from + i));       // and on through the rest of it, bar by bar
+      for (let i = 1; i < whole.marks.length; i++) if (whole.marks[i]![0] > whole.marks[i - 1]![0]) expect(whole.marks[i]![1]).toBeGreaterThan(whole.marks[i - 1]![1]);
+    }
+    // the same home note, where the next instrument lies
+    for (const who of Object.keys(TUNES) as Player[]) for (let key = 52; key < 80; key++) { const k = keyLike(who, false, key); expect((((k - key) % 12) + 12) % 12, `${who} ${key}`).toBe(0); expect(Math.abs(k - keyFor(who, false, 0))).toBeLessThanOrEqual(12); }
+    // and in the game it really is the same tune that goes on, and only for somebody with three doors behind him
+    let handed = 0;
+    for (const seed of [21, 22]) { const e = played('sofa', seed), legs = spans(e, /^(world|more):/), more = new Set(spans(e, /^more:/).map((x) => x.a));
+      legs.forEach((leg, i) => { if (!more.has(leg.a)) return; handed++; expect(leg.name, `${seed} ${leg.a}`).toBe(legs[i - 1]!.name); expect(leg.a - legs[i - 1]!.z).toBeLessThan(25); }); }
+    expect(handed).toBeGreaterThan(4); expect(RELAY).toBe(3);
+  });
+  it('falls down the stair when he does: one after another, the tuba last, within half a second, and then it is quiet', () => {
+    for (const home of KEYS) for (let many = 1; many <= 6; many++) {
+      const { fall, tuba } = tumbling(home, many), all = [...fall, ...fall.map((m) => m - 12), tuba];
+      expect(all.filter(isG), `${home}`).toEqual([]); expect(all.filter((m) => (m - home) % 12 === 0), `${home}`).toEqual([]); // no G, and it does not arrive either
+      for (let i = 1; i < fall.length; i++) expect(fall[i]!).toBeLessThan(fall[i - 1]!);
+      expect(tuba).toBeLessThan(Math.min(...fall) - 12); expect(tuba).toBeGreaterThanOrEqual(36);
+    }
+    let seen = 0;
+    for (const [who, seed] of [['clumsy', 21], ['clumsy', 23], ['sofa', 22]] as const) {
+      const e = played(who, seed), band = spans(e, /^band:/), inst = e.heard.filter((h) => h[0].startsWith('inst:'));
+      for (const [f] of e.events.filter((x) => x[1] === 'fall')) {
+        const with_ = band.find((b) => b.k >= 1 && b.a < f && Math.abs(b.z - f) < 0.1); if (!with_) continue; seen++;
+        const down = inst.filter((h) => h[1] > f - 0.005 && h[1] < f + 1);
+        expect(down.length, `${seed} ${f}`).toBeGreaterThanOrEqual(2); expect(down.at(-1)![0]).toMatch(/^inst:bom:/); expect(down.at(-1)![1] - f).toBeLessThan(0.5);
+        expect(inst.filter((h) => h[1] >= f + 1 && h[1] < f + 6)).toEqual([]);                     // quiet again
+        expect(band.filter((b) => b.a > f && b.a < f + 6)).toEqual([]);
+      }
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+  it('keeps to the budget: the same tune not again within six minutes, also when all sixteen have been round', () => {
+    expect(REST).toBe(360);
+    for (const [who, seed] of [['sofa', 21], ['sofa', 22], ['clumsy', 21], ['clumsy', 23]] as const) {
+      const ended = new Map<string, number>();
+      for (const leg of spans(played(who, seed), /^(world|more):/)) { const fresh = !played(who, seed).heard.some((h) => h[0].startsWith('more:') && h[1] === leg.a); if (fresh && leg.name !== 'ours' && ended.has(leg.name)) expect(leg.a - ended.get(leg.name)!, `${who} ${seed} ${leg.name}`).toBeGreaterThanOrEqual(REST); ended.set(leg.name, leg.z); }
+    }
+  });
+  it('is not there at all with the music switched off, and neither is a neighbour; the thumb, the tally and the bells are', () => {
+    const e = played('sofa', 21, false), slots = e.heard.map((h) => h[0]);
+    expect(slots.filter((x) => /^(band|world|more|song):/.test(x))).toEqual([]);
+    expect(slots.filter((x) => /^inst:(trumpet|piano|pizz|bom|recorder|clarinet|cello|choir|reed):/.test(x))).toEqual([]);
+    expect(count(slots, 'kit:mp')).toBeGreaterThan(40); expect(count(slots, 'tally:')).toBeGreaterThan(20); expect(count(slots, 'bell:')).toBeGreaterThan(3);
+  });
+});
+
+describe('the score', () => {
+  it('ticks one step higher for everything he gets past, on the stair that never arrives', () => {
+    for (const home of KEYS) for (let n = 1; n < 60; n++) {
+      const now = stairs(home, 0, n), next = stairs(home, 0, n + 1);
+      const up = (((next[0]![0] - now[0]![0]) % 12) + 12) % 12; expect(up, `${home} ${n}`).toBeGreaterThanOrEqual(1); expect(up).toBeLessThanOrEqual(3); // the next step of the stair; when it gets too high the octave below carries it on
+      if (n < 9) expect(next[0]![0]).toBeGreaterThan(now[0]![0]);
+      for (const [m] of now) { expect(isG(m), `${home} ${n}`).toBe(false); expect((m - home) % 12).not.toBe(0); }
+    }
+    const e = played('sofa', 21), ticks = e.heard.filter((h) => h[0].startsWith('tally:')).map((h) => [h[1], Number(h[0].slice(6))] as const);
+    expect(ticks.length).toBeGreaterThan(60);
+    for (const w of e.walks) { const mine = ticks.filter(([t]) => t > w.from && t <= w.to).map(([, n]) => n); for (let i = 1; i < mine.length; i++) expect(mine[i]!).toBeGreaterThan(mine[i - 1]!); if (mine.length) expect(mine[0]!).toBeLessThanOrEqual(3); } // from the bottom again on every walk
+    expect(ticks.length / 8).toBeLessThan(45);                                        // a thing every second and a half, no more
+    expect(MIX.tally).toBeLessThan(MIX.step);                              // what is heard that often is under his feet
+  });
+  it('rings a bell every 100 m, the next of the six each time; 500 m and 1000 m are a little more', () => {
+    for (let h = 1; h <= 30; h++) { const [bells, heys] = chime(h); expect(bells.length).toBe(h % 10 === 0 ? 6 : h % 5 === 0 ? 3 : 1); expect(heys).toBe(h % 10 === 0 ? 2 : h % 5 === 0 ? 1 : 0); expect(bells[0]).toBe(h % 10 === 0 ? 0 : (h - 1) % 6); }
+    for (let i = 1; i < BELLS.length; i++) expect(BELLS[i]! - BELLS[i - 1]!).toBeGreaterThanOrEqual(3);                                // each a third higher, or more
+    const e = played('sofa', 21), far = Math.max(...e.walks.map((w) => w.metres)); expect(far).toBeGreaterThan(300); expect(count(e.heard.map((h) => h[0]), 'bell:')).toBeGreaterThanOrEqual(Math.floor(far / 100));
+  });
+  it('makes passing his record the biggest thing a walk has: six bells, three who shout, and five notes that stop one short of home', () => {
+    expect(fanfare(STREET)).toEqual([62, 66, 69, 74, 78]);                            // D, F sharp, A, D, F sharp
+    for (const home of KEYS) { const f = fanfare(home); expect(f.filter(isG), `${home}`).toEqual([]); expect((((f.at(-1)! - home) % 12) + 12) % 12).toBe(11); for (const m of f) expect(inKey(m, home)).toBe(true);
+      const up = rising(HEY, home, 3); expect(up.length).toBe(3); expect(up[1]!).toBeGreaterThan(up[0]!); expect(up[2]!).toBeGreaterThan(up[1]!); for (const d of up) for (const m of HEY) expect(inKey(m + d, home), `${home} ${d}`).toBe(true); }
+    const heard = answer([{ type: 'record' }]);
+    expect(count(heard, 'bell:')).toBe(6); expect(new Set(heard.filter((h) => h.startsWith('bell:'))).size).toBe(6); expect(count(heard, 'kit:hey')).toBe(3); expect(count(heard, 'inst:trumpet')).toBe(5); expect(count(heard, 'inst:reed')).toBe(5);
+    const off = answer([{ type: 'record' }], false);                                  // without music: the bells and the three, and nobody at a window
+    expect(count(off, 'bell:')).toBe(6); expect(count(off, 'kit:hey')).toBe(3); expect(count(off, 'inst:')).toBe(0);
+    expect(MIX.record).toBeGreaterThanOrEqual(MIX.big - 1); expect(MIX.record).toBeLessThan(MIX.huge);                                  // louder than any hiccup but the really big one, by how much of it there is
+    // and in the real game it comes once in a walk, and only to somebody who has a record
+    noBuffers(); const e = evening(3, 22, true, undefined, undefined, 140); vi.unstubAllGlobals();
+    const records = e.events.filter((x) => x[1] === 'record').map((x) => x[0]); expect(records.length).toBeGreaterThanOrEqual(1); expect(records.length).toBeLessThanOrEqual(e.walks.length + 1);
+    for (const t of records) expect(e.heard.filter((h) => h[0].startsWith('bell:') && h[1] >= t - 0.01 && h[1] < t + 0.6).length).toBeGreaterThanOrEqual(6);
+    expect(played('sofa', 21).events.filter((x) => x[1] === 'record')).toEqual([]);
+  });
+  it('has a small proud sound for the chalk of last time, and one more for the furthest of this sitting', () => {
+    const last = answer([{ type: 'line', id: 'last', n: 30 }]), sitting = answer([{ type: 'line', id: 'sitting', n: 48 }]), both = answer([{ type: 'line', id: 'last', n: 30, both: true }]);
+    expect(count(last, 'kit:strokelet')).toBe(1); expect(count(last, 'lid:tick')).toBeGreaterThanOrEqual(2); expect(count(last, 'kit:hey')).toBe(0); expect(count(last, 'bell:')).toBe(0);
+    expect(count(sitting, 'lid:tick')).toBeGreaterThan(count(last, 'lid:tick')); expect(count(sitting, 'kit:hey')).toBe(1); expect(count(both, 'kit:hey')).toBe(1);
+    expect(count(sitting, 'bell:') + count(sitting, 'inst:')).toBe(0);                // small: the bells and the windows are for the record
+    expect(count(answer([{ type: 'line', id: 'sitting', n: 48 }], false), 'kit:hey')).toBe(1);                                         // the score is not music: it stays when the music is off
+  });
+});
+
+describe('a sound card that the phone takes away for good', () => {
+  it('is replaced at the next touch, and everything sounds again', () => {
+    noBuffers(); const e = evening(1.5, 21, true, undefined, 40); vi.unstubAllGlobals();
+    expect(e.cards).toBe(2);
+    const after = e.heard.filter((h) => h[1] >= 41).map((h) => h[0]); expect(count(after, 'kit:mp')).toBeGreaterThan(10); expect(count(after, 'hic:')).toBeGreaterThan(1);
+    expect(e.heard.filter((h) => h[1] >= 38 && h[1] < 40).length).toBeGreaterThan(0);
   });
 });

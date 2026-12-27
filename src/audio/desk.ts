@@ -105,7 +105,8 @@ export function createDesk(o: AudioOptions) {
 
   // ---------- the way out
   function build(c: BaseAudioContext, on: boolean): void {
-    ctx = c;
+    ctx = c; live.clear(); later = []; // built again on another sound card: what was playing or waiting belonged to the old one
+
     // Always two channels: a filter forgets where it was when its input goes from mono to stereo, and that is a loud click.
     const two = <N extends AudioNode>(n: N): N => { n.channelCount = 2; n.channelCountMode = 'explicit'; return n; };
     const vol = (v: number, to?: AudioNode): GainNode => { const n = two(c.createGain()); n.gain.value = v; if (to) n.connect(to); return n; };
@@ -169,17 +170,19 @@ export function createDesk(o: AudioOptions) {
   const PLACES: readonly Walls[] = [[4000, 0], [2100, 0.08], [2600, 0.13], [3600, 0.1], [7000, 0], [6500, 0.06]]; // paper has no echo
   /** How much of the room comes back in our street. Elsewhere by the root of what the echo was there: a wetter place is a little wetter, not twice.
    *  More than this, and one small loudspeaker loses over half a LU of what two ears get (tools/audio-phone.py). */
-  const ROOMY = 0.9;
-  let rooms: Walls | undefined, flip = 1, last = false, where: PlaceId | 0 = 1;
+  const ROOMY = 0.9, WIDE = 3400;
+  let rooms: Walls | undefined, flip = 1, last = false, where: PlaceId | 0 = 1, opened = 0;
   /** What kind of evening it is: other walls, something in the air, and which way he walks. */
   function evening(walls?: Walls, air = 20000, turned = false): void { rooms = walls; flip = turned ? -1 : 1; weather?.frequency.setTargetAtTime(air, ctx!.currentTime, 0.2); }
   function room(p: PlaceId | 0): void {
     if (!ctx) return;
     where = p;
     const [cut, wet, long = 0] = (p ? rooms : undefined) ?? PLACES[p]!, t = ctx.currentTime, quick = p ? 0.15 : 0.01;
-    wall.frequency.setTargetAtTime(cut, t, 0.15);
+    wall.frequency.setTargetAtTime(Math.min(Math.max(cut, WIDE), cut * 2 ** (opened / 3)), t, 0.15); // a third of an octave more of the top for every door he has reached, up to 5 kHz
     echo.gain.setTargetAtTime(last ? wet : 0, t, quick); back.gain.setTargetAtTime(last ? 0 : ROOMY * Math.sqrt(wet / PLACES[1]![1]), t, quick); again.gain.setTargetAtTime(last ? 0 : long, t, quick);
   }
+  /** The wall in front of the neighbours opens as they get to know him: so many doors in this walk. */
+  function open(doors: number): void { opened = Math.max(0, doors); room(where); }
   /** The end (home.ts) is left exactly as it was: while it plays, everything goes out through the limiter it always had, at the level it always had,
    *  with the two taps for an echo and no room. It begins and ends in silence, so nobody hears the change. */
   function ending(on: boolean): void {
@@ -292,6 +295,6 @@ export function createDesk(o: AudioOptions) {
   return {
     get ctx() { return ctx; }, get now() { return ctx?.currentTime ?? 0; }, get playing() { return live.size; }, get stock() { return [shelf.size, full] as const; },
     get master() { return master; }, get voice() { return voice; }, get music() { return music; }, get behind() { return behind; }, get clear() { return clear; }, get front() { return front; },
-    build, room, evening, ending, bus, freeze, spotlight, under, keep, lightsUp, version, play, heard: (slot: string, at: number, seconds: number): void => o.heard?.(slot, at, 0, seconds), hit, soon, comeOn, hush, hushSong, hushTalk, hushAll, want, ready: (slot: string): boolean => shelf.has(slot), wantKit, get, take, bakeOne,
+    build, room, evening, ending, open, bus, freeze, spotlight, under, keep, lightsUp, version, play, heard: (slot: string, at: number, seconds: number): void => o.heard?.(slot, at, 0, seconds), hit, soon, comeOn, hush, hushSong, hushTalk, hushAll, want, ready: (slot: string): boolean => shelf.has(slot), wantKit, get, take, bakeOne,
   };
 }

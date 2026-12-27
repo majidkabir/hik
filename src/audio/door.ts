@@ -65,5 +65,5 @@ export function createDoor(desk: Desk, finale: Finale) {
     const p = porch; porch = undefined;
     p.gain.gain.setTargetAtTime(0, t, 0.06); p.osc.stop(t + 0.5); p.osc.onended = () => { p.osc.disconnect(); p.gain.disconnect(); };
   }
-  return { together, lamp, letGo: () => { tutti = undefined; } };
+  return { together, lamp, letGo: () => { tutti = undefined; }, /** The sound card is another one. */ forget: () => { tutti = porch = wave = undefined; } };
 }

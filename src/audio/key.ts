@@ -22,6 +22,20 @@ export const rateFor = (notes: readonly number[], home: number): number => 2 ** 
 /** How far a whole set of notes written in G (the bells) is moved for another key: never more than half an octave. */
 export const fromG = (home: number): number => ((pc(home - STREET) + 6) % 12) - 6;
 
+/** Up to `n` ways of moving a sound with these notes in it so that it stays in the key, going up: for calling the same thing again, each time a little higher. */
+export const rising = (notes: readonly number[], home: number, n: number): number[] => {
+  const all: number[] = []; for (let d = -7; d <= 7; d++) if (notes.every((m) => inKey(m + d, home))) all.push(d);
+  const at = Math.max(0, Math.min(all.length - n, all.findIndex((d) => d >= 0) - Math.floor(n / 2))); return all.slice(at, at + n);
+};
+/** The record: five notes up the chord that wants to go home, and it stops one short of home like everything else here. In G: D, F sharp, A, D, F sharp. */
+export const fanfare = (home: number): number[] => { const h = 60 + pc(home) - (pc(home) > 3 ? 12 : 0); return [7, 11, 14, 19, 23].map((s) => h + s); };
+
+/** What the hundredth metres ring: every 100 m one bicycle bell, the next of the six each time, which is a third higher. 500 m is a small record: three bells and one who shouts; 1000 m six and two. [which bells, how many shout] */
+export const chime = (hundreds: number): [bells: number[], heys: number] => {
+  const i = (((hundreds - 1) % 6) + 6) % 6;
+  return hundreds % 10 === 0 ? [[0, 1, 2, 3, 4, 5], 2] : hundreds % 5 === 0 ? [[i, (i + 1) % 6, (i + 2) % 6], 1] : [[i], 0];
+};
+
 /** The steps of the stair from A4 up, in a key. */
 const stair = (home: number): number[] => { const out: number[] = []; for (let m = 69; out.length < 8; m++) if (STAIR.includes(pc(m - home))) out.push(m); return out; };
 /** The last four footsteps before his own hiccup go up four steps of the stair. Which four is different every walk (`from`: 0, 1 or 2). */

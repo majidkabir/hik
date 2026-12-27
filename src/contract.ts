@@ -189,12 +189,14 @@ export type GameEvent =
   | { type: 'place'; place: PlaceId } | { type: 'trick'; id: TrickId; on: boolean } | { type: 'record' }
   // Waves 2 and 3 (names from docs/FUN.md). All optional to send: the sound of these follows the view (sights, rare, wished, wishes, hik.homing, home), so that it cannot come loose from the picture.
   | { type: 'sight'; id: SightId } | { type: 'sightHic'; id: SightId } | { type: 'rare'; id: RareId } | { type: 'wish'; id: WishId } | { type: 'wishes'; ids: WishId[] }
-  | { type: 'homing' } | { type: 'lock' } | { type: 'homeIn' } | { type: 'homeHic' };
+  | { type: 'homing' } | { type: 'lock' } | { type: 'homeIn' } | { type: 'homeHic' }
+  // Version 1.3: he walks over the chalk of an earlier walk of his own. See LineEvent.
+  | { type: 'line'; id: 'last' | 'sitting'; n: number; both?: boolean };
 
 /** Version 1.3: he walks over the chalk of an earlier walk of his own (PavementText styles 'last' and 'sitting'), on a walk that somebody walks. n: the metres at which it lies. both: the outline of last time is also the furthest of this sitting, because that was the same walk.
  *  Never within 5 m of another one or of the record line, so never in the same second as `record`. The same moment is in the view: that PavementText gets `passed`.
- *  Not yet one of GameEvent: src/audio answers every GameEvent or does not build, and it is being rebuilt. Until it has moved in there, Game.drainLines() gives these, and Game.drainEvents() does not. */
-export type LineEvent = { type: 'line'; id: 'last' | 'sitting'; n: number; both?: boolean };
+ *  One of GameEvent, so Game.drainEvents() gives it with the others and the sound answers it (src/audio/index.ts). Game.drainLines() still gives the last few by themselves. */
+export type LineEvent = Extract<GameEvent, { type: 'line' }>;
 
 // src/art/index.ts exports createArt(): Art
 export interface Art {

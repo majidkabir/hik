@@ -193,7 +193,7 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   parrot: { entry: 0.2, exit: 0.2 },
   hose: { entry: 0.35, exit: 0.45, lead: 3 },
   yawn: { entry: 0.3, exit: 1.1, lead: 3.5 }, // behind him: until the yawn is over
-  cyclist: { entry: 0.3, exit: 1.3 }, // behind her mark: until she is past him
+  cyclist: { entry: 0.3, exit: 1.6 }, // behind her mark: until she is past him
   puddle: { entry: 0.2, exit: 0.3, trail: 1.5 }, // behind it: the slide, and a moment to see where he is
   football: { entry: 0.3, exit: 0.45, lead: 5 },
 };
@@ -244,11 +244,11 @@ export const HOSE = { from: 3, tell: 0.55, tight: 0.4, slack: 0.15 };
 export const YAWN = { from: 3.5, tell: 0.5, lasts: 1.5, whole: 1.43, comes: 0.2 };
 /**
  * Version 1.5, a cyclist from behind. Her mark is on the street; when his toes are at it she rings, `behind` him and out of the picture, and `before` seconds later her front wheel is at his heels.
- * She is `faster` than he is by so many metres a second, whatever he does, so she is past him (1.75 m of her, and 0.5 m of him) half a second after that.
+ * She is `faster` than he is by so many metres a second, whatever he does, so she is past him (1.75 m of her, and 0.5 m of him) 0.375 s after that. `before` is as long as it is so that whoever was holding one in when she rang has the time to hear her, let go and come down again.
  * Whoever is more than `low` off the pavement while she is beside him meets the bicycle, and that is the end of the walk; she wobbles for `wobbles` seconds and rides on. The right thing to do is nothing:
  * his own hic, if it is due just then, has to be held in. The way-finder asks for no touch sooner than `notice` seconds after the bell. `rings`: seconds that the bell is seen. `waves`: and her hand, when she is past.
  */
-export const CYCLIST = { before: 1.1, faster: 4.5, low: 0.1, notice: 0.45, rings: 0.7, wobbles: 0.8, waves: 1.2 };
+export const CYCLIST = { before: 1.6, faster: 6, low: 0.1, notice: 0.45, rings: 0.7, wobbles: 0.8, waves: 1.2 };
 /**
  * Version 1.5, a puddle. Walking through it is nothing. If the middle of his feet comes down in it he slides `slide` metres further, in `time` seconds, on top of his walking; a hic of any kind ends the slide.
  * The way-finder never comes down in one. Once he knows it, it lies `bin+puddle` behind a bin, where a hop over the bin wants to end: count the slide into the jump. `splash`: seconds that the water is in the air.

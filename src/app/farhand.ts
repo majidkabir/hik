@@ -12,7 +12,7 @@ const SCENES: Record<string, Scene> = {
   mattress: { id: 'mattress', ahead: 5.2, touches: [[0.74, 0.1]] }, 'mattress.flop': { id: 'mattress', ahead: 4.5 }, 'mattress.over': { id: 'mattress', ahead: 5, touches: [[0.25, 0.75]] },
   football: { id: 'football', ahead: 8, touches: [[1.17, 0.1]] }, 'football.miss': { id: 'football', ahead: 8 },
   puddle: { id: 'puddle', ahead: 4.6, touches: [[0.55, 0.1]] }, 'puddle.walk': { id: 'puddle', ahead: 4.6 },
-  cyclist: { id: 'cyclist', ahead: 2 }, 'cyclist.jump': { id: 'cyclist', ahead: 2, touches: [[1.28, 0.1]] },
+  cyclist: { id: 'cyclist', ahead: 2 }, 'cyclist.jump': { id: 'cyclist', ahead: 2, touches: [[1.9, 0.1]] },
   yawn: { id: 'yawn', ahead: 5.5, own: true },
   hose: { id: 'hose', ahead: 5, touches: [[0.9, 0.12]] }, 'hose.trip': { id: 'hose', ahead: 5 },
   parrot: { id: 'parrot', ahead: 9 },

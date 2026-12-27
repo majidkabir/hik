@@ -8,7 +8,7 @@ import { riding } from './rare';
 import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf, fogView } from './band-d';
-import { farIView } from './far-i';
+import { buskerView, farIView } from './far-i';
 import { doorAt, doorsAt, rampY, steamAt } from './far-e';
 import { bucketAt, lightAt } from './way';
 import { marksOf } from './marks';
@@ -34,7 +34,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     placeBlend: clamp((right - spot.door) / streetW, 0, 1 + TORN),
     tricks: run.tricks, camX, streetW,
     hik: hikView(run, x, part),
-    obstacles: [...boyView(run, x), ...run.live.flatMap(q => thingViews(run, q, part))],
+    obstacles: [...buskerView(run, x), ...boyView(run, x), ...run.live.flatMap(q => thingViews(run, q, part))],
     pickups: run.snacks.map(q => ({ ...q, x: lerp(q.wasX, q.x, part), y: lerp(q.wasY, q.y, part) })),
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),

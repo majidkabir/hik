@@ -78,6 +78,7 @@ export function createWorld(desk: Desk) {
   /** The one of the sixteen that has not been heard for the longest time. */
   const oldest = (): [Player, number] => PLAYERS.flatMap((w) => [0, 1].map((k) => [w, k, (heardAt.get(`${w} ${k}`) ?? -1e9) + rnd()] as const)).sort((a, b) => a[2] - b[2]).map(([w, k]) => [w, k] as [Player, number])[0]!;
   let asked: number | undefined, bag: Player[] = [], tries = 0, passed = 0, nextAt = -1, ended = -99, wasX = 0, doors = 0, planned: Plan | undefined, hushed = 0, under = 0, was = 0, like: Leg | undefined;
+  let beside = false; // band I: a street musician walks behind him, and is one of them
   let now: Leg | undefined, shut = -1; // shut: since when nobody may play (a door is near, he sleeps, he is cured)
   let again: Plan | undefined, cut: { leg: Leg; who: Player; bar: number; at: number } | undefined; // a band's tune that a door cut off, written out from the bar where it stopped: the next window goes on with it
   /** Writes that out, with everybody who has joined in by now. */
@@ -194,6 +195,7 @@ export function createWorld(desk: Desk) {
       const pos = t - n.from - n.wait; let bar = n.all[0]?.[0] ?? 0; for (const [k, at] of n.all) if (at <= pos) bar = k; else break;
       const at = n.tune.bars[bar] ?? 0, c = n.tune.chords.find((q) => q.at <= at + 1e-6 && q.at + q.len > at + 1e-6); if (!c) return;
       let m = n.key + (shoe ? c.chord[0]! : c.chord.length > 3 ? c.chord[0]! + 7 : c.chord[2]!); while (m > 50) m -= 12; while (m < 38) m += 12;
+      if (beside) desk.play(desk.get(desk.version(shoe ? 'tomp' : 'clatter')), { db: MIX.feetBass - (shoe ? 23 : 31), rate: shoe ? 0.8 : 1.5, len: shoe ? 0.14 : 0.05, tail: 0.04, band: true, away: true, to: n.others?.in ?? n.bus.in }); // the drum on his back, and the cymbals at his knees
       const [slot, rate] = slotOf('pizz', m); if (desk.ready(slot)) desk.play(desk.get(slot), { db: MIX.feetBass - 20, rate, len: 0.32, tail: 0.12, band: true, away: true, to: n.others?.in ?? n.bus.in });
     },
     /** He has fallen. If a band was with him, it goes down the stair after him: one after another, 55 ms apart, and the tuba last: all of it within 0.45 s. What is heard after that is the street itself (room.ts), which takes a second. Then it is quiet. */
@@ -206,7 +208,7 @@ export function createWorld(desk: Desk) {
       end(0.03); like = again = cut = undefined; nextAt = Math.max(nextAt, t + 6); return true;
     },
     frame(v: GameView, stepTime: number, allowed: boolean, lean: number): void {
-      const t = desk.now, x = v.hik.x, dt = t - was; was = t;
+      const t = desk.now, x = v.hik.x, dt = t - was; was = t; beside = !v.hik.fall && v.obstacles.some((q) => q.busker?.on);
       if (!allowed && shut < 0) shut = t; else if (allowed && shut >= 0) { desk.heard('shut:', shut, t - shut); shut = -1; } // for measuring: the street belongs to the door for so long
       // He fell, and is walking again somewhere else. The neighbour has not noticed: she is as far away as she was.
       if (now && Math.abs(x - wasX) > 3) now.x += x - wasX;
@@ -237,7 +239,7 @@ export function createWorld(desk: Desk) {
       }
       if (t < hushed) n.wait += Math.min(dt, 0.1);
       // With a band he is in the middle of it: it does not come and go with one window any more.
-      const level = gain(MIX.world + WHERE[n.who].db + 20 + 0.5 * n.company + MIX.door * Math.min(MOST_COMPANY, doors) + (relay ? MIX.band : 0) + (mood.db ?? 0) + 3 * spin) * Math.max(0.02, relay ? 0.55 + 0.45 * close : close) * quiet;
+      const level = gain(MIX.world + WHERE[n.who].db + 20 + 0.5 * n.company + MIX.door * Math.min(MOST_COMPANY, doors) + (relay ? MIX.band : 0) + (mood.db ?? 0) + (beside ? 2 : 0) + 3 * spin) * Math.max(0.02, relay ? 0.55 + 0.45 * close : close) * quiet;
       n.bus.place(level, clamp(d * 0.85 + 0.4 * spin, -0.85, 0.85), WHERE[n.who].cut * (mood.cut ?? 1) * 1.9 ** spin * (0.55 + 0.45 * close), quiet < 1); n.others?.place(level * gain(-2 - WHERE[n.who].db), clamp(d * 0.5 + 0.3, -0.7, 0.8), 1500 + 1900 * close, quiet < 1);
       while (n.left.length && n.left[0]!.at + n.from + n.wait < t + 0.12) { const q = n.left.shift()!; sound(n, q, Math.max(t, q.at + n.from + n.wait), v, lean, spin, d); }
     },

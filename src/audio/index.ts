@@ -31,6 +31,7 @@ const WALKING: ReadonlySet<HikMode> = new Set(['walk', 'air', 'visit']);
 
 /** What it sounds like to walk into each thing. */
 const INTO: Record<ObstacleId, Rung[]> = {
+  musician: [[0, 'wheeze']],
   scarecrow: [[0, 'rustle']],
   kerb: [[0, 'curb'], [0.02, 'scuff', -3]], bin: [[0, 'bin', 2]], lamp: [[0, 'gong', 2]], washing: [[0, 'cloth', 2], [0.12, 'cloth']],
   bikes: [[0, 'clatter', 1], [0.11, 'clatter', -1], [0.2, 'clatter', -3, 1.2]], hammock: [[0, 'cloth']], undrawn: [[0.8, 'tear', 1]],
@@ -88,6 +89,7 @@ const ALWAYS: Name[] = ['crossed', 'gasp', 'flutter', 'strokelet', 'crowd', 'cla
 const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 2.4 };
 /** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
 const THINGS: Record<ObstacleId, Name[]> = {
+  musician: ['wheeze'],
   scarecrow: ['rustle'],
   kerb: ['curb', 'scuff', 'stagger', 'whoa', 'sorryWood'], bin: ['bin', 'lidBin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'ahem', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
@@ -384,7 +386,9 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'geese': if (what === 'honk' && budget.fair('honk', 3)) hit('honk', T - 3, { pan: 0.25, rate: 0.94 + 0.12 * rnd() }); break;
       // A street photographer: a shutter, and seldom the paper of the picture
       case 'photo': if (what === 'flash') hit('click', T - 4, { pan: 0.3 }); if (what === 'new' && budget.fair('photoPaper', 10)) hit('paper', T - 9, { t: 0.35, pan: 0.3, rate: 1.2 }); break;
-      // Band I, from 4000 m. The scarecrow: straw, and a hat that is lifted to it
+      // Band I, from 4000 m. The street musician: his concertina takes a breath. From then on he is one of the band (world.ts)
+      case 'musician': if (what === 'breath') hit('wheeze', T - 7, { pan: 0.3 }); break;
+      // The scarecrow: straw, and a hat that is lifted to it
       case 'scarecrow': if (what === 'greet') hit('rustle', T - 11, { pan: 0.35, rate: 1.25 }); break;
       // Band D. Another Hik: his hiccup, on top of ours, from where he is
       case 'otherhik': if (what === 'meet') hit('otherhic', T - 2, { t: 0.05, pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;

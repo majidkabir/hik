@@ -269,6 +269,8 @@ export const KIT = {
   // the doors of a bus: a dry clapper three times for warning, then air let out, and rubber on rubber
   busdoor: () => M(...[0, 0.14, 0.28].map((t): [Buf, number, number] => [tick(1500, 1900, 0.016), t, 0.7]), [air(0.32, [0, 0, 0.08, 1, 0.5, 0.5, 1, 0], [0, 3600, 1, 1900], 0.9), 0.43, 0.5], [hit(0.09, [[170, 1, 0.03], [310, 0.5, 0.02]], 0.002), 0.56, 0.9]),
   // a drone that has found somebody: small rotors, near, and it settles over him. Air and flutter, no tone
+  // band I. A concertina that takes a long breath: leather and reeds that are not sounding yet. It slides, so it is no note
+  wheeze: () => M([air(0.5, [0, 0, 0.3, 0.7, 0.8, 1, 1, 0], [0, 700, 1, 1500], 1.1, 52), 0, 0.6], [u(creak(HI, 0.4, [0, 120, 1, 175], [0, 0, 0.4, 1, 1, 0], [[640, 1, 0.012], [1500, 0.5, 0.008]], 0.4)), 0.05, 0.4]),
   hover: () => M([air(1.5, [0, 0, 0.15, 0.9, 0.35, 0.6, 0.8, 0.5, 1, 0], [0, 900, 0.2, 1250, 0.5, 1080, 1, 1300], 1.5, 88), 0, 0.6], [air(1.5, [0, 0, 0.2, 0.8, 0.8, 0.5, 1, 0], [0, 260, 0.3, 330, 1, 290], 1.2, 44), 0, 0.45]),
   // a garage door on its way: a slow motor, and the slats going over the roll one after the other. Not a note
   roller: () => M([u(creak(HI, 1.1, [0, 34, 0.5, 40, 1, 33], [0, 0, 0.1, 1, 0.8, 0.8, 1, 0], [[310, 1, 0.012], [760, 0.6, 0.01], [1700, 0.3, 0.006]], 0.35)), 0, 0.8], [air(1.1, [0, 0, 0.12, 1, 0.8, 0.7, 1, 0], [0, 210, 0.5, 260, 1, 200], 1.4, 34), 0, 0.4]),

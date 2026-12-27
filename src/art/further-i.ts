@@ -4,6 +4,7 @@ import type { ObstacleView } from '../contract';
 import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Base } from './further/kit';
+import * as musician from './further/musician';
 import * as scarecrow from './further/scarecrow';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
@@ -12,6 +13,7 @@ const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, cal
 export function bandI(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'scarecrow': { const c = p.ctx; c.save(); c.translate(o.w * 50, 0); scarecrow.draw(c, { ...base(p, o, e), greet: o.greet, says: e.tr('greets') }); c.restore(); return true; }
+    case 'musician': musician.draw(p.ctx, { ...base(p, o, e), wait: !o.busker?.on, ready: o.busker?.ready, beat: e.calm || !o.busker?.on ? undefined : o.busker.beat, glad: o.busker?.glad, stop: o.busker?.stop }); return true;
     default: return false;
   }
 }

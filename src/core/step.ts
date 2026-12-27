@@ -62,7 +62,7 @@ export function step(run: Run, s: Session): void {
   for (const n of run.lids) n.t += STEP;
   run.lids = run.lids.filter(n => n.t < LID.shows);
   if (run.fallen) {
-    stepFallen(run, s); rubOut(run);
+    stepFallen(run, s); rubOut(run); if (run.busker) run.busker.stop = (run.busker.stop ?? 0) + STEP;
     for (const q of run.sights) { q.t += STEP; if (q.hic !== undefined) q.hic += STEP; }
     for (const q of run.live) {
       q.wasX = q.x; q.wasY = q.y;

@@ -10,6 +10,7 @@ import { BODY } from '../core/tuning';
 /** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: his own hiccup is left alone. set: what else they need. */
 interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: boolean; set?(list: Live[], game: Game): void }
 const SCENES: Record<string, Scene> = {
+  musician: { things: [['musician', 5]], touches: [[2.6, 0.3]] },
   scarecrow: { things: [['scarecrow', 6]] },
 };
 const REST = 3.4, ROOM = 30;

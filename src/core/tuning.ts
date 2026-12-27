@@ -152,6 +152,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   scooters: { w: 0.75, lo: 0, hi: 0.55 }, // one of three children on scooters, crouched low: they come towards him one after another
   blower: { w: 4.8, lo: 0, hi: 1.5 }, // a man with a leaf blower at the far end of his wind, beside the way. Nothing of it is solid: BLOWER
   stairs: { w: 3.6, lo: 0, hi: 0.18 }, // six steps up and six down, painted like a glockenspiel. Nothing of them is in the way: he goes up and down them, slower (STAIRS)
+  musician: { w: 0.9, lo: 0, hi: 1.85 }, // band I. A one-man band on his case, beside the way
   scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -372,11 +373,13 @@ Object.assign(FRESH, {
  * Band I, 4000 to 4950 m, for masters (things-100.md, 81 to 90). Added to the lists above here, so that the bands do not write in each other's lines. Their numbers are at the end of this file, their rules in far-i.ts.
  */
 const BAND_I = {
+  musician: { from: 4450, first: 'musician' },
   scarecrow: { from: 4850, first: 'scarecrow' },
 } satisfies Partial<Record<ObstacleId, Fresh>>;
 Object.assign(FRESH, BAND_I); WORDED.push(...Object.keys(BAND_I) as ObstacleId[]);
-{ const never: ObstacleId[] = ['scarecrow'], nobody: ObstacleId[] = ['scarecrow']; HARMLESS.push(...never); SOFT.push(...never); NOBODYS.push(...nobody); }
+{ const never: ObstacleId[] = ['musician', 'scarecrow'], nobody: ObstacleId[] = ['musician', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never); NOBODYS.push(...nobody); }
 Object.assign(ROOM, {
+  musician: { entry: 0.3, exit: 0.3 },
   scarecrow: { entry: 0.3, exit: 0.3 },
 } satisfies typeof ROOM);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -759,3 +762,8 @@ export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls:
  * Band I, from 4850 m. A scarecrow in a front garden that looks exactly like him. When his toes are `sees` metres from it the neighbours greet it, not him, for `greets` seconds. Nothing to do, and nothing in the way.
  */
 export const SCARECROW = { sees: 3.6, greets: 1.9 };
+/**
+ * Band I, from 4450 m. A street musician, a one-man band, on his case beside the way. When Hik's toes are `ready` metres from him he takes a breath; when Hik is past he is up in `up` seconds, falls in, his back edge `behind` metres behind him,
+ * and plays along with whoever is playing (src/audio/world.ts: a little nearer, and a drum on every step) for as long as Hik does not fall. Then he stops, in `stops` seconds. Nothing of him is in the way. `glad`: seconds that he is glad of a hiccup. `blames`: for so long he is an excuse.
+ */
+export const MUSICIAN = { ready: 2.5, up: 0.2, behind: 1.18, stops: 0.8, glad: 0.5, blames: 8 };

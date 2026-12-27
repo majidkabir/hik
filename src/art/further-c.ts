@@ -4,6 +4,7 @@ import type { HikView, ObstacleView } from '../contract';
 import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Base } from './further/kit';
+import * as cure from './further/cure';
 import * as kite from './further/kite';
 import * as leaves from './further/leaves';
 import * as letterbox from './further/letterbox';
@@ -11,6 +12,7 @@ import * as mower from './further/mower';
 import * as squeak from './further/squeak';
 import { MOWER } from '../core/tuning';
 import { clamp } from './pen';
+import { C, seg } from './further/kit';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -18,6 +20,12 @@ const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, cal
 export function bandC(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'squeak': squeak.draw(p.ctx, { ...base(p, o, e), open: o.unwrapped, taken: (o.unwrapped ?? 0) >= 1 }); return true;
+    case 'cure': { // his fence is as long as the breath is to be held; he stands at his gate, at the far end of it
+      const c = p.ctx, W = o.w * 100, n = Math.round(W / 20);
+      seg(p, [0, -24, W / 2, -25, W - 62, -24], e.lw * 0.9, C.wood);
+      for (let i = 0; i <= n; i++) { const x = i * (W - 62) / n; seg(p, [x, 0, x, -34], e.lw * 1.5, i === 0 ? C.red : '#fff'); seg(p, [x, 0, x, -34], e.lw * 0.5); } // the first picket is red: from here
+      c.save(); c.translate(W - 70, 0); cure.draw(c, { ...base(p, o, e), advice: 'breath', talk: o.cure?.talk, verdict: o.cure?.verdict }); c.restore(); return true;
+    }
     case 'kite': { const c = p.ctx; c.save(); c.translate(-8, 0); kite.draw(c, { ...base(p, o, e), w: (o.string?.w ?? 4) + 0.08, lo: o.string?.lo, hi: o.string?.hi, gust: o.act }); c.restore(); return true; } // its peg stands 8 cm in
     case 'leaves': leaves.draw(p.ctx, { ...base(p, o, e), burst: o.burst, empty: o.burst !== undefined && o.burst <= 0 }); return true;
     case 'letterbox': { const q = o.post; letterbox.draw(p.ctx, { ...base(p, o, e), want: q?.want, eat: q?.eat, give: q?.give, full: q?.full, from: q && { x: q.from[0], y: q.from[1] } }); return true; }

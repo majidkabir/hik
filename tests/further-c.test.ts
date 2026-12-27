@@ -9,7 +9,7 @@ import { createBot, PERFECT } from '../src/core/bot';
 import { createStreet } from '../src/core/street';
 import type { Thing } from '../src/core/things';
 import { exitTime } from '../src/core/gaps';
-import { BLOCK_GAPS, BODY, FRESH, FRESH_IDS, HIC, KITE, LEAVES, LETTERBOX, MOWER, NEW, SIZE, SQUEAK, stringAt } from '../src/core/tuning';
+import { BLOCK_GAPS, BODY, CURE, FRESH, FRESH_IDS, HIC, KITE, LEAVES, LETTERBOX, MOWER, NEW, SIZE, SQUEAK, stringAt } from '../src/core/tuning';
 import { mowing } from '../src/core/way';
 import { emptyStreet, hold, pass, put, until } from './play';
 
@@ -203,4 +203,41 @@ describe('the kite string', () => {
     }
   });
   it('has words in three languages', () => { for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.kite', 'twice.kite', 'fall.kite.1', 'fall.kite.2', 'fall.kite.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3); });
+});
+
+describe('the neighbour with a cure', () => {
+  /** His fence begins `ahead` metres in front of his toes. His own hiccup is a long way off. */
+  const scene = (ahead = 7, save = createProgress()) => { const g = emptyStreet(1410, { save }), b = g.run.body, q = put(g, 'cure', b.x + BODY.half + ahead); b.clock = -9; g.run.touched = true; return { g, b, q, v: g.run.street.speed(1410) }; };
+  const talk = (g: ReturnType<typeof emptyStreet>): number => g.view().obstacles.find(o => o.id === 'cure')!.cure!.talk;
+  it('stands from 1460 m, in nobody\'s way, and says what to do 0.9 s before his fence', () => {
+    expect(FRESH.cure).toMatchObject({ from: 1460, first: 'cure' }); expect(SIZE.cure.w).toBe(SIZE.hammock.w); expect(SIZE.cure.lo).toBeLessThan(BODY.stand); // for the way-finder, a hammock that hangs low: the proved way holds its breath along it
+    const { g, b, q, v } = scene(); expect(talk(g)).toBe(0);
+    expect(until(g, () => !!q.called, 2)).toContainEqual({ type: 'cure', phase: 'says' }); expect(q.x - b.x - BODY.half).toBeCloseTo(CURE.tells, 1);
+    until(g, () => talk(g) > 0.3, 2); expect((q.x - b.x - BODY.half) / v).toBeGreaterThan(0.45 + BODY.duckTime + 0.3); // the bubble is up: time to read it, and to get a finger down
+    until(g, () => b.x > q.x + q.w + 1, 3); expect(g.run.fallen).toBeUndefined();
+  });
+  it('whoever holds his breath from the first picket to the last has done it: a nod, and nothing else', () => {
+    const { g, b, q, v } = scene(); pass(g, 7 / v - 0.12); g.press(); const events = until(g, () => q.caught !== undefined, 2); g.release();
+    expect(events).toContainEqual({ type: 'cure', phase: 'did' }); expect(b.x - BODY.half).toBeCloseTo(q.x + q.w, 1); expect(b.afters).toBe(0); expect(b.hold).toBeLessThan(HIC.limit - 0.3); // and room to spare before it slips
+    expect(g.view().obstacles.find(o => o.id === 'cure')!.cure).toEqual({ talk: 1, verdict: 'did' }); pass(g, 1); expect(g.run.fallen).toBeUndefined();
+  });
+  it('whoever does not, gets it double: one more small hiccup a second later, which a touch swallows', () => {
+    const { g, b, q } = scene(), events = until(g, () => q.caught !== undefined, 3); expect(events).toContainEqual({ type: 'cure', phase: 'didnt' }); expect(b.x + BODY.half).toBeCloseTo(q.x, 1); expect(b.afters).toBe(1);
+    expect(g.view().obstacles.find(o => o.id === 'cure')!.cure!.verdict).toBe('didnt');
+    const out = until(g, () => b.flying, 1.2).filter(e => e.type === 'hic'); expect(out).toMatchObject([{ how: 'after' }]); expect(g.run.t).toBeGreaterThan(0); expect(b.afters).toBe(0); expect(g.run.fallen).toBeUndefined();
+    const calm = scene(); until(calm.g, () => calm.q.caught !== undefined, 3); pass(calm.g, 0.5); hold(calm.g, 0.1); expect(calm.b.afters).toBe(0); // swallowed
+    const late = scene(); pass(late.g, 7 / late.v - 0.12); late.g.press(); pass(late.g, 0.4); late.g.release(); pass(late.g, 0.05); expect(late.q.did).toBe(false); // letting go half-way along the fence is not doing it
+  });
+  it('the cure is his excuse for three seconds after not taking it; the house has its say the second time', () => {
+    const { g, b, q } = scene(3); until(g, () => q.caught !== undefined, 2); g.run.street.at(b.x).zones.length = 0; b.afters = 0; b.clock = -9; put(g, 'crossout', b.x + 3); until(g, () => !!g.run.fallen, 3);
+    expect(g.view().texts.map(t => t.key).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.cure\.[123]$/)]);
+    const known = scene(3, { ...createProgress(), met: ['cure'] }); until(known.g, () => known.q.caught !== undefined, 2); expect(known.g.view().texts.map(t => t.key)).toContain('twice.cure');
+    for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.cure', 'twice.cure', 'fall.cure.1', 'fall.cure.2', 'fall.cure.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3);
+  });
+  it('the way-finder holds its breath: a perfect player always gets a nod', () => {
+    for (let k = 0; k < 6; k++) {
+      const { g, b, q } = scene(12), bot = createBot(g, PERFECT, 3); b.clock = k * 0.4;
+      until(g, () => { bot.play(); g.drainEvents(); return !!g.run.fallen || b.x > q.x + q.w + 3; }, 6); expect(g.run.fallen, `clock ${k}`).toBeUndefined(); expect(q.did, `clock ${k}`).toBe(true);
+    }
+  });
 });

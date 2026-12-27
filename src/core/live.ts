@@ -32,6 +32,7 @@ export interface Live extends Thing {
   lay?: number;           // and where it lay
   sat?: number;           // and since it sat down again
   flat?: number;          // what the cat knocked over: seconds since
+  did?: boolean;          // band B, the neighbour with a cure: what he thinks of it, once he has seen (`caught`: seconds since)
   above?: boolean;        // band B, a kite string: his feet have been above it since the peg. under: they were not, and he has to duck further on
   under?: boolean;
 }
@@ -149,7 +150,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = out ? 1 : 0;
       break;
     }
-    case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts
+    case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = q.called ? 0 : clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts
     case 'leaves': if (q.caught !== undefined) q.caught = Math.min(LEAVES.settles, q.caught + STEP); break; // they come down again, somewhere else
     case 'kite': q.act = Math.max(q.act, clamp((4 - ahead) / 2)); break; // the wind takes it as he comes, and the string is one straight line when he is there
     case 'squeak': if (q.caught !== undefined) q.caught = Math.min(SQUEAK.opens, q.caught + STEP); break; // the parcel opens
@@ -184,7 +185,7 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
 
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
-  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || q.id === 'letterbox') return undefined;
+  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'cure') return undefined;
   if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
   if (q.id === 'kite' && b.x + BODY.half <= q.x + KITE.duck[0]) return undefined; // by the peg it is too low to walk into: it is stepped over there, or not (kite.ts)
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;

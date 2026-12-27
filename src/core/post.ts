@@ -8,11 +8,11 @@ export const bare = (run: Run): boolean => !!run.posted;
 
 export function stepPost(run: Run, s: Session): void {
   const b = run.body, p = run.posted;
-  for (const q of run.live) if (q.id === 'letterbox' && q.caught === undefined && !q.away && b.x >= q.x + q.w / 2) { // he is at it
-    q.caught = 0; q.harmless = true;
-    if (q.gives) { if (p && p.back === undefined) giveBack(run, s); else q.caught = undefined, q.passed = true, q.act = 0; continue; } // nothing has come for him
-    if (p || !run.touched || run.hat || run.hats || (run.visit && !run.visit.landed)) { q.caught = undefined; q.passed = true; q.act = 0; continue; } // he has no hat of his own on: it shuts its mouth again
-    run.posted = { t: 0 }; s.emit({ type: 'post', back: false });
+  for (const q of run.live) if (q.id === 'letterbox' && !q.called && !q.away && b.x >= q.x + q.w / 2) { // he is at it
+    q.called = true; q.harmless = true; q.act = 0;
+    if (q.gives) { if (p && p.back === undefined) { q.caught = 0; giveBack(run, s); } continue; } // or nothing has come for him
+    if (p || !run.touched || run.hat || run.hats || (run.visit && !run.visit.landed)) continue; // he has no hat of his own on: it shuts its mouth again
+    q.caught = 0; run.posted = { t: 0 }; s.emit({ type: 'post', back: false });
   }
   if (!p) return;
   p.t += STEP;

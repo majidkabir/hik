@@ -60,7 +60,7 @@ describe('further out: who meets what, and where', () => {
   it.each(FRESH_IDS)('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;
     for (const seed of SEEDS) {
-      const street = streetOf(seed, 'fresh'), all = thingsOf(street, FAR), i = all.findIndex(t => t.id === id);
+      const street = streetOf(seed, 'fresh'), all = thingsOf(street, Math.max(FAR, FRESH[id]!.from + 250)), i = all.findIndex(t => t.id === id); // what begins near 1500 m is looked for a little further
       if (i < 0) continue;
       const block = all.filter(t => t.kinder && Math.abs(t.x - all[i]!.x) < 9 && all.indexOf(t) >= i), last = block[block.length - 1]!, before = all[i - 1], after = all[all.indexOf(last) + 1], v = street.speed(all[i]!.x);
       expect(all[i]!.kinder, `seed ${seed}`).toBe(true); n++;

@@ -90,6 +90,8 @@ export interface Run {
   stamped?: boolean;                // and the house has had its say about that in this walk
   leaves?: number;                  // band B: seconds left with leaves over the whole picture
   raked?: boolean;                  // and the house has had its say about them in this walk
+  cure?: { t: number; did: boolean }; // band B: the neighbour has seen whether he held his breath, so many seconds ago
+  advised?: boolean;                // and the house has had its say about him in this walk
   squeak?: number;                  // band B: seconds left of the squeaky shoe. Not there, or 0: he has none on
   shod?: boolean;                   // and the house has had its say about it in this walk
   nears: { x: number; y: number; cm: number; t: number }[];

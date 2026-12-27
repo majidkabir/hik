@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite'; // band B, from 1310 m: the parcel with the squeaky shoe
+  | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure'; // band B, from 1310 m: the parcel with the squeaky shoe
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -123,6 +123,7 @@ export interface ObstacleView {
   post?: { want: number; eat?: number; give?: number; full?: boolean; from: [x: number, y: number] }; // letterbox. want 0..1: it has seen his hat. eat 0..1: the hat goes in. full: it has one inside. give 0..1: the hat comes out of this one and flies back to him. from: where his hat is, metres from its front edge and up
   burst?: number;        // leaves (the wheelbarrow): 1..0 after he touched it; 0 from then on, and it is empty
   string?: { w: number; lo: number; hi: number }; // kite: the string as it is drawn, from the peg at the front edge: so long, so high at the peg and at the far end (metres). `act` 0..1: the wind takes it and it is one straight line; it is straight when he is there
+  cure?: { talk: number; verdict?: 'did' | 'didnt' }; // the neighbour with a cure. talk 0..0.9: the finger goes up (to 0.3), then the bubble with the cure in it. He stands at the far end of his fence; the thing is as wide as the fence
   unwrapped?: number;    // squeak (the parcel): 0..1 through opening, once he has walked into it. The shoe is on his foot from then on (hik.squeak)
 }
 
@@ -216,6 +217,7 @@ export type GameEvent =
   | { type: 'post'; back: boolean } // band B: a letterbox has eaten his hat; or the next one has given it back
   | { type: 'leaves' } // band B: he has touched the wheelbarrow, and the leaves are everywhere
   | { type: 'kite'; over: boolean } // band B: he is past the kite string: over its low end, or under it further on
+  | { type: 'cure'; phase: 'says' | 'did' | 'didnt' } // band B: the neighbour clears his throat and says what to do; he did it; he did not, and it comes double
   | { type: 'mower'; out: boolean } // band B: the robot mower drives out on the pavement, or back in
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }

@@ -123,6 +123,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   letterbox: { w: 0.46, lo: 0, hi: 1.2 }, // a letterbox at the wall. Nothing of it is in the way: it only takes his hat as he goes by
   leaves: { w: 1.2, lo: 0, hi: 0.8 }, // a wheelbarrow heaped with leaves. Nothing of it stops him: whoever touches it has them in his face
   kite: { w: 1.75, lo: 0.66, hi: 0.9 }, // a kite string, as far as it is at the height of his head: the part to duck under. Its low end, by the peg, is stepped over (KITE)
+  cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -173,6 +174,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   letterbox: { from: 1370, first: 'letterbox+letterbox', then: ['letterbox+cone+letterbox', 'letterbox+cone+cone+letterbox'], excuses: 3 },
   leaves: { from: 1400, first: 'leaves', excuses: 3 },
   kite: { from: 1430, first: 'kite', excuses: 3 },
+  cure: { from: 1460, first: 'cure', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -194,6 +196,13 @@ export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, sea
  * `every`: it is one shoe, so every second step squeaks.
  */
 export const SQUEAK = { lasts: 20, opens: 0.35, loud: 1.7, hears: ['cat', 'pigeons', 'bikes'] as ObstacleId[], every: 2, entry: 0.3, exit: 0.1 };
+/**
+ * Band B, from 1460 m. The neighbour with a cure stands at the far end of his garden fence, in nobody's way, and says what to do: hold your breath. The fence is the thing (2.4 m, as long as Preben's hammock):
+ * whoever has a finger down from its first picket to its last has done it, and gets a nod. Whoever has not at any moment there has not: nothing stops him, but it comes double, which is one more
+ * small hiccup a second later (at once after his next landing if he is in the air), as after a kerb; a touch swallows it. `tells`: he clears his throat when his fence is so many metres ahead, and the bubble is
+ * up `talks` metres later, 0.9 s before the fence. `blames`: for so many seconds after not doing it, the cure is his excuse.
+ */
+export const CURE = { tells: 5.2, talks: 1.4, blames: 3 };
 /**
  * Band B, from 1430 m. A kite string that slants along the pavement: `lo` metres up at the peg, `hi` metres up `w` metres on, where the kite is. There are two ways past it, and they are at two different moments.
  * Early: over its low end. If his feet are above the string all the way from the peg to `over` metres on (0.3 m rising to 0.46 m: the smallest hiccup does it), he has stepped over it, and the rest of it is behind him.
@@ -222,7 +231,7 @@ export const LETTERBOX = { eats: 0.35, gives: 0.45, sees: 3, lost: 9, entry: 0.3
  */
 export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, beats: 8 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['squeak', 'letterbox', 'mower', 'leaves', 'kite'];
+export const OWN_RULE: ObstacleId[] = ['squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure'];
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

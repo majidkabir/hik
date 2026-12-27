@@ -6,6 +6,7 @@ import { fallKind, type Live } from './live';
 import { clamp, upSpeed } from './physics';
 import { pickOne } from './random';
 import { getToKnow, say, type Progress, type Run, type Session } from './run';
+import { CURE } from './tuning';
 import { FALL, FRESH, GAP, HIC, KIND, NEARLY, SANDWICH, SLIP, STEP, TEXT } from './tuning';
 
 /** Tricks that have an excuse of their own. */
@@ -53,6 +54,7 @@ export function bank(run: Run, progress: Progress): void {
 /** Band B: what he blames. Some further things never end a walk themselves, and have his excuses all the same: he fell over something else while they lasted. */
 function blamed(run: Run, q: Live): Live['id'] {
   if ((run.squeak ?? 0) > 0) return 'squeak'; // the shoe told them he was coming
+  if (run.cure && !run.cure.did && run.cure.t < CURE.blames) return 'cure'; // he was given advice, and took it badly
   if ((run.leaves ?? 0) > 0) return 'leaves'; // there were leaves in his eyes
   if (run.posted && run.posted.back === undefined) return 'letterbox'; // his hat is in the post
   return q.id;

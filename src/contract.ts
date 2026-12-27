@@ -6,6 +6,7 @@ export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined l
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
+  | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure'; // band B, from 1310 m: the parcel with the squeaky shoe
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -93,6 +94,8 @@ export interface HikView {
   slides?: number;       // version 1.5: metres that he still slides, out of a puddle. His feet are together and he leans back
   lies?: { p: number; soft: boolean }; // version 1.5: he lies on a mattress, 0..1 through it. soft: he came down on it; otherwise he walked into it and lies on his face. mode stays 'air'; y is how high he lies
   board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
+  cart?: { key: number; t: number }; // band B: he sits in a shopping trolley, the obstacle with this key, for so many seconds. His y stays 0: draw him in its basket, 0.5 m along and 0.4 m up, between its far side and its near side. Nothing that hangs can touch him there
+  sofa?: { key: number; t: number }; // band B: he sits on the removal men's sofa, the obstacle with this key, for so many seconds, and they carry him. His y stays 0: draw him on its seat, 1.3 m along and 0.95 m up, behind its arms
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
   bare?: boolean;        // band B: his hat is in the post (a letterbox ate it): draw him without it
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
@@ -140,6 +143,22 @@ export interface ObstacleView {
   ball?: { x: number; y: number; spin: number; back?: boolean }; // the ball in the air: its middle, in metres from the front edge (minus is towards him) and above the pavement. back: he headed it, and it flies home
   mood?: 'cheer' | 'aw'; // the child, for a moment afterwards: he headed it; it went past
   flat?: number;         // a bin or a cone: 0..1 through being knocked flat by the cat. From then on he walks over it. A bin: `asleep` says which bin it was
+  // Band B, from 1050 m
+  open?: number;         // gate: 0..1, its wings swing away after a loud hiccup. At 1 nothing of it is solid, and he walks through
+  heard?: number;        // gate: 0..1 through a hiccup arriving in its horn, for 0.5 s after any that it could hear
+  deaf?: number;         // gate: 0..1 through shrugging one off that was too small
+  stir?: number;         // pram: 0..1 through turning over at a middling hiccup: one eye comes open, looks at him, and shuts
+  awake?: number;        // pram: 0..1, a loud one has woken the baby. It sits up and lets everybody know; that is the end of this walk (fall.by 'pram')
+  light?: 'red' | 'green'; // crossing: which man is lit. Red: a car comes down the drive and stands across the pavement
+  change?: number;       // crossing: 0..1 through the last second of green, in which the green man flashes: it is about to turn
+  car?: number;          // crossing: 0..1, how far the car is out. Under 0.3 it is small and far up the drive with its lamps on; at 1 its bonnet is across the pavement, 0.55 to 2.05 m from the post and 0.8 m high, and solid. When the light is green again it backs away
+  tilt?: number;         // seesaw: 1 while it waits, its near end up (0.84 m) and a bin on its far end, which is on the ground; down to -1 in 0.15 s when he has come down on the near end
+  fling?: number;        // seesaw: 0..1 through the second in which the bin from its far end flies ahead and out of the picture. Not there: the bin still stands on it
+  puff?: number;         // flowers: 0..1 as he comes up to the place where he will sneeze: to 0.3 they lean his way and shake their heads, then a yellow cloud is on its way to him
+  blown?: number;        // flowers: 1..0 after his sneeze: they lie back the other way, with petals in the air
+  wake?: number;         // watchman: 0..1 through starting awake at a hiccup. Asleep, his pole lies across the pavement at `hi`; `lift`: 0..1 through lifting it. At 1 it is up: `lo` is its underside, and he ducks under it
+  lift?: number;
+  tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
   // Band B, from 1310 m
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out
   post?: { want: number; eat?: number; give?: number; full?: boolean; from: [x: number, y: number] }; // letterbox. want 0..1: it has seen his hat. eat 0..1: the hat goes in. full: it has one inside. give 0..1: the hat comes out of this one and flies back to him. from: where his hat is, metres from its front edge and up
@@ -237,6 +256,14 @@ export type GameEvent =
   | { type: 'skate'; on: boolean; back: boolean; hopped?: boolean } | { type: 'strike'; id: ObstacleId; n: number } // version 1.4: he is on a skateboard, or off it again (hopped: a hiccup took him off); it has bowled something over, the nth of this ride
   | { type: 'sprinkler'; on: boolean } // version 1.4: it begins to water the pavement, or stops
   | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
+  | { type: 'gateOpen' } | { type: 'gateDeaf' } // the gate that listens heard a loud one and swings open; or one that was too small
+  | { type: 'crossing'; light: 'warn' | 'red' | 'green' } // the pedestrian light: the green man begins to flash, the red man comes on (and a car with him), the green man is back
+  | { type: 'seesaw' } // he has come down on the near end of a seesaw, and the bin on its far end is off (a 'bounce' comes with it: the plank throws him on like a lid)
+  | { type: 'sneeze' } // the pollen of a flower bed: he sneezes, and is thrown half a metre back, on his feet or in the air
+  | { type: 'watchman'; up?: boolean } // a hiccup has woken the night watchman; up: he has his pole in the air
+  | { type: 'sofa'; on: boolean } // he has come down on the removal men's sofa and is carried; or they have put him down again (a 'bounce' comes with that: it throws him on like a lid)
+  | { type: 'pramStir' } // the baby in the pram turned over at a middling hiccup. A loud one wakes it, and that is a fall by 'pram'
+  | { type: 'trolley'; on: boolean; tipped?: boolean } // he has come down in a shopping trolley and it rolls; or he is out of it again: tipped out at a kerb or when its time was up, or (not tipped) a hic took him out
   /** Version 1.5: one of the further things does what it does. `what` by id. mattress: 'soft' (he came down on it), 'flop' (he walked into it), 'up' (he is on his feet again).
    *  cement: 'wade' (he is in it), 'out'. newspaper: 'face' (it is on his face: he sees nothing), 'over' (it went over him), 'off' (a hiccup blew it off, or it let go).
    *  parrot: 'morning' (it says the jogger's word, from round the corner).

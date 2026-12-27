@@ -5,13 +5,14 @@ import { camera } from './camera';
 import { asleep } from './ending';
 import { tidiness } from './evening';
 import { riding } from './rare';
-import { rests } from './skate';
+import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
+import { lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, SPRINKLER, YAWN } from './tuning';
+import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import { CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
@@ -81,7 +82,9 @@ function hikView(run: Run, x: number, part: number): HikView {
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
     paper: run.paper && { ...run.paper }, yawn: b.yawn, slides: b.slide,
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
-    due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
+    sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
+    due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
+    cart: run.ride && inTrolley(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
   };
 }
 
@@ -102,6 +105,13 @@ function dueOf(run: Run, part: number): number | undefined {
     if (x >= gate) return undefined;
   }
   return undefined;
+}
+
+/** The pedestrian light: which man is lit, the flashing before it turns, and how far the car is out. Before its round has begun it is green. */
+function crossingView(q: Live): Pick<ObstacleView, 'light' | 'change' | 'car'> {
+  if (q.caught === undefined) return { light: 'green' };
+  const { red, warn, car } = lightAt(q.beat ?? 0, q.caught);
+  return { light: red ? 'red' : 'green', change: warn, car: car || undefined };
 }
 
 function nearlyView({ nearly: n, body: b }: Run): NearlyView | undefined {
@@ -135,6 +145,13 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     off: q.off, sat: q.sat, prints: q.prints, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),
+    ...(q.id === 'crossing' ? crossingView(q) : {}),
+    ...(q.id === 'watchman' && q.caught !== undefined ? { wake: clamp(q.caught / WATCHMAN.wakes), lift: q.lo > 0 ? 1 : q.act } : {}),
+    ...(q.id === 'flowers' ? (q.caught === undefined ? { puff: clamp(1 - (q.x + FLOWERS.at - body.x) / FLOWERS.warns) || undefined } : { blown: q.caught < FLOWERS.lies ? 1 - q.caught / FLOWERS.lies : undefined }) : {}),
+    ...(q.id === 'seesaw' ? { tilt: q.off === undefined ? 1 : lerp(1, -1, smooth(q.off / SEESAW.tips)), fling: q.off === undefined ? undefined : clamp(q.off / SEESAW.flies) } : {}),
+    ...(q.id === 'trolley' ? { tip: q.tipped ? clamp((q.caught ?? 0) / TROLLEY.tips) : undefined } : {}),
+    ...(q.id === 'pram' ? { stir: q.stir !== undefined && q.stir < PRAM.turns ? q.stir / PRAM.turns : undefined, awake: q.caught !== undefined && fallen?.by === 'pram' ? clamp(fallen.t / PRAM.wakes) : undefined } : {}),
+    ...(q.id === 'gate' ? { open: q.caught === undefined ? undefined : clamp(q.caught / GATE.opens), heard: q.heard !== undefined && q.heard < GATE.shows ? q.heard / GATE.shows : undefined, deaf: q.deaf !== undefined && q.caught === undefined && q.deaf < GATE.shrugs ? q.deaf / GATE.shrugs : undefined } : {}),
     ...(q.id === 'mower' && q.caught !== undefined ? { round: ((q.beat ?? 0) + q.caught) % (MOWER.in + MOWER.out) } : {}),
     ...(q.id === 'letterbox' ? { post: postView(run, q) } : {}),
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),

@@ -194,6 +194,26 @@ export const KIT = {
   // a football: leather, with air in it. And a child who saw it: two short sounds going up, and no note in them
   pok: () => M([hit(0.11, [[176, 1, 0.07], [322, 0.7, 0.045], [610, 0.3, 0.02]], 0.003), 0, 1], [air(0.035, [0, 0, 0.2, 1, 1, 0], [0, 1500, 1, 700], 1.2), 0, 0.5]),
   yay: () => { const f = between(470, 520), one = (g: number, d: number): Buf => say(d, [0, g * 0.9, 0.5, g * 1.25, 1, g * 1.4], [[0, 760, 1, 520], [0, 1800, 1, 2500], 3300], [0, 0, 0.15, 1, 0.75, 0.8, 1, 0], { oq: 0.45, tilt: 4500, br: 0.08 }); return M([one(f, 0.13), 0, 0.8], [one(f * 1.12, 0.22), 0.16, 1]); },
+  // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
+  bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // somebody comes down on a sofa that two men are holding: the cushion lets its air out, the springs answer, and both of them say what they think of it, with their mouths shut
+  cushion: () => { const f = between(100, 112); return M([air(0.3, [0, 0, 0.08, 1, 1, 0], [0, 900, 1, 380], 0.9), 0, 0.8], [hit(0.12, by(WOOD, 0.7, 0.6)), 0.01, 0.6], [hit(0.08, [[640, 1, 0.05], [1180, 0.6, 0.04]], 0.002), 0.07, 0.25],
+    [say(0.14, [0, f * 1.2, 1, f], [[0, 400, 1, 300], 1100, 2300], [0, 0, 0.2, 1, 1, 0], { br: 0.3, oq: 0.5 }), 0.16, 0.5], [say(0.14, [0, f * 1.45, 1, f * 1.25], [[0, 430, 1, 330], 1200, 2400], [0, 0, 0.2, 1, 1, 0], { br: 0.3, oq: 0.5 }), 0.24, 0.42]); },
+  // a night watchman who was never asleep: the end of a snore, and a small cough to cover it
+  hrmph: () => { const f = between(96, 108); return M([u(creak(HI, 0.22, [0, 28, 0.6, 44, 1, 30], [0, 0.6, 0.3, 1, 1, 0], [[330, 1, 0.03], [610, 0.7, 0.03], [1150, 0.4, 0.02]], 0.3)), 0, 0.6], [say(0.16, [0, f * 1.5, 1, f], [[0, 520, 1, 380], 1150, 2400], [0, 0, 0.15, 1, 1, 0], { br: 0.35, oq: 0.5 }), 0.26, 0.8], [say(0.09, [0, f * 1.3, 1, f * 1.1], [450, 1200, 2400], [0, 0, 0.2, 1, 1, 0], { br: 0.4 }), 0.47, 0.5]); },
+  // a sneeze: the breath in, in two steps, and then all of it at once
+  atchoo: () => { const f = between(230, 260); return M([say(0.12, [0, f, 1, f * 1.25], [[0, 650, 1, 800], 1300, 2600], [0, 0, 0.3, 0.7, 1, 0], { br: 0.4 }), 0, 0.5], [say(0.12, [0, f * 1.2, 1, f * 1.5], [[0, 700, 1, 850], 1400, 2700], [0, 0, 0.3, 0.9, 1, 0], { br: 0.4 }), 0.14, 0.6],
+    [air(0.16, [0, 0, 0.1, 1, 1, 0], [0, 3400, 1, 2100], 0.8), 0.31, 0.9], [say(0.2, [0, f * 1.7, 1, f * 0.9], [[0, 420, 1, 330], [0, 900, 1, 750], 2500], [0, 0, 0.1, 1, 1, 0], { br: 0.2, oq: 0.5 }), 0.36, 0.8]); },
+  // a seesaw goes over: the plank on its post, and something that was sitting on the other end going up and away, smaller and smaller
+  fling: () => M([knock(0.8), 0, 1], [u(creak(HI, 0.16, [0, 60, 1, 150], [0, 0, 0.3, 1, 1, 0], by(WOOD, 1.2, 0.5))), 0.01, 0.5], [air(0.7, [0, 0, 0.15, 1, 1, 0], [0, 500, 1, 2600], 2.4), 0.06, 0.45], [hit(0.05, [[1700, 1, 0.02], [2900, 0.5, 0.012]], 0.001), 0.74, 0.2]),
+  // a pedestrian light that is about to turn: its ticking, quicker and quicker for as long as the green man flashes, and then a small engine coming down the drive and standing there
+  signal: () => M(...[0, 0.3, 0.55, 0.75, 0.9].map((t, i): [Buf, number, number] => [tick(1300, 1500, 0.014), t, 0.5 + i * 0.05]),
+    [air(1.3, [0, 0, 0.25, 1, 0.6, 0.7, 1, 0], [0, 150, 0.3, 230, 1, 170], 1.3, 34), 0.95, 0.5], [air(1.3, [0, 0, 0.25, 0.8, 0.6, 0.5, 1, 0], [0, 620, 0.3, 880, 1, 700], 0.8, 34), 0.95, 0.16]),
+  // a shopping trolley with somebody in it: wire that rattles, small hard wheels, and the one that was never right, flapping, for as long as it rolls
+  cart: () => M([air(2.3, [0, 0, 0.05, 1, 0.85, 0.8, 1, 0], [0, 2300, 0.5, 2700, 1, 2400], 1.1, 60), 0, 0.45], [air(2.3, [0, 0, 0.06, 1, 0.85, 0.8, 1, 0], [0, 700, 0.5, 820, 1, 740], 1.6, 110), 0, 0.5],
+    ...Array.from({ length: 10 }, (_, i): [Buf, number, number] => [hit(0.035, [[between(1900, 2300), 1, 0.014], [between(3300, 3900), 0.5, 0.01]], 0.001), 0.1 + i * 0.21 + between(0, 0.03), 0.42 - i * 0.015])),
+  // a baby that turns over in its sleep: one small sound with its mouth half shut, and a breath after it
+  coo: () => { const f = between(470, 520); return M([say(0.2, [0, f, 0.45, f * 1.16, 1, f * 0.9], [[0, 620, 1, 480], [0, 1500, 1, 1250], 3100], [0, 0, 0.2, 1, 0.7, 0.7, 1, 0], { oq: 0.6, br: 0.12, tilt: 2200 }), 0, 1], [air(0.16, [0, 0, 0.4, 1, 1, 0], [0, 1500, 1, 1100], 1.2), 0.2, 0.18]); },
   // band B, from 1310 m. One new shoe: rubber on stone, up and a little down again, too short and too rough to be a note
   eek: () => u(creak(HI, 0.11, [0, between(520, 600), 0.6, between(900, 1000), 1, between(730, 790)], [0, 0, 0.15, 1, 0.7, 0.7, 1, 0], [[1180, 1, 0.012], [2350, 0.6, 0.01], [3300, 0.3, 0.008]], 0.2)),
   // the neighbour's tongue, twice, behind his teeth: he said so. Two dry clicks, no voice in them

@@ -136,6 +136,8 @@ export class Backdrop {
     p.amp = 0; if (kind === 'face') { if (!far && (big || Math.abs(d) < c.ppm * 1.1)) { const k0 = w; p.begin(k); p.fill(circle(x, y + k0 * 2, k0 * 19, k0 * 9), big ? '#ffe14d' : '#ff7a1a'); coneFace(p, x, y, k0, h / (c.ppm / 100), clamp(-d / 40, -1, 1), 2.4, '#1a1440'); } return; }
     if (v.tonight === 'dark' && (kind === 'curtain' || kind === 'eye')) this.candles.push([x, y, w * (far ? -1 : 1), k]);
     if (v.tonight === 'hush' && !far && !this.woken.has(id) && this.wake && d > -c.ppm * 0.4 && d < c.ppm * 3.6 && (kind === 'curtain' || kind === 'eye')) { this.wake = false; this.woken.set(id, v.t); }
+    const baby = v.hik.fall?.by === 'pram' ? v.hik.fall.t : undefined; // band B: he has woken the baby. One window after the other, the nearest first
+    if (baby !== undefined && !far && !this.woken.has(id) && (kind === 'curtain' || kind === 'eye') && baby > 0.2 + hash(k, 3) * 0.5 + Math.abs(d) / (c.ppm * 7)) this.woken.set(id, v.t);
     if ((kind === 'curtain' || kind === 'eye') && eveWindow(ctx, p, v, look, x, y, w, h, k, d, far, still, this.woken.has(id) ? v.t - this.woken.get(id)! : undefined)) return;
     if (kind === 'eye') { p.begin(k); const away = clamp(d / 60, -1, 1) * 0.6; p.fill(circle(x + away * w * 0.42, y + h * 0.1, w * 0.17, w * 0.2), P.line); ctx.fillStyle = P.line; ctx.fillRect(x - w / 2, y - h * 0.42, w, h * 0.2); return; }
     if (look !== 1 || far) return;

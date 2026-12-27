@@ -9,8 +9,8 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { MOWER, SPRINKLER } from './tuning';
-import { BLOCK_GAPS } from './tuning';
+import { CROSSING, FLOWERS, MOWER, SPRINKLER } from './tuning';
+import { BLINDS, BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
@@ -58,6 +58,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const make = (id: ObstacleId, x: number, extra: Partial<Thing> = {}): Thing => ({
     ...sizeOf(id, spot, walkSpeed(x)), key: Math.round(spot.from) * 100 + ++count, id, x,
     asleep: id === 'bin' && spot.night > 1, startles: id === 'jogger' && spot.night > 1, ...(id === 'sprinkler' ? { beat: (count * 5 + Math.round(x)) % SPRINKLER.beats * (SPRINKLER.on + SPRINKLER.off) / SPRINKLER.beats } : {}),
+    ...(id === 'crossing' ? { beat: (count * 5 + Math.round(x)) % CROSSING.beats * (CROSSING.green + CROSSING.red) / CROSSING.beats } : {}),
     ...(id === 'mower' ? { beat: (count * 3 + Math.round(x)) % MOWER.beats * (MOWER.in + MOWER.out) / MOWER.beats } : {}), ...extra,
   });
   /** One block at x, dressed for the zone it stands in. The washing line always has its kerb. */
@@ -87,11 +88,13 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   /** Puts things down if there is a way past them. */
   function* put(list: Thing[]): Work<boolean> {
     let ways = s.ways, n = near;
+    const beds = list.some(t => t.id === 'flowers'), knocks = (things: Thing[]) => things.filter(t => t.id === 'flowers').map(t => ({ x: t.x + FLOWERS.at, back: FLOWERS.back }));
+    if (beds) pace.setKnocks(knocks([...s.things, ...list])); // band B: where a flower bed throws him back, the pace has to know before anything behind it is timed
     for (const t of list) {
       n = [...n.slice(-3), meet(pace, t)];
       ways = spread(ways.flatMap(f => past(pace, n, f, PROOF.margin, !!t.phrase && !t.row && t !== list[0]))); // inside a sentence he may hold the next one while he flies
       yield;
-      if (!ways.length) return false;
+      if (!ways.length) { if (beds) pace.setKnocks(knocks(s.things)); return false; }
     }
     s.ways = ways; near = n; s.things.push(...list);
     return true;
@@ -125,7 +128,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     }
     return false;
   }
-  const gapTo = (entry: number): number => v() * (leave + GAP.notice + entry) * (s.things.length === 1 && firstSlack || slackAt(back, (back - start) / (end - start)) * between(r, 1, 1 + GAP.spread) * (again && s.things.length === 2 ? AGAIN.then : 1));
+  const gapTo = (entry: number): number => v() * (leave + GAP.notice + entry) * Math.max(tail && BLINDS.includes(tail) ? 1 : 0, s.things.length === 1 && firstSlack || slackAt(back, (back - start) / (end - start)) * between(r, 1, 1 + GAP.spread) * (again && s.things.length === 2 ? AGAIN.then : 1));
 
   // A kerb just past his own first hic, as a present.
   function* gift(): Work {

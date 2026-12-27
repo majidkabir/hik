@@ -12,7 +12,7 @@ import { createRandom } from '../src/core/random';
 import { createProgress } from '../src/core/run';
 import { SIGHT_IDS } from '../src/core/sights';
 import { createStreet } from '../src/core/street';
-import { CONE, EVENING, HAMMOCK, LATER, PHRASES, RARE, SIGHTS, STEP } from '../src/core/tuning';
+import { CONE, EVENING, HAMMOCK, LATER, PHRASES, RARE, SIGHTS, STEP, FRESH } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 const kinds = (kind: string): TonightId[] => TONIGHT.filter(t => t.kind === kind).map(t => t.id);
@@ -96,7 +96,7 @@ describe('the street talks in sentences', () => {
   const streets = Array.from({ length: 25 }, (_, i) => createStreet(i + 1, { later: true, rows: true }));
   const said = streets.flatMap(s => { const out: { name: string; x: number; place: number; night: number }[] = []; for (let x = 0; x < 1000; x = s.at(x).door) { let last = ''; for (const t of s.at(x).things) { if (t.phrase && t.phrase !== last) out.push({ name: t.phrase, x: t.x, place: s.at(x).place, night: s.at(x).night }); last = t.phrase ?? ''; } } return out; });
   it('all of them, each in its own places, the late ones only from 140 m, and none before the first door', () => {
-    expect(new Set(said.map(p => p.name))).toEqual(new Set([...Object.keys(PHRASES), 'row']));
+    expect(new Set(said.map(p => p.name))).toEqual(new Set([...Object.keys(PHRASES).filter(n => PHRASES[n]!.ids.every(id => (FRESH[id]?.from ?? 0) < 950)), 'row'])); // what is made of something from beyond these 1000 m has its own test (tests/further-b.test.ts)
     for (const { name, x, place, night } of said) {
       expect(x).toBeGreaterThan(45); const p = PHRASES[name]; if (!p) continue;
       expect(p.places, `${name} in ${place}`).toContain(place); if (p.late) expect(x).toBeGreaterThan(135); if (p.firstNight) expect(night).toBe(1);

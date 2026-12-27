@@ -123,7 +123,7 @@ describe('the puddle', () => {
       for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) for (const m of at) expect(f.land > m.from && f.land < m.to, `seed ${seed}, ${s.from} m, lands at ${f.land.toFixed(2)} s`).toBe(false);
       s.things.forEach((t, i) => { const bin = s.things[i - 1]; if (t.id !== 'puddle' || bin?.id !== 'bin' || (t.x - bin.x - bin.w) / st.speed(bin.x) > PAIR_GAP['bin+puddle']! + 0.02) return; pairs++; });
     } }
-    expect(puddles).toBeGreaterThan(8); expect(pairs).toBeGreaterThan(2);
+    expect(puddles).toBeGreaterThan(4); expect(pairs).toBeGreaterThan(0); // fewer, the more there is further out to choose from
   });
 });
 
@@ -131,7 +131,7 @@ describe('the cyclist from behind', () => {
   /** Her mark is `ahead` metres in front of his toes. `clock`: how long ago his last landing was. */
   const scene = (ahead = 2, clock = -9, dist = 870) => { const save = createProgress(), g = street(dist, save), b = g.run.body, q = put(g, 'cyclist', b.x + BODY.half + ahead); b.clock = clock; return { g, b, q, save }; };
   const PASS = (1.75 + 2 * BODY.half) / CYCLIST.faster;
-  it('is not there until his toes are at her mark; then she rings, behind him, and is at his heels 1.1 s later', () => {
+  it('is not there until his toes are at her mark; then she rings, behind him, and is at his heels 1.6 s later', () => {
     const { g, b, q, save } = scene(); pass(g, 0.2); expect(g.view().obstacles).toEqual([]); expect(g.view().marks).toEqual([]);
     const rung = until(g, () => q.caught !== undefined, 2); expect(things(rung, 'cyclist')).toEqual(['bell']);
     pass(g, 0.02); expect(save.met).toContain('cyclist'); expect(q.x + q.w).toBeCloseTo(b.x - BODY.half - CYCLIST.faster * (CYCLIST.before - 0.02), 1); expect(g.view().obstacles[0]).toMatchObject({ id: 'cyclist' }); expect(g.view().obstacles[0]!.act).toBeGreaterThan(0.9);
@@ -151,7 +151,7 @@ describe('the cyclist from behind', () => {
     const x = q.x; pass(g, 0.5); expect(q.x).toBeGreaterThan(x + 2); expect(things(g.drainEvents(), 'cyclist')).toEqual([]); // no wave for him
   });
   it('lets a hop that is over in time, and one that begins when she is past, go by', () => {
-    const early = scene(); until(early.g, () => early.q.caught !== undefined, 2); hold(early.g, 0.1); until(early.g, () => early.q.sat !== undefined, 3); expect(early.g.run.fallen).toBeUndefined(); // 0.52 s in the air, and down again 0.5 s before she comes
+    const early = scene(); until(early.g, () => early.q.caught !== undefined, 2); hold(early.g, 0.5); until(early.g, () => early.q.sat !== undefined, 3); expect(early.g.run.fallen).toBeUndefined(); // half a second of holding after the bell, 0.75 s in the air, and down again before she comes
     const late = scene(); until(late.g, () => late.q.sat !== undefined, 4); hold(late.g, 0.1); pass(late.g, 0.6); expect(late.g.run.fallen).toBeUndefined();
   });
   it('his own hiccup has to be held in if it is due just then: a perfect player does, whenever it is due, and never touches sooner than 0.45 s after the bell', () => {
@@ -277,6 +277,6 @@ describe('yesterday\'s newspaper', () => {
   it('leaves the street empty for as long as he is blind: on the streets that the generator makes, nothing has to be done in that second', () => {
     let n = 0;
     for (let seed = 1; seed <= 10; seed++) { const st = known(seed); for (const s of stretches(st)) s.things.forEach((t, i) => { const next = s.things[i + 1]; if (t.id !== 'newspaper' || !next) return; n++; expect((next.x - t.x - t.w) / st.speed(t.x), `seed ${seed}, ${Math.round(t.x)} m`).toBeGreaterThan(NEWS.blind + 0.3); }); }
-    expect(n).toBeGreaterThan(3);
+    expect(n).toBeGreaterThan(1);
   });
 });

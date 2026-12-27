@@ -9,6 +9,7 @@ import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
 import { hatAhead, LOOKS, waltz } from './nearly';
 import { drawObstacle, drawPickup, jogger, drips, type Env, wordHeight } from './things';
 import { hatThief, onBoard } from './further';
+import { inCart, onTheSofa, withHim } from './further-b';
 import { bellSign, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { leavesOver, shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
@@ -119,6 +120,8 @@ export function createArt(): Art {
     let early = true; // what is still outside the picture is drawn in advance, one thing a frame
     const obstacle = (ob: ObstacleView): void => {
       if (dance && ob.id === 'jogger' && ob.nearly) return; // she is drawn with him
+      if (h.cart && !h.fall && ob.key === h.cart.key) return; // band B: so is the trolley that he sits in
+      if (h.sofa && !h.fall && ob.key === h.sofa.key) return; // and the sofa that he is carried on
       if (ob.nearly?.id === 'belly' && ob.nearly.p < 1 && ob.id !== 'crossout') ob = { ...ob, squash: 1 - ob.nearly.p };
       if (ob.gone) { if (ride && ride.t < 0.055 && Math.abs(ob.x + ob.w / 2 - h.x) < 0.8) ob = { ...ob, gone: false, squash: 1 }; else return; } const x = sx(cam, ob.x), w = ob.w * ppm;
       if (x > o.w + 90) { if (early && x < o.w * 2.2 && v.boo < 0.5) { const look = bx < o.w + 20 || (v.nextPlace && ob.x > v.camX + v.streetW && v.placeBlend > 0) ? next : v.place, e = env(look, ob), key = stillLife(ob, e); if (key && !sprite(undefined, ob, look, e, key)) early = false; } return; }
@@ -168,6 +171,8 @@ export function createArt(): Art {
     const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };
     let hikY = h.y, front: (() => void) | undefined, hide = false, hikDx = fallDx, cut: number | undefined;
     if (h.board && !h.fall) { hikY += 0.12; onBoard(pose, h.board, v.t, still); } // version 1.4: he stands on it
+    const cart = h.cart && !h.fall ? v.obstacles.find((q) => q.key === h.cart!.key) : undefined; if (cart) inCart(pose, h.cart!, v.t, still); // band B: he sits in it
+    const couch = h.sofa && !h.fall ? v.obstacles.find((q) => q.key === h.sofa!.key) : undefined; if (couch) inCart(pose, h.sofa!, v.t, still); // or on it
     if (h.yawn && !h.fall) yawning(pose, h.yawn, v.t, still);
     if (h.slides && !h.fall && h.mode === 'walk') sliding(pose, h.slides, v.t, still);
     const over = h.lies && !h.fall ? lying(pose, h.lies, still) : 0; // version 1.5: he lies on a mattress
@@ -192,6 +197,8 @@ export function createArt(): Art {
       const inHerPen = (f: () => void): void => { const { ink, mono, paper } = p; if (p.halo <= 0 && (chalk || isBiro(hl))) { p.ink = p.mono = chalk ? CHALK : BIRO; if (chalk) p.paper = SOOT; } f(); p.ink = ink; p.mono = mono; p.paper = paper; }; // only he has any colour there, also when she has got hold of him
       const ahead = eve === 'swapped' ? undefined : hatAhead(h), partner = dance && v.obstacles.find((q) => q.id === 'jogger' && q.nearly);
       if (dance && partner) atM(dance.x + dance.w / 2 + (h.x - dance.x - dance.w / 2) * smooth(dance.p), 0, () => twice(hl, true, 501 + step * 29, () => waltz(p, dance, pose, lw, still, (turned, arms) => { const c = p.ctx; c.save(); if (turned) c.scale(-1, 1); c.translate(-25, 0); inHerPen(() => jogger(p, partner, { ...env(hl), t: partner.t }, arms)); c.restore(); }, inHerPen)));
+      else if (couch) atM(couch.x, 0, () => twice(hl, true, 501 + step * 29, () => onTheSofa(p, couch, env(hl), h.sofa!.t, h.x - couch.x, self)));
+      else if (cart) atM(cart.x, 0, () => twice(hl, true, 501 + step * 29, () => withHim(p, cart, env(hl), self))); // the far side of the basket, he, the near side
       else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => { if (h.board?.back && !h.fall) ctx.scale(-1, 1); if (over) { ctx.translate(0, -13 * Math.abs(over)); if (over < 0) ctx.scale(-1, 1); ctx.rotate(over); } self(); }, h.big ? 3.2 : 0)); // backwards: he looks where he has been
       if (v.hat && !h.fall) { const fl = v.hat; atM(fl.x, fl.y, () => twice(hl, true, 83 + step * 7, () => hatThief(p, fl, lw, still, () => hatOn(p, lw, 0)))); }
       if (ahead) atM(h.x + ahead.x, hikY + ahead.y, () => twice(hl, true, 77, () => { ctx.save(); ctx.rotate(ahead.turn); hatOn(p, lw, h.hats); ctx.restore(); })); ctx.globalAlpha = 1; ctx.restore();
@@ -216,7 +223,7 @@ export function createArt(): Art {
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture
-      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
+      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'sofa') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
       const bike = v.obstacles.find((q) => q.id === 'cyclist' && q.act > 0 && q.x + q.w < v.camX + 0.2); // version 1.5: she has rung, behind him. Her bell hangs at the left edge until she is in the picture
       if (bike) atM(v.camX + 0.5, 1.45, () => twice(lookAt(sx(cam, v.camX + 0.5)), false, 91 + step * 5, () => bellSign(p, lw, bike.act, v.t, still)));
       const sign = (id: ObstacleView['id']): ObstacleView['id'] => (id === 'parrot' ? 'jogger' : id); // version 1.5: the parrot has her sign

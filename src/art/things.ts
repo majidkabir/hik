@@ -9,6 +9,7 @@ import { drawText, glyph, measureText, script, strokesOf, unturn } from './lette
 import { claps, pressed, ringing } from './juice';
 import { duckling, earOf, leap, motherDuck, shock } from './nearly';
 import { cat, dog, knocked, pigeons, skateboard, sprinkler } from './further';
+import { bandB } from './further-b';
 import { farThing } from './far-a';
 import { bandC } from './further-c';
 
@@ -261,7 +262,7 @@ export function drawObstacle(p: Pen, o: ObstacleView, e: Env): void {
     case 'bikes': bikes(p, o, e); break; case 'hammock': hammock(p, o, e); break; case 'cone': cone(p, o, e, e.night > 1); break; case 'barrier': barrier(p, o, e); break;
     case 'crossout': crossout(p, o, e); break; case 'ducks': ducks(p, o, e); break; case 'jogger': jogger(p, o, e); break; case 'undrawn': break;
     case 'cat': cat(p, o, e); break; case 'sprinkler': sprinkler(p, o, e); break; case 'skateboard': skateboard(p, o, e); break; case 'pigeons': pigeons(p, o, e); break; case 'dog': dog(p, o, e); break;
-    default: if (!bandC(p, o, e)) farThing(p, o, e); break; // band B (further-c.ts), and version 1.5, band A
+    default: if (!bandB(p, o, e) && !bandC(p, o, e)) farThing(p, o, e); break; // band B (from 1050 m, and from 1310 m: further-c.ts), and version 1.5, band A
   }
 }
 // still wet: ink runs from under it

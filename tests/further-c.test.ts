@@ -130,7 +130,7 @@ describe('the hungry letterbox', () => {
   it('the street puts a second one behind every first, 1.3 s on, and from then on cones between them where the street is made of cones', () => {
     let pairs = 0, cones = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      const street = createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), all: Thing[] = []; for (let x = 0; x < 1700; x = street.at(x).door) all.push(...street.at(x).things);
+      const street = createStreet(seed, { later: true, rows: true, known: FRESH_IDS, kinder: ['letterbox'] }), all: Thing[] = []; for (let x = 0; x < 2600; x = street.at(x).door) all.push(...street.at(x).things);
       all.forEach((t, i) => {
         if (t.id !== 'letterbox' || t.gives) return;
         const j = all.findIndex((u, n) => n > i && u.id === 'letterbox'), between = all.slice(i + 1, j); pairs++;
@@ -139,7 +139,7 @@ describe('the hungry letterbox', () => {
       });
       expect(all.filter(t => t.id === 'cone' && t.posted).every(t => { const i = all.indexOf(t); return all.slice(0, i).reverse().find(u => u.id !== 'cone')?.id === 'letterbox'; })).toBe(true);
     }
-    expect(pairs).toBeGreaterThan(0); // of all that he knows, five are on offer at a time (NEW.most)
+    expect(pairs).toBeGreaterThanOrEqual(6); // the first one that a save meets is the next thing chosen
   });
   it('has words in three languages, and the house has its say when the hat is back', () => {
     for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.letterbox', 'note.letterbox', 'fall.letterbox.1', 'fall.letterbox.2', 'fall.letterbox.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3);
@@ -165,6 +165,9 @@ describe('the wheelbarrow of leaves', () => {
   it('the street stays empty behind it until he can see again, and 0.45 s more', () => {
     const v = 4.7, through = (SIZE.leaves.w + 2 * BODY.half) / v; // from his toes at it to his heels out of it
     expect(exitTime('leaves', SIZE.leaves, v) + through).toBeGreaterThanOrEqual(LEAVES.blind + 0.45);
+    for (let seed = 1; seed <= 4; seed++) { // and on the streets that the generator makes nothing is drawn closer than that, not even just before a door
+      const street = createStreet(seed, { later: true, rows: true, kinder: ['leaves'] }); for (let x = 0; x < 1700; x = street.at(x).door) street.at(x).things.forEach((t, i, all) => { const next = all[i + 1]; if (t.id === 'leaves' && next) expect((next.x - t.x) / street.speed(t.x), `seed ${seed}`).toBeGreaterThan(LEAVES.blind + 0.45); });
+    }
   });
   it('leaves in his eyes are his excuse while they last; the house has its say the second time', () => {
     const { g, b } = scene(1); until(g, () => !!g.run.leaves, 2); g.run.street.at(b.x).zones.length = 0; put(g, 'crossout', b.x + 1.5); until(g, () => !!g.run.fallen, 2);

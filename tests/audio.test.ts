@@ -281,7 +281,7 @@ const spans = (e: Evening, what: RegExp): Span[] => e.heard.filter((h) => what.t
 /** How much of his walking time somebody is playing, by the doors he has reached in that walk: none, one, two, three or more. `own`: only the time in which the door has not the word. */
 function share(e: Evening, own = false): { by: number[]; full: number } {
   const band = spans(e, /^band:/), shut = spans(e, /^shut:/), turns = e.events.filter((x) => x[1] === 'gag turn').map((x) => x[0]), time = [0, 0, 0, 0], music = [0, 0, 0, 0]; let all = 0, full = 0;
-  for (const w of e.walks) for (let t = w.from; t < w.to; t += 0.25) {
+  for (const w of [...e.walks, ...(e.open ? [e.open] : [])]) for (let t = w.from; t < w.to; t += 0.25) { // also the walk that was still going when the evening ended: since 1.5 somebody good can walk for most of one
     const d = Math.min(3, turns.filter((x) => x >= w.from && x <= t).length), on = band.filter((b) => b.a <= t && b.z > t); all++; if (on.some((b) => b.k >= 5)) full++;
     if (own && !on.length && shut.some((b) => b.a <= t && b.z > t)) continue;
     time[d]!++; if (on.length) music[d]!++;

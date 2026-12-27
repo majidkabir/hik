@@ -37,6 +37,11 @@ const INTO: Record<ObstacleId, Rung[]> = {
   mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   squeak: [[0, 'eek']], mower: [[0, 'tock', 1], [0.08, 'whirr', -3]], letterbox: [[0, 'gulp']], leaves: [[0, 'rustle']], cure: [[0, 'tut']], kite: [[0, 'thrum'], [0.12, 'flutter', -4]],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
+  gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
+  crossing: [[0, 'bin', -1, 0.72], [0.1, 'tock', -5, 0.9]], // a bonnet
+  seesaw: [[0, 'plank', 0, 0.8], [0.12, 'tock', -5]], flowers: [[0, 'flutter', -2]], watchman: [[0, 'plank', 0, 0.9], [0.1, 'tock', -4]], sofa: [[0, 'cloth', 1], [0.1, 'tomp', -3]],
+  trolley: [[0, 'bolt', 0, 1.4], [0.09, 'bolt', -5, 1.7], [0.2, 'tock', -6, 1.3]],
+  pram: [[0.04, 'coo', 3, 1.45], [0.3, 'pane', -3], [0.43, 'pane', -6, 1.15], [0.58, 'pane', -8, 0.9]], // it is awake, and one window after the other goes up
 };
 /** The four ways a run ends. */
 const ENDS: Record<'trip' | 'bonk' | 'woken' | 'out', Rung[]> = {
@@ -62,6 +67,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   squeak: ['eek', 'paper'], mower: ['whirr', 'tock'], letterbox: ['gulp', 'flutter', 'hat1'], leaves: ['rustle'], cure: ['ahem', 'tut', 'mmHm'], kite: ['thrum', 'flutter'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
+  gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'], flowers: ['atchoo', 'flutter'], watchman: ['hrmph', 'plank', 'tock'], sofa: ['cushion', 'cloth', 'tomp'],
 };
 const SNACKS: Record<PickupId, Name[]> = {
   water: ['glug'], boo: ['cloth', 'boo', 'proper', 'cshoe', 'gasp'], sandwich: ['sash', 'paper', 'splat', 'mmYes', 'mmHm', 'pop'],
@@ -328,6 +334,18 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'skate': if (e.on) { hit('deck', T - 2); hit('wheels', T - 9, a(0.05, { rate: 0.95 + 0.1 * rnd() })); if (e.back && budget.fair('whoa', 25)) hit('whoa', MIX.talk + 1, a(0.2)); } else if (e.hopped) hit('deck', T - 7, { rate: 1.2 }); break;
       case 'strike': hit(e.id === 'cone' ? 'tock' : 'bin', T - 5, { rate: 0.9 + 0.08 * Math.min(4, e.n), pan: 0.2 }); break;
       case 'sprinkler': if (e.on && budget.fair('sprinkle', 1.5)) hit('sprinkle', T - 8, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break; // it is heard when it comes round, as far away as it is seen
+      // Band B. The gate: its latch lifts and the hinges go, once; at one that was too small the latch only rattles, seldom
+      case 'gateOpen': hit('bolt', T - 3, { pan: 0.35 }); hit('creak', T - 9, a(0.1, { pan: 0.35, rate: 1.25 + 0.1 * rnd() })); break;
+      case 'gateDeaf': if (budget.fair('bolt', 5)) hit('bolt', T - 11, { pan: 0.35, rate: 1.5 }); break;
+      // The trolley: its basket and its wheels for as long as it carries him (one sound, so once a ride); when it stands on its nose, the basket once more
+      case 'trolley': if (e.on) hit('cart', T - 7, a(0.04, { rate: 0.96 + 0.08 * rnd() })); else if (e.tipped) hit('bolt', T - 8, { rate: 1.45 }); break;
+      // The pedestrian light: when the green man begins to flash it ticks, quicker and quicker, and then an engine comes down the drive. One sound for the whole of it, so once a round
+      case 'crossing': if (e.light === 'warn' && budget.fair('signal', 2.5)) hit('signal', T - 8, { pan: 0.35 }); break;
+      case 'seesaw': hit('fling', T - 4, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); break; // the plank comes down, and a bin goes up and away
+      case 'sneeze': hit('atchoo', MIX.talk, { rate: 0.95 + 0.1 * rnd() }); break; // his own, once for each bed
+      case 'watchman': if (!e.up && budget.fair('hrmph', 4)) hit('hrmph', T - 5, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break; // a snore that stops, and a man who was never asleep
+      case 'sofa': if (e.on) hit('cushion', T - 3, { pan: 0.1 }); break; // he sits, and two men find that it has got heavier
+      case 'pramStir': if (budget.fair('coo', 6)) hit('coo', T - 9, { pan: 0.3, rate: 0.96 + 0.08 * rnd() }); break; // the baby turns over: once, and small
       case 'post': if (!e.back) hit('gulp', T - 4, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); else { hit('flutter', T - 8, { pan: 0.3 }); hit('hat1', T - 6, a(0.45)); } break; // it swallows once; the next one sends the hat back, and it lands
       case 'leaves': hit('rustle', T - 3, { rate: 0.95 + 0.1 * rnd() }); break; // a heap of dry leaves goes up, and comes down
       case 'kite': hit('thrum', T - (e.over ? 9 : 7), { pan: 0.2, rate: (e.over ? 1.12 : 0.94) + 0.06 * rnd() }); break; // the string, as he gets past it: brushed by a shoe, or by his hat

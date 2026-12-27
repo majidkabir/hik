@@ -3,8 +3,9 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
-import { mowing, sitting, spraying } from './way';
-import { CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, YAWN } from './tuning';
+import { lightAt, mowing, sitting, spraying } from './way';
+import { CROSSING, CYCLIST, DOG, FLOWERS, GATE, HOSE, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import type { Knock } from './pace';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
@@ -32,6 +33,10 @@ export interface Live extends Thing {
   lay?: number;           // and where it lay
   sat?: number;           // and since it sat down again
   flat?: number;          // what the cat knocked over: seconds since
+  heard?: number;         // band B, a gate: seconds since a hic that it could hear
+  deaf?: number;          // and since one that was too small for it
+  stir?: number;          // a pram: seconds since a middling hic made the baby turn over
+  tipped?: boolean;       // a trolley: it put him down itself, and stands on its nose
   at?: number;            // version 1.5: metres from its front edge to where he came down in it (a puddle)
   prints?: number[];      // wet cement: his footprints in it, the old ones and the new
   ball?: { x: number; y: number; t: number; back?: number; from?: [number, number] }; // version 1.5, a football in the air: where, seconds since the kick, seconds since he headed it and where that was
@@ -59,9 +64,37 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
   if (q.id === 'pigeons' && ahead < PIGEONS.hears && ahead > -q.w) { q.off = 0; q.harmless = true; emit({ type: 'pigeons', hat: false }); } // any hic at all
   if (q.id === 'cat' && isLoud(height) && ahead > 0 && ahead < CAT.hears) scare(q, emit); // it was never his cat
+  if (q.id === 'watchman' && ahead > 0 && ahead < WATCHMAN.hears) { q.caught = 0; emit({ type: 'watchman' }); } // any hic at all wakes him
+  if (q.id === 'pram' && ahead < PRAM.hears && ahead > -(q.w + 2 * BODY.half)) { // asleep at last. A loud one wakes it (and that is the end: step.ts); a middling one makes it turn over
+    if (isLoud(height)) q.caught = 0; else if (height >= PRAM.stirs && (q.stir === undefined || q.stir > PRAM.turns)) { q.stir = 0; emit({ type: 'pramStir' }); }
+  }
+  if (q.id === 'gate' && ahead > 0 && ahead < GATE.hears) { // it listens. Only a loud one will do
+    q.heard = 0;
+    if (isLoud(height)) { q.caught = 0; emit({ type: 'gateOpen' }); } else { q.deaf = 0; emit({ type: 'gateDeaf' }); }
+  }
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && !q.posted && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
+/**
+ * Band B, the night watchman, once a hic has woken him: he waits until the gentleman has his feet on the pavement, lifts his pole, and from then on it hangs.
+ * He never finishes while somebody is at the pole: what is down when he gets there stays down. True in the step in which it is up.
+ */
+export function liftsPole(q: Live, b: Body): boolean {
+  if (q.id !== 'watchman' || q.caught === undefined || q.lo > 0 || q.away) return false;
+  if (q.off === undefined) { if (q.caught >= WATCHMAN.wakes && !b.flying) q.off = 0; return false; }
+  q.off += STEP; q.act = clamp(q.off / WATCHMAN.lifts) * 0.6;
+  if (q.off < WATCHMAN.lifts || b.x + BODY.half >= q.x) return false;
+  q.lo = WATCHMAN.under; q.hi = WATCHMAN.over; q.act = 1;
+  return true;
+}
+/** Band B, a flower bed: is this the step in which the pollen has him? Then he is thrown back, there and then. The walk and the copy of him that looks ahead both ask here. */
+export function sneezes(q: Live, b: Body): boolean {
+  if (q.id !== 'flowers' || q.caught !== undefined || q.away || b.bed || b.nearly || b.x < q.x + FLOWERS.at) return false;
+  q.caught = 0; q.harmless = true; b.x -= FLOWERS.back;
+  return true;
+}
+/** Where he will be thrown back, for whoever reckons ahead from where he is now. */
+export const knocksAhead = (live: readonly Live[], x: number): Knock[] => live.filter(q => q.id === 'flowers' && q.caught === undefined && !q.away && q.x + FLOWERS.at > x).map(q => ({ x: q.x + FLOWERS.at, back: FLOWERS.back }));
 /** The cat is off: a loud hic, or somebody coming down on it. Nothing of it is in his way from now on. */
 export function scare(q: Live, emit: Emit): void { q.off = 0; q.lay = q.x; q.harmless = true; emit({ type: 'catOff' }); }
 export const bikeFlat = (q: Live, i: number): number => clamp(((q.caught ?? 0) - i * BIKES.apart) / BIKES.fall);
@@ -140,6 +173,30 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       break;
     }
     case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
+    case 'seesaw': if (q.off !== undefined) q.off += STEP; break; // since it went over
+    case 'flowers': if (q.caught !== undefined) q.caught += STEP; break; // since his sneeze
+    case 'watchman': if (q.caught !== undefined) q.caught += STEP; break; // since he woke. The pole is his business, and Hik's (liftsPole)
+    case 'crossing': { // its round begins when he is so near, and from then on it keeps its own time. act: 0 green, 0.25 flashing, 0.5 red, 1 the car is across the pavement
+      if (q.caught === undefined) { if (ahead > CROSSING.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const { red, warn, solid } = lightAt(q.beat ?? 0, q.caught), act = solid ? 1 : red ? 0.5 : warn !== undefined ? 0.25 : 0;
+      if (act === 0.25 && q.act === 0) emit({ type: 'crossing', light: 'warn' }); else if (act >= 0.5 && q.act < 0.5) emit({ type: 'crossing', light: 'red' }); else if (act < 0.5 && q.act >= 0.5) emit({ type: 'crossing', light: 'green' });
+      q.act = act;
+      break;
+    }
+    case 'trolley': // once he is out of it: on its nose where it put him down, or rolling on a little way by itself
+      if (!q.harmless || q.caught === undefined) break;
+      q.caught += STEP;
+      if (q.tipped) { q.act = 0; break; }
+      q.x += TROLLEY.rolls * Math.max(0, 1 - q.caught / TROLLEY.stops) * STEP; q.act = q.caught < TROLLEY.stops ? 1 : 0;
+      break;
+    case 'pram': if (q.stir !== undefined) q.stir += STEP; if (q.caught !== undefined) q.caught += STEP; break;
+    case 'gate': // once it has heard a loud one it swings open, and from then on it is nothing but a picture
+      if (q.heard !== undefined) q.heard += STEP;
+      if (q.deaf !== undefined) q.deaf += STEP;
+      if (q.caught === undefined) break;
+      q.caught += STEP; q.act = clamp(q.caught / GATE.opens);
+      if (q.caught >= GATE.opens) q.harmless = true;
+      break;
     case 'dog': // it barks once, when he is so near. What that does to him is his business (step.ts, and marks.ts for the x)
       if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= DOG.barks) { q.caught = 0; q.harmless = true; }
       q.act = q.caught === undefined ? 0 : Math.max(0, 1 - q.caught / DOG.shows);
@@ -203,19 +260,20 @@ export const shy = (q: Live): number => (q.startled ? Math.max(0, 1 - q.startled
 /** The thing whose lid he comes down on in this step, if there is one. There is room for two in the hammock. People, ducks and mistakes have none. BIN is a bin, also from above. */
 export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
   if (!b.flying || b.nearly || b.lying || b.vy > 0) return undefined;
-  const above = (q: Live): boolean => (q.id === 'hammock' ? !q.word && b.y >= HAMMOCK.from && topOf(b) >= HAMMOCK.least : LID.ids.includes(q.id) && b.y >= q.hi + q.y - (q.row ? LID.row : LID.grace));
+  const above = (q: Live): boolean => (q.id === 'seesaw' ? b.y >= q.hi - LID.row && b.x - BODY.half < q.x + SEESAW.near : q.id === 'hammock' ? !q.word && b.y >= HAMMOCK.from && topOf(b) >= HAMMOCK.least : LID.ids.includes(q.id) && b.y >= q.hi + q.y - (q.row ? LID.row : LID.grace));
   return live.find(q => above(q) && (q.shoved === undefined || q.shoved >= FIRST.shoveTime) && touch(q, b) === 'body');
 }
 
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
-  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || SOFT.includes(q.id) || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'cure') return undefined;
+  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'pram' || q.id === 'flowers' || SOFT.includes(q.id) || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'cure') return undefined;
   if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
   if (q.id === 'kite' && b.x + BODY.half <= q.x + KITE.duck[0]) return undefined; // by the peg it is too low to walk into: it is stepped over there, or not (kite.ts)
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
   if (q.id === 'hose' && q.act < 1) return undefined; // flat
   if (q.id === 'cyclist') return q.caught !== undefined && b.flying && b.y > CYCLIST.low && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w ? 'body' : undefined; // beside him, unless he is in the air
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
+  if (q.id === 'crossing') return q.act >= 1 && b.y < q.hi && b.x + BODY.half > q.x + CROSSING.at && b.x - BODY.half < q.x + CROSSING.at + CROSSING.wide ? 'body' : undefined; // only the bonnet, and only while it is there
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
   if (b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w) return undefined;
   if (q.id === 'bikes') {
@@ -236,13 +294,14 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 
 export function fallKind(q: Live): FallKind {
   if (isPit(q)) return 'out';
   if (q.id === 'hammock') return 'woken';
+  if (q.id === 'pram') return 'bonk'; // the baby is awake, and what it has to say knocks him over
   return hangs(q) || q.y > 0.05 ? 'bonk' : 'trip';
 }
 export const gone = (q: Live, left: number): boolean => q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it

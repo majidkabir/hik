@@ -12,7 +12,7 @@ export const SOFA: Player = { reaction: 0.2, shaky: 0.05, lapse: 0.07, lapseBy: 
 
 type Heard = [slot: string, at: number, db: number, seconds: number];
 /** walks: when each walk began and ended, in seconds, and how far it got. */
-export interface Evening { heard: Heard[]; events: [number, string][]; runs: number[]; late: [string, number][]; walks: { from: number; to: number; metres: number }[]; /** How many sound cards were made (only counted with `lose`). */ cards: number }
+export interface Evening { heard: Heard[]; events: [number, string][]; runs: number[]; late: [string, number][]; walks: { from: number; to: number; metres: number }[]; /** The walk that was not over when the evening was: time that he walked, and was heard, like any other. */ open?: { from: number; to: number; metres: number }; /** How many sound cards were made (only counted with `lose`). */ cards: number }
 
 /** A sound card without sound. Buffers end when they should; everything else says yes to everything. */
 export function silentCard(): { ctx: BaseAudioContext; tick(t: number): void; /** As a phone does when it takes the sound away for good. */ close(): void } {
@@ -61,5 +61,5 @@ export function evening(minutes: number, seed: number, music = true, who: Player
     audio.events(list); audio.frame(game.view());
   }
   if (lose !== undefined) g.AudioContext = was;
-  return { heard, events, runs, late, walks, cards };
+  return { heard, events, runs, late, walks, cards, open: wait || game.over ? undefined : { from: began, to: minutes * 60, metres: game.view().dist } };
 }

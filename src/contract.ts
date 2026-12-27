@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'gate' | 'pram' | 'trolley'; // band B, from 1050 m
+  | 'gate' | 'pram' | 'trolley' | 'crossing'; // band B, from 1050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -123,6 +123,9 @@ export interface ObstacleView {
   deaf?: number;         // gate: 0..1 through shrugging one off that was too small
   stir?: number;         // pram: 0..1 through turning over at a middling hiccup: one eye comes open, looks at him, and shuts
   awake?: number;        // pram: 0..1, a loud one has woken the baby. It sits up and lets everybody know; that is the end of this walk (fall.by 'pram')
+  light?: 'red' | 'green'; // crossing: which man is lit. Red: a car comes down the drive and stands across the pavement
+  change?: number;       // crossing: 0..1 through the last second of green, in which the green man flashes: it is about to turn
+  car?: number;          // crossing: 0..1, how far the car is out. Under 0.3 it is small and far up the drive with its lamps on; at 1 its bonnet is across the pavement, 0.55 to 2.05 m from the post and 0.8 m high, and solid. When the light is green again it backs away
   tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
 }
 
@@ -212,6 +215,7 @@ export type GameEvent =
   | { type: 'sprinkler'; on: boolean } // version 1.4: it begins to water the pavement, or stops
   | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
   | { type: 'gateOpen' } | { type: 'gateDeaf' } // the gate that listens heard a loud one and swings open; or one that was too small
+  | { type: 'crossing'; light: 'warn' | 'red' | 'green' } // the pedestrian light: the green man begins to flash, the red man comes on (and a car with him), the green man is back
   | { type: 'pramStir' } // the baby in the pram turned over at a middling hiccup. A loud one wakes it, and that is a fall by 'pram'
   | { type: 'trolley'; on: boolean; tipped?: boolean } // he has come down in a shopping trolley and it rolls; or he is out of it again: tipped out at a kerb or when its time was up, or (not tipped) a hic took him out
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }

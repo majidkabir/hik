@@ -179,6 +179,9 @@ export const KIT = {
   prrt: () => say(0.2, [0, between(410, 440), 1, between(610, 670)], [[0, 500, 1, 900], 1700, 2900], [0, 0, 0.2, 1, 0.8, 0.8, 1, 0], { tr: [27, 0.7], oq: 0.5, tilt: 4000 }),
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // a pedestrian light that is about to turn: its ticking, quicker and quicker for as long as the green man flashes, and then a small engine coming down the drive and standing there
+  signal: () => M(...[0, 0.3, 0.55, 0.75, 0.9].map((t, i): [Buf, number, number] => [tick(1300, 1500, 0.014), t, 0.5 + i * 0.05]),
+    [air(1.3, [0, 0, 0.25, 1, 0.6, 0.7, 1, 0], [0, 150, 0.3, 230, 1, 170], 1.3, 34), 0.95, 0.5], [air(1.3, [0, 0, 0.25, 0.8, 0.6, 0.5, 1, 0], [0, 620, 0.3, 880, 1, 700], 0.8, 34), 0.95, 0.16]),
   // a shopping trolley with somebody in it: wire that rattles, small hard wheels, and the one that was never right, flapping, for as long as it rolls
   cart: () => M([air(2.3, [0, 0, 0.05, 1, 0.85, 0.8, 1, 0], [0, 2300, 0.5, 2700, 1, 2400], 1.1, 60), 0, 0.45], [air(2.3, [0, 0, 0.06, 1, 0.85, 0.8, 1, 0], [0, 700, 0.5, 820, 1, 740], 1.6, 110), 0, 0.5],
     ...Array.from({ length: 10 }, (_, i): [Buf, number, number] => [hit(0.035, [[between(1900, 2300), 1, 0.014], [between(3300, 3900), 0.5, 0.01]], 0.001), 0.1 + i * 0.21 + between(0, 0.03), 0.42 - i * 0.015])),

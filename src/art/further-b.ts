@@ -7,6 +7,7 @@ import type { Base } from './further/kit';
 import * as gate from './further/gate';
 import * as pram from './further/pram';
 import * as trolley from './further/trolley';
+import * as crossing from './further/crossing';
 import type { Pose } from './hik';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
@@ -29,6 +30,7 @@ export function bandB(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'gate': gate.draw(p.ctx, { ...base(p, o, e), open: o.open, hear: o.heard === undefined || o.open !== undefined && o.open >= 1 ? 0 : Math.max(0.06, o.heard), deaf: hump(o.deaf) }); return true;
     case 'pram': pram.draw(p.ctx, { ...base(p, o, e), stir: hump(o.stir), awake: o.awake }); return true;
     case 'trolley': trolley.draw(p.ctx, { ...base(p, o, e), ride: o.act > 0, roll: o.x, tip: o.tip }); return true;
+    case 'crossing': crossing.draw(p.ctx, { ...base(p, o, e), light: o.light, change: o.change, car: o.car }); return true;
     default: return false;
   }
 }

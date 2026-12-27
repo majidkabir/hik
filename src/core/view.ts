@@ -7,6 +7,7 @@ import { tidiness } from './evening';
 import { riding } from './rare';
 import { inTrolley, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
+import { lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
@@ -100,6 +101,13 @@ function dueOf(run: Run, part: number): number | undefined {
   return undefined;
 }
 
+/** The pedestrian light: which man is lit, the flashing before it turns, and how far the car is out. Before its round has begun it is green. */
+function crossingView(q: Live): Pick<ObstacleView, 'light' | 'change' | 'car'> {
+  if (q.caught === undefined) return { light: 'green' };
+  const { red, warn, car } = lightAt(q.beat ?? 0, q.caught);
+  return { light: red ? 'red' : 'green', change: warn, car: car || undefined };
+}
+
 function nearlyView({ nearly: n, body: b }: Run): NearlyView | undefined {
   return n && { id: n.id, way: n.way, p: b.nearly ? clamp(b.airT / b.airFor) : 1, t: n.t, after: n.after, x: n.q.x, w: n.q.w, top: n.q.hi };
 }
@@ -117,6 +125,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'crossing' ? crossingView(q) : {}),
     ...(q.id === 'trolley' ? { tip: q.tipped ? clamp((q.caught ?? 0) / TROLLEY.tips) : undefined } : {}),
     ...(q.id === 'pram' ? { stir: q.stir !== undefined && q.stir < PRAM.turns ? q.stir / PRAM.turns : undefined, awake: q.caught !== undefined && fallen?.by === 'pram' ? clamp(fallen.t / PRAM.wakes) : undefined } : {}),
     ...(q.id === 'gate' ? { open: q.caught === undefined ? undefined : clamp(q.caught / GATE.opens), heard: q.heard !== undefined && q.heard < GATE.shows ? q.heard / GATE.shows : undefined, deaf: q.deaf !== undefined && q.caught === undefined && q.deaf < GATE.shrugs ? q.deaf / GATE.shrugs : undefined } : {}),

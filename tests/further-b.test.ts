@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { createBot, PERFECT } from '../src/core/bot';
-import { timeToDecide } from '../src/core/gaps';
+import { entryTime, timeToDecide } from '../src/core/gaps';
 import { airTime, hicHeight, isLoud, ownEvery, walkSpeed } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
-import { BODY, COMING, FRESH, GATE, HIC, PHRASES, PRAM, SIZE, STEP, TROLLEY } from '../src/core/tuning';
+import { BODY, COMING, CROSSING, FRESH, GATE, HIC, PHRASES, PRAM, SIZE, STEP, TROLLEY } from '../src/core/tuning';
+import { lightAt } from '../src/core/way';
 import { TEXT_KEYS } from '../src/content/strings';
 import { createStreet } from '../src/core/street';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
@@ -155,5 +156,49 @@ describe('the shopping trolley', () => {
     let said = 0;
     for (let seed = 1; seed <= 8 && !said; seed++) { const street = createStreet(seed, { later: true, rows: true, known: ['trolley'] }); for (let x = 900; x < 1500; x = street.at(x).door) said += street.at(x).things.filter(t => t.phrase === 'shopping' && t.id === 'trolley').length; }
     expect(said).toBeGreaterThan(0);
+  });
+});
+
+describe('the pedestrian light', () => {
+  const v = walkSpeed(1070), ROUND = CROSSING.green + CROSSING.red;
+  /** A light whose post is `ahead` metres in front of him, `beat` seconds into its round when it begins. */
+  const scene = (beat: number, ahead = 8, save = createProgress()) => { const g = emptyStreet(1070, { save }), q = put(g, 'crossing', g.run.body.x + BODY.half + ahead); q.beat = beat; g.run.touched = true; calm(g); return { g, q, save }; };
+  const light = (g: ReturnType<typeof emptyStreet>) => g.view().obstacles.find(o => o.id === 'crossing')!;
+  it('begins its round when he is 8 m away: 2.1 s of green man, flashing for the last second, then 1.6 s of red man, and 0.4 s after him a car across the pavement', () => {
+    const { g, q } = scene(0, 9); expect(light(g).light).toBe('green'); expect(light(g).change).toBeUndefined(); expect(light(g).car).toBeUndefined(); expect(q.caught).toBeUndefined();
+    upTo(g, q.x, CROSSING.wakes); expect(q.caught).toBe(0);
+    expect(pass(g, 1.05).filter(e => e.type === 'crossing')).toEqual([]); expect(pass(g, 0.1)).toContainEqual({ type: 'crossing', light: 'warn' });
+    pass(g, 0.45); expect(light(g)).toMatchObject({ light: 'green', change: expect.closeTo(0.5, 1) }); expect(q.act).toBe(0.25);
+    expect(pass(g, 0.55)).toContainEqual({ type: 'crossing', light: 'red' }); expect(light(g).light).toBe('red'); expect(light(g).car).toBeLessThan(0.3); expect(q.act).toBe(0.5);
+    pass(g, CROSSING.comes); expect(light(g)).toMatchObject({ light: 'red', car: 1 }); expect(q.act).toBe(1);
+    for (const [beat, since, red, solid] of [[0, 2.09, false, false], [0, 2.11, true, false], [0, 2.51, true, true], [0, 3.69, true, true], [0, 3.71, false, false], [1.8, 0.35, true, false], [1.8, 2, false, false]] as const) expect(lightAt(beat, since), `${beat} ${since}`).toMatchObject({ red, solid });
+    expect(lightAt(0, ROUND + 0.1).car).toBeGreaterThan(0); expect(lightAt(0, ROUND + CROSSING.backs + 0.01).car).toBe(0); expect(lightAt(0, 0.1).car).toBe(0); // it backs away, and was never there before its first red
+  });
+  it('on green he walks through; on red, on his feet, he walks into the bonnet; in the air over it nothing happens', () => {
+    const green = scene(2.2); until(green.g, () => green.g.run.body.x > green.q.x + 3.5, 5); expect(green.g.run.fallen).toBeUndefined(); expect(green.save.met).toContain('crossing'); expect(green.g.view().texts.some(t => t.key === 'name.crossing')).toBe(true);
+    const red = scene(1); until(red.g, () => !!red.g.run.fallen, 5); expect(red.g.run.fallen).toMatchObject({ by: 'crossing', kind: 'trip' }); expect(red.q.act).toBe(1);
+    expect(red.g.run.body.x + BODY.half).toBeCloseTo(red.q.x + CROSSING.at, 1); expect(red.g.view().texts.some(t => /^fall\.crossing\.[123]$/.test(t.key))).toBe(true);
+    const over = scene(1); upTo(over.g, over.q.x + CROSSING.at, 0.6 + 0.55 * v); hold(over.g, 0.55); until(over.g, () => !over.g.run.body.flying, 3);
+    expect(over.g.run.fallen).toBeUndefined(); expect(over.g.run.body.x - BODY.half).toBeGreaterThan(over.q.x + CROSSING.at + CROSSING.wide); expect(over.q.act).toBe(1); // the car was there all the while
+    const early = scene(0.05); until(early.g, () => early.g.run.body.x > early.q.x + 3.5, 5); expect(early.g.run.fallen).toBeUndefined(); // the red man came on as he went through, and the car a moment after he was out
+  });
+  it('a green man who is not flashing when he has to decide is still safe when he is through', () => {
+    const slow = walkSpeed(FRESH.crossing!.from - 200), lead = entryTime('crossing', { w: CROSSING.wide, lo: 0, hi: SIZE.crossing.hi }, slow), across = (CROSSING.wide + 2 * BODY.half) / slow; // at his slowest: the hold and the rise that the bonnet needs, and then the bonnet
+    expect(CROSSING.warns + CROSSING.comes).toBeGreaterThan(lead + across + 0.1);
+    for (let p = 0; p < ROUND; p += 0.01) { const now = lightAt(p, 0); if (now.red || now.warn !== undefined) continue; for (let t = lead; t < lead + across; t += 0.01) expect(lightAt(p, t).solid, `${p.toFixed(2)} + ${t.toFixed(2)}`).toBe(false); }
+  });
+  it('the way-finder knows its round: at every moment it can begin, a perfect player gets past, sometimes by doing nothing', () => {
+    let hops = 0, walks = 0;
+    for (let i = 0; i < CROSSING.beats; i++) for (const ahead of [11, 12.7]) {
+      const g = emptyStreet(1070), q = put(g, 'crossing', g.run.body.x + ahead), bot = createBot(g, PERFECT, 3); q.beat = i * ROUND / CROSSING.beats; g.run.touched = true; g.run.body.clock = i % 2 ? 0 : 1; let flew = false;
+      while (!g.run.fallen && g.run.body.x < q.x + 4) { bot.play(); g.step(); for (const e of g.drainEvents()) if (e.type === 'hic' && e.how === 'let' && g.run.body.x > q.x - 4) flew = true; }
+      expect(g.run.fallen?.by, `beat ${i}, ${ahead} m`).toBeUndefined(); if (flew) hops++; else walks++;
+    }
+    expect(hops).toBeGreaterThan(2); expect(walks).toBeGreaterThan(2);
+  });
+  it('is announced before it is seen, first stands at 1130 m, and has its words', () => {
+    for (const x of [1130, 1500, 3000]) expect(timeToDecide('crossing', SIZE.crossing, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
+    expect(FRESH.crossing).toMatchObject({ from: 1130, first: 'crossing' });
+    for (const k of ['fall.crossing.1', 'fall.crossing.2', 'fall.crossing.3', 'twice.crossing', 'name.crossing']) expect(TEXT_KEYS).toContain(k);
   });
 });

@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, DOG, GATE, HIC, JOGGER, LID, PRAM, PROOF, SPRINKLER, STEP } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, DOG, GATE, HIC, JOGGER, LID, PRAM, PROOF, SPRINKLER, STEP } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -34,6 +34,7 @@ function times(pace: Pace, thing: Thing): Meeting {
   if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   if (thing.id === 'jogger') return meetJogger(pace, thing);
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
+  if (thing.id === 'crossing') return { thing, from: pace.timeAt(thing.x + CROSSING.at - BODY.half), to: pace.timeAt(thing.x + CROSSING.at + CROSSING.wide + BODY.half) }; // where the bonnet is, when it is there
   if (thing.id === 'pram') return { thing, from: pace.timeAt(thing.x - PRAM.hears - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) }; // for as long as the baby can hear him
   return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) };
 }
@@ -78,6 +79,12 @@ function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[], near:
 
 /** Is a sprinkler watering the pavement, so long after it began? `beat`: where in its round it began. */
 export const spraying = (beat: number, since: number): boolean => since >= 0 && (beat + since) % (SPRINKLER.on + SPRINKLER.off) < SPRINKLER.on;
+/** A pedestrian light, so long after its round began. `beat`: where in its round it began. red: the red man is lit. warn: 0..1 through the flashing before that. solid: the car is across the pavement. car: 0..1, how far out it is. */
+export function lightAt(beat: number, since: number): { red: boolean; warn?: number; solid: boolean; car: number } {
+  const { green, red, warns, comes, backs } = CROSSING, p = (beat + Math.max(0, since)) % (green + red), u = (p - green) / comes;
+  if (p < green) return { red: false, solid: false, warn: p >= green - warns ? (p - green + warns) / warns : undefined, car: beat + since >= green + red && p < backs ? 1 - p / backs : 0 }; // it has been out, and backs away
+  return { red: true, solid: u >= 1, car: u >= 1 ? 1 : u < 0.7 ? lerp(0.05, 0.3, u / 0.7) : lerp(0.3, 1, (u - 0.7) / 0.3) };
+}
 /** How high a bin is, so long after a hic woke it. */
 export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SITS.high, clamp(t / BIN_SITS.time));
 
@@ -108,6 +115,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     const began = m.heardAt ?? pace.timeAt(thing.x - SPRINKLER.wakes - BODY.half), up = hop ? hop.t : Infinity, down = hop ? hop.t + airTime(hop.height) : -Infinity;
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if ((t <= up || t >= down) && spraying(thing.beat ?? 0, t - began + 2 * STEP)) return false;
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if ((t <= up || t >= down) && spraying(thing.beat ?? 0, t - began - 2 * STEP)) return false;
+    return true;
+  }
+  if (thing.id === 'crossing') { // through on green, or over the bonnet. The whole of red counts as shut, a little before and after too: walking cannot be early or late, but a step is a step
+    const began = m.heardAt ?? pace.timeAt(thing.x - CROSSING.wakes - BODY.half), shut = (t: number): boolean => lightAt(thing.beat ?? 0, t - began + 2 * STEP).red || lightAt(thing.beat ?? 0, t - began - 2 * STEP).red;
+    for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if (y(t) <= thing.hi && shut(t)) return false;
     return true;
   }
   if (hangs(thing)) {

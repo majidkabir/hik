@@ -3,8 +3,8 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
-import { sitting, spraying } from './way';
-import { DOG, GATE, PIGEONS, PRAM, SKATE, SPRINKLER, TROLLEY } from './tuning';
+import { lightAt, sitting, spraying } from './way';
+import { CROSSING, DOG, GATE, PIGEONS, PRAM, SKATE, SPRINKLER, TROLLEY } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -143,6 +143,13 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       break;
     }
     case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
+    case 'crossing': { // its round begins when he is so near, and from then on it keeps its own time. act: 0 green, 0.25 flashing, 0.5 red, 1 the car is across the pavement
+      if (q.caught === undefined) { if (ahead > CROSSING.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const { red, warn, solid } = lightAt(q.beat ?? 0, q.caught), act = solid ? 1 : red ? 0.5 : warn !== undefined ? 0.25 : 0;
+      if (act === 0.25 && q.act === 0) emit({ type: 'crossing', light: 'warn' }); else if (act >= 0.5 && q.act < 0.5) emit({ type: 'crossing', light: 'red' }); else if (act < 0.5 && q.act >= 0.5) emit({ type: 'crossing', light: 'green' });
+      q.act = act;
+      break;
+    }
     case 'trolley': // once he is out of it: on its nose where it put him down, or rolling on a little way by itself
       if (!q.harmless || q.caught === undefined) break;
       q.caught += STEP;
@@ -198,6 +205,7 @@ export function touch(q: Live, b: Body): Touch {
   if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'pram') return undefined;
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
+  if (q.id === 'crossing') return q.act >= 1 && b.y < q.hi && b.x + BODY.half > q.x + CROSSING.at && b.x - BODY.half < q.x + CROSSING.at + CROSSING.wide ? 'body' : undefined; // only the bonnet, and only while it is there
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
   if (b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w) return undefined;
   if (q.id === 'bikes') {
@@ -218,7 +226,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'gate' || q.id === 'pram' || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

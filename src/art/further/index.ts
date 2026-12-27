@@ -38,6 +38,11 @@ import * as blower from './blower';
 import * as stairs from './stairs';
 import * as photo from './photo';
 import * as geese from './geese';
+import * as scooters from './scooters';
+import * as paperboy from './paperboy';
+import * as steam from './steam';
+import * as swing from './swing';
+import * as garage from './garage';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -85,6 +90,11 @@ export const THINGS: Record<string, Thing> = {
   stairs: thing(stairs.draw, [{ name: 'the next one', s: { t: 0.7 }, w: 3.8, key: true }, { name: 'on step 2', s: { t: 0.7, lit: 2, since: 0.3 }, w: 3.8, key: true }, { name: 'on the way down', s: { t: 0.9, lit: 8, since: 0.6 }, w: 3.8 }]),
   photo: thing(photo.draw, [{ name: 'under the cloth', s: { t: 0.7 }, w: 1.3, x: 0.4 }, { name: 'tell: three', s: { t: 0.7, count: 3 }, w: 1.3, x: 0.4, up: 2.4, key: true }, { name: 'one', s: { t: 0.7, count: 1 }, w: 1.3, x: 0.4, up: 2.4 }, { name: 'flash', s: { t: 0.7, count: 1, flash: 0.5 }, w: 1.3, x: 0.8, up: 2.9, key: true }, { name: 'got it', s: { t: 0.7, got: 1 }, w: 1.3, x: 0.4, up: 2.4, key: true }]),
   geese: thing(geese.draw, [{ name: 'in a row', s: { t: 0.2 }, w: 2.3, key: true }, { name: 'she looks back', s: { t: 1.25 }, w: 2.3 }, { name: 'honk', s: { t: 0.7, honk: 1 }, w: 2.6, x: 0.9, key: true }]),
+  scooters: thing(scooters.draw, [{ name: 'the first, rings', s: { t: 0.7, bell: 1 }, w: 1.4, key: true }, { name: 'the second', s: { t: 0.8, kid: 1 }, w: 1.4 }, { name: 'the third: whee', s: { t: 0.9, kid: 2, whee: 1 }, w: 1.4, key: true }]),
+  paperboy: thing(paperboy.draw, [{ name: 'rides', s: { t: 0.7 }, w: 1.6 }, { name: 'tell: arm back', s: { t: 0.75, wind: 1, beat: 0.5 }, w: 1.6, key: true }, { name: 'thrown', s: { t: 0.8, wind: -1 }, w: 1.8, key: true }, { name: 'bundle flies', s: { t: 0.7, mode: 'bundle', y: 0.9, spin: 0.8 }, w: 0.6, up: 1.6 }, { name: 'bundle lands', s: { t: 0.7, mode: 'bundle', landed: 0.8 }, w: 0.7, key: true }]),
+  steam: thing(steam.draw, [{ name: 'quiet', s: { t: 0.2 }, w: 1, up: 2.2 }, { name: 'peeks', s: { t: 1.7 }, w: 1, up: 2.2 }, { name: 'tell: rattles', s: { t: 0.7, puff: 0.2 }, w: 1, up: 2.2, key: true }, { name: 'puff', s: { t: 0.7, puff: 0.6 }, w: 1, up: 2.2, key: true }]),
+  swing: thing(swing.draw, [{ name: 'comes back for him', s: { t: 0.7, angle: -0.5 }, w: 2.1, x: 1, up: 2.5, key: true }, { name: 'forward', s: { t: 0.7, angle: 0.7 }, w: 2.6, up: 2.5 }, { name: 'let go', s: { t: 0.7, angle: 0.9, thrown: 0.8 }, w: 2.8, up: 2.5, key: true }]),
+  garage: thing(garage.draw, [{ name: 'shut', s: { t: 0.7, gap: 0 }, w: 1.6, up: 2.7 }, { name: 'going up: duck', s: { t: 0.7, gap: 0.7, dir: 1 }, w: 1.6, up: 2.7, key: true }, { name: 'up', s: { t: 0.7, gap: 1.6, dir: 0 }, w: 1.6, up: 2.7 }, { name: 'coming down', s: { t: 0.72, gap: 1.1, dir: -1 }, w: 1.6, up: 2.7, key: true }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

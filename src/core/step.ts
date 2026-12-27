@@ -10,6 +10,7 @@ import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
 import { stepPigeons } from './pigeons';
 import { squeaking, stepSqueak } from './squeak';
+import { stepPost } from './post';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import { getToKnow, say, write, type Run, type Session } from './run';
@@ -66,6 +67,7 @@ export function step(run: Run, s: Session): void {
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
   stepSqueak(run, s); // before the pigeons: with the shoe on they are up before he is there
   stepPigeons(run, s);
+  stepPost(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is

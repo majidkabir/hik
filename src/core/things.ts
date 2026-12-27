@@ -12,6 +12,8 @@ export interface Thing extends Size {
   kinder?: boolean;     // it stands alone, and is announced sooner
   beat?: number;        // version 1.4, a sprinkler: how far into its round it is when it begins, seconds
   cats?: boolean;       // version 1.4: what stands behind a cat, and is knocked flat if the cat is sent off. A cone that is the cat's does not pass a hiccup on
+  posted?: boolean;     // band B: a cone between two letterboxes. His hat is in the post, so it does not know him: it catches nothing
+  gives?: boolean;      // band B: the letterbox that gives the hat back. It never eats one
   phrase?: string;      // what the street is saying here, if it is a sentence
   asleep?: boolean; wet?: boolean; word?: boolean;
   ghost?: number;       // where the false copy stands, metres from the real one

@@ -10,6 +10,7 @@ import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
 import { MOWER, SPRINKLER } from './tuning';
+import { BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
@@ -32,7 +33,7 @@ const follows = (last: Pick | '', p: Pick): boolean => last !== '' && (p !== 'co
 /** Version 1.4. Where a thing from further out may first stand: sooner for a save that has met it. */
 export const freshFrom = (id: ObstacleId, known: readonly ObstacleId[] = []): number => { const { from } = FRESH[id]!; return known.includes(id) ? Math.max(NEW.never, from - NEW.sooner) : from; };
 const shares = (a: Pick, b: Pick): boolean => idsOf(a).some(id => idsOf(b).includes(id));
-const blockOf = (p: Pick): Block => ({ ids: idsOf(p), gaps: p in PAIR_GAP ? [PAIR_GAP[p]!] : [] });
+const blockOf = (p: Pick): Block => ({ ids: idsOf(p), gaps: p in PAIR_GAP ? [PAIR_GAP[p]!] : BLOCK_GAPS[p] ?? [] });
 const phraseOf = (name: string): Block => ({ ids: PHRASES[name]!.ids, gaps: PHRASES[name]!.gaps, beat: PHRASES[name]!.beat, name });
 
 export function speedOn(zones: readonly Zone[]): (x: number) => number {
@@ -70,7 +71,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (b.name) look.phrase = b.name;
     if (b.kinder) look.kinder = true;
     for (const [i, id] of b.ids.entries()) {
-      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(look.kinder && b.ids.length > 1 && !(id in FRESH) ? { kinder: undefined } : {}) }); // what stands behind a cat is nothing new
+      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(b.ids[0] === 'letterbox' && i > 0 ? (id === 'cone' ? { posted: true } : { gives: true }) : {}), ...(look.kinder && b.ids.length > 1 && (!(id in FRESH) || (i > 0 && id === b.ids[0])) ? { kinder: undefined } : {}) }); // the second letterbox is the same new thing // what stands behind a cat is nothing new
       if (id === 'jogger') t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
       out.push(t);
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
@@ -102,7 +103,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const firstTime = (p: Pick): boolean => FRESH_IDS.some(id => o.kinder?.includes(id) && firstOf(id) === p);
   const single = (p: Pick): Block => ({ ...blockOf(p), kinder: !!o.kinder?.includes(p as ObstacleId) || firstTime(p) });
   /** What has come this far out with him. The first of each comes as `first` and nothing else; `then` waits until he knows it. */
-  const fresh = (): Pick[] => FRESH_IDS.filter(id => back >= freshFrom(id, o.known)).flatMap(id => [firstOf(id), ...(o.kinder?.includes(id) ? [] : FRESH[id]!.then ?? [])]);
+  const fresh = (): Pick[] => FRESH_IDS.filter(id => back >= freshFrom(id, o.known)).flatMap(id => [firstOf(id), ...(o.kinder?.includes(id) ? [] : FRESH[id]!.then ?? [])]).filter(p => !(p.startsWith('letterbox') && p.includes('cone')) || spot.place === NEW.cones); // cones stand where the street is made of them
   const enter = (id: ObstacleId): number => entryTime(id, worstOf(id, spot, v()), v(), tail);
   const room = (b: Block): number => v() * Math.max(apart, b.kinder ? KINDER.room : 0); // what stands alone, or whatever comes after it
   function leaveAfter(b: Block, x: number): void {

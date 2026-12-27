@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'squeak' | 'mower'; // band B, from 1310 m: the parcel with the squeaky shoe
+  | 'squeak' | 'mower' | 'letterbox'; // band B, from 1310 m: the parcel with the squeaky shoe
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -87,6 +87,7 @@ export interface HikView {
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
   board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
+  bare?: boolean;        // band B: his hat is in the post (a letterbox ate it): draw him without it
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
 }
 
@@ -119,6 +120,7 @@ export interface ObstacleView {
   flat?: number;         // a bin or a cone: 0..1 through being knocked flat by the cat. From then on he walks over it. A bin: `asleep` says which bin it was
   // Band B, from 1310 m
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out
+  post?: { want: number; eat?: number; give?: number; full?: boolean; from: [x: number, y: number] }; // letterbox. want 0..1: it has seen his hat. eat 0..1: the hat goes in. full: it has one inside. give 0..1: the hat comes out of this one and flies back to him. from: where his hat is, metres from its front edge and up
   unwrapped?: number;    // squeak (the parcel): 0..1 through opening, once he has walked into it. The shoe is on his foot from then on (hik.squeak)
 }
 
@@ -208,6 +210,7 @@ export type GameEvent =
   | { type: 'sprinkler'; on: boolean } // version 1.4: it begins to water the pavement, or stops
   | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
   | { type: 'squeak'; on: boolean } // band B: he has walked into the parcel and has the squeaky shoe on; or its 20 s are over
+  | { type: 'post'; back: boolean } // band B: a letterbox has eaten his hat; or the next one has given it back
   | { type: 'mower'; out: boolean } // band B: the robot mower drives out on the pavement, or back in
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }

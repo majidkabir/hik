@@ -6,11 +6,13 @@ import { translate } from '../src/content/strings';
 import { airTime, hicHeight } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
 import { createBot, PERFECT } from '../src/core/bot';
-import { BODY, FRESH, MOWER, NEW, SQUEAK } from '../src/core/tuning';
+import { createStreet } from '../src/core/street';
+import type { Thing } from '../src/core/things';
+import { BLOCK_GAPS, BODY, FRESH, FRESH_IDS, LETTERBOX, MOWER, NEW, SQUEAK } from '../src/core/tuning';
 import { mowing } from '../src/core/way';
 import { emptyStreet, hold, pass, put, until } from './play';
 
-const has = (events: GameEvent[], type: GameEvent['type']): boolean => events.some(e => e.type === type);
+const has = (events: GameEvent[], type: GameEvent['type']): boolean => events.some(e => e.type === type), hicsOf = (events: GameEvent[]): number => events.filter(e => e.type === 'hic').length;
 
 describe('the squeaky shoe', () => {
   /** A parcel `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -92,4 +94,54 @@ describe('the robot mower', () => {
     expect(walked).toBeGreaterThan(3); expect(hopped).toBeGreaterThan(1);
   });
   it('has words in three languages', () => { for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.mower', 'twice.mower', 'fall.mower.1', 'fall.mower.2', 'fall.mower.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3); });
+});
+
+describe('the hungry letterbox', () => {
+  /** Two letterboxes, the first `ahead` metres in front of his toes and the second `apart` metres behind it. His own hiccup is a long way off. */
+  const scene = (ahead = 2, apart = 6, save = createProgress()) => { const g = emptyStreet(1400, { save }), b = g.run.body, one = put(g, 'letterbox', b.x + BODY.half + ahead), two = put(g, 'letterbox', one.x + apart); two.gives = true; b.clock = -9; g.run.touched = true; return { g, b, one, two }; };
+  it('stands from 1370 m, always in twos, and is in nobody\'s way', () => {
+    expect(FRESH.letterbox).toMatchObject({ from: 1370, first: 'letterbox+letterbox' }); expect(BLOCK_GAPS['letterbox+letterbox']![0]).toBeGreaterThan(0.9);
+    const { g, b, two } = scene(); until(g, () => b.x > two.x + 2, 5); expect(g.run.fallen).toBeUndefined();
+  });
+  it('eats his hat as he goes by, and the next one gives it back', () => {
+    const { g, b, one, two } = scene(); expect(g.view().hik.bare).toBeUndefined();
+    pass(g, 0.2); expect(g.view().obstacles[0]!.post!.want).toBeGreaterThan(0); // it has seen the hat
+    expect(until(g, () => !!g.run.posted, 2)).toContainEqual({ type: 'post', back: false }); expect(b.x).toBeCloseTo(one.x + one.w / 2, 1); expect(g.view().hik.bare).toBe(true);
+    pass(g, LETTERBOX.eats + 0.02); expect(g.view().obstacles[0]!.post).toMatchObject({ eat: 1, full: true, want: 0 });
+    expect(until(g, () => g.run.posted?.back !== undefined, 3)).toContainEqual({ type: 'post', back: true }); expect(b.x).toBeCloseTo(two.x + two.w / 2, 1);
+    expect(g.view().obstacles.find(o => o.post?.give !== undefined)).toBeDefined(); expect(g.view().hik.bare).toBe(true); // until it has landed
+    pass(g, LETTERBOX.gives + 0.02); expect(g.run.posted).toBeUndefined(); expect(g.view().hik.bare).toBeUndefined(); expect(g.run.fallen).toBeUndefined();
+  });
+  it('takes only a hat of his own that is on his head; the second one never eats', () => {
+    const cones = scene(); cones.g.run.hats = 1; until(cones.g, () => cones.b.x > cones.one.x + 1, 2); expect(cones.g.run.posted).toBeUndefined();
+    const { g, b, one, two } = scene(); one.gives = true; until(g, () => b.x > two.x + 1, 4); expect(g.run.posted).toBeUndefined();
+  });
+  it('without the hat the cones do not know him: a cone between the two catches no hiccup', () => {
+    const { g, b, one } = scene(1, 12), cone = put(g, 'cone', one.x + 5.5); cone.posted = true;
+    until(g, () => !!g.run.posted, 2); const events = hold(g, 0.15); pass(g, 0.3); expect(hicsOf(events)).toBe(1); expect(cone.x - b.x).toBeLessThan(4); expect(cone.caught).toBeUndefined();
+    const known = emptyStreet(1400), c = put(known, 'cone', known.run.body.x + 3); known.run.body.clock = -9; hold(known, 0.15); expect(c.caught).toBe(0); // with his hat on, it catches it
+  });
+  it('if he never gets to the second one, the post brings the hat back; and his hat in the post is his excuse', () => {
+    const { g, b, two } = scene(); two.x += 500; until(g, () => !!g.run.posted, 2); pass(g, LETTERBOX.lost - 0.5); expect(g.run.posted).toBeDefined(); pass(g, 1 + LETTERBOX.gives); expect(g.run.posted).toBeUndefined();
+    const fell = scene(); until(fell.g, () => !!fell.g.run.posted, 2); fell.g.run.street.at(fell.b.x).zones.length = 0; put(fell.g, 'crossout', fell.b.x + 3); until(fell.g, () => !!fell.g.run.fallen, 3);
+    expect(fell.g.view().texts.map(t => t.key).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.letterbox\.[123]$/)]); expect(b.x).toBeGreaterThan(0);
+  });
+  it('the street puts a second one behind every first, 1.3 s on, and from then on cones between them where the street is made of cones', () => {
+    let pairs = 0, cones = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const street = createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), all: Thing[] = []; for (let x = 0; x < 1700; x = street.at(x).door) all.push(...street.at(x).things);
+      all.forEach((t, i) => {
+        if (t.id !== 'letterbox' || t.gives) return;
+        const j = all.findIndex((u, n) => n > i && u.id === 'letterbox'), between = all.slice(i + 1, j); pairs++;
+        expect(j, `seed ${seed}`).toBeGreaterThan(i); expect(all[j]!.gives).toBe(true); expect(between.every(u => u.id === 'cone' && u.posted), `seed ${seed} at ${t.x.toFixed(0)}`).toBe(true); cones += between.length;
+        if (between.length) expect(street.spot(t.x).place).toBe(NEW.cones);
+      });
+      expect(all.filter(t => t.id === 'cone' && t.posted).every(t => { const i = all.indexOf(t); return all.slice(0, i).reverse().find(u => u.id !== 'cone')?.id === 'letterbox'; })).toBe(true);
+    }
+    expect(pairs).toBeGreaterThan(2);
+  });
+  it('has words in three languages, and the house has its say when the hat is back', () => {
+    for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.letterbox', 'twice.letterbox', 'fall.letterbox.1', 'fall.letterbox.2', 'fall.letterbox.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3);
+    const { g, b, two } = scene(2, 6, { ...createProgress(), met: ['letterbox'] }); until(g, () => b.x > two.x + 0.5, 4); expect(g.view().texts.map(t => t.key)).toContain('twice.letterbox');
+  });
 });

@@ -53,6 +53,7 @@ export function bank(run: Run, progress: Progress): void {
 /** Band B: what he blames. Some further things never end a walk themselves, and have his excuses all the same: he fell over something else while they lasted. */
 function blamed(run: Run, q: Live): Live['id'] {
   if ((run.squeak ?? 0) > 0) return 'squeak'; // the shoe told them he was coming
+  if (run.posted && run.posted.back === undefined) return 'letterbox'; // his hat is in the post
   return q.id;
 }
 function chooseExcuse(run: Run, s: Session, q: Live): string {

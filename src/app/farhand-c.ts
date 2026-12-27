@@ -15,6 +15,8 @@ const SCENES: Record<string, Scene> = {
   'squeak.birds': { things: [['squeak', 2.5], ['pigeons', 10], ['bikes', 15.5]] },
   mower: { things: [['mower', 9]], touches: [[1.62, 0.14]], set: ([m]) => { m!.beat = 0.55; } }, // it is out when he gets there, and he hops it
   'mower.grass': { things: [['mower', 9]], set: ([m]) => { m!.beat = 1.7; } }, // it has just gone in: he walks through
+  letterbox: { things: [['letterbox', 4], ['letterbox', 10.2]], set: ([, two]) => { two!.gives = true; } }, // the first eats his hat, the second gives it back
+  'letterbox.cone': { things: [['letterbox', 3], ['cone', 8], ['letterbox', 12]], touches: [[0.95, 0.3]], set: ([, cone, two]) => { cone!.posted = true; two!.gives = true; } }, // a cone that does not know him
 };
 const REST = 3.4, ROOM = 30;
 

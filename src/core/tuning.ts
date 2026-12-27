@@ -120,6 +120,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   sprinkler: { w: 1.0, lo: 0, hi: 0.3 }, // the wet part of the pavement. Only the middle of his feet counts, as for a hole
   squeak: { w: 0.46, lo: 0, hi: 0.32 }, // a parcel. Nothing of it is solid: he walks into it and it opens
   mower: { w: 0.6, lo: 0, hi: 0.5 }, // a robot lawn-mower, while it is out on the pavement. On the grass nothing of it is in the way
+  letterbox: { w: 0.46, lo: 0, hi: 1.2 }, // a letterbox at the wall. Nothing of it is in the way: it only takes his hat as he goes by
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -140,7 +141,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp';
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox';
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
@@ -148,7 +149,9 @@ export const POOL: Record<PlaceId, Pick[]> = {
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
-export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0 }; // behind a cat: time for a small hop over it and a real one after
+export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0 };
+/** Band B: the same for what is more than a pair. Two letterboxes: his hat is in the post from the one to the other. */
+export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] }; // behind a cat: time for a small hop over it and a real one after
 
 /**
  * Version 1.4, further out: things that nobody meets on the first night. `from`: the first metre at which each may stand. Once a save has met one (Progress.met), it may stand `sooner` metres
@@ -165,6 +168,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   dog: { from: 950, first: 'dog', then: ['dog+lamp'] },
   squeak: { from: 1310, first: 'squeak', excuses: 3 },
   mower: { from: 1340, first: 'mower', excuses: 3 },
+  letterbox: { from: 1370, first: 'letterbox+letterbox', then: ['letterbox+cone+letterbox', 'letterbox+cone+cone+letterbox'], excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -187,13 +191,19 @@ export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, sea
  */
 export const SQUEAK = { lasts: 20, opens: 0.35, loud: 1.7, hears: ['cat', 'pigeons', 'bikes'] as ObstacleId[], every: 2, entry: 0.3, exit: 0.1 };
 /**
+ * Band B, from 1370 m. A letterbox at the wall, in nobody's way. It eats his hat as he goes by (in `eats` seconds; only a hat of his own that is on his head) and posts it to the next one, which gives it back in `gives` seconds.
+ * They always stand in twos, `BLOCK_GAPS` apart. Without the hat the cones do not know him: a cone between the two catches no hiccup, and stands where it stands (`Thing.posted`). `sees`: so far away it has seen the hat.
+ * `lost`: if he never gets to the second one, the post brings the hat back after so many seconds. From then on they also come with one cone or two between them, where the street is made of cones.
+ */
+export const LETTERBOX = { eats: 0.35, gives: 0.45, sees: 3, lost: 9, entry: 0.3, exit: 0.1 };
+/**
  * Band B, from 1340 m. A robot lawn-mower. Its round begins when his front is `wakes` metres away, so that it is the same for whoever walks at his pace: `in` seconds on the grass, where nothing of it is in the way,
  * then `out` seconds on the pavement, where it is as solid as a bin (0.6 m wide, 0.5 m to the lamp on its aerial). `tell`: its lamp flashes so long before it sets off, and it takes `drives` seconds to drive out,
  * so it is seen coming 0.75 s before it is in the way. `beats`: at how many moments of the round it can begin.
  */
 export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, beats: 8 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['squeak', 'mower'];
+export const OWN_RULE: ObstacleId[] = ['squeak', 'letterbox', 'mower'];
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

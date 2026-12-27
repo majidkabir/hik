@@ -5,7 +5,7 @@ import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics'
 import { hangs, isPit, type Thing } from './things';
 import { mowing, sitting, spraying } from './way';
 import { DOG, PIGEONS, SKATE, SPRINKLER } from './tuning';
-import { MOWER, SQUEAK } from './tuning';
+import { LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -53,7 +53,7 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'pigeons' && ahead < PIGEONS.hears && ahead > -q.w) { q.off = 0; q.harmless = true; emit({ type: 'pigeons', hat: false }); } // any hic at all
   if (q.id === 'cat' && isLoud(height) && ahead > 0 && ahead < CAT.hears) scare(q, emit); // it was never his cat
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
-  if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
+  if (q.id === 'cone' && !q.row && !q.posted && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
 /** The cat is off: a loud hic, or somebody coming down on it. Nothing of it is in his way from now on. */
 export function scare(q: Live, emit: Emit): void { q.off = 0; q.lay = q.x; q.harmless = true; emit({ type: 'catOff' }); }
@@ -67,7 +67,7 @@ export function stepThings(live: readonly Live[], front: number, emit: Emit, wai
     if (q.id !== 'cone' || q.harmless || q.caught === undefined || q.caught < CONE.puff || q.caught - STEP >= CONE.puff) continue;
     emit({ type: 'hic', how: 'cone', power: hicPower(CONE.high) });
     if (q.cats) continue; // it has its eye on the cat
-    for (const next of live) if (next.id === 'cone' && !next.row && !next.rung && !next.harmless && !next.away && next.caught === undefined && next.x > q.x && next.x - q.x < CONE.hears) { next.caught = 0; next.rung = true; emit({ type: 'coneCaught' }); }
+    for (const next of live) if (next.id === 'cone' && !next.row && !next.posted && !next.rung && !next.harmless && !next.away && next.caught === undefined && next.x > q.x && next.x - q.x < CONE.hears) { next.caught = 0; next.rung = true; emit({ type: 'coneCaught' }); }
   }
 }
 /** The cat runs on until it is at what stood behind it, and that goes over. If nothing is there any more, it sits down where it is. */
@@ -147,6 +147,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = out ? 1 : 0;
       break;
     }
+    case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts
     case 'squeak': if (q.caught !== undefined) q.caught = Math.min(SQUEAK.opens, q.caught + STEP); break; // the parcel opens
     case 'cat':
       if (q.off === undefined) { q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break; } // one eye, while he goes over
@@ -179,7 +180,7 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
 
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
-  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak') return undefined;
+  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || q.id === 'letterbox') return undefined;
   if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
@@ -203,7 +204,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || q.id === 'letterbox' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

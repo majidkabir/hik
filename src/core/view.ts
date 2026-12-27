@@ -12,7 +12,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { SPRINKLER } from './tuning';
-import { MOWER, SQUEAK } from './tuning';
+import { BODY, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -77,7 +77,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    due: dueOf(run, part), squeak: run.squeak || undefined, board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
+    due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
   };
 }
 
@@ -104,6 +104,12 @@ function nearlyView({ nearly: n, body: b }: Run): NearlyView | undefined {
   return n && { id: n.id, way: n.way, p: b.nearly ? clamp(b.airT / b.airFor) : 1, t: n.t, after: n.after, x: n.q.x, w: n.q.w, top: n.q.hi };
 }
 
+/** Band B: what a letterbox is doing with his hat. */
+function postView(run: Run, q: Live): NonNullable<ObstacleView['post']> {
+  const b = run.body, from: [number, number] = [b.x - q.x, b.y + BODY.stand], p = run.posted, done = q.caught !== undefined;
+  if (q.gives) return { want: 0, from, give: done ? clamp(q.caught! / LETTERBOX.gives) : undefined };
+  return { want: done || p ? 0 : q.act, from, eat: done ? clamp(q.caught! / LETTERBOX.eats) : undefined, full: done && q.caught! >= LETTERBOX.eats && !!p && p.back === undefined };
+}
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
@@ -118,6 +124,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
     ...(q.id === 'mower' && q.caught !== undefined ? { round: ((q.beat ?? 0) + q.caught) % (MOWER.in + MOWER.out) } : {}),
+    ...(q.id === 'letterbox' ? { post: postView(run, q) } : {}),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];

@@ -52,7 +52,7 @@ const heard = (pace: Pace, thing: Thing, t: number, within: number): boolean => 
 };
 /** When a cone's own hop starts, for each hic that it caught. */
 function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[], near: readonly Meeting[]): number[] {
-  if (thing.row) return []; // it stands to attention
+  if (thing.row || thing.posted) return []; // it stands to attention, or does not know him without his hat
   const out: number[] = heardAt === undefined ? [] : [heardAt + CONE.puff];
   const his = hics.filter(t => heard(pace, thing, t, CONE.hears)).map(t => ({ t, his: true })); // and each cone once from the one before it
   const theirs = near.filter(m => m.thing.id === 'cone' && !m.thing.cats && m.thing.x < thing.x && thing.x - m.thing.x < CONE.hears).flatMap(m => coneHops(pace, m, hics, near)).filter(t => t > 0).map(t => ({ t, his: false }));
@@ -75,7 +75,7 @@ export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SIT
 function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) => boolean, hics: number[], near: readonly Meeting[]): boolean {
   const { thing, from, to } = m;
   const y = (t: number): number => (hop ? hopY(hop.height, t - hop.t) : 0);
-  if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'squeak') return true; // they are in nobody's way
+  if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'squeak' || thing.id === 'letterbox') return true; // they are in nobody's way
   if (thing.id === 'bikes') {
     return (m.heardAt ?? Infinity) + BIKES.fall <= from || hics.some(t => heard(pace, thing, t, BIKES.hears) && t + BIKES.fall <= from);
   }

@@ -1,5 +1,6 @@
 // Searches for a way through. The generator uses it to test every street it makes, and the bot uses it to play.
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
+import { cos, sin } from './exact';
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import { boomAt, reaches } from './far-c';
 import type { Pace } from './pace';
@@ -128,8 +129,8 @@ export function leadUnder(from: number, to: number): number {
 export const geeseUnder = (from: number, to: number, turned = 0): number => (to <= 0 || from >= SIZE.geese.w ? 0 : from < GEESE.long ? lerp(GEESE.neck, SIZE.geese.hi, turned) : GEESE.child);
 /** Band C: how the window cleaner's bucket hangs, so long after its round began: radians, and where its middle is, metres from its front edge and up. `beat`: where in its round it began. */
 export function bucketAt(beat: number, since: number): { angle: number; x: number; y: number } {
-  const angle = BUCKET.swing * Math.sin(Math.PI * 2 * (beat + since) / BUCKET.every);
-  return { angle, x: SIZE.bucket.w / 2 + Math.sin(angle) * BUCKET.rope, y: BUCKET.hook - Math.cos(angle) * BUCKET.rope };
+  const angle = BUCKET.swing * sin(Math.PI * 2 * (beat + since) / BUCKET.every);
+  return { angle, x: SIZE.bucket.w / 2 + sin(angle) * BUCKET.rope, y: BUCKET.hook - cos(angle) * BUCKET.rope };
 }
 /** Does it touch somebody whose middle is so far from its front edge, whose feet are at y, and who is so tall? */
 export const bucketHits = (at: { x: number; y: number }, x: number, y: number, tall: number): boolean => Math.abs(at.x - x) < BODY.half + BUCKET.half && y < at.y + BUCKET.tall && y + tall > at.y - BUCKET.tall;

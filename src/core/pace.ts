@@ -1,4 +1,5 @@
 // He never walks slower or faster because of the player, so where he is at any time is known in advance.
+import { cos, sin } from './exact';
 import { smooth } from './physics';
 import { ALARM, BAGS, BLOWER, HIC, LEAN, STEP, UNDERPASS } from './tuning';
 import type { Zone } from './things';
@@ -77,11 +78,11 @@ export class Pace {
 
 /** Trick "lean": -1 steepest up, 1 steepest down, 0 on a level street. */
 export function leanAt(zones: readonly Zone[], x: number): number {
-  return leanPart(zones, x) * Math.sin(x / LEAN.wave);
+  return leanPart(zones, x) * sin(x / LEAN.wave);
 }
 /** Height of the ground, metres. */
 export function groundAt(zones: readonly Zone[], x: number): number {
-  return leanPart(zones, x) * LEAN.hill * Math.cos(x / LEAN.wave);
+  return leanPart(zones, x) * LEAN.hill * cos(x / LEAN.wave);
 }
 function leanPart(zones: readonly Zone[], x: number): number {
   for (const z of zones) if (x > z.from && x < z.to && z.ids.includes('lean')) return smooth(Math.min(x - z.from, z.to - x) / LEAN.ease);

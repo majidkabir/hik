@@ -1,4 +1,5 @@
 // Version 1.4: pigeons. They are in nobody's way. A hic sends them up (live.ts); whoever arrives without one loses his hat to them, and can jump to get it back.
+import { hypot, sin } from './exact';
 import { hangs } from './things';
 import { clamp, lerp, smooth } from './physics';
 import { say, type Run, type Session } from './run';
@@ -33,11 +34,11 @@ export function stepPigeons(run: Run, s: Session): void {
     if (h.back >= PIGEONS.back) { run.hat = undefined; if (!run.fallen) say(run, 'note', h.caught ? 'pigeons.back' : 'pigeons.gave', b.x + TEXT.ahead); }
     return;
   }
-  const k = smooth(h.since / PIGEONS.flies), bob = Math.sin(h.t * 7) * 0.05 * k;
-  h.x = lerp(h.from[0], h.to[0], k); h.y = lerp(h.from[1], h.to[1], k) + clamp(Math.sin(k * Math.PI)) * 0.5 + bob;
+  const k = smooth(h.since / PIGEONS.flies), bob = sin(h.t * 7) * 0.05 * k;
+  h.x = lerp(h.from[0], h.to[0], k); h.y = lerp(h.from[1], h.to[1], k) + clamp(sin(k * Math.PI)) * 0.5 + bob;
   const home = (caught: boolean): void => { h.back = 0; h.caught = caught; h.from = [h.x, h.y]; s.emit({ type: 'hatBack', caught }); };
   if (run.fallen) return;
-  if (k >= 1 && Math.hypot(h.to[0] - b.x, h.to[1] - b.y - BODY.middle) <= BODY.reach) home(true); // he has jumped for it
+  if (k >= 1 && hypot(h.to[0] - b.x, h.to[1] - b.y - BODY.middle) <= BODY.reach) home(true); // he has jumped for it
   else if (run.visit && !run.visit.landed) home(false); // at his own gate he gets it back: he will need it
   else if (b.x - BODY.half > h.to[0] + BODY.reach) { // he has walked under it. Once more, further on; in the end it lets go
     if (++h.n >= PIGEONS.tries) home(false); else { h.from = [h.x, h.y]; h.to = [spot(run), PIGEONS.y]; h.since = 0; }

@@ -1,6 +1,7 @@
 // Section 14: things that hardly ever happen in the street. At most one in a go, whatever evening it is.
 import type { GagId, RareId, RareView, TonightId } from '../contract';
 import { tonightOf } from '../content/tonight';
+import { sin } from './exact';
 import { forget } from './body';
 import { camera } from './camera';
 import { isChalk } from './chalk';
@@ -49,7 +50,7 @@ export function stepRare(run: Run, s: Session): boolean {
     case 'lampWalk': if (near < HOUSE.behindTo || run.visit) run.rare = undefined; break;
     case 'friend': {
       const f = RARE.friend, at = rare.door!, v = run.visit, went = b.x > at || (v?.door === at && v.since !== undefined); // he goes in when Hik goes over
-      if (!went) rare.x = Math.min(at - f.stands, rare.x + run.street.speed(b.x) * STEP + (b.x + f.ahead + f.sways * Math.sin(rare.t * f.slowly) - rare.x) * STEP * f.keepsUp);
+      if (!went) rare.x = Math.min(at - f.stands, rare.x + run.street.speed(b.x) * STEP + (b.x + f.ahead + f.sways * sin(rare.t * f.slowly) - rare.x) * STEP * f.keepsUp);
       if (left > rare.x + HOUSE.width + 1) run.rare = undefined;
       break;
     }

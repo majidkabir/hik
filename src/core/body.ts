@@ -1,5 +1,6 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
+import { square } from './exact';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
 import { ALARM, BAGS, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, SCAFFOLD, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
 
@@ -172,7 +173,7 @@ export function joinIn(b: Body): Hic | undefined {
 }
 
 /** The highest point of the flight he is in. */
-export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
+export const topOf = (b: Body): number => b.y0 + (b.g ? square(b.v0) / (2 * b.g) : 0) || Number.MIN_VALUE;
 
 /** Drops everything he was holding in or had waiting. */
 export function forget(b: Body): void { b.echo = undefined; b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }

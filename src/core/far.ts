@@ -1,5 +1,6 @@
 // Version 1.5, band A (780 to 980 m): what the things further out do to him. Each never ends a walk by itself unless it says so.
 // The same few lines are used by the walk (step.ts) and by the copy of him that looks ahead for the x and the o (marks.ts), so that those cannot lie.
+import { square } from './exact';
 import { climbing } from './far-d';
 import { catchYawn, fly, launch, lieDown, type Body } from './body';
 import type { Live } from './live';
@@ -37,7 +38,7 @@ export function playBall(q: Live, b: Body, emit: Emit): 'kick' | 'header' | 'mis
     if (t > F.gone || (t > 0.3 && ball.y < q.hi)) q.ball = undefined;
     return undefined;
   }
-  ball.x -= F.speed * STEP; ball.y = F.y + F.up * ball.t - F.falls * ball.t ** 2 / 2;
+  ball.x -= F.speed * STEP; ball.y = F.y + F.up * ball.t - F.falls * square(ball.t) / 2;
   if (q.mood) { if (ball.t > F.gone + 1) q.ball = undefined; return undefined; }
   if (Math.abs(ball.x - b.x) <= BODY.half + F.r && b.flying && !b.lying && !b.bed && b.y + BODY.stand >= ball.y - F.r && b.y <= ball.y + F.r) { ball.back = 0; ball.from = [ball.x, ball.y]; q.mood = 'cheer'; q.sat = 0; return 'header'; }
   if (ball.x < b.x - BODY.half - F.r) { q.mood = 'aw'; q.sat = 0; return 'miss'; }

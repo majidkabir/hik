@@ -1,4 +1,5 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
+import { hypot } from './exact';
 import { bark, joinIn, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
@@ -190,7 +191,7 @@ function takeSnacks(run: Run, s: Session): void {
   for (const q of run.snacks) {
     q.t += STEP;
     if (q.taken) { q.taken += STEP / SNACK_TIME; continue; }
-    if (Math.hypot(q.x - b.x, q.y - b.y - BODY.middle) > BODY.reach) continue;
+    if (hypot(q.x - b.x, q.y - b.y - BODY.middle) > BODY.reach) continue;
     if (q.fetch && run.carry) continue; // he has only one hand free
     q.taken = STEP;
     s.emit({ type: 'pickup', id: q.id });

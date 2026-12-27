@@ -1,6 +1,7 @@
 // Section 4: the gate, the key, the number that gets smaller, and the way past the house.
 import type { GagId } from '../contract';
 import { GAGS } from '../content/gags';
+import { square } from './exact';
 import { fly, forget, type Hic } from './body';
 import { homingSpeed } from './home';
 import { atHerDoor, climbOf, sandwichAt } from './wishes';
@@ -68,14 +69,14 @@ export function stepVisit(run: Run, s: Session): Hic | undefined {
 export function missDoor(run: Run, s: Session, hic: Hic): void {
   const v = run.visit!, b = run.body, p = s.progress, counts = run.touched || run.rounds === 0;
   v.since = 0; v.hicAt = b.x; v.homing = false;
-  if (v.wrong !== undefined) { fly(b, 0, 4 * HOUSE.high / HOUSE.flight, 8 * HOUSE.high / HOUSE.flight ** 2, HOUSE.flight); b.sinceHic = 0; s.emit({ type: 'hic', power: 1, how: 'own' }); return; } // there they are
+  if (v.wrong !== undefined) { fly(b, 0, 4 * HOUSE.high / HOUSE.flight, 8 * HOUSE.high / square(HOUSE.flight), HOUSE.flight); b.sinceHic = 0; s.emit({ type: 'hic', power: 1, how: 'own' }); return; } // there they are
   if (run.justYou) v.gag = pickOne(s.random, HOME.plain.filter(id => id !== run.lastGag)); // she stood there as always; what comes now need not be the same every time
   if (hic.how !== 'slip' && !v.home) {
     v.cm = Math.max(HOUSE.bestCm, Math.round((hic.how === 'own' ? HOUSE.due : keyMetres(v, b.x)) * 100));
     s.emit({ type: 'measure', cm: v.cm });
   }
   const gag = GAGS[v.gag], high = gag.path === 'over' ? HOUSE.high : gag.path === 'through' ? HOUSE.through : 0, T = HOUSE.flight;
-  fly(b, 0, 4 * high / T, 8 * high / T ** 2, T);
+  fly(b, 0, 4 * high / T, 8 * high / square(T), T);
   forget(b); b.sinceHic = 0; run.chain = 0; b.head = run.street.head;
   if (counts) {
     if (s.taught && v.door > 0) p.firstDone = true; // he has seen how it goes
@@ -114,5 +115,5 @@ export function dropSandwich(run: Run): void {
   const v = run.visit, snack = run.snacks.find(q => q.id === 'sandwich' && !q.taken);
   if (!snack || !v || v.since === undefined) return;
   const k = Math.min(1, v.since / (HOUSE.flight * HOUSE.sandwichAt)), [dx, y] = HOUSE.sandwichFrom;
-  snack.x = lerp(v.door + dx, run.body.x, k ** 2); snack.y = lerp(y, run.body.y + 0.5, k ** 2);
+  snack.x = lerp(v.door + dx, run.body.x, square(k)); snack.y = lerp(y, run.body.y + 0.5, square(k));
 }

@@ -1,3 +1,4 @@
+import { exp } from './exact';
 import { HIC, NIGHT, PACE, PLACE_ENDS, STARTLE } from './tuning';
 import type { PlaceId } from '../contract';
 
@@ -6,7 +7,7 @@ export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
 export const smooth = (t: number): number => { const v = clamp(t); return v * v * (3 - 2 * v); };
 
 /** Walking speed on a level street. */
-export const walkSpeed = (x: number): number => PACE.slow + PACE.gain * (1 - Math.exp(-Math.max(0, x) / PACE.over));
+export const walkSpeed = (x: number): number => PACE.slow + PACE.gain * (1 - exp(-Math.max(0, x) / PACE.over));
 /** Seconds from a landing to his own next hic. */
 export const ownEvery = (x: number): number => Math.max(HIC.ownFast, HIC.own - (HIC.own - HIC.ownFast) * Math.max(0, x) / HIC.ownFastAt);
 /** How high a hold of this many seconds throws him. */

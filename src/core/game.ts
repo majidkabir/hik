@@ -1,6 +1,7 @@
 // One walk home after another. createGame is all that the app and the tests see of the simulation.
 import type { GameEvent, GameView, LineEvent, ObstacleId, PlaceId, RareId, TonightId, TrickId } from '../contract';
 import { tonightOf } from '../content/tonight';
+import { square } from './exact';
 import { draw } from './evening';
 import { createBody, fly, press, release } from './body';
 import { camera } from './camera';
@@ -167,7 +168,7 @@ function begin(s: Session, seed: number, o: Start): Run {
   };
   s.began = [place, street.spot(door).place];
   ({ left: run.wasLeft, width: run.wasWidth } = camera(run));
-  fly(run.body, DROP.high, 0, 2 * DROP.high / DROP.time ** 2, DROP.time);
+  fly(run.body, DROP.high, 0, 2 * DROP.high / square(DROP.time), DROP.time);
   if (tonight) write(run, 'note', `tonight.${tonight}`, start, undefined, TEXT.tonight); else write(run, 'place', `place${run.place}`, start);
   if (tonight === 'none') run.body.cured = Infinity; // until he is at the wrong door
   if (o.again) run.body.head = AGAIN.head;

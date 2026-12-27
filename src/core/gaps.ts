@@ -1,5 +1,6 @@
 // Section 6, "Gaps": how much time one thing leaves, and how much the next one needs.
 import type { ObstacleId } from '../contract';
+import { exp } from './exact';
 import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
@@ -64,7 +65,7 @@ export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId
 }
 /** `part`: how far it is from one door to the next. The street fills up on the way. */
 export function slackAt(x: number, part = 0.25): number {
-  const d = Math.max(0, x), slack = 1 + GAP.slack * Math.exp(-d / GAP.slackOver) + GAP.early * Math.exp(-d / GAP.earlyOver);
+  const d = Math.max(0, x), slack = 1 + GAP.slack * exp(-d / GAP.slackOver) + GAP.early * exp(-d / GAP.earlyOver);
   return Math.max(GAP.floor, slack * (GAP.rising.find(([to]) => part <= to) ?? GAP.rising[2])[1]);
 }
 /** Seconds between first knowing about a thing and the last moment to touch. */

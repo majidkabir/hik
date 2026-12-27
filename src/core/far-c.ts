@@ -1,4 +1,5 @@
 // Band C (1500 to 1730 m, things-100.md 31 to 38): what the things there do, for the walk (step.ts, live.ts), for the copy that looks ahead (marks.ts) and for the way-finder (way.ts).
+import { cos, hypot, square, tan } from './exact';
 import { hitHeight, type Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
@@ -8,7 +9,7 @@ import { BAGS, BALL, BALLOONS, BODY, BOOM, SCAFFOLD, TRAMPOLINE, UNDERPASS } fro
 export function ballY(ahead: number, tall: boolean): number {
   const top = (high: boolean): number => (high ? BALL.high : BALL.low), half = (high: boolean): number => Math.sqrt(2 * top(high) / BALL.g);
   let t = Math.abs(ahead + (0.6 + 2 * BODY.half) / 2) / BALL.pace, high = tall;
-  while (t > half(high)) { t -= half(high); high = !high; if (t <= half(high)) return top(high) - BALL.g * (half(high) - t) ** 2 / 2; t -= half(high); }
+  while (t > half(high)) { t -= half(high); high = !high; if (t <= half(high)) return top(high) - BALL.g * square(half(high) - t) / 2; t -= half(high); }
   return top(high) - BALL.g * t * t / 2;
 }
 
@@ -20,9 +21,9 @@ export function boomAt(beat: number, since: number): { up: number; warn: number 
   return { up: clamp((t - up - moves - down) / moves), warn: 0 };
 }
 /** Its underside, `d` metres from the post. Infinity where there is none of it. */
-const underside = (up: number, d: number): number => { const a = smooth(up) * BOOM.lean; return d < BOOM.clear || d > Math.cos(a) * BOOM.long ? Infinity : 0.74 + Math.tan(a) * d; };
+const underside = (up: number, d: number): number => { const a = smooth(up) * BOOM.lean; return d < BOOM.clear || d > cos(a) * BOOM.long ? Infinity : 0.74 + tan(a) * d; };
 export function boomHits(q: Live, b: Body): boolean {
-  const thick = BOOM.thick / Math.cos(smooth(q.act) * BOOM.lean), head = b.y + hitHeight(b);
+  const thick = BOOM.thick / cos(smooth(q.act) * BOOM.lean), head = b.y + hitHeight(b);
   for (let i = 0; i <= 4; i++) { const lo = underside(q.act, b.x + BODY.half * (i / 2 - 1) - q.x - BOOM.post); if (head > lo && b.y < lo + thick) return true; }
   return false;
 }
@@ -35,7 +36,7 @@ export function shedHits(q: Live, b: Body): boolean {
 
 /** Does he have the balloons now? Only from the air. */
 export const grabs = (q: Live, b: Body): boolean => q.id === 'balloons' && !q.gone && !q.away && b.flying && !b.floats && !b.bed && !b.lying && !b.nearly && reaches(q.x, b.x, b.y);
-export const reaches = (front: number, x: number, y: number): boolean => Math.hypot(front + BALLOONS.knot - x, BALLOONS.y - y - BODY.middle) <= BODY.reach;
+export const reaches = (front: number, x: number, y: number): boolean => hypot(front + BALLOONS.knot - x, BALLOONS.y - y - BODY.middle) <= BODY.reach;
 
 /** Is he in an underpass, so that what comes out of him comes back? */
 export const echoes = (live: readonly Live[], x: number): boolean => live.some(q => q.id === 'underpass' && !q.away && x > q.x && x < q.x + UNDERPASS.long);

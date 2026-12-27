@@ -832,7 +832,7 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 | | newcomer | ordinary |
 |---|---|---|
 | Falls per 100 met, any thing | 12 or less | 6 or less |
-| Middle walk | 130 to 190 m | 240 to 420 m |
+| Middle walk | 130 to 190 m | 240 to 480 m (420 until 1.5) |
 | 95th percentile | | at most 80 % over version 1.0 (729 m) |
 
 Also moved: the clumsy player of the long tests, from 110 s on any evening to 200, and from 300 m to 450.

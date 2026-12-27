@@ -87,6 +87,7 @@ export interface Run {
   skated?: boolean;                 // and he has had his say about one in this walk
   lain?: Live;                      // version 1.5: the mattress he lies on
   yawning?: boolean;                // he has caught a yawn, and it is not over
+  bunch?: { t: number; off?: number; x: number; y: number }; // band C: the balloons that he has, seconds; 0..1 through leaving him, and where that was
   alarmed?: boolean;                // band C: a car alarm is going, and doubles his own hiccups
   paper?: { t: number; off?: number }; // a newspaper is on his face: seconds, and 0..1 through going
   blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that

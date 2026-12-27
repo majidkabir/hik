@@ -6,6 +6,7 @@ import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from 
 import type { Run } from './run';
 import { boards, type Ride } from './skate';
 import { bedDown, beds, paceIn, splashes, yawns } from './far';
+import { grabs } from './far-c';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEP } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
@@ -36,7 +37,7 @@ class Copy {
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
-    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); }
+    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
     const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');

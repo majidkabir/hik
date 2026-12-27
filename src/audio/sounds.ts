@@ -194,6 +194,8 @@ export const KIT = {
   dingding: () => { const one = (): Buf => hit(0.2, [[1108, 1, 0.1], [1755, 0.45, 0.06], [2960, 0.2, 0.03]], 0.002); return M([one(), 0, 1], [one(), 0.2, 0.85], [one(), 0.4, 0.7]); },
   // band C. A trampoline: the cloth, and all its springs going up after him
   sproing: () => M([air(0.14, [0, 0, 0.15, 1, 1, 0], [0, 420, 1, 900], 0.9), 0, 0.7], [hit(0.14, [[118, 1, 0.08], [241, 0.5, 0.05]], 0.004), 0, 0.8], [u(creak(HI, 0.42, [0, 210, 0.5, 430, 1, 760], [0, 0, 0.1, 1, 0.6, 0.45, 1, 0], [[910, 1, 0.03], [1430, 0.6, 0.02]], 0.03)), 0.03, 0.3]),
+  // band C. Balloons: a hand that finds rubber, twice
+  squeeky: () => { const one = (a: number, b: number, d: number): Buf => u(creak(HI, d, [0, a, 1, b], [0, 0, 0.2, 1, 0.7, 0.6, 1, 0], [[1250, 1, 0.02], [2100, 0.6, 0.015]], 0.02)); return M([one(520, 810, 0.11), 0, 0.8], [one(610, 900, 0.09), 0.13, 0.6]); },
   // band C. A car alarm, small and a long way off: two tones taking turns, six times, tuned to nothing on this street
   weeoo: () => { const one = (f: number): Buf => hit(0.16, [[f, 1, 0.11], [f * 2.01, 0.3, 0.06]], 0.006); return M(...[0, 1, 2, 3, 4, 5].map((i): [Buf, number, number] => [one(i % 2 ? 1130 : 905), i * 0.17, 0.9 - i * 0.08])); },
   brring: () => { const ding = (): Buf => hit(0.24, [[2217, 1, 0.1], [3350, 0.5, 0.07], [4630, 0.25, 0.04]], 0.001); return M([ding(), 0, 0.8], [ding(), 0.1, 1], [ding(), 0.3, 0.75], [ding(), 0.4, 0.95]); },

@@ -39,6 +39,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   beachball: [[0, 'bop']],
   boom: [[0, 'dingding']],
   trampoline: [[0, 'sproing']],
+  balloons: [[0, 'squeeky']],
   // band C into
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
 };
@@ -68,6 +69,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   beachball: ['bop'],
   boom: ['dingding'],
   trampoline: ['sproing'],
+  balloons: ['squeeky'],
   // band C things
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
 };
@@ -308,6 +310,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'boom': if (what === 'bell' && budget.fair('dingding', 4)) hit('dingding', T - 8, { pan: 0.4 }); break;
       // A trampoline: all its springs, going up with him
       case 'trampoline': if (what === 'throw') hit('sproing', T - 5, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
+      // Balloons: a hand on rubber. They leave without a word
+      case 'balloons': if (what === 'grab' && budget.fair('squeeky', 3)) hit('squeeky', T - 9, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
       default: break;
     }

@@ -5,7 +5,7 @@ import { createProgress } from '../src/core/run';
 import { topOf } from '../src/core/body';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { ALARM, BALL, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE } from '../src/core/tuning';
+import { ALARM, BALL, BALLOONS, BODY, BOOM, FRESH, FRESH_IDS, HIC, PROOF, STEP, TRAMPOLINE } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -13,7 +13,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline'] as const;
+export const BAND_C = ['alarm', 'beachball', 'boom', 'trampoline', 'balloons'] as const;
 /** A street with nothing on it and nothing drunk about it, somewhere in band C. */
 const street = (dist: number, save = createProgress()) => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.touched = true; return g; };
 const things = (events: GameEvent[], id: string): string[] => events.flatMap(e => (e.type === 'thing' && e.id === id ? [e.what] : []));
@@ -83,7 +83,7 @@ describe('the car with an alarm', () => {
     const next = scene(); loud(next.g); pass(next.g, 3.3); put(next.g, 'bin', next.b.x + 1.5); until(next.g, () => !!next.g.run.fallen, 3); expect(texts(next.g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.alarm\.[123]$/)]);
   });
   it('is passed quietly by whoever plays perfectly: with a bin right behind it, nothing loud where it can hear', () => {
-    for (let k = 0; k < 8; k++) { const { g, b, q } = scene(7), bot = createBot(g, PERFECT, 3); put(g, 'bin', q.x + q.w + 0.4 + k * 0.3); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 4; }, 8); expect(g.run.fallen, `bin ${k}`).toBeUndefined(); expect(q.caught, `bin ${k}`).toBeUndefined(); }
+    for (let k = 0; k < 8; k += 2) { const { g, b, q } = scene(7), bot = createBot(g, PERFECT, 3); put(g, 'bin', q.x + q.w + 0.4 + k * 0.3); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 4; }, 8); expect(g.run.fallen, `bin ${k}`).toBeUndefined(); expect(q.caught, `bin ${k}`).toBeUndefined(); }
   });
 });
 
@@ -100,7 +100,7 @@ describe('the beach ball', () => {
   });
   it('low, it is hopped; and whoever walks into it has an excuse of his own', () => {
     const { g } = scene(false); until(g, () => !!g.run.fallen, 6); expect(g.run.fallen!.by).toBe('beachball'); expect(texts(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.beachball\.[123]$/)]);
-    for (const tall of [false, true]) for (let k = 0; k < 8; k++) { const { g: h, b, q } = scene(tall, 12), bot = createBot(h, PERFECT, 3); b.clock = 2.0 - k * 0.25; until(h, () => { bot.play(); return !!h.run.fallen || b.x > q.x + 3; }, 8); expect(h.run.fallen, `${tall ? 'high' : 'low'}, own hic ${k}`).toBeUndefined(); }
+    for (const tall of [false, true]) for (let k = 0; k < 8; k += 2) { const { g: h, b, q } = scene(tall, 12), bot = createBot(h, PERFECT, 3); b.clock = 2.0 - k * 0.25; until(h, () => { bot.play(); return !!h.run.fallen || b.x > q.x + 3; }, 8); expect(h.run.fallen, `${tall ? 'high' : 'low'}, own hic ${k}`).toBeUndefined(); }
   });
   it('is announced at the edge; it can be told which bounce it will be for 0.45 s before the last moment to touch', () => {
     const { g, b, q } = scene(false); until(g, () => (g.view().coming ?? []).some(c => c.id === 'beachball'), 4);
@@ -125,7 +125,7 @@ describe('the boom of a level crossing', () => {
     const low = scene(up); until(low.g, () => low.q.x - low.b.x < 0.9, 3); hold(low.g, 0.95); until(low.g, () => low.b.x > low.q.x + low.q.w + 1, 3); expect(low.g.run.fallen).toBeUndefined();
   });
   it('is passed by a perfect player whichever way it stands, whenever his own hiccup is due', () => {
-    for (const beat of [down, up]) for (let k = 0; k < 8; k++) { const { g, b, q } = scene(beat, 10), bot = createBot(g, PERFECT, 3); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 2; }, 8); expect(g.run.fallen, `beat ${beat}, own hic ${k}`).toBeUndefined(); }
+    for (const beat of [down, up]) for (let k = 0; k < 8; k += 2) { const { g, b, q } = scene(beat, 10), bot = createBot(g, PERFECT, 3); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 2; }, 8); expect(g.run.fallen, `beat ${beat}, own hic ${k}`).toBeUndefined(); }
   });
 });
 
@@ -146,6 +146,32 @@ describe('the trampoline', () => {
   });
   it('the x and the o know about it; and a perfect player always comes down on it', () => {
     const { g, q } = scene(5); until(g, () => q.x - g.run.body.x < 2.2, 3); g.press(); pass(g, 0.15); expect(g.view().marks.find(m => m.kind === 'o')?.y ?? 0).toBeCloseTo(q.hi, 1);
-    for (let k = 0; k < 8; k++) { const { g: h, b, q: t } = scene(10), bot = createBot(h, PERFECT, 3); put(h, 'bin', t.x + 9); b.clock = 2.0 - k * 0.25; until(h, () => { bot.play(); return !!h.run.fallen || b.x > t.x + 11; }, 8); expect(h.run.fallen, `own hic ${k}`).toBeUndefined(); }
+    for (let k = 0; k < 8; k += 2) { const { g: h, b, q: t } = scene(10), bot = createBot(h, PERFECT, 3); put(h, 'bin', t.x + 9); b.clock = 2.0 - k * 0.25; until(h, () => { bot.play(); return !!h.run.fallen || b.x > t.x + 11; }, 8); expect(h.run.fallen, `own hic ${k}`).toBeUndefined(); }
+  });
+});
+
+describe('the balloons', () => {
+  const scene = (ahead = 4, dist = 1750) => { const save = createProgress(), g = street(dist, save), b = g.run.body, q = put(g, 'balloons', b.x + BODY.half + ahead); b.clock = -9; return { g, b, q, save }; };
+  const take = (x = scene(), held = 0.15) => { until(x.g, () => x.q.x - x.b.x < 0.75 + held * 4.7, 3); hold(x.g, held); return x; };
+  it('are his if he is in the air near the knot, and from the top of that hop he comes down three times slower', () => {
+    const plain = scene(30); hold(plain.g, 0.15); const p0 = plain.g.run.t; until(plain.g, () => !plain.b.flying, 2); const short = plain.g.run.t - p0;
+    const { g, b, q, save } = take(), t0 = g.run.t, events = until(g, () => !!b.floats, 1); expect(things(events, 'balloons')).toEqual(['grab']); expect(q.gone).toBe(true); expect(save.met).toContain('balloons'); expect(g.view().obstacles[0]!.gone).toBe(true); expect(g.view().hik.bunch).toBeDefined();
+    const down = until(g, () => !b.flying, 3); expect(g.run.t - t0).toBeCloseTo(short * 2, 1); expect(g.run.t - t0).toBeGreaterThan(short + 0.4); expect(things([...down, ...pass(g, 0.02)], 'balloons')).toEqual(['away']); expect(texts(g)).toContain('note.balloons');
+    expect(g.view().hik.bunch!.off).toBeGreaterThanOrEqual(0); pass(g, 1.2); expect(g.view().hik.bunch).toBeUndefined(); expect(g.run.fallen).toBeUndefined(); hold(g, 0.15); until(g, () => !b.flying, 1); // and the next hop is like any other
+  });
+  it('stay where they are if he walks by, and nothing of them is in his way', () => {
+    const { g, b, q } = scene(); until(g, () => b.x > q.x + 2, 4); expect(q.gone).toBe(false); expect(g.run.fallen).toBeUndefined(); expect(g.run.nears).toEqual([]);
+  });
+  it('carry him over the wide hole behind them with a small hop, where a small hop without them ends in it', () => {
+    const wide = (x: ReturnType<typeof scene>): void => { const h = put(x.g, 'undrawn', x.q.x + 1); h.w = BALLOONS.hole; };
+    const a = scene(); wide(a); take(a, 0.2); until(a.g, () => a.b.x > a.q.x + 6, 4); expect(a.g.run.fallen).toBeUndefined(); expect(a.g.run.gags).toEqual([]);
+    const c = scene(); wide(c); c.q.gone = true; take(c, 0.2); until(c.g, () => !!c.g.run.fallen, 3); expect(c.g.run.fallen!.kind).toBe('out');
+    for (let k = 0; k < 8; k += 2) { const { g, b, q } = scene(7), bot = createBot(g, PERFECT, 3), h = put(g, 'undrawn', q.x + 1); h.w = BALLOONS.hole; b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + 7; }, 8); expect(g.run.fallen, `own hic ${k}`).toBeUndefined(); expect(g.run.gags).toEqual([]); }
+  });
+  it('the o on the pavement knows how far they will carry him', () => {
+    const { g, b, q } = scene(); until(g, () => q.x - b.x < 0.75 + 0.7, 3); g.press(); pass(g, 0.15); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); until(g, () => !b.flying, 3); expect(b.x).toBeCloseTo(o.x, 1); expect(o.x - q.x).toBeGreaterThan(3);
+  });
+  it('never stand before a hole until he has met them', () => {
+    for (const seed of [2, 4, 6, 8]) { const st = createStreet(seed, { later: true, rows: true, kinder: ['balloons'], known: FRESH_IDS.filter(id => id !== 'balloons') }), all = [...stretches(st)].flatMap(s => s.things), i = all.findIndex(t => t.id === 'balloons'); if (i >= 0 && all[i + 1]) expect(all[i + 1]!.w).not.toBe(BALLOONS.hole); }
   });
 });

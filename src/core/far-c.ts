@@ -2,7 +2,7 @@
 import { hitHeight, type Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
-import { BALL, BODY, BOOM, TRAMPOLINE } from './tuning';
+import { BALL, BALLOONS, BODY, BOOM, TRAMPOLINE } from './tuning';
 
 /** Metres of air under a beach ball whose front is `ahead` metres in front of his toes. `tall`: it is at the top of a high bounce where they meet; otherwise of a low one. */
 export function ballY(ahead: number, tall: boolean): number {
@@ -32,3 +32,7 @@ export function shedHits(q: Live, b: Body): boolean {
   const { shed, ends, wall, roof } = TRAMPOLINE, at = clamp(b.x - q.x, shed, ends), half = (ends - shed) / 2;
   return b.x + BODY.half > q.x + shed && b.x - BODY.half < q.x + ends && b.y < wall + (roof - wall) * (1 - Math.abs(at - shed - half) / half);
 }
+
+/** Does he have the balloons now? Only from the air. */
+export const grabs = (q: Live, b: Body): boolean => q.id === 'balloons' && !q.gone && !q.away && b.flying && !b.floats && !b.bed && !b.lying && !b.nearly && reaches(q.x, b.x, b.y);
+export const reaches = (front: number, x: number, y: number): boolean => Math.hypot(front + BALLOONS.knot - x, BALLOONS.y - y - BODY.middle) <= BODY.reach;

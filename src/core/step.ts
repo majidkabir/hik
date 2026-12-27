@@ -10,11 +10,12 @@ import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
+import { grabs } from './far-c';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, WORDED } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, WORDED } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -76,7 +77,7 @@ export function step(run: Run, s: Session): void {
   if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
   for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
-  alarms(run, s);
+  alarms(run, s); floats(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -244,6 +245,16 @@ function papers(run: Run, s: Session): void {
   if (p.off === undefined) { if (p.t >= NEWS.blind) { p.off = 0; s.emit({ type: 'thing', id: 'newspaper', what: 'off' }); } return; }
   p.off += STEP / NEWS.off;
   if (p.off >= 1) { run.paper = undefined; note(run, 'newspaper'); }
+}
+/** Band C, balloons: he has them from the air, and when his feet are on something again they are off by themselves. */
+function floats(run: Run, s: Session): void {
+  const b = run.body, had = run.bunch;
+  for (const q of run.live) if (grabs(q, b)) { b.floats = true; q.gone = true; run.bunch = { t: 0, x: b.x, y: b.y }; did(run, s, q, 'grab'); }
+  if (!had) return;
+  had.t += STEP;
+  if (b.floats) { had.x = b.x; had.y = b.y; return; }
+  if (had.off === undefined) { had.off = 0; s.emit({ type: 'thing', id: 'balloons', what: 'away' }); note(run, 'balloons'); }
+  if ((had.off += STEP / BALLOONS.away) >= 1) run.bunch = undefined;
 }
 /** Band C, a car alarm: a loud hic set it off (live.ts, hear). For as long as it goes on his own hiccups are twice as high, and whatever happens to him then is the car's fault. */
 function alarms(run: Run, s: Session): void {

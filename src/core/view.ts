@@ -77,7 +77,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    paper: run.paper && { ...run.paper }, yawn: b.yawn, loud: b.loud, slides: b.slide,
+    paper: run.paper && { ...run.paper }, yawn: b.yawn, loud: b.loud, bunch: run.bunch && { ...run.bunch, strain: b.floats && b.vy <= 0 ? clamp(-b.vy / 1.5) : 0 }, slides: b.slide,
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
     due: dueOf(run, part), board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
   };

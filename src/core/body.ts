@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { ALARM, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, TRAMPOLINE, WATER } from './tuning';
+import { ALARM, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, TRAMPOLINE, WATER } from './tuning';
 
 /** Band C: how high one of his own comes out now. Twice as high while a car alarm is going. */
 const own = (b: Body, height: number): number => (b.loud ? height * ALARM.times : height);
@@ -22,6 +22,7 @@ export interface Body {
   lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
+  floats?: boolean;       // band C: he has balloons in his hand, and comes down so much slower
   loud?: number;          // band C: seconds for which a car alarm still doubles his own hiccups
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
@@ -67,7 +68,7 @@ export function launch(b: Body, height: number): void {
   fly(b, 0, upSpeed(height), HIC.gravity, airTime(height));
 }
 export function fly(b: Body, y0: number, v0: number, g: number, time: number): void {
-  b.flying = true; b.airT = 0; b.airFor = time; b.y0 = y0; b.v0 = v0; b.g = g; b.y = y0; b.vy = v0;
+  b.floats = undefined; b.flying = true; b.airT = 0; b.airFor = time; b.y0 = y0; b.v0 = v0; b.g = g; b.y = y0; b.vy = v0;
 }
 export function letOut(b: Body, hic: Hic): void {
   b.slipped = hic.how === 'slip';
@@ -149,6 +150,11 @@ export function bark(b: Body): Hic | undefined {
   return { how: 'own', height: own(b, HIC.low) };
 }
 
+/** Seconds until his feet touch. */
+export function untilDown(b: Body): number {
+  const left = b.airFor - b.airT, up = b.floats ? Math.max(0, b.v0 / b.g - b.airT) : left;
+  return up + (left - up) * BALLOONS.slower;
+}
 /** The highest point of the flight he is in. */
 export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
 
@@ -169,10 +175,10 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.bed) { stepInBed(b); return undefined; }
   if (b.lying) return stepLying(b);
   if (b.flying) {
-    b.airT += STEP;
+    b.airT += b.floats && !b.nearly && b.airT >= b.v0 / b.g ? STEP / BALLOONS.slower : STEP;
     if (b.nearly) { [b.x, b.y] = rideAt(b.nearly, b.airT); if (b.airT < b.airFor - 1e-9) return undefined; b.nearly = undefined; }
     if (b.airT < b.airFor - 1e-9) { b.y = b.y0 + b.airT * (b.v0 - b.g * b.airT / 2); b.vy = b.v0 - b.g * b.airT; return undefined; }
-    b.flying = false; b.y = 0; b.vy = 0; b.clock = b.head; b.head = 0; b.sinceLand = 0;
+    b.flying = false; b.floats = undefined; b.y = 0; b.vy = 0; b.clock = b.head; b.head = 0; b.sinceLand = 0;
     if (b.waiting && !b.yawn) return { how: 'let', height: b.waiting };
   }
   if (b.yawn) { b.waiting = 0; b.clock = 0; return undefined; } // not one, of any kind

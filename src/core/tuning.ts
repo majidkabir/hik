@@ -128,6 +128,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
   // band C sizes
+  balloons: { w: 0.5, lo: 0, hi: 0.3 }, // the railing that they are tied to. It is beside the way
   trampoline: { w: 1.6, lo: 0, hi: 0.5 }, // the trampoline alone. Its garden shed is behind it (TRAMPOLINE)
   boom: { w: 2.65, lo: 0.74, hi: 0.88 }, // the boom of a level crossing when it is down. The post is beside the way
   beachball: { w: 0.6, lo: 0, hi: 0.6 }, // the ball itself, on the pavement. How high it is where: far-c.ts
@@ -152,7 +153,8 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle';
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle'
+  | 'balloons+undrawn'; // band C
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
@@ -229,19 +231,27 @@ export const BOOM = { wakes: 7, pace: 4.65, up: 1.7, warn: 0.5, moves: 0.3, down
  * from `shed` to `ends` metres behind its front edge, `wall` metres high at its sides and `roof` in the middle. When it has thrown him, neither is in his way any more. `rings`: seconds that it rings, for the eye.
  */
 export const TRAMPOLINE = { throws: 4, shed: 2.6, ends: 4.3, wall: 1.66, roof: 2.3, drawn: 2.0, rings: 0.7 };
+/**
+ * Three balloons tied to a railing. Whoever is in the air within reach of the knot (`knot` metres behind the front edge, `y` up; on his feet he cannot reach it) has them, and from the top of that hop on he comes down `slower` times slower.
+ * When his feet touch they are off, in `away` seconds. Nothing of them is in his way. Once he knows them they also stand right in front of a hole `hole` metres wide: a small hop at the balloons carries him over it, and so does the longest hiccup there is without them.
+ */
+export const BALLOONS = { knot: 0.12, y: 1.5, slower: 3, away: 1.1, hole: 3.2 };
 /** Who comes towards him. */
 export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, beachball: BALL };
+PAIR_GAP['balloons+undrawn'] = 0.1;
 Object.assign(FRESH, {
   beachball: { from: 1630, first: 'beachball' },
   boom: { from: 1600, first: 'boom' },
+  balloons: { from: 1730, first: 'balloons', then: ['balloons+undrawn'] },
   trampoline: { from: 1540, first: 'trampoline' },
   alarm: { from: 1570, first: 'alarm' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
-HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm', 'beachball', 'boom', 'trampoline');
+HARMLESS.push('alarm', 'balloons'); SOFT.push('alarm', 'balloons'); WORDED.push('alarm', 'balloons', 'beachball', 'boom', 'trampoline');
 COMING_FAR.beachball = 0.5;
 Object.assign(ROOM, {
   alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears
   beachball: { entry: 0.75, exit: 0.5 },
+  balloons: { entry: 0.5, exit: 0.3, trail: 4 }, // behind them: where he comes down if he has taken them in a small hop
   boom: { entry: 0.3, exit: 0.5 }, // no single hop is asked for
   trampoline: { entry: 0.7, exit: 1.35 }, // behind it: until he is down again
 } satisfies typeof ROOM);

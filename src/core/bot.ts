@@ -1,5 +1,6 @@
 // Plays the game with the same two calls that a thumb has. It only knows what is on the screen.
 import type { Game } from './game';
+import { untilDown } from './body';
 import { camera } from './camera';
 import { Pace } from './pace';
 import { createRandom, type Random } from './random';
@@ -117,8 +118,8 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
   const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
   pace.loud = b.loud ?? 0; // band C
   const start: Foothold = {
-    land: b.flying ? b.airFor - b.airT : -b.sinceLand, own: true, press: 0, hics: [],
-    hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g) } : { t: -9, hold: 0, height: 0 },
+    land: b.flying ? untilDown(b) : -b.sinceLand, own: true, press: 0, hics: [],
+    hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g), ...(b.floats ? { slow: Math.max(0, b.v0 / b.g - b.airT) } : {}) } : { t: -9, hold: 0, height: 0 },
     pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn,
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;

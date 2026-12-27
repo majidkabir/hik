@@ -2,6 +2,7 @@
 import type { GameView } from '../contract';
 import { type Cam } from './ground';
 import { isBig } from './juice';
+import { lightsOn } from './feats';
 import type { Eve } from './eve-colours';
 import { eveWindow } from './eves';
 import { turned } from './lettering';
@@ -85,7 +86,7 @@ export class Backdrop {
       for (let i = Math.floor((cam - 90 * s) / W); i * W - cam < c.w + 90 * s; i++) {
         const X = i * W - cam; if (look === 5 || X > x1 + 90 * s || X + W < x0 - 90 * s) continue;
         const t = this.tile('f', look, i, late, c, words); ctx.save(); if (look < 3) ctx.globalAlpha *= 0.78; ctx.translate(X, G.top); ctx.scale(1, -1); ctx.drawImage(t.c, -t.pad * s, -t.top * s, t.c.width / this.q, t.c.height / this.q); ctx.restore();
-        if (look === 1 || look === 3 || isBig(v.hik) || v.home || (v.house?.climb ?? 0) >= 4 || (v.tonight && WINDOWS.has(v.tonight))) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, G.top - sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7 + Math.round(sl.x) * 4, c, v, still, true);
+        if (look === 1 || look === 3 || lightsOn(v) !== undefined || v.home || (v.house?.climb ?? 0) >= 4 || (v.tonight && WINDOWS.has(v.tonight))) for (const sl of t.slots) if (X + sl.x * s > x0 - 40 && X + sl.x * s < x1 + 40) this.slot(ctx, p, look, late, X + sl.x * s, G.top - sl.y * s, sl.w * s, sl.h * s, sl.kind, sl.k + i * 7 + Math.round(sl.x) * 4, c, v, still, true);
       }
       p.begin(3 + (still ? 0 : c.step)); p.line({ closed: false, p: Array.from({ length: 40 }, (_, i) => i % 2 ? G.top - 3 + hash(i, 4) * 1.6 : lerp(x0 - 5, x1 + 5, i / 38)) }, look === 5 ? 1.8 : 2.8, P.line, 1);
     }
@@ -127,10 +128,10 @@ export class Backdrop {
     return true;
   }
   private slot(ctx: Ctx, p: Pen, look: Look, late: boolean, x: number, y: number, w: number, h: number, kind: string, k: number, c: Cam, v: GameView, still: boolean, far: boolean): void {
-    if (x < -40 || x > c.w + 40) return; const hik = (v.hik.x - c.camX) * c.ppm, d = x - hik, P = PAL[look], id = far ? '' : `${look}:${Math.round((x / c.ppm + v.camX * NEAR) * 8)}:${Math.round((c.ground - y) / c.ppm)}`, big = isBig(v.hik) && v.hik.sinceHic < 1;
+    if (x < -40 || x > c.w + 40) return; const hik = (v.hik.x - c.camX) * c.ppm, d = x - hik, P = PAL[look], id = far ? '' : `${look}:${Math.round((x / c.ppm + v.camX * NEAR) * 8)}:${Math.round((c.ground - y) / c.ppm)}`, on = lightsOn(v), big = on !== undefined; // the biggest hiccup there is, a new record, another 500 m (feats.ts)
     if (v.home && v.home.phase !== 'out' && kind !== 'quiet' && kind !== 'who') { this.panes.push([x, y, w, h, k, far, kind]); if (v.home.phase === 'dark' || v.home.phase === 'hic') return; } // they are drawn when it is dark, see home.ts
     if ((v.house?.climb ?? 0) >= 4 && v.house!.phase !== 'behind' && v.house!.phase !== 'waiting' && look !== 3 && this.lit(p, look, late, x, y, w, h, kind, k, 0.5, true, far)) return; // everybody has come to see it
-    if (big && look !== 3 && this.lit(p, look, late, x, y, w, h, kind, k, v.hik.sinceHic, still, far)) return;
+    if (big && look !== 3 && this.lit(p, look, late, x, y, w, h, kind, k, on!, still, far)) return;
     if (kind === 'lamp') { const on = big || still || (Math.floor(v.t * 1.6 + hash(k, 1) * 4) % 2 === 0); p.begin(k); p.amp = 0; p.shape(circle(x, y, 4.6), on ? '#fff3b0' : '#ff6a10', 1.6, '#0f0b38'); if (on && !far) { ctx.globalAlpha = 0.28; p.fill(circle(x, y, 11), '#ffd24a'); ctx.globalAlpha = 1; } return; }
     p.amp = 0; if (kind === 'face') { if (!far && (big || Math.abs(d) < c.ppm * 1.1)) { const k0 = w; p.begin(k); p.fill(circle(x, y + k0 * 2, k0 * 19, k0 * 9), big ? '#ffe14d' : '#ff7a1a'); coneFace(p, x, y, k0, h / (c.ppm / 100), clamp(-d / 40, -1, 1), 2.4, '#1a1440'); } return; }
     if (v.tonight === 'dark' && (kind === 'curtain' || kind === 'eye')) this.candles.push([x, y, w * (far ? -1 : 1), k]);
@@ -158,7 +159,7 @@ function sun(ctx: Ctx, c: Cam, G: { top: number }, v: GameView, still: boolean):
   const x = c.w * 0.66, y = lerp(G.top, c.ground, 0.455), r = c.w * 0.2, p = new Pen(ctx); p.amp = still ? 0 : 1.2; p.begin(3);
   ctx.globalAlpha = 0.35; p.fill(circle(x, y, r * 1.22), '#ffe9a8'); ctx.globalAlpha = 0.9; p.fill(circle(x, y, r), '#ffd45e'); ctx.globalAlpha = 0.5; p.line(circle(x, y, r * 0.97), 7, '#ff9d3c'); p.line(circle(x + 2, y - 1, r * 0.9), 3, '#ffb54a'); ctx.globalAlpha = 1;
   const hx = (v.hik.x - c.camX) * c.ppm, hy = c.ground - (v.hik.y + 0.7) * c.ppm, a = Math.atan2(hy - y, hx - x);
-  const awake = isBig(v.hik) && v.hik.sinceHic < 1, E = awake ? 1.3 : 1; // that one even the sun heard
+  const awake = lightsOn(v) !== undefined, E = awake ? 1.3 : 1; // that one even the sun heard
   const m = v.home; if (m && (m.phase === 'hic' || (m.phase === 'dark' && m.t > 6.6))) { for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.02; p.line({ closed: false, p: [ex - r * 0.22, ey, ex, ey + r * 0.1, ex + r * 0.22, ey] }, 3.6, '#8c4a25'); } p.line({ closed: false, p: [x - r * 0.12, y + r * 0.42, x, y + r * 0.45, x + r * 0.14, y + r * 0.42] }, 3.4, '#8c4a25'); return; } // at last
   for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.08; p.fill(circle(ex, ey, r * 0.25 * E, r * 0.22 * E), '#fffdf2'); p.line(circle(ex, ey, r * 0.25 * E, r * 0.22 * E), 2, '#8c4a25'); p.fill(circle(ex + Math.cos(a) * r * 0.12, ey + Math.sin(a) * r * 0.1, r * (awake ? 0.055 : 0.09)), '#5a2c18'); p.line({ closed: false, p: [ex - r * 0.27, ey - r * 0.3 * E * E, ex, ey - r * 0.33 * E * E, ex + r * 0.27, ey - r * 0.3 * E * E] }, 3, '#8c4a25'); }
   if (v.night > 1 && !awake) for (const k of [-1, 1]) { const ex = x + k * r * 0.33, ey = y - r * 0.08; p.fill({ closed: true, p: [ex - r * 0.27, ey - r * 0.24, ex + r * 0.27, ey - r * 0.24, ex + r * 0.26, ey - r * 0.02, ex - r * 0.26, ey - r * 0.02] }, '#ffc04a'); p.line({ closed: false, p: [ex - r * 0.26, ey - r * 0.02, ex, ey, ex + r * 0.26, ey - r * 0.02] }, 2.6, '#8c4a25'); p.line({ closed: false, p: [ex - r * 0.17, ey + r * 0.29, ex, ey + r * 0.34, ex + r * 0.17, ey + r * 0.29] }, 2, '#8c4a25'); } // the sun has not slept either
@@ -185,8 +186,8 @@ function walkers(ctx: Ctx, p: Pen, c: Cam, G: { top: number }, v: GameView, stil
 }
 function margin(p: Pen, c: Cam, v: GameView, still: boolean, x0: number, quiet: [number, number][]): void { // the red line down the side of the page, and people asking who that is
   const x = c.w * 0.085; if (x0 < x) { p.begin(4); p.amp = still ? 0 : 0.5; for (const d of [0, 5]) p.line({ closed: false, p: [x + d, 0, x + d + 0.6, c.ground * 0.3, x + d - 0.4, c.ground * 0.7, x + d, c.ground - 3] }, 2, '#e4626f', 1); }
-  if (isBig(v.hik) && v.hik.sinceHic < 1) for (let i = Math.floor(v.camX * 0.5 / 1.05); i * 1.05 - v.camX * 0.5 < 7; i++) { // no windows here. Somebody presses hard with a ballpoint
-    const X = (i * 1.05 - v.camX * 0.5) * c.ppm, d = 0.04 + 0.12 * hash(i, 12), k = still ? 1 : clamp((v.hik.sinceHic - d) / 0.07); if (k <= 0 || X < x) continue; const g = (34 + 34 * hash(i, 13)) * (c.w / 390) * (2 - k); drawText(p.ctx, '!', X, c.ground - (3.55 + 0.9 * hash(i, 14)) * c.ppm, g, { color: '#1b36b0', weight: 0.2, seed: i, drunk: 3 });
+  const on = lightsOn(v); if (on !== undefined) for (let i = Math.floor(v.camX * 0.5 / 1.05); i * 1.05 - v.camX * 0.5 < 7; i++) { // no windows here. Somebody presses hard with a ballpoint
+    const X = (i * 1.05 - v.camX * 0.5) * c.ppm, d = 0.04 + 0.12 * hash(i, 12), k = still ? 1 : clamp((on - d) / 0.07); if (k <= 0 || X < x) continue; const g = (34 + 34 * hash(i, 13)) * (c.w / 390) * (2 - k); drawText(p.ctx, '!', X, c.ground - (3.55 + 0.9 * hash(i, 14)) * c.ppm, g, { color: '#1b36b0', weight: 0.2, seed: i, drunk: 3 });
   }
   const hx = (v.hik.x - c.camX) * c.ppm, hy = c.ground - (v.hik.y + 1.45) * c.ppm, b = '#3a55c8', cyc = Math.floor(v.camX / 14) % 3; if (v.camX % 14 > 9 || isBig(v.hik) || quiet.some(([a, z]) => a < hx + 100 && z > hx - 42)) return; // never across something that is there to be read
   const q = cyc === 0 ? spline([[hx + 74, hy - 70], [hx + 40, hy - 62], [hx + 16, hy - 22]], false) : cyc === 1 ? spline([[hx - 30, hy - 92], [hx - 24, hy - 54], [hx - 5, hy - 24]], false) : spline([[hx + 60, hy - 100], [hx + 6, hy - 96], [hx + 4, hy - 28]], false);

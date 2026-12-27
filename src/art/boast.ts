@@ -3,7 +3,7 @@ import type { GameView, Lang } from '../contract';
 import { crewWidth, drawCrew } from './crew';
 import type { Cam } from './ground';
 import { canvas, Pen, poly } from './pen';
-import { culpritOf, ringOf } from './ring';
+import { culpritOf, ringOf, settle } from './ring';
 import { SLIP } from './wishes';
 
 const COMES = 0.9, MEANT = 0.65; // seconds after the fall; and seconds that it has been there before a finger can mean it: to see it, read it and get there takes longer, and whoever taps sooner says "again"
@@ -19,7 +19,8 @@ export const POST = 1.27;
  */
 export function boastSpot(v: GameView, o: { w: number; h: number }, ground: number, n: number, fresh: boolean): Spot | undefined {
   const t = v.hik.fall?.t ?? 0; if (t < COMES || v.home) return undefined;
-  const u = Math.min(o.w / 390, o.h / 700), ppm = o.w / v.streetW, cam: Cam = { ref: o.w / 6.2, w: o.w, h: o.h, ppm, ground, camX: v.camX, dpr: 1, bottom: 0, calm: true, step: 0 }, q = culpritOf(v), ring = q && ringOf(q, cam, (v.hik.x - v.camX) * ppm);
+  const sits = settle(v); if (sits.pan > 0.001) v = { ...v, camX: v.camX - sits.pan }; // the page has slid, and what the ring is round with it
+  const u = Math.min(o.w / 390, o.h / 700), ppm = o.w / v.streetW, cam: Cam = { ref: o.w / 6.2, w: o.w, h: o.h, ppm, ground, camX: v.camX, dpr: 1, bottom: 0, calm: true, step: 0 }, q = culpritOf(v), ring = q && ringOf(q, cam, (v.hik.x + sits.dx - v.camX) * ppm);
   const right = o.w - 10 * u, low = ground - 12 * u, top = v.wishes?.length ? ground - SLIP * ppm + 7 * u : ground - 4 * ppm;
   // A lamp is more than what the ring is round: its post stands to the right of that, and the card lay across it. So: clear of the post and with air round the ring; where that leaves no button a thumb can hit, as close to the ring as before
   const spots = (wide: number, air: number, post: number): Spot[] => {

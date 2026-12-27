@@ -74,8 +74,9 @@ describe('on his body', () => {
   it('with calm motion nothing jumps: he stares, and that is the sign', () => {
     const g = emptyStreet(100); pass(g, 0.7);
     const plain = poseOf(walking(g), true, 0, extra), poses = [0.5, 0.44, 0.33, 0.2, 0.05, 0].map(due => poseOf(walking(g, due), true, 0, extra));
-    for (const p of poses) { expect(p).toEqual(poses[0]); expect(p.eyes).toBe('wide'); expect(p.body).toBe(plain.body); expect(p.hat).toEqual(plain.hat); }
+    for (const p of poses) { expect(p).toEqual(poses[0]); expect(p.eyes).toBe('wide'); }
     expect(poses[0]).not.toEqual(plain);
+    expect(poses[0]!.hat[1]).toBeGreaterThan(plain.hat[1] + 10); expect(poses[0]!.cheekL).toBeGreaterThan(5); // version 1.3, art: the still sign has to be caught from the corner of an eye, so it is on his outline: the hat hangs clear of his head, the cheeks are out. One picture for the whole half second
   });
   it('not while he holds one in: that face is his own', () => {
     const g = emptyStreet(100); pass(g, 0.7); g.press(); pass(g, 0.3);

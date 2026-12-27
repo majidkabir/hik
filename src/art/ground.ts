@@ -1,6 +1,6 @@
 // The pavement, everything written on it, the x and the o, and the red pencil. All in CSS pixels.
 import type { GameView, Mark, ObstacleView, PavementText } from '../contract';
-import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, type Pen, poly, S, seg, type Shape, Shelf, smooth, spline, stroke } from './pen';
+import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, Pen, poly, S, seg, type Shape, Shelf, smooth, spline, stroke } from './pen';
 import { drawText, fromRight, layout, measureText, script, strokesOf, type TextOpts, turned, unturn } from './lettering';
 import { crewIsOut } from './crew-walk';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
@@ -56,7 +56,6 @@ export function drawPavement(ctx: Ctx, p: Pen, c: Cam, look: Look, x0: number, x
   }
   if (view.paused !== undefined) { if (D > 200 && !proper && !crewIsOut(view)) { p.halo = 0; p.mono = ''; p.amp = 0; const z = c.w * 0.15; hopscotch(ctx, p, c.w * 0.12, c.ground + D * 0.88 - z - 24, z, PAL[look].shadow, 3); } } // somebody has to pass the time
   else if (!proper && !written) litter(ctx, p, c, look, m0, m1, D, free);
-  ownChalk(ctx, p, c, view, hill);
   if (look === 4) { ctx.globalAlpha = 0.55; ctx.lineWidth = 1.1; ctx.strokeStyle = BIRO; ctx.beginPath(); const J = (9 * c.ppm) / 62, g0 = Math.floor(c.camX * c.ppm / J), g1 = g0 + c.w / J + 3; for (let i = g0; i < g1; i++) { const X = i * J - c.camX * c.ppm; if (X < x0 - 12 || X > x1 || pits.some(([a, b]) => X > a - 10 && X < b + 2)) continue; const y = hill(X); ctx.moveTo(X + 8, y + 3); ctx.lineTo(X + 2 + hash(i, 1) * 3, y + 17 + 5 * hash(i, 2)); } ctx.stroke(); ctx.globalAlpha = 1; }
   p.halo = 0; p.mono = ''; for (const [a, b] of pits) if (b > x0 - 20 && a < x1 + 20) hole(ctx, p, a, b, hill(a), hill(b), holeDepth(c), look === 4 ? BIRO : INK, c.w / 390);
   // the line he walks on
@@ -117,8 +116,8 @@ export function lidMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number, since: num
   for (const k of m.big ? [1, 1.62] : [1]) { const o = circle(x, cy, 19 * u * k, 7.4 * u * k); p.begin(41); p.line(o, w + 3.4 * u, PAPER, 1); p.begin(41 + c.step); p.line(o, k > 1 ? w * 0.8 : w, RED, 0.7); }
   void ctx;
 }
-export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
-  if (m.edge) { const X = sx(c, m.x); ctx.save(); ctx.translate(X, y + 20); ctx.scale(0.5, 0.5); ctx.translate(-X, -y - 20); drawMark(ctx, p, c, { ...m, edge: false }, y); ctx.restore(); return; } // still to come: waits at the edge, half size
+export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number, dy = 0): void { // dy: out of the way of the other one (apart())
+  if (dy) y += dy; if (m.edge) { const X = sx(c, m.x); ctx.save(); ctx.translate(X, y + 20); ctx.scale(0.5, 0.5); ctx.translate(-X, -y - 20); drawMark(ctx, p, c, { ...m, edge: false }, y); ctx.restore(); return; } // still to come: waits at the edge, half size
   const x = sx(c, m.x), s = clamp(m.strength), k = (m.kind === 'coneX' ? 10 : 13) * (0.78 + 0.3 * s) * (c.w / 390), cy = y + (m.bump ? 38 : 20) * (c.w / 390);
   p.halo = 0; p.amp = c.calm ? 0 : 0.8;
   const X = [[-k, -k * 0.8, 0, 0, k, k * 0.86], [k, -k * 0.86, 0, 0, -k * 1.02, k * 0.8]].map((q) => ({ closed: false, p: q.map((v, i) => v + (i % 2 ? cy : x)) }));
@@ -144,6 +143,12 @@ export function drawMark(ctx: Ctx, p: Pen, c: Cam, m: Mark, y: number): void {
   ctx.globalAlpha = 1;
 }
 
+/** The x and the o on the pavement can come to the same spot. Then the o goes up as far as the line allows and the x goes down under it, by so many pixels each, and they pass each other. */
+export function apart(c: Cam, marks: Mark[]): [x: number, o: number] {
+  const u = c.w / 390, x = marks.find((m) => m.kind === 'x' && m.y === undefined && !m.edge), o = marks.find((m) => m.kind === 'o' && m.y === undefined && !m.edge); if (!x || !o) return [0, 0];
+  const f = smooth((46 * u - Math.abs(sx(c, x.x) - sx(c, o.x))) / (17 * u)); return f <= 0 ? [0, 0] : o.bump ? [-6 * u * f, 9 * u * f] : [(o.big ? 34 : 22) * u * f, -5 * u * f];
+}
+
 // ---------- writing ----------
 const STYLE: Record<PavementText['style'], { size: number; weight: number; color: string; top: number; stick: boolean; double?: boolean; max: number }> = {
   title: { size: 148, weight: 0.19, color: INK, top: 0.24, stick: false, max: 9 }, place: { size: 43, weight: 0.17, color: INK, top: 0.2, stick: false, max: 9 }, note: { size: 24, weight: 0.12, color: INK, top: 0.15, stick: false, max: 0.9 },
@@ -157,7 +162,8 @@ export interface Box { key: string; x: number; y: number; w: number; h: number; 
 // Room is made by leaving out, first how far home was, then the old record; only then by writing smaller. Nothing on the page goes under 18 px if it can be helped.
 const BEST = ['best', 'lastShort', 'lastPast', 'lastSame', 'sittingShort', 'sittingPast', 'sittingSame']; // one of them at most: the old record, or what is said about the chalk (src/core/chalk.ts)
 const FITS: [number, string[]][] = [[1, []], [0.94, []], [0.88, []], [0.8, []], [1, ['homeWas']], [0.88, ['homeWas']], [0.88, ['homeWas', ...BEST]], [0.78, ['homeWas', ...BEST]], [0.68, ['homeWas', ...BEST]]];
-export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string, low = 0, crew?: number): Box[] { // low: how far down a sloping street the ring reaches. crew: where the hats of the number begin (crew-walk.ts); it is the score, and nothing is written over it
+export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look: Look, under: boolean, holes: [number, number][], lesson: boolean, tr: (k: string, v?: Record<string, string | number>) => string, low = 0, crew?: number, more: { alone?: boolean; soon?: boolean; shifts?: Map<PavementText, number> } = {}): Box[] { // low: how far down a sloping street the ring reaches. crew: where the hats of the number begin (crew-walk.ts); it is the score, and nothing is written over it. alone: something to be proud of has the pavement to itself (featWords). soon: it is about to: only the chalk he is walking towards is still written. shifts: chalk that has moved out of a hole, in pixels
+  const { alone, soon, shifts } = more; if (alone) return []; if (soon) texts = texts.filter(chalky);
   const u = Math.min(c.w / 390, (c.h - c.ground) / 255), D = c.h - c.ground, m = 16, floor = crew ?? Math.min(c.h - c.bottom - 2, c.ground + D * 0.885); let rows: Row[] = []; if (texts.some((t) => t.style === 'excuse')) texts = texts.filter((t) => t.style === 'excuse' || t.style === 'score'); // he has the page to himself
   for (const [shrink, without] of FITS) { // the longest excuse, in Danish, on the shortest phone, still fits
     if (shrink === 0.8 && u < 0.86) continue; rows = []; // on a small telephone that would be too small
@@ -173,16 +179,19 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
       if (fromRight()) x = chalky(t) ? x - L.width - 28 : x > right ? (t.t > 0.02 && !st.stick && x > c.w * 0.75 ? x : right) : x >= edge - 1 || (st.stick && x + L.width > -60) ? right : right + x - edge; // the first word is the one at the right: whole on the page from the first moment, it stands at that side for as long as others stand at the left, and leaves with the street
       else if (st.stick && x < c.w && x + L.width > -60) x = clamp(x, m, right); // what matters stays on the page
       if (x > c.w + 10 || x + L.width < -20) continue;
+      if (chalky(t)) { const sat = t.style === 'last', k = c.ppm / 100; rows.push({ t, text, x: sat ? x + (fromRight() ? 22 - 46 * k : 68 * k) : x, y: sat ? c.ground + Math.max(D * 0.17, 40 * u) : Math.min(c.ground + D * st.top, floor - Math.max(size * 1.2, L.height) - 2), w: L.width, h: L.height, size, st, opts }); continue; } // beside its chalk, and above the hats of the metres however high they jump. "You sat here" stands at his feet
       rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * (crew !== undefined && t.style === 'excuse' ? 0.16 : st.top) + (st.stick ? low : 0)) + (hole && t.style === 'place' ? Math.max(0, Math.min(0.4 * c.ppm, floor - c.ground - D * st.top - size)) : 0), w: L.width, h: L.height, size, st, opts });
     }
     const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); if (!fromRight()) for (const r of stuck) r.x = x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
       for (let again = 0; again < 6; again++) for (let j = 0; j < i; j++) { const q = rows[j]; if (r.x < q.x + q.w + 8 && q.x < r.x + r.w + 8 && r.y < q.y + q.h && q.y < r.y + r.h) r.y = q.y + q.h + (r.t.key === 'score' ? 0.36 * r.size * 0.77 : q.t.key === 'score' ? 6 * u : 2 * u); }
     });
+    rows = rows.filter((r) => !chalky(r.t) || r.y + r.h <= floor + 1); // pushed down under a hat by something else: then it is left out
+    rows = rows.filter((r) => !chalky(r.t) || !rows.some((q) => !chalky(q.t) && r.x < q.x + q.w + 8 && q.x < r.x + r.w + 8 && r.y < q.y + q.h + 0.5 * q.size && q.y < r.y + r.h + 0.5 * r.size)); // nor is it written into the ascenders of something bigger: the chalk says it without words
     if (rows.every((r) => r.t.style === 'title' || r.y + r.h <= floor)) break;
   }
   for (const r of rows) {
-    if (r.t.style === 'record') { recordLine(p, c, sx(c, r.t.x)); r.x += 14; } else if (chalky(r.t)) r.x += r.t.style === 'last' ? -6 : 12;
+    if (chalky(r.t)) r.x += (r.t.style === 'last' ? -6 : 14) + (shifts?.get(r.t) ?? 0);
     const dur = Math.max(0.25, r.text.length * 0.022), rev = r.t.t < 0 ? 0 : clamp(r.t.t / dur + (c.calm ? 1 : r.t.style === 'title' ? 0.45 : 0)), base = r.y + r.size * 0.8;
     if (r.t.style === 'title') { unturn(ctx, r.x, r.x + r.w, () => titleMark(ctx, r.text, r.x, base, r.size, rev)); continue; }
     if (rev < 1) { drawText(ctx, r.text, r.x, base, r.size, { ...r.opts, reveal: rev }); continue; }
@@ -192,6 +201,34 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
     ctx.drawImage(img, r.x - 10, base - r.size, img.width / c.dpr, img.height / c.dpr);
   }
   return rows.map((r) => ({ key: r.t.key, x: r.x, y: r.y, w: r.w, h: r.h, base: r.y + r.size * 0.8 }));
+}
+// ---------- something to be proud of: a new record, another 500 m ----------
+const fits = new Map<string, [size: number, max: number]>();
+/**
+ * Big and red and by itself in the middle of the pavement, between the row of x and o and the hats of the metres (`floor`): as big as fits there, on one line or on two.
+ * It is slammed down a little too big, stands, and leaves with the street. The picture of it is made once; t < 0.04 only makes it, so that the moment itself costs nothing.
+ * record: short lines fly off both ends. mile: underlined twice, as the teacher does. Calm: it is there, and then it is not.
+ */
+export function featWords(ctx: Ctx, c: Cam, kind: 'record' | 'mile', t: number, long: number, text: string, floor: number, speed: number): Box | undefined {
+  const D = c.h - c.ground, u = c.w / 390, top = c.ground + D * 0.165, room = floor - top, wide = c.w - 44 * u, fa = script.lang === 'fa', tall = fa ? 1.34 : 1.1;
+  const o: TextOpts = { weight: 0.185, color: pens.red, align: 'center', lineHeight: 1.0, seed: 7, drunk: 0.8, halo: pens.ink === INK ? PAPER : undefined, rim: 20 }, id = (turned.on ? 'T' : '') + kind + text + c.w + '|' + Math.round(room) + pens.red + c.dpr;
+  let fit = fits.get(id); if (!fit) { // the biggest that fits
+    fit = [0, 1e5]; for (const lines of [1, 2]) for (let z = Math.round((kind === 'record' ? 48 : 40) * u); z > fit[0] && z >= 16; z--) { const max = lines === 1 ? 1e5 : wide, L = layout(text, z, { ...o, maxWidth: max }); if (L.lines.length <= lines && L.width <= wide && (L.lines.length - 1) * L.lh + z * tall <= room) { fit = [z, max]; break; } }
+    if (fits.size > 12) fits.clear(); fits.set(id, fit);
+  }
+  const [size, max] = fit; if (!size) return undefined; const L = layout(text, size, { ...o, maxWidth: max }), W = L.width, H = (L.lines.length - 1) * L.lh + size * tall, pad = size * 0.7;
+  let img = cache.get('feat' + id)?.c;
+  if (!img) {
+    img = canvas((W + pad * 2) * c.dpr, (H + pad) * c.dpr); const g = img.getContext('2d')!, q = new Pen(g), cx = W / 2 + pad, cy = pad * 0.5 + H * 0.46; g.scale(c.dpr, c.dpr); drawText(g, text, cx, pad * 0.5 + size * (fa ? 0.92 : 0.8), size, { ...o, maxWidth: max });
+    q.amp = 0; q.begin(5); const red = (l: Shape, w: number): void => { if (o.halo) q.line(l, w + 4 * u, o.halo, 0.9); q.line(l, w, pens.red, 0.5); };
+    if (kind === 'record') for (const e of [-1, 1]) for (const a of [-0.5, 0, 0.5]) { const X = cx + e * (W / 2 + size * 0.2), Y = cy + a * size * 0.5, cs = Math.cos(a) * e, sn = Math.sin(a), l = size * (a ? 0.3 : 0.38); red({ closed: false, p: [X, Y, X + cs * l * 0.5, Y + sn * l * 0.5, X + cs * l, Y + sn * l] }, 4.2 * u); }
+    else for (const d of [0, 1]) { const Y = pad * 0.5 + H + (d * 6 - 3) * u; red({ closed: false, p: [cx - W * 0.5, Y + 2 * u, cx, Y, cx + W * 0.54, Y - 2 * u] }, 3.6 * u); }
+    cache.put('feat' + id, { c: img });
+  }
+  if (t < 0.04 || t >= long) return undefined;
+  const k = c.calm ? 1 : lerp(1.6, 1, back(seg(t, 0.04, 0.2))), x = c.w / 2 - Math.max(0, t - long + 0.45) * speed * c.ppm, y = top + room / 2;
+  ctx.save(); ctx.globalAlpha = (c.calm ? 1 : seg(t, 0.035, 0.07)) * (1 - seg(t, long - 0.4, long)); ctx.translate(x, y); ctx.rotate(-0.03); ctx.scale(k, k); ctx.drawImage(img, -(W / 2 + pad), -(pad * 0.5 + H / 2), img.width / c.dpr, img.height / c.dpr); ctx.restore();
+  return { key: 'feat', x: x - W / 2, y: y - H / 2, w: W, h: H, base: y + H / 2 };
 }
 /** Two short sentences that do not fit beside each other stand under each other. */
 export function sentences(text: string, size: number, o: TextOpts): string { const wide = (s: string): number => measureText(s, size, { ...o, maxWidth: undefined }).width, two = text.split(/(?<=\.) /); return two.length === 2 && wide(text) > o.maxWidth! && two.every((s) => wide(s) <= o.maxWidth!) ? two.join('\n') : text; }
@@ -207,33 +244,8 @@ function titleMark(ctx: Ctx, text: string, x: number, y: number, size: number, r
   const w = { weight: 0.165, drunk: 0.8 }, i = text.indexOf('i'); let at = x;
   [...text].forEach((ch, k) => { const f = clamp(rev * text.length - k); if (f > 0) drawText(ctx, ch === 'i' ? 'ı' : ch, at, y, size, { ...w, seed: 8 + k * 3, reveal: f, color: pens.ink }); const m = measureText(ch === 'i' ? 'ı' : ch, size, w).width + size * (k === i || k === i - 1 ? 0.085 : 0.03); if (k === i && rev > 0.95) drawText(ctx, '×', at + m * 0.42, y - size * 0.47, size * 0.95, { weight: 0.13, drunk: 0.3, color: RED, align: 'center', seed: 5 }); at += m; });
 }
-function recordLine(p: Pen, c: Cam, x: number): void { // chalk, straight across
-  p.halo = 0; p.amp = 1; const D = c.h - c.ground;
-  for (let i = 0; i < 3; i++) { p.begin(60 + i); p.line({ closed: false, p: [x + i * 2.4 - 2, c.ground + 3, x - 8 + i * 2, c.ground + D * 0.26, x - 15 + i * 2, c.ground + D * 0.52, x - 22 + i * 2, c.ground + D * 0.78] }, 4.4 - i, i === 1 ? PAPER : '#fff', 0.9); }
-  p.begin(66); p.line({ closed: false, p: [x + 6, c.ground + 4, x - 2, c.ground + D * 0.26, x - 9, c.ground + D * 0.52, x - 16, c.ground + D * 0.78] }, 1.4, INK, 0.6);
-}
-// Version 1.3, chalk from his own earlier walks (src/core/chalk.ts). Plain on purpose: himself sitting where the last walk ended, and a thinner line than the record's for the furthest of this sitting.
-// They belong to the pavement, so they are drawn with it and a hole is torn through them like through everything else. Once he has walked over one, the red pencil ticks it off.
-const chalky = (t: PavementText): boolean => t.style === 'record' || t.style === 'last' || t.style === 'sitting';
-const SAT: Shape[] = [spline([[-34, 0], [-40, -24], [-37, -50], [-31, -61], [-42, -60], [-33, -72], [-23, -119], [-9, -84], [5, -79], [2, -70], [11, -54], [19, -49], [13, -41], [16, -22], [24, -14], [48, -12], [51, -27], [60, -25], [60, -2], [50, 0], [10, 0]], true), poly([-7, -37, 3, -26], false), poly([3, -37, -7, -26], false)]; // centimetres, y up, the pavement at 0 and the middle of him at 0: one line round all of him, hat and feet, as the police would draw it, and the x that is his belly button
-function ownChalk(ctx: Ctx, p: Pen, c: Cam, view: GameView, hill: (px: number) => number): void {
-  const D = c.h - c.ground, u = c.w / 390, fallen = !!view.hik.fall;
-  for (const t of view.texts) {
-    if (t.style !== 'last' && t.style !== 'sitting') continue;
-    const X = sx(c, t.x), y = hill(X); if (X < -80 * u || X > c.w + 80 * u) continue;
-    const done = t.passed === undefined ? 0 : c.calm ? 1 : clamp(t.passed / 0.18), tick = (x: number, Y: number, k: number): void => { if (done > 0) { p.begin(71); p.line({ closed: false, p: [x - 7 * k, Y - 1 * k, x - 2 * k, Y + 6 * k, x + 11 * k, Y - 11 * k] }, 3.4 * u, RED, 0.7, 0, done); } };
-    p.halo = 0; p.mono = ''; p.amp = 1; ctx.globalAlpha = fallen ? 0.75 : 1;
-    if (t.style === 'sitting') { // one stroke where the record has three
-      const line = (dx: number): Shape => ({ closed: false, p: [X + dx, y + 3, X - 8 + dx, y + D * 0.26, X - 15 + dx, y + D * 0.52, X - 22 + dx, y + D * 0.78] });
-      p.begin(64); p.line(line(3.8), 1.3, INK, 0.6); p.begin(63); p.line(line(0), 2.4, '#fff', 0.9); tick(X + 14 * u, y + 16 * u, u);
-    } else {
-      const k = c.ppm / 100, flat = 0.82, seat = y + 9 * u + 119 * k * flat; p.amp = 0.8 / k; // as tall as he is, and lying on the pavement: a little flatter, and leaning the way the slabs lean. The dark edge is for a pavement that is as pale as chalk
-      for (const [dx, w, col] of [[3.4, 1.7, INK], [0, 4.2, '#fff'], [-1, 1.6, PAPER]] as [number, number, string][]) { ctx.save(); ctx.transform(k, 0, -0.2 * k, k * flat, X + dx - 24 * k * 0.2, seat + dx * 0.4); SAT.forEach((s, i) => { p.begin(80 + i + (col === PAPER ? 7 : 0)); p.line(s, (i ? w * 0.75 : w) / k, col, 1); }); ctx.restore(); }
-      tick(X + 34 * k, seat - 100 * k * flat, u);
-    }
-    ctx.globalAlpha = 1;
-  }
-}
+/** Chalk from his own walks (chalk.ts draws it): the furthest ever, where the last walk ended, the furthest of this sitting. Here only what is written beside it. */
+export const chalky = (t: PavementText): boolean => t.style === 'record' || t.style === 'last' || t.style === 'sitting';
 const bright = (hex: string): number => { const n = parseInt(hex.slice(1), 16), f = (s: number): number => (((n >> s) & 255) / 255) ** 2.2; return 0.2126 * f(16) + 0.7152 * f(8) + 0.0722 * f(0); }; // 0.16: as far from black as from white
 export function undrawnNote(ctx: Ctx, c: Cam, o: ObstacleView, text: string, look: Look, pale: boolean): void { // pale: whatever the colours say, the paper up there is bare tonight. In pencil, on the quiet strip above it
   const w = o.w * c.ppm, size = clamp(w / 4.1, 13, 19) * (c.w / 390), L = layout(text, size, { weight: 0.1, maxWidth: w + 8, lineHeight: 0.98 });
@@ -299,14 +311,6 @@ export function comingUp(ctx: Ctx, p: Pen, c: Cam, id: ObstacleView['id'], show:
   if (tall) { p.line(S('72,27 72,-28'), 3, RED); p.line(S('66,-21 72,-30! 78,-21'), 3, RED); p.line(S('66,29 72,28 78,29'), 3, RED); } // so high
   ctx.restore();
   if (id === 'jogger' && show > 0.5) { const text = tr('joggerSays'), size = 25 * c.w / 390, m = measureText(text, size, { weight: 0.16 }); drawText(ctx, text, c.w - m.width - 10, y - 52 * k, size, { weight: 0.16, color: INK, halo: '#fff' }); }
-}
-// how close that was. Centimetres are written on the pavement, like at the door, with a tick up to the thing as it moves off
-export function nearMisses(ctx: Ctx, p: Pen, c: Cam, list: { x: number; y: number; cm: number; t: number }[], gy: (x: number) => number): void {
-  const n = list.filter((q) => q.t <= 1.25).sort((a, b) => a.t - b.t)[0]; if (!n) return; // the latest
-  const u = c.w / 390, size = 27 * u, x = 16 * u, y = c.ground + (c.h - c.ground) * 0.17, gone = seg(n.t, 1.05, 1.25), to = sx(c, n.x), text = n.cm + ' cm'; ctx.globalAlpha = 1 - gone;
-  drawText(ctx, text, x, y + size * 0.8, size, { weight: 0.15, color: pens.red, seed: 4 + n.cm, drunk: 0.6, reveal: c.calm ? 1 : clamp(n.t / 0.16) });
-  if (to > -30 * u) { p.halo = 0; p.mono = ''; p.amp = 0; p.begin(5); const X = Math.max(to, 3), Y = gy(n.x) + 5 * u, s = x + 12 * u; p.line(spline([[s, y - 1], [(s * 2 + X) / 3, y - 7 * u], [X, Y]], false), 3 * u, WORD, 0.7); p.line(spline([[X - 7 * u, Y + 5 * u], [X, Y, 1], [X + 7 * u, Y + 6 * u]], false), 3 * u, WORD, 0.7); }
-  ctx.globalAlpha = 1;
 }
 // after the first fall ever: a thumb that taps, and the word
 export function again(ctx: Ctx, p: Pen, c: Cam, t: number, text: string, boxes: Box[]): void { // on the last row, beside how far home was. The word only where there is room for it

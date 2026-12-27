@@ -1,7 +1,7 @@
 // The red pencil's ring round what stopped him: which thing, and where on the screen. The button after a fall (boast.ts) keeps clear of it, because that ring is how one learns.
 import type { GameView, ObstacleView } from '../contract';
 import { type Cam, holeDepth, sx } from './ground';
-import { clamp } from './pen';
+import { clamp, smooth } from './pen';
 import { wordHeight } from './things';
 
 /** What he fell over: the nearest of its kind. */
@@ -16,3 +16,18 @@ export function ringOf(best: ObstacleView, cam: Cam, hx: number): { x: number; y
   const lo = best.id === 'undrawn' ? -holeDepth(cam) * 0.6 + 18 * u : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : 58 * u) : lift + (best.hi + out[1]! / 100) * ppm, wide = best.w * ppm > W * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
   return { x: cx, y: ground - (lo + hi) / 2, rx: w / 2 + 18 * u, ry: (hi - lo) / 2 + 18 * u };
 }
+
+/** Where the middle of him should be when he sits, as a part of the width of the page: where he walks, and a little more. */
+const ROOM = 0.21;
+/**
+ * Version 1.3: after a fall he is not in the corner. dx: he falls to the left of what he fell over, so that both can be seen (or to the right of it, where there is no room for him; she runs on, and he does not go with her), in metres.
+ * pan: and then the page itself slides to the right by so many metres, in half a second, until he sits where he walks. It is a look, not slow motion: nothing in the street waits for it.
+ */
+export function settle(v: GameView): { dx: number; pan: number } {
+  const h = v.hik, f = h.fall; if (!f || v.home) return { dx: 0, pan: 0 }; let dx = 0; const q = culpritOf(v);
+  if (q && q.id !== 'jogger' && (f.kind === 'trip' || f.kind === 'bonk')) { const left = q.x - 0.62, right = q.x + q.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) dx = want; }
+  const room = q ? Math.max(0, v.camX + v.streetW - (q.x + q.w) - 0.42 * v.streetW) : 1.4; // but never so far that there is no room left at the right of the thing for a button a thumb can hit
+  return { dx, pan: clamp(ROOM * v.streetW - (h.x + dx - v.camX), 0, Math.min(1.4, room)) * smooth((f.t - 0.14) / 0.55) };
+}
+/** The view with the page slid: everything that is drawn, and the button that is laid over it (boast.ts), looks through this. */
+export function settled(v: GameView): GameView { const { pan } = settle(v); return pan > 0.001 ? { ...v, camX: v.camX - pan } : v; }

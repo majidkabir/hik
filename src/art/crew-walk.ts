@@ -5,7 +5,7 @@ import type { Cam } from './ground';
 import { drawText, fromRight, layout, script, type TextOpts, turned, unturn } from './lettering';
 import { back, clamp, type Ctx, type Pen, smooth } from './pen';
 
-const STAMP = 0.1, SETTLES = 0.22, SOON = 4.5, LATE = 0.62, TRICK = 0.85, JOY = 2.1, JUMP = 0.5, FALLS = 0.5; // seconds: every tenth metre the last one is stamped flat, the next one has landed; the new one at the left runs in; every 100; the record; a hic; all of them are down. SOON is metres
+const STAMP = 0.1, SETTLES = 0.22, SOON = 4.5, LATE = 0.62, TRICK = 0.85, JOY = 2.1, JUMP = 0.5, FALLS = 0.5, LEAP = 0.46, HIGH = 16, MILE = 500; // seconds: every tenth metre the last one is stamped flat, the next one has landed; the new one at the left runs in; every 100; the record; a hic; all of them are down. SOON is metres
 export const TRICKS = 6, slotOf = (lang: Lang): number => (lang === 'fa' ? 75 : 70);                    // each stands in a place of his own, in hundredths of the height, so that nobody moves when the last one changes
 /** The number: the same one that is written after a fall. */
 export const metresOf = (v: GameView): number => Math.floor(v.dist);
@@ -14,19 +14,21 @@ export const stamps = (v: GameView): boolean => metresOf(v) % 10 === 0 && !v.obs
 /** Are they there? From the first whole metre on, or as soon as there is a number to be sorry about. Not at home: nothing is too far there. */
 export const crewIsOut = (v: GameView): boolean => !v.home && (v.dist >= 1 || !!v.hik.fall);
 
-export interface CrewPlan { n: number; mood: Mood; hold?: number; since: number[]; trick?: { id: number; k: number }; joy?: number; mind: 'him' | 'us' | 'flag' | '' }
+export interface CrewPlan { n: number; mood: Mood; hold?: number; since: number[]; trick?: { id: number; k: number }; joy?: number; leap?: number; mind: 'him' | 'us' | 'flag' | '' } // leap: 0..1 through all of them going up, one after the other, arms in the air: he is over his record line, or at another 500 m. Only so high (HIGH, hundredths of their height) that what is written above them stays whole
 /** What they are doing. since: for each figure from the left, how many seconds ago it came. */
 export function crewPlan(v: GameView, calm: boolean): CrewPlan {
   const h = v.hik, n = metresOf(v), speed = Math.max(0.5, h.speed), digits = String(n).length, since = Array.from({ length: digits }, (_, i) => { const each = 10 ** (digits - 1 - i); return i === digits - 1 && n < 1 ? 9 : (v.dist - Math.floor(v.dist / each) * each) / speed; }), plan: CrewPlan = { n, mood: 'walk', since, mind: '' };
   const past = v.best === undefined ? -1 : (v.dist - v.best) / speed, first = 1 / speed; if (past > 0 && past < first + JOY) plan.joy = past - first; // he is over the line; at the next whole metre it is a new record, and that is the number that will be written
   if (h.fall) return h.mode === 'asleep' ? { ...plan, mood: 'asleep', joy: undefined } : { ...plan, mood: 'heap', hold: calm ? 1 : clamp(h.fall.t / FALLS), joy: undefined };
-  if (calm || v.paused !== undefined) return { ...plan, mood: plan.joy !== undefined && plan.joy >= 0 ? 'proud' : 'stand' };
+  if (calm || v.paused !== undefined) return { ...plan, mood: plan.joy !== undefined ? 'proud' : 'stand' };
+  const cents = (v.dist % 100) / speed, trick = n >= 200 && cents < TRICK ? { id: (Math.floor(n / 100) + v.seed) % TRICKS, k: cents / TRICK } : undefined, mile = n >= MILE ? (v.dist % MILE) / speed : 9;
+  if (past > 0 && past < LEAP) return { ...plan, mood: 'jump', hold: 0, leap: past / LEAP, mind: 'us' }; if (mile < LEAP && !v.thumb) return { ...plan, trick, mood: 'jump', hold: 0, leap: mile / LEAP, mind: 'us' }; // at 500 m they leap first, and what they do every 100 m follows
   const afraid = (h.nearly && (h.nearly.after ?? 0) < 0.5) || (h.over ?? 0) > 0 || (v.nears ?? []).some((q) => q.t < 0.6) || (h.stumble ?? 0) > 0;
   if (h.mode === 'air' && h.sinceHic < JUMP && !v.thumb) return { ...plan, mood: 'jump', hold: h.sinceHic / JUMP };
   if (afraid) return { ...plan, mood: 'scared', mind: 'him' };
-  if (plan.joy !== undefined) return { ...plan, mood: plan.joy < 0 ? 'stand' : 'dance', mind: 'us' };
+  if (plan.joy !== undefined) return { ...plan, mood: 'dance', mind: 'us' };
   if (v.beat) { const left = v.beat.n - v.dist, since = v.beat.since; if (since === undefined ? left > 0 && left < 6 && h.mode !== 'air' : since < JOY) return since === undefined ? { ...plan, mood: 'point', mind: 'flag' } : { ...plan, mood: 'dance', mind: 'us' }; } // somebody else got this far (flag.ts)
-  const cents = (v.dist % 100) / speed; if (n >= 200 && cents < TRICK) plan.trick = { id: (Math.floor(n / 100) + v.seed) % TRICKS, k: cents / TRICK };
+  if (trick) plan.trick = trick;
   if (h.mode === 'air') return { ...plan, mood: 'look', mind: 'him' };
   if (h.big) return { ...plan, mood: 'stand', mind: 'him' }; // nobody breathes
   return { ...plan, mind: h.holding && h.hold > 0.2 ? 'him' : '' };
@@ -76,6 +78,7 @@ function put(ctx: Ctx, p: Pen, c: Cam, v: GameView, him: [number, number], tr: (
   const shift = (i: number, f: string): Shift | undefined => {
     const s: Shift = plan.trick ? turn(plan.trick.id, plan.trick.k, i, digits, f) : {}, q = plan.since[i]!; if (breath < 1) { s.sy = (s.sy ?? 1) * breath; s.eyes ??= 'pop'; }
     if (still || v.hik.fall) return s;
+    if (plan.leap !== undefined) { const k = clamp(plan.leap * 1.5 - (digits - 1 - i) * 0.5 / Math.max(1, digits - 1)), up = Math.sin(k * Math.PI); return { dy: up * HIGH, sy: 1 + 0.12 * Math.sin(k * Math.PI * 2 + 0.5) * (k < 1 ? 1 : 0), rot: (i % 2 ? 0.1 : -0.1) * up, eyes: 'happy' }; } // the one at the right first
     if (i === 0 && comes < 1) { const k = 1 - (1 - comes) ** 1.5; if (lang !== 'fa') return { dx: -(1 - k) * (at.right - W + 70) / u, run: true, eyes: 'pop' };
       // Persian begins at the right, the unit stands at the left of the number: from the left he ran through «متر» and stood on the wrong side of it. He comes from the right, and jumps over the others
       const far = (c.w + 30 - (at.right - W)) / u, d = (1 - k) * far, over = (digits - 1) * SLOT + SLOT * 0.55, q = clamp(d / over); return { dx: d, dy: d < over ? 4 * 100 * q * (1 - q) : 0, rot: d < over ? -0.5 * Math.sin(q * Math.PI) : 0, run: true, eyes: 'pop' }; }

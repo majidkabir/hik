@@ -2,7 +2,7 @@
 import type { FetchId, HikView } from '../contract';
 import { drawFetched } from './wishes';
 import { bag } from './home';
-import { circle, clamp, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline, trace } from './pen';
+import { back, circle, clamp, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline, trace } from './pen';
 import { HAT_SIZE, hatFace, type Ride, tower } from './juice';
 import { looksDown, nearlyPose } from './nearly';
 
@@ -22,13 +22,13 @@ export interface Pose {
   held: number; cover: number; face: number; roar: number; tint: string; thin: number; // held: 0..1 pulled-together face. cover: hand over the mouth. face: size of the face. thin: arm at the door
   specs: boolean; shoes: boolean; carry: '' | FetchId; bag: boolean; sandwich: boolean; noMug: boolean; item: '' | 'key' | 'spoon'; tie: boolean;
   noArms: boolean; mugL: boolean; keyUp: boolean; keyNose: boolean; hatHand: boolean; letters: boolean; flatX: number; flatY: number; // for the visits
-  hats: [number, number][]; join: number; lay: number; layAt: number; layStep: number; spill: number; splash: number; // cones on top: [air under it, turn]. join: the newest on its way up. lay: thrown ahead, and standing in a row from layAt on. spill: 0..1 the beer up and back, splash: how high
+  hats: [number, number][]; join: number; lay: number; layAt: number; layStep: number; spill: number; splash: number; sweat: number; // sweat: 0..1, a drop that leaves his brow, behind him. cones on top: [air under it, turn]. join: the newest on its way up. lay: thrown ahead, and standing in a row from layAt on. spill: 0..1 the beer up and back, splash: how high
 }
 export const stand = (): Pose => ({
   legs: 28, body: 71, wide: 1, lean: 0, bend: 0, rot: 0, pivot: 0, dx: 0, dy: 0,
   footL: [-12, 0, 0], footR: [12, 0, 0], handL: [-19, 24], handR: [20, 14], mug: 0, elbowL: -11, elbowR: 13,
   hat: [0, 0, 0.2], hatOver: false, noHat: false, hatLook: 0, eyes: 'droop', mouth: 'grin', lookX: 0.3, lookY: 0.3,
-  red: 0, cheekL: 0, cheekR: 0, held: 0, cover: 0, face: 1, roar: 0, tint: '', thin: 0, specs: false, shoes: false, carry: '', bag: false, sandwich: false, noMug: false, item: '', tie: false, noArms: false, mugL: false, keyUp: false, keyNose: false, hatHand: false, letters: false, flatX: 1, flatY: 1, hats: [], join: 1, lay: 0, layAt: 80, layStep: 29, spill: 0, splash: 0,
+  red: 0, cheekL: 0, cheekR: 0, held: 0, cover: 0, face: 1, roar: 0, tint: '', thin: 0, specs: false, shoes: false, carry: '', bag: false, sandwich: false, noMug: false, item: '', tie: false, noArms: false, mugL: false, keyUp: false, keyNose: false, hatHand: false, letters: false, flatX: 1, flatY: 1, hats: [], join: 1, lay: 0, layAt: 80, layStep: 29, spill: 0, splash: 0, sweat: 0,
 });
 
 export const HC = { pink: '#ff8ab3', pinkD: '#e8427c', pinkL: '#ffc2d8', red: '#f5222d', nose: '#e8112d', hat: '#ff5b04', hatD: '#c43600', sock: '#ffffff', green: '#00884f', shoe: '#2742e8', beer: '#ffb400', beerD: '#e07b00', mouth: '#5c0a2c', tongue: '#ff4b6e' };
@@ -185,6 +185,7 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
     put.forEach(([x, y, r, s], i) => { if (o.join < 0.18 && i === n - 1) return; c.save(); // still flat under his feet
       c.translate(x, y); c.rotate(r); c.scale(s, s); drawHat(p, 0, 0, 0, lw / s); if (o.lay > 0.9) hatFace(p, 'shut', lw / s); else if (i === n - 1) hatFace(p, o.eyes === 'wide' || o.join < 1 ? 'o' : 'open', lw / s); c.restore(); });
   }
+  if (o.sweat > 0 && o.sweat < 1 && p.halo <= 0) { const q = o.sweat, X = bx(-24, 66) - 20 * q, Y = by(66) - 16 * Math.sin(q * 2.2) + 26 * q * q, z = 4.2 * (1 - q * 0.4); p.shape(spline([[X - z * 1.7, Y - z * 1.2, 1], [X - z * 0.2, Y - z], [X + z, Y + z * 0.2], [X - z * 0.2, Y + z], [X - z, Y + z * 0.1]], true), '#bfe8ff', lw * 0.5); } // phew
   if (o.keyNose) { p.ctx.save(); p.ctx.translate(bx(3, 37), by(37)); p.ctx.rotate(1.45); drawKey(p, -2, 0, lw * 0.95); p.ctx.restore(); }
   // near arm and the mug
   const sRx = bx(22, 38), sRy = by(38), hRx = sRx + o.handR[0], hRy = sRy - o.handR[1];
@@ -254,6 +255,10 @@ function face(p: Pen, o: Pose, bx: (x: number, y: number) => number, by: (y: num
   p.shape(circle(nx, ny, (7.2 - o.held * 0.8) * F, (6.2 - o.held * 0.9) * F), HC.nose, lw * 0.75); p.line(moved(S('-3,-2 -1,-3.6 2,-3.4'), nx, ny), lw * 0.7, '#fff', 0.9);
 }
 
+/** The stair of a held hiccup, in seconds held: on each of these he goes up one size, and the last is full. The hum is on a stair of its own at 0.03, 0.29, 0.55 and 0.81 s and moves fastest halfway between; these are those halves, and full. */
+export const STAIR = [0.16, 0.42, 0.68, 0.9];
+/** How many steps he has gone up, and for how long he has been on this one. */
+export const stairOf = (hold: number): [number, number] => { let n = 0; while (n < STAIR.length && hold >= STAIR[n]!) n++; return [n, n ? hold - STAIR[n - 1]! : hold]; };
 // 0..1, how big the hic was: read back from how fast he left the ground
 const v0Of = (v: HikView): number => (v.mode === 'air' && !v.spin ? v.vy + 24 * v.sinceHic : 0);
 export function powerOf(v: HikView): number {
@@ -273,7 +278,7 @@ function act(o: Pose, a: Partial<Pose>, w: number): void { // go over into anoth
   const q = o as unknown as Record<string, unknown>;
   for (const [k, v] of Object.entries(a)) q[k] = Array.isArray(v) ? (v as number[]).map((n, i) => lerp((q[k] as number[])[i], n, w)) : typeof v === 'number' ? lerp(q[k] as number, v, w) : w > 0.45 ? v : q[k];
 }
-export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye: boolean; family: number; face: number; paused?: number; ride?: Ride; join?: number }): Pose {
+export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye: boolean; family: number; face: number; paused?: number; ride?: Ride; join?: number; near?: number; proud?: number; feat?: number }): Pose { // near, proud, feat: seconds since a near miss, since he walked over his own chalk, since a record or another 500 m
   const o = stand(), s = v.stride;
   const n = Math.floor(s / Math.PI), odd = hash(n, 5) - 0.5, slope = v.slope;
   const swing = (ph: number, amp: number): [number, number, number] => { // one foot: half the time on the pavement, half in the air
@@ -294,33 +299,50 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
     o.handR = [19 + Math.cos(s * 0.5) * 3, 13 + Math.sin(s + 1.1) * 3]; o.mug = slope * 0.62 + (Math.abs(slope) > 0.02 ? 0 : Math.sin(s * 0.5 + 0.8) * 0.13);
     o.lookX = 0.35 + Math.sin(s * 0.2) * 0.3; o.lookY = 0.15;
   };
-  // Three drawings that grow into each other: caught it, full, too late.
+  // Three drawings that grow into each other: caught it, full, too late. Version 1.3: between the first and the second he goes up a stair, as the hum does (STAIR): on each step
+  // cheeks, colour, width and the hat jump a size, with a small pop that the eye catches, and at full he shakes. So the thumb can count how big it will be: none is a hop, one clears a bin, two a barrier.
   const holdFace = (): void => {
-    const k = clamp(v.hold / 0.08), full = clamp(v.hold / 0.9), st = v.strain, gulp = v.hold < 0.14 ? Math.sin(clamp(v.hold / 0.14) * Math.PI) : 0;
-    const t30 = Math.floor(v.hold * 24), j = (a: number): number => (calm ? 0 : (hash(t30, a) - 0.5) * (full > 0.75 ? 0.35 + st * 1.2 : 0)), throb = calm ? 0 : Math.sin(v.hold * (14 + 16 * st)) * (0.4 + st);
+    const k = clamp(v.hold / 0.08), full = clamp(v.hold / 0.9), st = v.strain, gulp = v.hold < 0.14 ? Math.sin(clamp(v.hold / 0.14) * Math.PI) : 0, [n, since] = stairOf(v.hold), top = n >= STAIR.length;
+    const pop = calm || n === 0 ? 0 : Math.sin(clamp(since / 0.1) * Math.PI) * (1 - clamp(since / 0.1) * 0.4), size = n + (calm ? 0 : 0.35 * pop); // one step is one size; for a tenth of a second a little more
+    const t30 = Math.floor(v.hold * 24), j = (a: number): number => (calm ? 0 : (hash(t30, a) - 0.5) * (top ? 1 + st * 0.9 : 0)), throb = calm ? 0 : Math.sin(v.hold * (14 + 16 * st)) * (0.4 + st);
     o.held = k; o.lean *= 0.35; o.bend *= 0.35; o.mouth = 'puff'; o.cover = k;
-    o.body = lerp(o.body, 44 + full * 4.5 - gulp * 6, k); o.legs = lerp(o.legs, 13 + full * 2.5 - gulp * 3, k); // the last centimetres are on tiptoe
-    o.wide = lerp(o.wide, 1.04 + full * 0.27 + gulp * 0.12 + st * 0.05, k);
-    const r = k * (4.5 + 8.2 * full); o.cheekL = r + st * 3.2 + throb * 0.8; o.cheekR = r - st * 1.2 - throb * 0.9;
-    o.red = clamp(0.12 + full * 0.6 + st * 0.4) * k;
+    o.body = lerp(o.body, 44 + size * 1.15 - gulp * 6 - pop * 1.5, k); o.legs = lerp(o.legs, 13 + full * 2.5 - gulp * 3, k); // the last centimetres are on tiptoe
+    o.wide = lerp(o.wide, 1 + size * 0.105 + gulp * 0.12 + st * 0.05, k);
+    const r = k * (3 + 5.6 * Math.min(size, 1) + 3.6 * Math.max(0, size - 1)); /* the first step is the biggest: it is the one that says a hop has become a jump */ o.cheekL = r + st * 3.2 + throb * 0.8; o.cheekR = r - st * 1.2 - throb * 0.9;
+    o.red = clamp(0.03 + 0.3 * Math.min(size, 1) + 0.215 * Math.max(0, size - 1) + st * 0.4) * k;
     o.eyes = extra.oneEye ? 'oneShut' : v.hold < 0.3 ? 'oneShut' : st > 0.02 ? 'apart' : 'squeeze'; o.lookX = 0.15; o.lookY = -0.5;
     if (extra.oneEye && st > 0.02) { o.lookX = 0.9; }
     if (full > 0.55) { const q = (full - 0.55) / 0.45; o.footL[2] += 0.42 * q; o.footR[2] += 0.42 * q; o.footL[1] += 2.5 * q; o.footR[1] += 2.5 * q; }
-    o.hat = [j(1) * 5, 9 * k + full * 1.5 + st * 11 + Math.abs(j(6)) * 3, 0.14 + j(2) * 0.5 - gulp * 0.1]; o.dx = j(3) * 2.6;
+    o.hat = [j(1) * 7, 6 * k + size * 4.5 + st * 11 + Math.abs(j(6)) * 6, 0.14 + j(2) * 0.7 - gulp * 0.1]; o.dx = j(3) * 6.5;
     o.handL = [-14, 6]; o.handR = [15 + full * 5, 13 + full * 17]; o.elbowR = 10 + full * 5; // shoulders come up
     if (Math.abs(slope) < 0.02) o.mug = j(5) * 0.5;
     if (v.homing) { o.dx = 0; o.eyes = 'wide'; o.cheekL = o.cheekR = 13.5; o.red = 0.75; o.body = 50; o.legs = 17; o.wide = 1.26; o.hat = [0, 13, 0.1]; o.mug = 0; } // no trembling. He is going to do it
     else if (v.big) { // and then everything stops
-      const q = smooth((v.hold - 1.15) / 0.05); o.dx = 0; o.eyes = 'wide'; o.cheekL = o.cheekR = 15.5; o.red = 1; o.body = 50.5; o.legs = 17; o.wide = 1.3; o.lean = o.bend = 0; o.footL = [-12, 3.5, 0.55]; o.footR = [12, 3.5, 0.55]; o.hat = [0, 17 + 10 * q, 0.06]; o.mug = slope * 0.62; o.handR = [23, 33];
+      const q = smooth((v.hold - 1.15) / 0.05); o.dx = 0; o.eyes = 'wide'; o.cheekL = o.cheekR = 19; o.red = 1; o.body = 50.5; o.legs = 17; o.wide = 1.3; o.lean = o.bend = 0; o.footL = [-12, 3.5, 0.55]; o.footR = [12, 3.5, 0.55]; o.hat = [0, 17 + 10 * q, 0.06]; o.mug = slope * 0.62; o.handR = [23, 33];
     }
   };
-  // Version 1.3: he feels his own hiccup coming (HikView.due). In the last half second his chest jumps twice, and from the first jump on he stares. With calm motion nothing moves: he stares, and that is the sign. Plain on purpose.
+  // Version 1.3: he feels his own hiccup coming (HikView.due). Two beats, and the third is the hiccup: half a second and a quarter of a second before it his whole body jolts,
+  // up off his heels, chest out, and his hat jumps clear of his head, the second time higher. Between the jolts he walks stiff and stares. It is big on purpose: whoever looks at the right edge of the page has to catch it.
+  // With calm motion nothing jumps: one picture for the whole half second, stiff, staring, cheeks puffed, and the hat hanging in the air above his head.
   const feelIt = (): void => {
-    const d = v.due!; if (d > 0.5) return;
-    o.eyes = 'wide'; o.mouth = 'dots'; o.lookX = 0.1; o.lookY = -0.3;
-    if (calm) { o.cheekL = o.cheekR = 4; o.red = Math.max(o.red, 0.15); return; }
-    const jump = (from: number): number => { const k = (from - d) / 0.13; return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, j = Math.max(jump(0.5), jump(0.25));
-    o.body += 8 * j; o.wide -= 0.06 * j; o.lean -= 0.05 * j; o.hat[1] += 7 * j; o.handL[1] += 8 * j; o.handR[1] += 4 * j;
+    const d = v.due!; if (d > 0.52) return;
+    o.eyes = 'wide'; o.mouth = 'dots'; o.lookX = 0.1; o.lookY = -0.3; o.lean = -0.07 + slope * 0.12; o.bend = 0;
+    if (calm) { o.cheekL = o.cheekR = 7.5; o.red = Math.max(o.red, 0.3); o.hat = [0, 17, 0.08]; o.body += 4; o.handL = [-25, 27]; return; }
+    const beat = (from: number, long: number): number => { const k = (from - d) / long; return k > 0 && k < 1 ? Math.sin(k * Math.PI) ** 0.7 : 0; }, j = Math.max(beat(0.5, 0.17), 1.35 * beat(0.25, 0.18));
+    o.body += 13 * j; o.legs += 5 * j; o.wide -= 0.09 * j; o.hat = [o.hat[0] * (1 - j), 4 + 25 * j, 0.1 - 0.25 * j]; o.handL = [-25, 20 + 15 * j]; o.handR = [o.handR[0], o.handR[1] + 6 * j]; o.cheekL = o.cheekR = 4 + 6.5 * j; o.red = Math.max(o.red, 0.12 + 0.32 * j);
+  };
+  // He has done something well, and for half a second it shows on him. Never while he holds one in: that face is needed.
+  const shows = (): void => {
+    const { near, proud, feat } = extra, air = v.mode === 'air';
+    if (near !== undefined && near < 0.62) { // that was close: he looks back at it, and wipes his brow
+      const back = 1 - smooth((near - 0.16) / 0.1), wipe = smooth((near - 0.14) / 0.1) * (1 - smooth((near - 0.5) / 0.12)), q = clamp((near - 0.18) / 0.3);
+      if (back > 0.3) { o.eyes = 'pop'; o.mouth = 'dots'; o.lookX = -1; o.lookY = 0.3; }
+      if (wipe > 0 && !air) { act(o, { handL: [lerp(30, 9, calm ? 0.5 : q), 27], elbowL: -16, lookX: -0.4, lookY: 0.5, lean: -0.05 }, wipe); if (wipe > 0.45) { o.eyes = 'squeeze'; o.mouth = 'hic'; } o.hat[1] += 5 * wipe; o.sweat = calm ? 0.5 : clamp((near - 0.2) / 0.34); }
+    } else if (feat !== undefined && feat < 0.75) { // further than ever, or another 500 m: the free hand goes up, not the mug
+      const w = smooth(feat / 0.08) * (1 - smooth((feat - 0.55) / 0.2)); if (w > 0) { act(o, { eyes: 'proud', mouth: 'smug', lookY: -0.2 }, w); if (!air) act(o, { handL: [-27, 36], elbowL: 9, lean: -0.07 }, w); }
+    } else if (proud !== undefined && proud < 0.55 && !air) { // over his own chalk: chin up, and one step that is a little higher than the others
+      const w = smooth(proud / 0.07) * (1 - smooth((proud - 0.4) / 0.15)); if (w > 0) { act(o, { eyes: 'proud', mouth: 'smug', lean: -0.09, lookX: -0.5, lookY: 0.6, handL: [-25, 4] }, w); o.dy += (calm ? 0 : 5 * Math.sin(clamp(proud / 0.3) * Math.PI)) * w; o.hat[1] += 3 * w; }
+    }
   };
   switch (v.mode) {
     case 'visit': case 'walk':
@@ -335,6 +357,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
         const n = extra.ride.n, w = smooth((v.sinceLand - 0.16) / 0.07) * (1 - smooth((v.sinceLand - 0.42) / 0.16));
         if (w > 0) act(o, n > 1 ? { eyes: n > 2 ? 'proud' : 'droop', mouth: n > 2 ? 'smug' : 'smile', handL: [-29, 30], handR: [27, 38], elbowL: 9, lean: -0.06 } : { mouth: 'smile', lookX: -0.9 }, w);
       }
+      if (v.mode === 'walk' && !v.holding && !v.nearly && v.sinceLand > 0.2) shows();
       if (v.due !== undefined && v.mode === 'walk' && !v.holding) feelIt();
       break;
     case 'air': {
@@ -357,7 +380,8 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
       if (flat > 0 && ride) { // the hit itself: for two pictures he and the lid are the same height as a pancake
         const n = Math.min(ride.n, 5); o.dy = -(Math.max(0, v.y - ride.y) * 100 + 26) * flat; act(o, { legs: 8, body: 36, wide: 1.5 + 0.03 * n, lean: 0, bend: 0, footL: [-22, 0, 0], footR: [21, 0, 0], handL: [-29, 27], handR: [31, 30], elbowL: 6, elbowR: -6, hat: [-2, 20, 0.05], red: 0.3 }, flat); if (flat > 0.4 && !v.holding) { o.eyes = 'squeeze'; o.mouth = 'wavy'; }
       }
-      if (v.holding) { const f = clamp(v.hold / 0.9); o.held = 0.6; o.cover = 1; o.cheekL = 4.5 + 7 * f; o.cheekR = 4.5 + 6 * f; o.red = 0.1 + f * 0.55; o.mouth = 'puff'; o.eyes = extra.oneEye || v.hold < 0.3 ? 'oneShut' : 'squeeze'; o.body = 62 - 9 * f; o.wide = 1.02 + 0.18 * f; o.hat[1] += 4; }
+      if (v.holding) { const f = clamp(v.hold / 0.9), size = stairOf(v.hold)[0]; o.held = 0.6; o.cover = 1; o.cheekL = 3 + 5.6 * Math.min(size, 1) + 3.6 * Math.max(0, size - 1); o.cheekR = o.cheekL * 0.92; o.red = 0.03 + 0.3 * Math.min(size, 1) + 0.215 * Math.max(0, size - 1); o.mouth = 'puff'; o.eyes = extra.oneEye || v.hold < 0.3 ? 'oneShut' : 'squeeze'; o.body = 62 - 9 * f; o.wide = 1.02 + 0.18 * f; o.hat[1] += 4; }
+      if (!v.holding && !v.spin && !v.nearly && !ride && z > 0.3) shows();
       if (v.spin) { o.rot = v.spin; o.pivot = 60; o.eyes = 'cross'; o.mouth = 'wavy'; o.handL = [-24, 20]; o.handR = [22, 22]; o.footL = [-22, 8, 0.5]; o.footR = [20, 6, -0.5]; }
       break;
     }
@@ -398,9 +422,14 @@ function fallPose(o: Pose, v: HikView, step: number, calm: boolean): void {
       const k = smooth(t / 0.4); o.rot = lerp(0.5, 0.95, k); o.pivot = 14; o.footL = [-30, 18, 1]; o.footR = [-6, 3, 0.7]; o.handL = [-13, 34]; o.handR = [28, 16]; o.eyes = 'pop'; o.mouth = 'hic'; o.hat = [4 + k * 7, 5 + k * 12, 0.5]; o.lookY = 0.6; o.mug = 0.2; o.dy = 6;
     } else { sit(o, step, calm); const k = seg(t, 0.55, 0.75); o.body -= Math.sin(k * Math.PI) * 12; o.wide += Math.sin(k * Math.PI) * 0.14; o.hat[1] = (1 - k) * 34; o.eyes = t < 1.1 ? 'cross' : 'droop'; }
   } else if (f.kind === 'bonk') {
-    o.hatOver = true; o.body = 60 - Math.sin(clamp(t * 4) * Math.PI) * 10; o.legs = 24; o.wide = 1.08; o.mouth = 'wavy'; o.hat = [0, -2, 0.06]; o.handL = [-24, 22]; o.handR = [23, 14];
+    // Version 1.3, the hit: for the tenth of a second that everything stands still he is thrown back, eyes wide, and the hat is knocked up off his head; one picture in which it comes down again; and then it is over his eyes, as it always was
+    const hit = 1 - smooth((t - 0.1) / 0.05), down = seg(t, 0.12, 0.27), s = clamp((t - 0.12) * 4);
+    o.body = 60 - Math.sin(s * Math.PI) * 10; o.legs = 24; o.wide = 1.08; o.mouth = 'wavy'; o.handL = [-24, 22]; o.handR = [23, 14];
+    if (down < 0.55) { o.hat = [-2 - 5 * hit, lerp(calm ? 20 : 34, 25, down / 0.55), 0.06 - 0.5 * hit]; if (hit > 0.3) { o.rot = calm ? -0.08 : -0.17; o.pivot = 0; o.body = 72; o.wide = 0.95; o.eyes = 'pop'; o.mouth = 'dots'; o.lookX = 0.6; o.lookY = -0.9; o.handL = [-31, 30]; o.handR = [29, 24]; } else { o.eyes = 'cross'; } }
+    else { o.hatOver = true; o.hat = [0, lerp(25, -2, back((down - 0.55) / 0.45)), 0.06]; }
     if (t > 0.7) { sit(o, step, calm); o.hatOver = true; o.hat = [0, 0, 0.04]; }
   } else if (f.kind === 'woken') {
     o.handL = [-13, -8]; o.handR = [8, 14]; o.mug = 0.1; o.lookY = -0.9; o.lookX = 0.6; o.eyes = 'droop'; o.mouth = 'smile'; o.lean = -0.06; o.handL = [2, 36 + (calm ? 0 : Math.sin(t * 14) * 3)]; o.elbowL = 9; // shakes hands
+    const hit = 1 - smooth((t - 0.1) / 0.07); if (hit > 0) act(o, { eyes: 'pop', mouth: 'dots', body: 62, wide: 1.12, lean: 0, handL: [-30, 20], handR: [28, 20], hat: [-3, calm ? 6 : 15, -0.2] }, hit); // first he is as startled as Preben: his head has found the hammock from below
   } else looksDown(o, t, Math.abs(Math.floor(v.x)) % 3, calm);
 }

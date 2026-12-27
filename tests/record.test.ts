@@ -4,6 +4,7 @@ import type { GameView, Lang } from '../src/contract';
 import { createBeat, readBeat } from '../src/app/beat';
 import { keep, load } from '../src/app/saves';
 import { boastSpot, POST } from '../src/art/boast';
+import { settle, settled } from '../src/art/ring';
 import { culpritOf, ringOf } from '../src/art/ring';
 import type { Cam } from '../src/art/ground';
 import { SIZE } from '../src/core/tuning';
@@ -123,6 +124,10 @@ describe('the button after a fall', () => {
       const ground = Math.round(h * 0.715), at = boastSpot(v, { w, h }, ground, 397, fresh)!, post = (x + off + POST - v.camX) * w / streetW, q = ringOf(culpritOf(v)!, { w, h, ground, ppm: w / streetW, camX: v.camX } as Cam, 0.14 * w);
       expect(at.x, `${w} ${fresh} ${off} ${JSON.stringify(at)} post ${post}`).toBeGreaterThanOrEqual(post); expect(at.x).toBeGreaterThanOrEqual(q.x + q.rx); expect(at.h).toBeGreaterThanOrEqual(44);
     }
+  });
+  it('after a fall he is not in the corner: the page slides until he sits where he walks, and not before the hit is over', () => {
+    const a = fallen(0.1), b = fallen(1.6), at = (v: GameView): number => { const q = settle(v); return (v.hik.x + q.dx - (v.camX - q.pan)) / v.streetW; };
+    expect(settle(a).pan).toBe(0); expect(settle(b).pan).toBeGreaterThan(0.2); expect(at(b)).toBeGreaterThan(0.2); expect(at(b)).toBeLessThan(0.23); expect(settled(b).camX).toBeCloseTo(b.camX - settle(b).pan);
   });
   it('is bigger after a new record', () => { const v = fallen(1.6); for (const [w, h] of SCREENS) { const ground = Math.round(h * 0.715), a = boastSpot(v, { w, h }, ground, 397, false)!, b = boastSpot(v, { w, h }, ground, 397, true)!; expect(b.w * b.h).toBeGreaterThan(a.w * a.h * 1.1); } });
 });

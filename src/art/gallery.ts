@@ -1,5 +1,5 @@
 // art.html?place=1&hik=hold&obs=bin@3,lamp@6:1&... Everything on the page comes from the address, so every scene can be shot.
-import type { FetchId, GagId, GameView, HikView, ObstacleId, ObstacleView, PickupId, PlaceId, TrickId } from '../contract';
+import type { FallKind, FetchId, GagId, GameView, HikView, ObstacleId, ObstacleView, PickupId, PlaceId, TrickId } from '../contract';
 import { createArt } from './index';
 import { drawText, learn } from './lettering';
 import { TEXT_KEYS, translate } from '../content/strings';
@@ -8,7 +8,7 @@ import { uiSample } from './ui-sample';
 const q = new URLSearchParams(location.search), num = (k: string, d: number): number => (q.has(k) ? Number(q.get(k)) : d), str = (k: string, d = ''): string => q.get(k) ?? d;
 const da = str('lang') === 'da', fa = str('lang') === 'fa'; await learn(fa ? 'fa' : 'en'); // in Persian it takes the words of the game itself
 const WORDS: Record<string, [string, string]> = {
-  title: ['Hik', 'Hik'], score: ['{n} m too far', '{n} m for langt'], homeWas: ['Home was {n} m away', 'Der var {n} m hjem'], recordLine: ['You got to here', 'Hertil nåede du'], lastLine: ['You sat here', 'Her sad du sidst'], sittingLine: ['Best this sitting', 'Omgangens rekord'], place1: ['Our street', 'Vores vej'], place2: ['Nearly our street', 'Næsten vores vej'], place3: ["The hat's family", 'Hattens familie'], place4: ['The margin', 'Margenen'], place5: ['Tomorrow', 'I morgen'],
+  title: ['Hik', 'Hik'], score: ['{n} m too far', '{n} m for langt'], homeWas: ['Home was {n} m away', 'Der var {n} m hjem'], recordLine: ['You got to here', 'Hertil nåede du'], newBest: ['Further than ever', 'Længere væk end nogensinde'], lastLine: ['You sat here', 'Her sad du sidst'], sittingLine: ['Best this sitting', 'Omgangens rekord'], place1: ['Our street', 'Vores vej'], place2: ['Nearly our street', 'Næsten vores vej'], place3: ["The hat's family", 'Hattens familie'], place4: ['The margin', 'Margenen'], place5: ['Tomorrow', 'I morgen'],
   wordBin: ['BIN', 'SKRALD'], wordLamp: ['LAMP', 'LYGTE'], wordKerb: ['KERB', 'KANT'], wordWashing: ['WASHING', 'VASKETØJ'], wordHammock: ['PREBEN', 'PREBEN'], noteUndrawn: ['remember pavement', 'husk fortov'], noteWho: ['who is this?', 'hvem er det her?'], joggerSays: ['Morning!', 'Godmorgen!'], doormat: ['WELCOME', 'VELKOMMEN'], booSheet: ['BOO', 'BØH'], cured: ["They've gone.", 'Det gik over.'],
   nextDoor: ['Next door.', 'Inde ved siden af.'],
   binOut: ['Someone has to put the bin out.', 'Skraldet skal jo ud.'], thereYouAre: ['There you are.', 'Der er du jo.'], 'wish.lid': ['Say hello to a bin. From above.', 'Hils på en skraldespand. Ovenfra.'], 'wish.closer': ['Come a bit closer. 60 cm is fine.', 'Kom lidt tættere på. 60 cm er fint.'], 'wish.milk': ['Milk.', 'Mælk.'], 'wish.near': ['Come home with your trousers in one piece. 10 cm is enough.', 'Pas på bukserne. 10 cm er nok.'], 'wish.pencil': ['A new red pencil. The artist keeps borrowing mine.', 'En ny rød blyant. Tegneren låner altid min.'], 'wish.far': ['Bread. From the good baker. She is quite far away.', 'Brød. Fra den gode bager. Det er lidt langt.'], 'wish.justYou': ['Nothing else. Just you.', 'Ikke mere. Bare dig.'],
@@ -25,9 +25,10 @@ const SIZE: Record<ObstacleId, [number, number, number]> = { kerb: [0.3, 0, 0.2]
 
 function make(t: number): GameView {
   const camX = num('x', 20) + (str('play') === 'door' ? Math.max(0, num('at', 0) + t - 1.2) * 3.6 + Math.min(1.2, Math.max(0, num('at', 0) + t)) * 4.25 + Math.min(0, num('at', 0) + t) * 3 : 0) + (q.has('run') ? t * 3.6 : 0), streetW = num('w', q.has('play') ? 5.9 : 7.5), hx = camX + streetW * (q.has('play') || q.has('near14') ? 0.14 : 0.2), name = str('hik', 'walk');
-  const fk = str('fall') as 'trip', night = num('night', 1);
+  const fk = str('fall') as FallKind, night = num('night', 1);
   const hik: HikView = { x: hx + num('dx', 0), y: 0, vy: 0, speed: 3.4, mode: 'walk', holding: false, hold: 0, holdLimit: 1.35, strain: 0, hitH: 0.85, stride: num('stride', 1) + (q.has('run') ? t * 9 : 0), airT: 0, spin: 0, sinceHic: 9, sinceLand: 9, slope: num('slope', 0), hatOff: 0, sandwich: false, safe: 0, ...HIK[name] };
-  if (fk) { hik.mode = num('ft', 0.2) > 3 ? 'sit' : 'fall'; hik.fall = { kind: fk, t: num('ft', 0.2), by: (str('by', 'bin') as ObstacleId) }; }
+  const ft = num('ft', 0.2) + t; if (fk) { hik.mode = ft > 3 ? 'sit' : ft > 0.9 && fk !== 'woken' ? 'sit' : 'fall'; hik.fall = { kind: fk, t: ft, by: (str('by', 'bin') as ObstacleId) }; if (fk === 'bonk' || fk === 'woken') hik.y = Math.max(0, num('fy', fk === 'woken' ? 0.3 : 0) * (1 - Math.max(0, ft - 0.12) * 5)); }
+  if (q.has('due')) { const d = num('due', 0.5) - t; hik.due = d >= 0 && d < 0.6 ? d : undefined; if (d < 0) Object.assign(hik, { mode: 'air', airT: Math.min(1, -d / 0.52), y: Math.max(0, 3.1 * -d - 12 * d * d * 0.5), vy: 3.1 + 12 * d, sinceHic: -d }); } // due=0.5: so long until his own hiccup; a strip runs through it
   const obstacles: ObstacleView[] = str('obs').split(',').filter(Boolean).map((s, i) => { // id@distance:act+flags. g ghost, q wet, w word, s asleep, a aside, y in the air, W wide, n narrow (the ducks with two children), p plank, h shoved
     const m = /^(\w+)@([-\d.]+)(?::([\d.]+))?(?:[ +](\w+))?$/.exec(s)!, id = m[1] as ObstacleId, f = m[4] ?? '', [w, lo, hi] = SIZE[id], wide = f.includes('W') ? 2 : 1;
     const o: ObstacleView = { key: i + 3, id, x: hx + Number(m[2]), w: w * wide, lo: id === 'lamp' ? lerp(2.6, 0.7, Number(m[3] ?? 0)) : lo, hi, t: num('t', 0.4) + t, act: Number(m[3] ?? 0) };
@@ -39,11 +40,15 @@ function make(t: number): GameView {
     t: num('t', 1) + t, dist: camX, night, place: num('place', 1) as PlaceId, placeBlend: num('blend', 0), tricks: str('tricks').split(',').filter(Boolean) as TrickId[], camX, streetW, hik, obstacles,
     pickups: str('pick').split(',').filter(Boolean).map((s, i) => { const [id, d, y, k] = s.split('@'); return { key: i + 50, id: 'water' as const, ...(['water', 'boo', 'sandwich'].includes(id!) ? { id: id as PickupId } : { fetch: id as FetchId }), x: hx + Number(d), y: Number(y ?? 1), t: 1, taken: Number(k ?? 0) }; }),
     marks: str('marks').split(',').filter(Boolean).map((s) => { const [k, d, z] = s.split('@'); return { kind: k as 'x', x: hx + Number(d), strength: Number(z ?? 1), sleepy: q.has('sleepy'), bump: q.has('bump') }; }),
-    tonight: (str('tonight') || undefined) as GameView['tonight'], sights: str('sight').split(',').filter(Boolean).map((q0) => { const [id, d, h] = q0.split('@'); return { id: id as 'cat', x: camX - Number(d || 6), t: 1.2 + t, hic: h ? Number(h) + t : undefined }; }), texts: [], boo: num('boo', 0), hitStop: num('hit', fk ? num('ft', 0.2) : -1), slopeAt: (x) => (q.has('lean') ? 0.35 * Math.cos(x / 3) : 0), seed: 5, missed: 3,
+    tonight: (str('tonight') || undefined) as GameView['tonight'], sights: str('sight').split(',').filter(Boolean).map((q0) => { const [id, d, h] = q0.split('@'); return { id: id as 'cat', x: camX - Number(d || 6), t: 1.2 + t, hic: h ? Number(h) + t : undefined }; }), texts: [], boo: num('boo', 0), hitStop: num('hit', fk ? ft : -1), slopeAt: (x) => (q.has('lean') ? 0.35 * Math.cos(x / 3) : 0), seed: 5, missed: 3,
   };
-  if (q.has('near')) v.nears = [{ x: hx + num('near', 1), y: num('ny', 1), cm: 4, t: num('nt', 0.4) }];
+  if (q.has('near')) v.nears = [{ x: hx + num('near', 1), y: num('ny', 1), cm: num('cm', 4), t: num('nt', 0.4) + t }].filter((n) => n.t >= 0 && n.t < 1.3);
   if (q.has('deja')) v.dejaVu = { x: camX - 0.5, period: num('deja', 4) }; if (q.has('thumb')) v.thumb = { x: hx + 1.2, xEnd: hx + 3.8, down: str('thumb') === 'down' };
-  if (q.has('text')) v.texts = str('text').split('|').map((s) => { const [style, key, d, n] = s.split('@'); return { key, style: style as 'title', x: hx + Number(d), t: num('tt', 9), vars: { n: n ?? 212 } }; });
+  if (q.has('text')) v.texts = str('text').split('|').map((s) => { const [style, key, d, n] = s.split('@'); return { key, style: style as 'title', x: hx + Number(d) - (q.has('record') || q.has('passed') ? 3.4 * t : 0), t: num('tt', 9), vars: { n: n ?? 212 } }; });
+  // Version 1.3. record=0.2: he crossed his record line so long ago (negative: it is still ahead). passed=0.1: the same for the chalk given with text=last@lastLine@0. mile=0.3: 500 m (the art remembers the picture before, so give pre=0.5 too, or a strip)
+  if (q.has('record')) { const s = num('record', 0) + t; v.texts.push({ key: 'recordLine', style: 'record', x: hx - 3.4 * s, t: 9, passed: s >= 0 ? s : undefined }); v.best = Math.floor(hx - 3.4 * s); }
+  if (q.has('passed')) for (const c of v.texts) if (c.style === 'last' || c.style === 'sitting') { c.x -= 3.4 * num('passed', 0); if (num('passed', 0) + t >= 0) c.passed = num('passed', 0) + t; }
+  if (q.has('mile')) { const s = num('mile', 0) + t, d = 500 + 3.4 * s - (hx - camX); v.camX = d; v.dist = d + (hx - camX); v.hik.x = v.dist; for (const ob of v.obstacles) ob.x += d - camX; v.night = 2; }
   if (q.has('nd')) { v.nextDoor = num('nd', 0) + t; v.boo = 1; v.house = { x: hx + 0.55, gag: 'overRoof', phase: 'waiting', p: 0 }; }
   if (q.has('play') && str('play') !== 'door') pretend(v, num('at', 0) + t, str('play'));
   if (q.has('rare')) { const [id, d, ph, tt] = str('rare').split('@'); v.rare = { id: id as 'late', x: v.hik.x + Number(d || 0), t: Number(tt || 0) + t, phase: (ph || undefined) as 'up' }; }
@@ -108,5 +113,5 @@ else if (q.has('write')) { // write=fall.*|miss.spoon|any words&size=18&weight=0
     for (let i = 0; i < n; i++) { const v = make(i * gap); ctx.setTransform(dpr * z, 0, 0, dpr * z, 0, 0); art.render(ctx, v, { ...o, w: W0, h: H0, safeTop: 47, safeBottom: 34 }); const X = Math.max(0, ((v.hik.x - v.camX) * W0) / v.streetW - nw * num('left', 0.4) / z), Y = H0 * 0.715 - nh / z + num('below', 22); g.drawImage(cv, X * z * dpr, Y * z * dpr, nw * dpr, nh * dpr, (i % cols) * (nw + 4) * dpr, Math.floor(i / cols) * (nh + 4) * dpr, nw * dpr, nh * dpr); }
     cv.replaceWith(big); big.style.width = w + 'px'; win.ready = true;
   }
-  else { draw(0); win.ready = true; }
+  else { for (let s = -num('pre', 0); s < 0; s += 1 / 30) draw(s); draw(0); win.ready = true; }
 }

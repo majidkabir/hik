@@ -243,6 +243,22 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **Blame.** If he falls within 3 s of one of them doing something to him (`NEW.blames`), the excuse is about that one.
 - **Sounds** (each seldom and soft, none of them a note): `pomf`, `pok` and `yay`, `splish`, `brring`, `haah`, `fsst` and `thwap`, her `morning` for the parrot, `squelch`, `newsflap`.
 
+**Further out, band C** (31 to 38): eight more, from 1500 to 1730 m. The same rules of meeting and memory as above. Rules: `ALARM`, `BALL`, `BOOM`, `TRAMPOLINE`, `BALLOONS`, `UNDERPASS`, `BAGS`, `SCAFFOLD` in `tuning.ts`; `src/core/far-c.ts`; `tests/far-c.test.ts`.
+
+| id | What | First at | What it does | How to play it | Ends a walk |
+|---|---|---|---|---|---|
+| `underpass` | Night 4: 16 m under the railway | 1500 m | **Every hiccup comes back:** 0.8 s after one came out in there, a small one (0.5 m) comes by itself; if he is still in the air, when his feet touch. A finger that comes down before that swallows it. An echo has no echo. In it stand only kerbs, bins, lamps and cones | Plan two jumps with one thumb | never by itself |
+| `trampoline` | A garden trampoline, 1.6 × 0.5 m, and a shed 1 m behind it | 1540 m | Come down on it and **it throws him 4 m up, over the shed**, whatever his thumb does; no hiccup, nobody hears it. Jump over it and there is the shed | Land on it and do nothing | yes: walked into, or the shed |
+| `alarm` | A car parked beside the way | 1570 m | A hic of 1.7 m or more less than 4 m in front of it sets it off: **for 4 s his own hiccups are twice as high** (1.6 m). Those he lets go himself are as always. Its noise comes in from the left edge when it is behind him | Pass quietly, or hold on | never |
+| `boom` | The boom of a level crossing, 2.65 m | 1600 m | Goes its round, counted in the metres he walks: up 1.7 s, 0.5 s of bell, down in 0.3 s, down 1.4 s. **It is either down for all the time that he is under it, or up.** Underside 0.74 m | Duck when it is down, walk when it is up. Bent knees are right both times | yes |
+| `beachball` | A beach ball, 0.6 m | 1630 m | Bounces towards him, high (1.75 m of air under it) and low (0.28 m) in turn. The first is low. Announced 0.5 s before it is seen | Walk under the high bounce, hop the low one | yes |
+| `bags` | A neighbour with her shopping | 1660 m | Hands him both bags as he goes by. **Until her door, 30 m on, every hiccup is half as high.** What stands there can be got past like that (`BAGS.made`) | Plan small | never by itself |
+| `scaffold` | Scaffolding, 10 m, its deck 1.5 m up | 1700 m | Whoever comes to the plank **walks up it; whoever has his knees bent there goes under.** Up there it is a pavement with a `bin` on it. Below there is a `kerb`, and no hiccup gets higher than 0.5 m | The high road or the low road | never by itself |
+| `balloons` | Three balloons on a railing | 1730 m | Taken from the air (the knot is 1.5 m up). **From the top of that hop he comes down three times slower**, and when his feet touch they are off. Once he knows them, they also stand right in front of a hole 3.2 m wide (`balloons+undrawn`) | A small hop at the balloons, over the hole | never |
+
+- **Proved like everything else.** The way-finder plans the echo of each hop, half hops with the bags, the slow fall, the landing on the trampoline and both roads of the scaffolding (a street where only one of them has a way through is not built). It is never loud where the car can hear. An underpass and the way to her door are whole: nothing drunk in them, and 4 m before the last thing at a gate they are over.
+- **Sounds** (each seldom and soft): `dripdrop`, `sproing`, `weeoo`, `dingding`, `bop`, `bagful`, `clonk`, `squeeky`.
+
 **What each place is made of**
 
 | Place | Drawn from |

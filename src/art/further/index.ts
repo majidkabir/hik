@@ -24,6 +24,10 @@ import * as letterbox from './letterbox';
 import * as leaves from './leaves';
 import * as kite from './kite';
 import * as cure from './cure';
+import * as trampoline from './trampoline';
+import * as alarm from './alarm';
+import * as boom from './boom';
+import * as beachball from './beachball';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -57,6 +61,10 @@ export const THINGS: Record<string, Thing> = {
   leaves: thing(leaves.draw, [{ name: 'heaped', s: { t: 0.7 }, w: 1.7, key: true }, { name: 'a leaf lets go', s: { t: 1.6 }, w: 1.7 }, { name: 'burst 0.8', s: { t: 0.7, burst: 0.8 }, x: 1, w: 2.4, key: true }, { name: 'burst 0.4', s: { t: 0.7, burst: 0.4 }, x: 1.4, w: 2.8, up: 2.6 }, { name: 'empty', s: { t: 0.7, empty: true }, w: 1.7 }]),
   kite: thing(kite.draw, [{ name: 'slack', s: { t: 0.7 }, w: 3.9, up: 3.3, key: true }, { name: 'gust', s: { t: 0.72, gust: 1 }, w: 3.9, up: 3.3, key: true }]),
   cure: thing(cure.draw, [{ name: 'rocks on his heels', s: { t: 0.7 }, w: 1, x: 0.5 }, { name: 'tell: ahem', s: { t: 0.7, talk: 0.25 }, w: 1, x: 0.6, up: 2.5, key: true }, { name: 'breath', s: { t: 0.7, talk: 0.6, advice: 'breath' }, w: 1, x: 1.4, up: 2.6, key: true }, { name: 'water, with words', s: { t: 0.74, talk: 0.6, advice: 'water', says: 'Upside down!' }, w: 1, x: 2.1, up: 2.8 }, { name: 'fright', s: { t: 0.7, talk: 0.6, advice: 'fright' }, w: 1, x: 1.4, up: 2.6 }, { name: 'sugar', s: { t: 0.7, talk: 0.6, advice: 'sugar' }, w: 1, x: 1.4, up: 2.6 }, { name: 'headstand', s: { t: 0.7, talk: 0.6, advice: 'headstand' }, w: 1, x: 1.4, up: 2.6 }, { name: 'he did it', s: { t: 0.7, verdict: 'did' }, w: 1, x: 0.6 }, { name: 'he did not', s: { t: 0.7, verdict: 'didnt' }, w: 1, x: 0.5, key: true }]),
+  trampoline: thing(trampoline.draw, [{ name: 'the ball shows it', s: { t: 0.35, shed: true }, w: 4, up: 2.6, key: true }, { name: 'ball down', s: { t: 1.1 }, w: 1.9 }, { name: 'press 1', s: { t: 0.7, press: 1 }, w: 1.9, key: true }, { name: 'squash 0.6: thrown', s: { t: 0.7, squash: 0.6, shed: true }, w: 4, up: 2.9, key: true }]),
+  alarm: thing(alarm.draw, [{ name: 'asleep, armed', s: { t: 0.35 }, w: 2.6, key: true }, { name: 'alarm', s: { t: 0.7, alarm: 1 }, w: 2.6, x: 0.7, key: true }, { name: 'alarm, other lamp', s: { t: 0.87, alarm: 1 }, w: 2.6, x: 0.7 }, { name: 'ashamed', s: { t: 0.7, shame: 1 }, w: 2.6 }]),
+  boom: thing(boom.draw, [{ name: 'down: duck', s: { t: 0.7 }, w: 2.9, x: 0.7, key: true }, { name: 'going up 0.5', s: { t: 0.7, up: 0.5 }, w: 2.9, x: 0.7, up: 2.6 }, { name: 'up', s: { t: 0.7, up: 1 }, w: 2.9, x: 0.7, up: 3, key: true }, { name: 'tell: warn', s: { t: 0.72, up: 1, warn: 1 }, w: 2.9, x: 0.7, up: 3, key: true }]),
+  beachball: thing(beachball.draw, [{ name: 'high', s: { t: 0.7, y: 1.5, spin: 0.4, trail: [{ x: 0.9, y: 1.5 }, { x: 1.25, y: 1.15 }, { x: 1.5, y: 0.7 }] }, w: 1.8, up: 2.6, key: true }, { name: 'lands', s: { t: 0.7, y: 0, land: 0.5, spin: 1.5 }, w: 1.2 }, { name: 'low', s: { t: 0.7, y: 0.25, spin: 2.2, trail: [{ x: 0.85, y: 0.5 }, { x: 1.1, y: 0.38 }] }, w: 1.5, key: true }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

@@ -11,7 +11,7 @@ export function stepPost(run: Run, s: Session): void {
   for (const q of run.live) if (q.id === 'letterbox' && !q.called && !q.away && b.x >= q.x + q.w / 2) { // he is at it
     q.called = true; q.harmless = true; q.act = 0;
     if (q.gives) { if (p && p.back === undefined) { q.caught = 0; giveBack(run, s); } continue; } // or nothing has come for him
-    if (p || !run.touched || run.hat || run.hats || (run.visit && !run.visit.landed)) continue; // he has no hat of his own on: it shuts its mouth again
+    if (p || !run.touched || run.duckling || run.hat || run.hats || (run.visit && !run.visit.landed)) continue; // he has no hat of his own on: it shuts its mouth again
     q.caught = 0; run.posted = { t: 0 }; s.emit({ type: 'post', back: false });
   }
   if (!p) return;

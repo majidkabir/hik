@@ -11,8 +11,10 @@ export const script: { lang: Lang } = { lang: 'en' };
 export async function learn(lang: Lang): Promise<void> { if (lang === 'fa') await learnPersian(); script.lang = lang; }
 /** Only the letters: somebody writes a Persian name on an English poster. */
 export async function learnPersian(): Promise<void> { fa ??= await import('./persian'); }
-/** Does a line begin at the right? Not on the evening he turned round: there the page is a mirror, and left is already right. */
+/** Does a line begin at the right? Not where he walks the other way: there the page is a mirror, and left is already right. */
 export const fromRight = (): boolean => script.lang === 'fa' && !turned.on;
+/** On the page as it is being drawn, is the beginning of a line its end with the greater x? In Persian, and on a page that is seen from the back; there in Persian it is not. */
+export const beginsRight = (): boolean => (script.lang === 'fa') !== turned.on;
 const LETTER = /[\u0620-\u065f\u0670-\u06d3]/;
 /** What the drawings themselves say, a hiccup, a snore, a house number, in the language of the reader. */
 export function local(text: string, seed = 0): string {
@@ -135,13 +137,13 @@ export function layout(text: string, size: number, o: TextOpts = {}): Laid {
 export function measureText(text: string, size: number, o: TextOpts = {}): { width: number; height: number } {
   const l = layout(text, size, o); return { width: l.width, height: l.height };
 }
-/** The evening he turned round: the whole page is mirrored, and only what is written is turned back, each piece where it is. */
+/** The evening he turned round, and night 3 (core/otherway.ts): the whole page is mirrored, and only what is written is turned back, each piece where it is. */
 export const turned = { on: false };
 export function unturn(ctx: Ctx, x0: number, x1: number, f: () => void): void { if (!turned.on) { f(); return; } turned.on = false; ctx.save(); ctx.translate(x0 + x1, 0); ctx.scale(-1, 1); f(); ctx.restore(); turned.on = true; }
 // y is the baseline of the first line. size: a capital letter is 0.77 of it.
 export function drawText(ctx: Ctx, text: string, x: number, y: number, size: number, o: TextOpts = {}): { width: number; height: number } {
   text = local(text, o.seed);
-  if (turned.on) { const L = layout(text, size, o), x0 = x - (o.align === 'center' ? L.width / 2 : o.align === 'right' ? L.width : 0) + (o.box && isFa(text) ? o.box - L.width : 0); if (o.box) o = { ...o, box: undefined }; x = x0 + (o.align === 'center' ? L.width / 2 : o.align === 'right' ? L.width : 0); unturn(ctx, x0, x0 + L.width, () => { drawText(ctx, text, x, y, size, o); }); return L; }
+  if (turned.on) { const L = layout(text, size, o), x0 = x - (o.align === 'center' ? L.width / 2 : o.align === 'right' ? L.width : 0) + (o.box && !isFa(text) ? o.box - L.width : 0); if (o.box) o = { ...o, box: undefined }; x = x0 + (o.align === 'center' ? L.width / 2 : o.align === 'right' ? L.width : 0); unturn(ctx, x0, x0 + L.width, () => { drawText(ctx, text, x, y, size, o); }); return L; }
   const wt = o.weight ?? 0.12, k = size / 100, L = layout(text, size, o), lh = L.lh, drunk = o.drunk ?? 1, seed = o.seed ?? 1;
   if (isFa(text)) { drawPersian(ctx, L, x, y, size, o); return L; }
   let count = 0; for (const l of L.lines) count += l.length;

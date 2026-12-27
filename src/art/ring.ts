@@ -2,12 +2,13 @@
 import type { GameView, ObstacleView } from '../contract';
 import { type Cam, holeDepth, sx } from './ground';
 import { clamp, smooth } from './pen';
+import { RUNS } from '../core/tuning';
 import { wordHeight } from './things';
 
-/** What he fell over: the nearest of its kind. */
+/** What he fell over: the nearest of its kind; or that very one, where several come running one after another (band C, the scooters). */
 export function culpritOf(v: GameView): ObstacleView | undefined {
   let d = 1e9, found: ObstacleView | undefined; if (!v.hik.fall) return undefined;
-  for (const q of v.obstacles) if (q.id === v.hik.fall.by && q.ghost === undefined) { const e = Math.abs(clamp(v.hik.x, q.x, q.x + q.w) - v.hik.x); if (e < d) { d = e; found = q; } }
+  for (const q of v.obstacles) if (q.id === v.hik.fall.by && (v.hik.fall.key === undefined || v.hik.fall.key === q.key) && q.ghost === undefined) { const e = Math.abs(clamp(v.hik.x, q.x, q.x + q.w) - v.hik.x); if (e < d) { d = e; found = q; } }
   return found;
 }
 /** Round all of it, with air. hx: where he sits, in pixels. */
@@ -25,7 +26,7 @@ const ROOM = 0.21;
  */
 export function settle(v: GameView): { dx: number; pan: number } {
   const h = v.hik, f = h.fall; if (!f || v.home) return { dx: 0, pan: 0 }; let dx = 0; const q = culpritOf(v);
-  if (q && q.id !== 'jogger' && (f.kind === 'trip' || f.kind === 'bonk')) { const left = q.x - 0.62, right = q.x + q.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) dx = want; }
+  if (q && !RUNS[q.id] && (f.kind === 'trip' || f.kind === 'bonk')) { const left = q.x - 0.62, right = q.x + q.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) dx = want; }
   const room = q ? Math.max(0, v.camX + v.streetW - (q.x + q.w) - 0.42 * v.streetW) : 1.4; // but never so far that there is no room left at the right of the thing for a button a thumb can hit
   return { dx, pan: clamp(ROOM * v.streetW - (h.x + dx - v.camX), 0, Math.min(1.4, room)) * smooth((f.t - 0.14) / 0.55) };
 }

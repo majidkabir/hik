@@ -2,6 +2,7 @@
 // the canvas stands with its origin on the pavement at the FRONT (left) edge of the thing, one unit is one centimetre, y goes down.
 // So the caller does what the game does for every obstacle:  ctx.translate(screenX, ground); ctx.scale(ppm / 100, ppm / 100); draw(ctx, state)
 // or leaves that to us by giving `at`. Everything a state says about places and sizes is in METRES, y up from the pavement.
+import { unturn } from '../lettering';
 import { circle, clamp, hash, lerp, moved, noodle, Pen, poly, S, smooth, spline, type Ctx, type Shape } from '../pen';
 export { circle, clamp, hash, lerp, moved, noodle, Pen, poly, S, smooth, spline };
 export type { Ctx, Shape };
@@ -37,7 +38,7 @@ export function shut(p: Pen, x: number, y: number, r: number, w: number, arch = 
 /** somebody sleeps: z, z, Z going up and away */
 export function zzz(k: Kit, x: number, y: number, size = 1, dir = 1): void {
   const { p, w } = k; // in the bare-paper pass too: above a dark roof a black z needs its rim
-  for (let i = 0; i < 3; i++) { const f = (((k.calm ? 0.3 : k.t * 0.45) + i / 3) % 1 + 1) % 1, s = size * (5 + f * 9), X = x + dir * (f * 34 * size + Math.sin(f * 7 + i) * 4), Y = y - f * 46 * size; if (f < 0.08 || f > 0.92) continue; p.line({ closed: false, p: [X - s, Y - s, X + s, Y - s, X, Y, X - s, Y + s, X + s, Y + s] }, w * (0.55 + f * 0.4)); }
+  for (let i = 0; i < 3; i++) { const f = (((k.calm ? 0.3 : k.t * 0.45) + i / 3) % 1 + 1) % 1, s = size * (5 + f * 9), X = x + dir * (f * 34 * size + Math.sin(f * 7 + i) * 4), Y = y - f * 46 * size; if (f < 0.08 || f > 0.92) continue; unturn(k.c, X - s, X + s, () => p.line({ closed: false, p: [X - s, Y - s, X + s, Y - s, X, Y, X - s, Y + s, X + s, Y + s] }, w * (0.55 + f * 0.4))); } // a z is a letter, also on a page that is seen from the back
 }
 /** short lines flying off a point: a start, a ring, a bang. a0..a1 in radians, 0 is to the right, minus is up */
 export function ticks(k: Kit, x: number, y: number, r: number, len: number, n: number, a0 = -Math.PI, a1 = 0, col?: string, lw = 1): void {

@@ -1,5 +1,6 @@
 // Version 1.5, band A (780 to 980 m): what the things further out do to him. Each never ends a walk by itself unless it says so.
 // The same few lines are used by the walk (step.ts) and by the copy of him that looks ahead for the x and the o (marks.ts), so that those cannot lie.
+import { climbing } from './far-d';
 import { catchYawn, fly, launch, lieDown, type Body } from './body';
 import type { Live } from './live';
 import { clamp } from './physics';
@@ -84,4 +85,4 @@ export function runsOff(q: Live, b: Body): boolean {
 /** Wet cement: is the middle of his feet in it, and on it? */
 export const wades = (q: Live, b: Body): boolean => q.id === 'cement' && !q.away && !b.flying && b.x > q.x && b.x < q.x + q.w;
 /** How much of his pace is left to him where he is: half of it in wet cement. */
-export const paceIn = (live: readonly Live[], b: Body): number => (live.some(q => wades(q, b)) ? CEMENT.slow : 1);
+export const paceIn = (live: readonly Live[], b: Body): number => (live.some(q => wades(q, b)) ? CEMENT.slow : 1) * climbing(live, b.x); // and on the stairs, which he takes slowly

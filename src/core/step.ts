@@ -17,11 +17,12 @@ import { stepPost } from './post';
 import { stepBoy, stepFog } from './band-d';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
+import { hushed, snaps, stepDuckling, stepStairs, stepWind } from './far-d';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEAM, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, OTHERWAY, SKATE, SNACK_TIME, STEAM, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -70,6 +71,7 @@ export function step(run: Run, s: Session): void {
   }
   if (stepRare(run, s)) return;
   walk(run, s);
+  stepStairs(run, s); stepWind(run, s); // before anything else can make him hiccup
   for (const q of run.live) if (sneezes(q, run.body)) { run.blame = { id: q.id, t: run.t }; if (!run.visit) run.stumble = STEP; s.known.add(q.id); meets(run, s, q); s.emit({ type: 'sneeze' }); } // band B: the pollen of a flower bed throws him back
   stepSights(run, s);
   const front = run.body.x + BODY.half;
@@ -99,15 +101,17 @@ export function step(run: Run, s: Session): void {
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);
   stepCure(run, s);
+  stepDuckling(run, s); snaps(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
-  if (run.ride && (run.fallen || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
+  if (run.ride && (run.fallen || (run.stairs && !onSofa(run.ride)) || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
   if (!run.fallen) notice(run, s);
 }
 
 function walk(run: Run, s: Session): void {
   const { body: b, street, visit } = run, wasCured = b.cured > 0, fell = b.flying ? topOf(b) : 0, walking = street.speed(b.x) * paceIn(run.live, b);
   const speed = visit ? visitSpeed(visit, b.x, walking) : walking;
+  hushed(run.live, b);
   const wants = stepBody(b, speed, (!visit || !!visit.landed) && !rests(run.ride)), hic = (visit && stepVisit(run, s)) ?? wants;
   if (fell && !b.flying) {
     run.dropping = false;
@@ -251,7 +255,7 @@ function rustle(run: Run, s: Session, q: Live): void {
   if (s.progress.met.includes('leaves') && run.touched && !run.raked) { run.raked = true; say(run, 'note', 'note.leaves', run.body.x + TEXT.ahead + LEAVES.blind * run.street.speed(run.body.x)); } // where he will be when he can read again
 }
 /** Version 1.5: one of the further things has done what it does to him. He has met it now, and if he falls in a moment, that is why. */
-function did(run: Run, s: Session, q: Live, what: string): void {
+export function did(run: Run, s: Session, q: Live, what: string): void {
   s.known.add(q.id); getToKnow(s, q.id); run.blame = { id: q.id, t: run.t };
   s.emit({ type: 'thing', id: q.id, what });
 }
@@ -341,7 +345,7 @@ function kicked(run: Run, s: Session, q: Live): void {
   if (what === 'miss') s.emit({ type: 'thing', id: q.id, what });
 }
 /** What the house, or the artist, has to say about it: once in a walk, on the pavement in front of him. */
-function note(run: Run, id: ObstacleId): void {
+export function note(run: Run, id: ObstacleId): void {
   if (run.fallen || !run.touched || run.noted.includes(id)) return;
   run.noted.push(id); say(run, 'note', `note.${id}`, run.body.x + TEXT.ahead);
 }
@@ -418,6 +422,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
   q.passed = true; s.known.add(q.id); meets(run, s, q); gotPast(run, s, q);
   if (q.id === 'lead') q.off = 0; // the dog looks up after him
+  if (q.id === 'scooters' && !q.away && q.kid === 2) s.emit({ type: 'thing', id: q.id, what: 'whee' }); // band C: he has got over all three
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };
@@ -428,7 +433,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
 /** He has met it: the save knows from now on. Band B: when he has got past one, or on to it, the house or the artist has a word about it, once in a walk. */
 function meets(run: Run, s: Session, q: Live): void {
   getToKnow(s, q.id);
-  if (BAND_B.includes(q.id) && !q.away) note(run, q.id);
+  if (BAND_B.includes(q.id) && !q.away && !(q.id === 'scooters' && q.kid !== 2)) note(run, q.id); // when all three are behind him
 }
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {
@@ -441,7 +446,7 @@ function notice(run: Run, s: Session): void {
     run.place = place; s.emit({ type: 'place', place });
     const at = from + HOUSE.landing + TEXT.place;
     write(run, 'place', place === 5 && night > 1 ? 'place5b' : `place${place}`, at);
-    if (night !== run.night) { run.night = night; write(run, 'place', 'night', at, { n: night }); }
+    if (night !== run.night) { run.night = night; write(run, 'place', 'night', at, { n: night }); if (night === OTHERWAY.night) write(run, 'note', 'seen.otherway', at + TEXT.seen, undefined, TEXT.stay.place); } // when the name of the place has gone: the artist has noticed, too
   }
   const tricks = stretch.zones.filter(z => x >= z.from && x < z.to).flatMap(z => z.ids);
   for (const id of tricks) if (!run.tricks.includes(id)) s.emit({ type: 'trick', id, on: true });

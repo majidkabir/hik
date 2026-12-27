@@ -32,7 +32,7 @@ function replay(street: Street, { start: from, things, treats }: Stretch, way: F
   if (off && last) last.release += off;
   run.street = street; run.live = things.map(wake); run.touched = true;
   for (const t of [...things, ...treats]) run.seen.add(t.key); // he drinks nothing on the way
-  Object.assign(run.body, { x: from, clock: 0, sinceLand: 0 });
+  Object.assign(run.body, { x: from, clock: from > 0 ? street.head : 0, sinceLand: 0 }); // behind a door his own hic is already on its way, as visit.ts has it and the generator reckons
   const start = run.t, goal = things.length ? Math.max(...things.map(t => t.x + t.w - (runs(t.id) ? TOWARDS : 0))) + BODY.half : from;
   const end = off ? lasts : Math.max(way.land + PATIENCE, (goal - from) / street.speed(from) * 1.15 + 1); // what is only walked through (a parrot, a letterbox, a wheelbarrow of leaves) can stand long after the last landing
   for (let down = false; run.t - start < end && !run.fallen; g.step()) {
@@ -45,8 +45,8 @@ function replay(street: Street, { start: from, things, treats }: Stretch, way: F
   if (run.fallen) return `${run.fallen.by} at ${run.body.x.toFixed(1)} m`;
   return off ? undefined : `stopped at ${run.body.x.toFixed(1)} m, before ${goal.toFixed(1)} m`;
 }
-const stretches = function* (street: Street): Generator<Stretch> {
-  for (let x = 0; x < 1500; x = street.at(x).door) yield street.at(x);
+const stretches = function* (street: Street, from = 0, to = 1500): Generator<Stretch> {
+  for (let x = from; x < to; x = street.at(x).door) yield street.at(x);
 };
 
 describe('there is always a way through', () => {
@@ -66,6 +66,19 @@ describe('there is always a way through', () => {
       }
     }
   });
+  it('further out, from 1500 to 2200 m, for a save that has met everything and for one to whom some of it is new: sixty streets, also 0.04 s early and late', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const street = createStreet(seed, { later: true, rows: true, known: FRESH_IDS, ...(seed % 2 ? {} : { kinder: FRESH_IDS.filter((id, i) => FRESH[id]!.from >= 1500 && i % 2 === seed / 2 % 2) }) });
+      for (const s of stretches(street, 1500, 2200)) {
+        const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`);
+        for (let f: Foothold | undefined = s.ways[0], ride = 0; f?.before; f = f.before) {
+          if (f.lid !== undefined) ride ||= f.land;
+          if (!f.own) for (const off of [-OFF, OFF]) { const late = replay(street, s, f, off, ride || undefined); if (late) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${late}`); }
+          if (!f.own) ride = 0;
+        }
+      }
+    }
+  }, 900_000);
 });
 
 describe('and far out, from 1950 to 3000 m, where the things of band D stand', () => { // made from there on: the way there would take an hour

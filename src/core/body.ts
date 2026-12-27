@@ -21,6 +21,7 @@ export interface Body {
   bed?: { t: number; x: number; y: number; to: number }; // he lies in a hammock: seconds, where he came in, and where he lies
   lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
+  taps?: number;          // band C: how often he has let go where no hiccup can come out. On the stairs that is a small one, and a note
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
   road?: { at: 'up' | 'low'; from: number; to: number }; // band C: he is on a scaffold, or under it. His height is counted from whatever he walks on
   laden?: number;         // band C: he carries a neighbour's shopping as far as this, and his hiccups are half as high
@@ -30,6 +31,7 @@ export interface Body {
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
+  wind?: number;          // band C: what is left of a hiccup in a leaf blower's wind, 0..1. Not there: there is none
   water: number; cured: number; // seconds left
   sinceHic: number; sinceLand: number; sinceHeld: number;
 }
@@ -56,7 +58,7 @@ export function release(b: Body): Hic | undefined {
   if (!b.holding) return undefined;
   b.holding = false;
   const height = hicHeight(b.hold);
-  if (b.yawn) return undefined; // it comes out as a yawn
+  if (b.yawn) { b.taps = (b.taps ?? 0) + 1; return undefined; } // it comes out as a yawn
   if (b.flying) { b.waiting = height; return undefined; }
   return { how: 'let', height };
 }
@@ -83,7 +85,7 @@ export function letOut(b: Body, hic: Hic): void {
   if (hic.how === 'slip') { b.afters = HIC.afters; b.holding = false; }
   if (hic.how === 'after') b.afters--;
   b.waiting = 0; b.clock = 0; b.sinceHic = 0; b.over = undefined;
-  launch(b, hic.height);
+  launch(b, hic.height * (b.wind ?? 1));
 }
 
 /**
@@ -109,7 +111,7 @@ export function goToBed(b: Body, middle: number): void {
   b.bed = { t: 0, x: b.x, y: b.y, to: middle }; b.vy = 0; b.afters = 0; b.head = 0; b.slipped = false;
 }
 /** Version 1.5: he has caught a yawn. Whatever he had in him is gone, and nothing new comes for so long. */
-export function catchYawn(b: Body, lasts: number): void { b.yawn = lasts; b.waiting = 0; b.afters = 0; b.hold = 0; b.slipped = false; }
+export function catchYawn(b: Body, lasts: number): void { b.yawn = lasts; b.echo = undefined; b.waiting = 0; b.afters = 0; b.hold = 0; b.slipped = false; }
 /** Version 1.5: he lies down on a mattress, at `to`. For as long as he lies he counts as in the air: nothing comes out, and a hic that he lets go waits for his feet. */
 export function lieDown(b: Body, to: number, top: number, soft: boolean): void {
   b.lying = { t: 0, from: b.x, to, y: top - MATTRESS.sinks, soft }; b.flying = true; b.airT = 0; b.airFor = MATTRESS.lies; b.y0 = b.y; b.v0 = 0; b.vy = 0; b.afters = 0; b.head = 0; b.slipped = false;

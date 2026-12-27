@@ -16,6 +16,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'underpass'
   | 'bags'
   | 'scaffold' // band C: 1500 to 1730 m
+  | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
   | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog'; // band D, from 2050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -23,6 +24,8 @@ export type PlaceId = 1 | 2 | 3 | 4 | 5;
 export type FetchId = 'milk' | 'postcard' | 'bread' | 'pate' | 'pencil' | 'bulb';
 export type PickupId = 'water' | 'boo' | 'sandwich';
 export type GagId = 'overRoof' | 'spoon' | 'turnsRound' | 'doormat' | 'straightThrough' | 'withThePost' | 'houseHasIt' | 'otherSide' | 'birdBox' | 'highDoor' | 'goodEvening' | 'lace';
+/** Band C: the poses in which the street photographer can catch him. They are kept in the save and hang on the fridge. */
+export type PhotoId = 'walk' | 'feels' | 'knees' | 'shaking' | 'up' | 'high' | 'top' | 'down' | 'landed' | 'slipped' | 'cones' | 'bare';
 export type FallKind = 'trip' | 'bonk' | 'woken' | 'out';
 
 // Wave 2 (docs/FUN.md 2). What each field means to the drawing is said beside it.
@@ -94,7 +97,7 @@ export interface HikView {
   hatOff: number;        // 0 = on his head, else 0..1 through a hat-only near miss
   sandwich: boolean;
   safe: number;          // seconds of safety left after the sandwich
-  fall?: { kind: FallKind; t: number; by: ObstacleId };
+  fall?: { kind: FallKind; t: number; by: ObstacleId; key?: number }; // key: which one of them, where several come running one after another
   nearly?: NearlyView;   // mode stays 'air' while p < 1. x and y are his feet, or where they would be
   over?: number;         // 0..1: he walks on nothing. At 1 he looks down, and fall.kind 'out' begins, which waits 0.8 s before he goes
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
@@ -112,6 +115,10 @@ export interface HikView {
   sofa?: { key: number; t: number }; // band B: he sits on the removal men's sofa, the obstacle with this key, for so many seconds, and they carry him. His y stays 0: draw him on its seat, 1.3 m along and 0.95 m up, behind its arms
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
   bare?: boolean;        // band B: his hat is in the post (a letterbox ate it): draw him without it
+  lift?: number;         // band C: metres that whatever he walks on is above the pavement here (the stairs). His y is counted from there. skip: 0..1 through the small hiccup that a tap is on them
+  skip?: number;
+  wind?: boolean;        // band C: he is in a leaf blower's wind, and leans into it. A hiccup in there throws him only 0.7 as high
+  duckling?: number;     // band C: a lost duckling sits on his hat, for so many seconds
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
 }
 
@@ -184,6 +191,16 @@ export interface ObstacleView {
   tug?: number;          // lead: 0..1, the dog has seen him and pulls, and the lead is one straight line. The jogger runs 1.6 m behind the dog's nose; `act` is hers, as for a jogger
   glad?: number;         // lead: 0..1..0 after he went over all of it: the dog looks up after him and jumps
   tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
+  swing?: { angle: number; speed: number }; // bucket: radians from straight down, plus is to the right, about a hook 3.2 m over its middle; and -1..1 which way it is moving
+  lit?: number;          // stairs: the step that he played last, 0 to 11, and `since` 0..1 since then
+  since?: number;
+  blow?: { rev: number; on: number }; // blower: 0..1, the machine shakes and is about to blow; 0..1, how hard it blows
+  kid?: 0 | 1 | 2;       // scooters: which of the three. bell 1..0: it has rung; whee 0..1..0: he went over, and the child looks up after him
+  bell?: number;
+  whee?: number;
+  wary?: number;         // geese: 0..1, she keeps an eye on him; `act` 0..1: she has turned on him, neck flat, and the children run on. They walk to the right, away from him, so x moves
+  shot?: { count: 0 | 1 | 2 | 3; flash?: number; got?: number }; // photo: fingers in the air (3, 2, 1), 0..1 through the flash, 0..1 through holding the picture up
+  home?: number;         // duckling, its mother: 0..1, it runs the last metre to her and is under her wing. Not there: it is the lost one
   // Band B, from 1310 m
   both?: number;         // otherhik: 0..1 through the hiccup that they share. act: 0..1 he has seen him. y: off the ground
   boy?: { wind: number; beat: number }; // paperboy: the boy himself, beside the way. wind: 0..1 his arm goes back, -1..0 it has thrown. beat: 0..1 through one beat
@@ -342,7 +359,7 @@ export type LineEvent = Extract<GameEvent, { type: 'line' }>;
 // src/art/index.ts exports createArt(): Art
 export interface Art {
   // Sizes are CSS pixels; ctx is already scaled for the device pixel ratio. safe = notch and home bar insets.
-  render(ctx: CanvasRenderingContext2D, view: GameView, o: { w: number; h: number; safeTop: number; safeBottom: number; calm: boolean; lang: Lang; tr: (key: string, vars?: Record<string, string | number>) => string }): void;
+  render(ctx: CanvasRenderingContext2D, view: GameView, o: { w: number; h: number; safeTop: number; safeBottom: number; calm: boolean; lang: Lang; tr: (key: string, vars?: Record<string, string | number>) => string; /** For a photograph (poster.ts): also in night 3 he walks to the right. */ photo?: boolean }): void;
   resize(w: number, h: number, dpr: number): void;
   // Small standing pictures for the fridge, buttons and the store.
   sticker(ctx: CanvasRenderingContext2D, id: string, size: number): void;

@@ -1,7 +1,7 @@
 // The pavement, everything written on it, the x and the o, and the red pencil. All in CSS pixels.
 import type { GameView, Mark, ObstacleView, PavementText } from '../contract';
 import { back, canvas, circle, clamp, type Ctx, hash, lerp, moved, parse, Pen, poly, S, seg, type Shape, Shelf, smooth, spline, stroke } from './pen';
-import { drawText, fromRight, layout, measureText, script, strokesOf, type TextOpts, turned, unturn } from './lettering';
+import { beginsRight, drawText, fromRight, layout, measureText, script, strokesOf, type TextOpts, turned, unturn } from './lettering';
 import { crewIsOut } from './crew-walk';
 import { BIRO, gridPattern, INK, type Look, PAL, PAPER, RED } from './places';
 
@@ -171,7 +171,7 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
     for (const t of texts) {
       if (t.key.startsWith('miss.') || t.key === 'sandwich' || t.key === 'shoved' || (crew !== undefined && t.key === 'score') || without.includes(t.key) || (lesson && !chalky(t))) continue; // on paper: houseNotes()
       if (measured && (t.style === 'place' || t.style === 'title')) continue; // one thing at a time
-      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') ? { ...STYLE.note, size: 29, weight: 0.13, top: 0.2 } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style]; let size = st.size * (t.style === 'title' && script.lang === 'fa' ? 0.8 : 1) * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1); const opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
+      let text = tr(t.key, t.vars); const st = t.style === 'score' && t.key !== 'score' ? { ...STYLE.score, size: 24, weight: 0.12 }  : t.key.startsWith('tonight.') || t.key.startsWith('seen.') ? { ...STYLE.note, size: 29, weight: 0.13, top: 0.2 } : t.key === 'noPavement' ? { ...STYLE.note, color: WORD, weight: 0.14 } : STYLE[t.style]; let size = st.size * (t.style === 'title' && script.lang === 'fa' ? 0.8 : 1) * u * (t.style === 'excuse' || t.style === 'score' ? shrink : 1); const opts: TextOpts = { weight: st.weight, color: look === 4 && st.color === INK && pens.ink === INK ? '#101a50' : inked(st.color), maxWidth: c.w * st.max - (st.stick ? m : 0), seed: text.length * 3 + 1, double: st.double, lineHeight: 1.02 };
       if (t.style === 'note') { text = sentences(text, size, opts); opts.maxWidth = even(text, size, opts); }
       if (t.style === 'excuse' && script.lang === 'fa') text = sentences(text, size, opts); // short sentences, and tall lines: one under the other
       let L = layout(text, size, opts), x = sx(c, t.x); if (t.style === 'place' && L.width > c.w - 2 * m) { size *= (c.w - 2 * m) / L.width; L = layout(text, size, opts); } // the longest name of a place, in Persian
@@ -182,7 +182,7 @@ export function drawTexts(ctx: Ctx, p: Pen, c: Cam, texts: PavementText[], look:
       if (chalky(t)) { const sat = t.style === 'last', k = c.ppm / 100; rows.push({ t, text, x: sat ? x + (fromRight() ? 22 - 46 * k : 68 * k) : x, y: sat ? c.ground + Math.max(D * 0.17, 40 * u) : Math.min(c.ground + D * st.top, floor - Math.max(size * 1.2, L.height) - 2), w: L.width, h: L.height, size, st, opts }); continue; } // beside its chalk, and above the hats of the metres however high they jump. "You sat here" stands at his feet
       rows.push({ t, text, x, y: (t.style === 'excuse' && under ? c.ground + holeDepth(c) + 22 * u : c.ground + D * (crew !== undefined && t.style === 'excuse' ? 0.16 : st.top) + (st.stick ? low : 0)) + (hole && t.style === 'place' ? Math.max(0, Math.min(0.4 * c.ppm, floor - c.ground - D * st.top - size)) : 0), w: L.width, h: L.height, size, st, opts });
     }
-    const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); if (!fromRight()) for (const r of stuck) r.x = x; } // one margin
+    const stuck = rows.filter((r) => r.t.style === 'excuse' || r.t.style === 'score'); if (stuck.length > 1) { const x = Math.min(...stuck.map((r) => r.x)); const far = Math.max(...stuck.map((r) => r.x + r.w)); if (!fromRight()) for (const r of stuck) r.x = beginsRight() ? far - r.w : x; } // one margin
     rows.forEach((r, i) => { // written underneath each other, never across
       for (let again = 0; again < 6; again++) for (let j = 0; j < i; j++) { const q = rows[j]; if (r.x < q.x + q.w + 8 && q.x < r.x + r.w + 8 && r.y < q.y + q.h && q.y < r.y + r.h) r.y = q.y + q.h + (r.t.key === 'score' ? 0.36 * r.size * 0.77 : q.t.key === 'score' ? 6 * u : 2 * u); }
     });
@@ -300,6 +300,8 @@ const SIGNS: Partial<Record<ObstacleView['id'], [string, number][]>> = {
   crossout: [['-15,-20 15,-25 -16,-12 16,-14 -16,-3 16,-4 -15,8 16,6 -14,20 15,18', 3.8], ['-13,-24 14,20', 3], ['13,-26 -14,21', 3]],
   ducks: [['-24,-3 -21,-11 -14,-9 -12,-3 -2,-5 -4,5 -20,6 -24,-3 z', 3.4], ['-24,-5 -30,-4', 4], ['5,3 10,-1 16,4 6,6 5,3 z', 3.2], ['23,3 28,-1 34,4 24,6 23,3 z', 3.2], ['-22,15 32,15', 3], ['-16,10 -23,15! -16,20', 3], ['26,10 33,15! 26,20', 3]], // so long
   dog: [['-13,-6 -17,-20 -6,-13', 3.2], ['6,-13 16,-20 13,-6', 3.2], ['-13,-8 -14,6 -5,14 6,14 14,6 13,-8 0,-14 -13,-8 z', 3.4], ['-6,0 -5,1', 4.4], ['5,0 6,1', 4.4], ['-4,8 0,10 4,8', 3]], // it barks
+  scooters: [['-21,14 -26,19 -21,24 -16,19 -21,14 z', 3], ['11,14 6,19 11,24 16,19 11,14 z', 3], ['-21,14 -18,-14', 3.6], ['-24,-14 -13,-14', 3.4], ['-18,12 9,12', 3.6], ['-3,-24 -10,-17 -3,-10 4,-17 -3,-24 z', 3.4], ['-2,-10 3,2 -1,11', 3.4], ['-3,-6 -13,-11', 3.2]], // a child on a scooter
+  geese: [['-18,8 -14,-4 2,-6 10,2 4,12 -12,13 -18,8 z', 3.4], ['4,-4 6,-22 10,-28', 3.6], ['10,-28 16,-29 22,-26', 3.4], ['8,-31 9,-30', 4.4], ['-6,13 -6,20', 3], ['2,13 2,20', 3], ['15,13 18,7 26,7 28,13 15,13 z', 3], ['26,6 28,0 32,1', 3]], // a goose, neck up, and one behind her
   lead: [['12,-31 5,-25 12,-18 19,-25 12,-31 z', 3.4], ['12,-17 13,2', 3.6], ['13,2 4,9 2,21', 3.4], ['13,2 21,9 28,14', 3.4], ['12,-12 3,-7', 3.2], ['3,-7 -12,4', 3], ['-12,8 -28,8', 5], ['-28,8 -33,4', 4], ['-26,10 -28,19', 3], ['-14,10 -12,19', 3]], // she, and a dog in front of her
   gnomes: [['-28,20 -28,8 -22,2 -16,8 -16,20 z', 3.2], ['-28,6! -16,6! -22,-10! z', 3.2], ['-8,20 -8,2 -1,-5 6,2 6,20 z', 3.2], ['-8,1! 6,1! -1,-19! z', 3.2], ['14,20 14,-4 22,-12 30,-4 30,20 z', 3.2], ['14,-5! 30,-5! 22,-30! z', 3.2]], // three of them, and each taller than the last
   otherhik: [['-13,22 -15,2 -8,-9 6,-9 13,2 12,22 z', 3.4], ['-15,-9! 13,-10! -1,-32! z', 3.4], ['-8,0 -7,1', 4.4], ['1,0 2,1', 4.4], ['-6,10 -1,14 4,10', 3], ['-22,-22 -28,-27', 3.2], ['-23,-13 -31,-14', 3.2]], // it is him. No, it is not
@@ -318,14 +320,14 @@ export function comingUp(ctx: Ctx, p: Pen, c: Cam, id: ObstacleView['id'], show:
   ctx.save(); ctx.translate(X, y); ctx.scale(k, k); p.halo = 0; p.mono = ''; p.amp = 0; p.begin(6);
   const tag = poly([5, -39, 40, -42, W + 12, -40, W + 12, 36, 42, 38, 3, 35, 9, 14, 0, -4, 8, -22]); p.fill(moved(tag, -2, 4), 'rgba(40,24,60,.3)'); p.fill(tag, '#fffdf4'); p.line(tag, 2.2, INK);
   for (const [s, w] of what) p.line(moved(S(s), tall ? 45 : id === 'ducks' ? 44 : 50, 3), w, RED, 0.8);
-  if (id !== 'ducks') { p.line(S('30,1 21,0 12,1'), 3.4, RED); p.line(S('18,-6 11,1! 18,8'), 3.4, RED); } // it comes from there, this way
+  if (id !== 'ducks' && id !== 'geese') { p.line(S('30,1 21,0 12,1'), 3.4, RED); p.line(S('18,-6 11,1! 18,8'), 3.4, RED); } // it comes from there, this way
   if (tall) { p.line(S('72,27 72,-28'), 3, RED); p.line(S('66,-21 72,-30! 78,-21'), 3, RED); p.line(S('66,29 72,28 78,29'), 3, RED); } // so high
   ctx.restore();
   if ((id === 'jogger' || id === 'lead') && show > 0.5) { const text = tr('joggerSays'), size = 25 * c.w / 390, m = measureText(text, size, { weight: 0.16 }); drawText(ctx, text, c.w - m.width - 10, y - 52 * k, size, { weight: 0.16, color: INK, halo: '#fff' }); }
 }
 // after the first fall ever: a thumb that taps, and the word
 export function again(ctx: Ctx, p: Pen, c: Cam, t: number, text: string, boxes: Box[]): void { // on the last row, beside how far home was. The word only where there is room for it
-  const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, rtl = fromRight(), x = rtl ? 48 * u : c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
+  const u = c.w / 390, size = 22 * u, w = measureText(text, size, { weight: 0.15 }).width, rtl = beginsRight(), x = rtl ? 48 * u : c.w - 48 * u, score = boxes.find((b) => b.key === 'score'), last = boxes.find((b) => b.key === 'homeWas') ?? boxes[boxes.length - 1], under = score ? score.y + score.h + 25 * u : 0;
   const crew = boxes.find((b) => b.key === 'crew'), base = crew ? crew.base + 4 * u : Math.min(Math.max(last ? last.base : 0, under), c.h - 26 * u), tap = c.calm ? 0.4 : Math.max(0, Math.sin(t * 5)) ** 2, left = rtl ? x + 26 * u : x - 24 * u - w;
   if (crew) { const y = base - 76 * u, X = rtl ? 14 * u : c.w - 14 * u - w; if (boxes.every((b) => b.key === 'crew' || b.y + b.h < y || (rtl ? b.x > X + w + 6 : b.x + b.w < X - 6))) drawText(ctx, text, X, y + size * 0.8, size, { weight: 0.15, color: pens.ink, seed: 3 }); }
   else if (boxes.every((b) => (rtl ? b.x - 16 * u > left + w : b.x + b.w + 16 * u < left) || b.y > base + 6 * u || b.y + b.h < base - size * 0.8)) drawText(ctx, text, left, base, size, { weight: 0.15, color: INK, seed: 3 });

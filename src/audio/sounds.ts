@@ -212,6 +212,16 @@ export const KIT = {
   yay: () => { const f = between(470, 520), one = (g: number, d: number): Buf => say(d, [0, g * 0.9, 0.5, g * 1.25, 1, g * 1.4], [[0, 760, 1, 520], [0, 1800, 1, 2500], 3300], [0, 0, 0.15, 1, 0.75, 0.8, 1, 0], { oq: 0.45, tilt: 4500, br: 0.08 }); return M([one(f, 0.13), 0, 0.8], [one(f * 1.12, 0.22), 0.16, 1]); },
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // band C. A leaf blower that starts at the second pull, blows for a second and is let go: a small engine behind a lot of air
+  blow: () => M([air(1.35, [0, 0, 0.12, 0.25, 0.3, 1, 0.8, 0.9, 1, 0], [0, 500, 0.3, 1250, 0.8, 1150, 1, 500], 0.7), 0, 0.9], ...Array.from({ length: 26 }, (_, i): [Buf, number, number] => [tick(150, 420, 0.02), 0.1 + i * 0.045 + between(0, 0.006), 0.16])),
+  // band C. The one bell that three children share: smaller than hers, and rung by a thumb that has to be quick
+  tring: () => { const ding = (): Buf => hit(0.16, [[2794, 1, 0.06], [4260, 0.45, 0.045], [5900, 0.2, 0.03]], 0.001); return M([ding(), 0, 0.7], [ding(), 0.07, 1], [ding(), 0.14, 0.85]); },
+  // band C. Water in a bucket at the end of its swing: up one side, a little over the edge, and the handle
+  slosh: () => M([air(0.26, [0, 0, 0.4, 1, 1, 0], [0, 420, 0.5, 900, 1, 500], 1.1), 0, 0.8], [air(0.12, [0, 0, 0.2, 1, 1, 0], [0, 1500, 1, 2300], 1.6), 0.16, 0.35], [hit(0.05, by(IRON, 0.7, 0.08), 0.002), 0.03, 0.18]),
+  // band C. A goose: two honks through the nose, the second one higher and about him
+  honk: () => { const f = between(268, 288), one = (g: number, d: number): Buf => say(d, [0, g * 0.86, 0.25, g * 1.1, 1, g * 0.9], [[0, 820, 0.5, 1150, 1, 900], 1650, 2700], [0, 0, 0.1, 1, 0.7, 0.8, 1, 0], { oq: 0.35, tilt: 5000, br: 0.06 }); return M([one(f, 0.17), 0, 0.85], [one(f * 1.13, 0.24), 0.21, 1]); },
+  // band C. An old camera: the shutter goes, something comes back into its place, and a flash pan breathes out
+  click: () => M([tick(1900, 2600, 0.01), 0, 0.8], [hit(0.05, by(IRON, 0.9, 0.12), 0.001), 0.012, 0.35], [tick(1300, 1700, 0.012), 0.075, 0.7], [air(0.22, [0, 0, 0.05, 1, 1, 0], [0, 2600, 1, 900], 0.8), 0.02, 0.4]),
   // a sausage dog that has seen somebody: one small yip, and the panting it never stopped
   yip: () => { const f = between(640, 720); return M([say(0.09, [0, f, 0.4, f * 1.5, 1, f * 1.1], [[0, 700, 0.4, 1200, 1, 800], 1900, 3200], [0, 0, 0.2, 1, 1, 0], { oq: 0.5, tilt: 3500 }), 0, 1], ...[0.17, 0.3, 0.43].map((t, i): [Buf, number, number] => [air(0.07, [0, 0, 0.4, 1, 1, 0], i % 2 ? 1500 : 2000, 1.3), t, 0.2 - i * 0.04])); },
   // somebody comes down on a sofa that two men are holding: the cushion lets its air out, the springs answer, and both of them say what they think of it, with their mouths shut

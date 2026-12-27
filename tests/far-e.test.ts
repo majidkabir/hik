@@ -7,16 +7,15 @@ import { createBot, PERFECT } from '../src/core/bot';
 import { doorAt, doorsAt, rampY, steamAt, steamBeat } from '../src/core/far-e';
 import { shortestHold } from '../src/core/gaps';
 import { createGame } from '../src/core/game';
-import { wake } from '../src/core/live';
 import { topOf } from '../src/core/body';
 import { airTime, hicHeight } from '../src/core/physics';
 import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
-import { runs, type Thing } from '../src/core/things';
+import type { Thing } from '../src/core/things';
 import { BODY, BUS, FOG, FRESH, FRESH_IDS, GARAGE, GNOMES, HIC, LID, KINDER, NEW, OTHER, PAPERS, SIZE, STEAM, SWING, PROOF, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
-import { emptyStreet, hics, hold, pass, put, until } from './play';
+import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
 const BAND = FRESH_IDS.filter(id => FRESH[id]!.from >= 2050 && FRESH[id]!.from <= 2450), FROM = 1850, TO = 3000, OFF = PROOF.margin - STEP;
 const has = (events: GameEvent[], id: ObstacleId, what: string): boolean => events.some(e => e.type === 'thing' && e.id === id && e.what === what);
@@ -27,26 +26,6 @@ const streetOf = (seed: number, who: 'known' | 'fresh'): Street => { const key =
 const stretches = function* (street: Street, to = TO): Generator<Stretch> { for (let x = FROM; x < to; x = street.at(x).door) yield street.at(x); };
 const thingsOf = (street: Street): Thing[] => [...stretches(street)].flatMap(s => s.things);
 
-/** The touches of the way that the generator found, played on the real game; one release may be `off` seconds early or late. */
-function replay(street: Street, { start: from, things, treats }: Stretch, way: Foothold, off = 0): string | undefined {
-  const g = emptyStreet(5), { run } = g, list: { press: number; release: number }[] = [];
-  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) list.unshift({ press: f.press, release: f.hop.t });
-  if (off && list.length) list[list.length - 1]!.release += off;
-  run.street = street; run.live = things.map(wake); run.touched = true;
-  for (const t of [...things, ...treats]) run.seen.add(t.key);
-  Object.assign(run.body, { x: from, clock: 0, sinceLand: 0 });
-  const start = run.t, goal = things.length ? Math.max(...things.map(t => t.x + t.w - (runs(t.id) ? 6 : 0))) + BODY.half : from;
-  const end = off ? Math.max(way.land, way.hop.t + airTime(way.hop.height) / 2) : Math.max(way.land + 4, (goal - from) / street.speed(from) * 1.15 + 1);
-  for (let down = false; run.t - start < end && !run.fallen; g.step()) {
-    const t = run.t - start, next = list[0];
-    if (next && !down && t >= next.press) { g.press(); down = true; }
-    if (next && down && t >= next.release) { g.release(); down = false; list.shift(); }
-    if (!off && !next && run.body.x > goal) return undefined;
-  }
-  if (run.gags.length) return `${run.gags[0]} at ${run.body.x.toFixed(1)} m`;
-  if (run.fallen) return `${run.fallen.by} at ${run.body.x.toFixed(1)} m`;
-  return off ? undefined : `stopped at ${run.body.x.toFixed(1)} m, before ${goal.toFixed(1)} m`;
-}
 /** He has just landed at `dist`, with nothing on the street and nothing drunk about it, and his own hiccup is a long way off. */
 const alone = (dist: number, save = createProgress()): ReturnType<typeof emptyStreet> => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.body.clock = -9; g.run.touched = true; return g; };
 const words = (id: ObstacleId): void => { for (const lang of ['en', 'da', 'fa'] as const) for (const key of [`name.${id}`, `note.${id}`, `fall.${id}.1`, `fall.${id}.2`, `fall.${id}.3`]) expect(translate(lang, key as Parameters<typeof translate>[1]).length).toBeGreaterThan(1); };

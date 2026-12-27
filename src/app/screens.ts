@@ -1,7 +1,7 @@
 // Everything that is a page and not the street: the small buttons at the top, pause, settings and the fridge.
 import type { Lang } from '../contract';
 import { isTextKey, TEXT_KEYS, translate, type TextKey, type Vars } from '../content/strings';
-import { GAG_ORDER, KINDER } from '../core/tuning';
+import { GAG_ORDER, KINDER, PHOTOS } from '../core/tuning';
 import { NEARLY_IDS } from '../core/nearly';
 import type { Progress } from '../core/run';
 import { wanted } from '../core/wishes';
@@ -141,7 +141,13 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
     slips.sort((a, b) => Number(a.classList.contains('empty')) - Number(b.classList.contains('empty')));
     const found = p.notes.length + p.excuses.length + p.nearly.length, { falls } = p.memory, twice = falls && falls.n >= KINDER.twice && `twice.${falls.by}`;
     if (twice && isTextKey(twice)) { slip('house', falls.by, twice, true); slips.unshift(slips.pop()!); } // she has had a word with it. It does not count, and is gone when he has got past
-    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => (p.best && t === tr('best', { n: p.best }) ? el('p', 'record', t, showOff()) : el('p', '', t)))), ...wants(p), ...act.posters(() => go('lost')), el('ul', 'door', ...slips)];
+    return [head(tr('fridge')), el('div', 'facts', ...facts(p, found).map(t => (p.best && t === tr('best', { n: p.best }) ? el('p', 'record', t, showOff()) : el('p', '', t)))), ...wants(p), ...act.posters(() => go('lost')), ...photos(p), el('ul', 'door', ...slips)];
+  }
+  /** Band C: what the street photographer has caught, from the first one on: twelve places, and what is still to come is a magnet. */
+  function photos(p: Progress): HTMLElement[] {
+    const had = p.photos ?? [], list = had.length ? el('ul', 'photos', ...PHOTOS.map(id => el('li', had.includes(id) ? '' : 'none', had.includes(id) ? act.sticker(`photo.${id}`, 68) : act.sticker('magnet', 20)))) : undefined;
+    list?.setAttribute('aria-hidden', 'true');
+    return list ? [list] : [];
   }
   /** What she would like. Not before he knows where she lives. */
   function wants(p: Progress): HTMLElement[] {

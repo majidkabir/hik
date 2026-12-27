@@ -23,6 +23,21 @@ const SCENES: Record<string, Scene> = {
   'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+  stairs: { things: [['stairs', 4]], touches: [0, 1, 2, 3, 4, 5].map(i => [1.0 + i * 0.405, 0.12] as [number, number]) }, // a tap on every other step
+  'stairs.walk': { things: [['stairs', 4]] }, // and none: he stubs his toe
+  blower: { things: [['blower', 6]], touches: [[1.3, 0.4]] }, // a hiccup in the wind is not much of one
+  'blower.hole': { things: [['blower', 6], ['undrawn', 7.4]], touches: [[0.95, 0.62]] }, // hold longer, and the missing pavement is behind him
+  'blower.out': { things: [['blower', 6], ['undrawn', 7.4]], touches: [[1.3, 0.2]] },
+  scooters: { things: [['scooters', 14], ['scooters', 19.1], ['scooters', 24.2]], touches: [[1.84, 0.22], [2.94, 0.22], [4.04, 0.22]], set: list => list.forEach((q, i) => { q.kid = i as 0 | 1 | 2; q.kinder = !i; }) }, // three quick hops
+  'scooters.into': { things: [['scooters', 14], ['scooters', 19.1], ['scooters', 24.2]], set: list => list.forEach((q, i) => { q.kid = i as 0 | 1 | 2; q.kinder = !i; }) },
+  bucket: { things: [['bucket', 9]], set: ([q]) => { q!.beat = 0.65; } }, // it swings away, and he walks on
+  'bucket.duck': { things: [['bucket', 9]], touches: [[1.75, 0.75]], set: ([q]) => { q!.beat = 1.95; } }, // it comes, and he bends his knees
+  'bucket.into': { things: [['bucket', 9]], set: ([q]) => { q!.beat = 1.95; } },
+  geese: { things: [['geese', 8]], touches: [[0.55, 0.88]], own: false }, // one long hiccup past the family
+  'geese.into': { things: [['geese', 6]] },
+  photo: { things: [['photo', 9]], touches: [[1.02, 0.35]] }, // the fingers, the flash, and the picture
+  duckling: { things: [['duckling', 4]], touches: [[1.9, 0.3]] }, // band C: up on his hat, and a hiccup with it
+  'duckling.home': { things: [['duckling', 2]], touches: [], set: (_, game) => { game.run.duckling = { from: game.run.body.x - 76, t: 9 }; } }, // nearly at its mother's
   paperboy: { things: [['paperboy', 11], ['paperboy', 15], ['paperboy', 19]], touches: [[2.15, 0.1], [3.0, 0.1], [3.85, 0.1]], set: list => list.forEach((q, i) => { q.nth = i; }) }, // three hops in his beat
   steam: { things: [['steam', 8.5]], touches: [[1.2, 0.72]], set: ([q]) => { q!.beat = 1.5 + 0.18 - 8.6 / 4.68; } }, // he lets go on it as it puffs
   'steam.lift': { things: [['steam', 8.5]], set: ([q]) => { q!.beat = 1.5 + 0.18 - 8.6 / 4.68; } },
@@ -49,7 +64,7 @@ export function createFarhand(game: Game, what: string): { play(): void } {
     play() {
       if (game.run !== run) { run = game.run; plan = []; free = 1.2; down = false; }
       const b = run.body, s = run.street.at(b.x + 8);
-      s.things.length = 0; s.treats.length = 0; s.zones.length = 0; run.live = run.live.filter(q => q.key > 3e6); run.snacks.length = 0; if (!scene.own) b.clock = Math.min(b.clock, 0.5); // nothing else, and no hiccup of his own
+      s.things.length = 0; s.treats.length = 0; s.zones.length = 0; run.live = run.live.filter(q => q.key > 3e6 || q.mother); run.snacks.length = 0; if (!scene.own) b.clock = Math.min(b.clock, 0.5); // nothing else, and no hiccup of his own
       if (run.fallen || run.visit) { free = run.t + REST; return; }
       if (!plan.length && !down && run.t > free && s.door - b.x > ROOM && !b.flying) {
         const list = scene.things.map(([id, ahead]) => { const x = b.x + BODY.half + ahead; return wake({ key: ++key, id, x, ...sizeOf(id, spotAt(x)), kinder: true }); });

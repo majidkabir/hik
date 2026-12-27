@@ -2,6 +2,7 @@
 // What can be recognised comes seldom (budget.ts), and the big hiccups are many different animals (hic.ts, kinds.ts).
 // There is one song, kept for the door, and nobody ever gets to its last note. docs/SOUND.md explains; mix.ts has every level.
 import type { GagId, GameAudio, GameEvent, GameView, HikMode, ObstacleId, PickupId, PlaceId } from '../contract';
+import { wayOf } from '../core/otherway';
 import { HIC, LID } from '../core/tuning';
 import { createBudget } from './budget';
 import { createDesk, type AudioOptions, type HitOptions } from './desk';
@@ -46,6 +47,13 @@ const INTO: Record<ObstacleId, Rung[]> = {
   bags: [[0, 'bagful']],
   scaffold: [[0, 'clonk']],
   // band C into
+  duckling: [[0, 'peep']],
+  photo: [[0, 'click']],
+  geese: [[0.05, 'honk']],
+  bucket: [[0, 'tock', 1, 0.7], [0.06, 'slosh', -1]],
+  scooters: [[0, 'tring', -3], [0.1, 'tomp', -2]],
+  blower: [[0, 'blow']],
+  stairs: [[0, 'curb']],
   fog: [[0, 'foglow', -2]],
   gnomes: [[0, 'tock', 1, 0.7], [0.07, 'tock', -2, 0.62]],
   swing: [[0, 'tock', 0, 0.8], [0.08, 'swoosh', -5]],
@@ -94,6 +102,13 @@ const THINGS: Record<ObstacleId, Name[]> = {
   bags: ['bagful'],
   scaffold: ['clonk'],
   // band C things
+  duckling: ['peep', 'quack'],
+  photo: ['click', 'paper'],
+  geese: ['honk', 'peep'],
+  bucket: ['slosh', 'tock'],
+  scooters: ['tring', 'yay', 'wheels', 'tomp'],
+  blower: ['blow', 'flutter'],
+  stairs: ['curb', 'tock'],
   fog: ['foglow', 'foghigh'],
   gnomes: ['topple', 'tock'],
   swing: ['swoosh', 'tock'],
@@ -352,6 +367,21 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       // Scaffolding: one plank that is not quite fast
       case 'scaffold': if (what !== 'end' && budget.fair('clonk', 3)) hit('clonk', T - 7, { pan: 0.05, rate: what === 'up' ? 1 : 0.85 }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
+      // Band C, from 1760 m. A lost duckling: one peep when it is up there; and when it is home, its mother, once
+      case 'duckling': if (what === 'up') hit('peep', T - 5, { pan: 0.1, rate: 1.05 }); if (what === 'home') { hit('peep', T - 7, { pan: 0.25, rate: 1.15 }); if (budget.fair('duckHome', 20)) hit('quack', T - 6, { t: 0.45, pan: 0.35, rate: 1.05 }); } break;
+      // The stairs: a bar of a glockenspiel for each tap, in the key of whoever is playing, up and down again; a shoe against a step for each beat without one; and all six are worth a last one
+      case 'stairs': { const i = what.startsWith('note') ? Number(what[4]) : what === 'all' ? 6 : -1; if (what === 'stub') hit('curb', T - 9, { pan: 0, rate: 1.1 }); if (i < 0) break;
+        for (const [m, d] of stairs(world.key, 0, [1, 3, 5, 6, 4, 2, 8][i]!)) if (d > -9) { const [slot, rate] = slotFor('tick', m), go = (): void => { desk.play(desk.get(slot), { db: MIX.lid - 2 + d, rate, pan: 0.02 * i }); }; if (i === 6) desk.soon(0.12, go); else go(); } break; }
+      // A leaf blower: as long as he is in it, once, and not often
+      case 'blower': if (what === 'rev' && budget.fair('blow', 6)) hit('blow', T - 8, { pan: 0.4, rate: 0.95 + 0.1 * rnd() }); break;
+      // Three children on scooters: one bell between them, and the last of them has something to say about him
+      case 'scooters': if (what === 'bell') hit('tring', T - 3, { pan: 0.5, rate: 0.97 + 0.06 * rnd() }); if (what === 'whee' && budget.fair('yay', 20)) hit('yay', T - 7, { pan: -0.3, rate: 1.12 }); break;
+      // A bucket on a rope: the water in it, at the end of a swing, now and again
+      case 'bucket': if (budget.fair('slosh', 2)) hit('slosh', T - 8, { pan: 0.3, rate: 0.92 + 0.16 * rnd() }); break;
+      // A goose, and somebody hiccuped behind her
+      case 'geese': if (what === 'honk' && budget.fair('honk', 3)) hit('honk', T - 3, { pan: 0.25, rate: 0.94 + 0.12 * rnd() }); break;
+      // A street photographer: a shutter, and seldom the paper of the picture
+      case 'photo': if (what === 'flash') hit('click', T - 4, { pan: 0.3 }); if (what === 'new' && budget.fair('photoPaper', 10)) hit('paper', T - 9, { t: 0.35, pan: 0.3, rate: 1.2 }); break;
       // Band D. Another Hik: his hiccup, on top of ours, from where he is
       case 'otherhik': if (what === 'meet') hit('otherhic', T - 2, { t: 0.05, pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;
       // The paper boy: a small bell behind him, and then every bundle as it comes down, which is the beat to hop in
@@ -485,7 +515,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   /** What kind of evening it is. One stroke when it is written on the pavement, and everything after that sounds a little like it. */
   function dusk(v: GameView): void {
     const now = v.tonight ?? '';
-    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air, now === 'turned'); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
+    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
     if (!opened && v.hik.mode === 'walk' && v.t > 0.9) { opened = true; if (eve.open && budget.fair(`eve ${now}`, 100)) { hit(eve.open[0], MIX.thing - 4 + (eve.open[1] ?? 0), { t: 0.3, rate: eve.open[2] ?? 1, pan: 0.2 }); if (eve.twice) hit(eve.open[0], MIX.thing - 7, { t: 0.44, pan: -0.3 }); } }
   }
 
@@ -530,7 +560,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     if (!card || !on || away || !touched) pulse.rest(); else if (pulse.look(card, performance.now())) wake(true);
     if (!running()) return;
     const t = desk.now, h = v.hik, free = WALKING.has(h.mode), dt = t - last;
-    desk.comeOn(); dusk(v);
+    desk.comeOn(); desk.side(wayOf(v).side); dusk(v);
     if (world.key !== keyWas) desk.heard(`key:${keyWas = world.key}`, t, 0); // for measuring
     if (home.frame(v, music)) { // for once nobody else has anything to say
       if (!past.home) { past.home = true; desk.ending(true); hum.stop(); door.letGo(); desk.hushSong(0.1); finale.due = undefined; world.stop(0.05); talk.hush(); desk.hushTalk(); }

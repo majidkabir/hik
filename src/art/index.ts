@@ -1,8 +1,10 @@
 // createArt(): everything on the screen, drawn from a GameView and nothing else. See docs/ART.md for the idea.
 import type { Art, GameView, ObstacleView } from '../contract';
-import { canvas, clamp, type Ctx, hash, Pen, Shelf, smooth } from './pen';
+import { canvas, clamp, type Ctx, hash, lerp, Pen, Shelf, smooth } from './pen';
 import { PAVEMENT } from './sheet';
 import { again, apart, type Box, type Cam, chalkHole, clearTexts, comingUp, drawMark, drawPavement, drawTexts, featWords, holeDepth, houseNotes, lidMark, pens, plank, redPencil, shadow, sx, thumb, undrawnNote } from './ground';
+import { type Way, wayOf } from '../core/otherway';
+import { ALONG, pageEdges, underneath } from './otherway';
 import { drawHat, drawHik, HC, stand, hang, poseOf, powerOf, stumble } from './hik';
 import { Backdrop } from './backdrop';
 import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
@@ -39,10 +41,21 @@ const CHALK = '#ffe9c4', SOOT = '#14102a'; // the power cut: white pencil on bla
 type Opts = Parameters<Art['render']>[2];
 
 export function createArt(): Art {
-  let dpr = 1, W = 0, H = 0; const back = new Backdrop(), sprites = new Sprites(), said = new Words(), cones = new Hats(), tracks = new Tracks(), other = new Other(), feats = new Feats(); let lidKey = 0, lidT = 0, was = '', spoke = script.lang, sits = { dx: 0, pan: 0 };
+  let dpr = 1, W = 0, H = 0; const back = new Backdrop(), sprites = new Sprites(), said = new Words(), cones = new Hats(), tracks = new Tracks(), other = new Other(), feats = new Feats(); const actors: { x: number; side: number; draw: () => void }[] = []; let way: Way = { side: 1, page: 1, him: 1, turning: false }; let lidKey = 0, lidT = 0, was = '', spoke = script.lang, sits = { dx: 0, pan: 0 };
   function render(ctx: Ctx, given: GameView, o: Opts): void { let v = staged(given); sits = settle(v); if (sits.pan > 0.001) v = { ...v, camX: v.camX - sits.pan }; // after a fall the page slides until he is out of the corner (ring.ts)
-    // the evening he turned round, the page is turned round
-    if (v.tonight !== 'turned') { page(ctx, v, o); return; } turned.on = true; ctx.save(); ctx.translate(o.w, 0); ctx.scale(-1, 1); try { page(ctx, v, o); } finally { ctx.restore(); turned.on = false; }
+    // the evening he turned round, and in night 3, the page is turned round
+    way = o.photo ? wayOf({ ...v, hik: { ...v.hik, x: 0 }, house: undefined }) : wayOf(v, o.calm);
+    if (!way.turning) { if (way.side > 0) { page(ctx, v, o); return; } turned.on = true; ctx.save(); ctx.translate(o.w, 0); ctx.scale(-1, 1); try { page(ctx, v, o); } finally { ctx.restore(); turned.on = false; } return; }
+    // at the door where that begins or ends it is turned over, and he is what it turns about. He and she stand in front of it: nobody is ever as thin as paper
+    const X = (v.hik.x - v.camX) * o.w / v.streetW, axis = lerp(X, o.w - X, (1 - way.page) / 2), thin = Math.max(0.004, Math.abs(way.page)) * (way.page < 0 ? -1 : 1); actors.length = 0;
+    underneath(ctx, o, v.place, dpr); ctx.save(); ctx.translate(axis, 0); ctx.scale(thin, 1); ctx.translate(-X, 0); ctx.beginPath(); ctx.rect(0, 0, o.w, o.h); ctx.clip(); turned.on = way.page < 0; try { page(ctx, v, o); } finally { ctx.restore(); turned.on = false; }
+    pageEdges(ctx, o, [axis - X * thin, axis + (o.w - X) * thin], 1 - Math.abs(way.page));
+    for (const { x, side, draw } of actors) { ctx.save(); ctx.translate(axis + (x - X) * thin, 0); ctx.scale(side, 1); ctx.translate(-x, 0); turned.on = side < 0; try { draw(); } finally { ctx.restore(); turned.on = false; } }
+  }
+  /** Somebody who does not go with the page: while it is turned over he or she is drawn afterwards, in front of it, about x (pixels). side: 1..-1, which way that is. */
+  function apartFrom(ctx: Ctx, x: number, side: number, draw: () => void): void {
+    if (way.turning) { actors.push({ x, side: Math.abs(side) < 0.02 ? 0.02 : side, draw }); return; } const k = side * way.side; if (k > 0.999) { draw(); return; }
+    const was = turned.on; ctx.save(); ctx.translate(x, 0); ctx.scale(Math.abs(k) < 0.02 ? 0.02 : k, 1); ctx.translate(-x, 0); turned.on = side < 0; try { draw(); } finally { ctx.restore(); turned.on = was; }
   }
   function page(ctx: Ctx, v: GameView, o: Opts): void {
     const eve = v.tonight ?? ''; if (eve !== was) { sprites.clear(); was = eve; } const dark = eve === 'dark', light = dark ? lightOf(v) : 1, chalk = dark && light < 0.45; pens.ink = chalk ? '#fff3d6' : INK; pens.red = chalk ? '#ff9a9a' : '#a80a1c';
@@ -66,7 +79,7 @@ export function createArt(): Art {
 
     // 1. the sheet of paper, both ends of it
     const behind = v.house && v.house.phase === 'behind' ? v.house : undefined;
-    const scene = (look: Look, x0: number, x1: number): void => { back.draw(ctx, look, v, cam, o.safeTop, x0, x1, words, () => { if (eve === 'other') other.draw(ctx, p, cam, v, o.safeTop + 46, back.farScale(cam), lw); if (eve) eveBehind(ctx, p, cam, v, look, o.safeTop + 46); if (behind && eve === 'swapped') { const k = behind.p, hop = still ? 0.2 : Math.abs(Math.sin(k * Math.PI * 5)); ctx.save(); ctx.translate((-0.45 + 1.51 * k) * o.w, cam.ground - ppm * (1.9 + hop * 0.75)); ctx.scale(ppm * 0.0062, ppm * 0.0062); setPen(look, false); p.begin(5); hikStands(p, behind, v, env(look)); ctx.restore(); } else if (behind) { if (v.rare?.id === 'lampWalk') { p.amp = still ? 0 : 1; lampAfter(ctx, p, cam, v, lw, look, env(look)); } houseBehind(ctx, p, cam, behind, v, look, o.tr, lw); } }); if (v.sights?.length && look !== 6) drawSights(ctx, p, cam, v, () => look, o.tr, lw); if (v.remembers && look !== 6) changed(ctx, p, cam, v, look); if (eve) eveFront(ctx, p, cam, v, look); if (look !== 6) tape(ctx, cam, feat, look, o.safeTop + 46, x0, x1); drawPavement(ctx, p, cam, look, x0, x1, v); if (eve) groundOf(ctx, p, cam, v, look); };
+    const scene = (look: Look, x0: number, x1: number): void => { back.draw(ctx, look, v, cam, o.safeTop, x0, x1, words, () => { if (eve === 'other') other.draw(ctx, p, cam, v, o.safeTop + 46, back.farScale(cam), lw); if (eve) eveBehind(ctx, p, cam, v, look, o.safeTop + 46); if (behind && eve === 'swapped') { const k = behind.p, hop = still ? 0.2 : Math.abs(Math.sin(k * Math.PI * 5)); ctx.save(); ctx.translate((-0.45 + 1.51 * k) * o.w, cam.ground - ppm * (1.9 + hop * 0.75)); ctx.scale(ppm * 0.0062, ppm * 0.0062); setPen(look, false); p.begin(5); hikStands(p, behind, v, env(look)); ctx.restore(); } else if (behind) { if (v.rare?.id === 'lampWalk') { p.amp = still ? 0 : 1; lampAfter(ctx, p, cam, v, lw, look, env(look)); } houseBehind(ctx, p, cam, behind, v, look, o.tr, lw); } }, way.turning || way.home !== undefined); if (v.sights?.length && look !== 6) drawSights(ctx, p, cam, v, () => look, o.tr, lw); if (v.remembers && look !== 6) changed(ctx, p, cam, v, look); if (eve) eveFront(ctx, p, cam, v, look); if (look !== 6) tape(ctx, cam, feat, look, o.safeTop + 46, x0, x1); drawPavement(ctx, p, cam, look, x0, x1, v); if (eve) groundOf(ctx, p, cam, v, look); };
     if (v.boo >= 1) back.under(v, cam, o.safeTop, words); // not a line of it would be seen
     else if (bx < o.w + 20) { back.split(ctx, cam, bx, () => scene(v.place, 0, bx + 12), () => scene(next, bx - 12, o.w)); } else scene(v.place, 0, o.w);
     if (v.boo > 0.01) { ctx.globalAlpha = smooth(v.boo); back.draw(ctx, 6, v, cam, o.safeTop, 0, o.w, words); if (v.boo > 0.5) { ctx.globalAlpha = 1; drawPavement(ctx, p, cam, 6, 0, o.w, v); } ctx.globalAlpha = 1; }
@@ -115,7 +128,7 @@ export function createArt(): Art {
     const atM = (x: number, y: number, f: () => void): void => { ctx.save(); ctx.translate(sx(cam, x), gy(x) - y * ppm); ctx.scale(ppm / 100, ppm / 100); f(); ctx.restore(); };
     const sprite = (to: Ctx | undefined, ob: ObstacleView, look: Look, e: Env, key: string): boolean => { // three drawings of it, shown in turn; six bicycles stand still
       const n = still || ob.id === 'bikes' ? 0 : step % 3, f = (c2: Ctx): void => { const was = p.ctx; p.ctx = c2; twice(look, false, ob.id.length * 97 + n * 13, () => drawObstacle(p, ob, e)); p.ctx = was; };
-      return sprites.draw(to, `${chalk ? 'd' : ''}${key}|${look === 3 ? 3 : isBiro(look) ? 4 : look === 6 ? 6 : 1}|${still && ob.id !== 'bikes' ? 's' : n}`, ob, (o.w / 580) * dpr, f);
+      return sprites.draw(to, `${chalk ? 'd' : ''}${ob.word && turned.on ? 'T' : ''}${key}|${look === 3 ? 3 : isBiro(look) ? 4 : look === 6 ? 6 : 1}|${still && ob.id !== 'bikes' ? 's' : n}`, ob, (o.w / 580) * dpr, f);
     };
     const dance = h.nearly?.id === 'waltz' && h.nearly.p < 1 && eve !== 'swapped' ? h.nearly : undefined;
     let early = true; // what is still outside the picture is drawn in advance, one thing a frame
@@ -131,7 +144,7 @@ export function createArt(): Art {
       if (ob.id === 'underpass') { const look = lookAt(clamp(x + w / 2, 0, o.w)); atM(ob.x, 0, () => twice(look, false, 197, () => drawObstacle(p, ob, { ...env(look, ob), t: ob.t, seen: [v.camX - ob.x - 0.3, v.camX + v.streetW - ob.x + 0.3] }))); return; } // band C: what he walks through
       const look = lookAt(x + w / 2), e = env(look, ob), side = ob.aside ?? 0; if (ob.wet) e.lw *= 1.5; e.t = ob.t; if (ob.id === 'hammock' && ob.guest !== undefined) e.guest = () => { const c = p.ctx, was = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(ob.w * 44, -ob.lo * 100 - 22); c.rotate(1.36); drawHik(p, { ...stand(), legs: 20, body: 66, eyes: ob.guest! < 0.35 ? 'squeeze' : 'pop', mouth: ob.guest! < 0.35 ? 'wavy' : 'dots', lookX: -0.4, lookY: 0.7, handL: [-22, 22], handR: [16, 18], footL: [-9, 4, 0.5], footR: [11, 8, 0.4], hat: [1, 5, 0.1], mug: 0.2 }, lw); c.restore(); p.mono = was; p.ink = ink; };
       const drift = ob.ghost !== undefined ? 0.1 : 0; // the one that is not there does not quite touch the ground
-      const gives = h.fall && ob === culprit && ob.id !== 'jogger' && ob.id !== 'lead' ? recoil(h.fall.kind, h.fall.t, still) : 0;
+      const gives = h.fall && ob === culprit && ob.id !== 'jogger' && ob.id !== 'lead' && ob.id !== 'geese' && ob.id !== 'scooters' ? recoil(h.fall.kind, h.fall.t, still) : 0;
       atM(ob.x, (ob.y ?? 0) + drift + side * 0.42 - (h.fall?.kind === 'woken' ? gives / 100 : 0), () => {
         if (gives && h.fall!.kind !== 'woken') { if (h.fall!.kind === 'bonk' && ob.id !== 'lamp') ctx.translate(0, gives * 110); else { const px = ob.id === 'lamp' ? 108 : ob.w * 50; ctx.translate(px, 0); ctx.rotate(gives); ctx.translate(-px, 0); } } // it rocks on its foot, a lamp on its post, and what hangs on a line bobs
         if (side) ctx.scale(1 - side * 0.18, 1 - side * 0.18);
@@ -173,9 +186,12 @@ export function createArt(): Art {
     const family = hl === 3 ? nearest(v) : 0, count = tallyOf(v, ride), least = (a: number | undefined, t: number | undefined): number | undefined => (t !== undefined && (a === undefined || t < a) ? t : a), pose = poseOf(h, still, step, { oneEye: v.tricks.includes('oneEye') && h.holding, family, face: clamp(1 + (64 - ppm * 390 / o.w) / 60, 1, 1.2), paused: v.paused, ride, join, near: count?.cm ? count.t : undefined, proud: v.texts.reduce<number | undefined>((a, q) => (q.style === 'last' || q.style === 'sitting' ? least(a, q.passed) : a), undefined), feat: feat?.t }); if (h.hats && h.fall) { // they fly on over what he fell over, and wait on the other side. Where that is too wide they stay behind him
       const me = h.x + fallDx, at = culprit && culprit.x + culprit.w > me ? culprit.x + culprit.w + 0.5 : me + 0.85; if (at + 0.75 < v.camX + v.streetW) pose.layAt = (at - me) * 100; else { pose.layAt = -39; pose.layStep = -18; } }
     const trip = h.stumble; if (trip !== undefined && trip > 0 && trip < 1) stumble(pose, trip);
+    if (h.wind && !h.fall) { pose.lean += 0.14 + (still ? 0 : Math.sin(v.t * 23) * 0.02); pose.hat = [pose.hat[0] - 3, pose.hat[1] + (still ? 1 : 1 + Math.sin(v.t * 31) * 1.5), pose.hat[2] - 0.32]; } // band C: he leans into it, and holds nothing on to his hat
+    if (h.duckling !== undefined) pose.duckling = { t: h.duckling, air: h.mode === 'air' ? Math.sin(Math.min(1, h.airT) * Math.PI) : 0, calm: still }; // band C
     pose.squeak = shoeOn(h); pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
     const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };
     let hikY = h.y, front: (() => void) | undefined, hide = false, hikDx = fallDx, cut: number | undefined;
+    if (h.lift) hikY += h.lift; if (h.skip !== undefined && !h.fall) hikY += 0.16 * Math.sin(Math.PI * h.skip); // band C: he is on the stairs
     if (h.board && !h.fall) { hikY += 0.12; onBoard(pose, h.board, v.t, still); } // version 1.4: he stands on it
     if (h.laden !== undefined && !h.fall) laden(pose, h.laden);
     if (h.bunch && !h.fall) floating(pose, h.bunch, v.t, still);
@@ -189,8 +205,9 @@ export function createArt(): Art {
       if (home) there = himAt(v, pose); const q = home ? { y: there!.y, dx: there!.x + v.house.x - h.x, hide: !there!.pose || there!.inside, cut: undefined } : visitPose(pose, v, v.house, still); hikY = q.y; hikDx = q.dx; hide = q.hide; cut = q.cut; if (eve === 'swapped') { hikY = h.y; hikDx = fallDx; hide = false; cut = undefined; }
       const hs = v.house, look = lookAt(sx(cam, hs.x + 1));
       if (!chalk) shadow(ctx, cam, look, sx(cam, hs.x + (hs.gag === 'lace' || hs.gag === 'birdBox' || hs.gag === 'otherSide' ? 0 : follow(hs, v).dx)), 3.2 * ppm, cam.ground, 1);
-      atM(hs.x, 0, () => twice(look, false, 7 + step * 3, () => houseAt(hs, look, 'back')));
-      front = () => atM(hs.x, 0, () => { setPen(look, false); p.begin(9 + step * 3); houseAt(hs, look, 'front'); });
+      const her = (f: () => void): void => { if (way.home === undefined || ALONG.has(hs.gag)) f(); else apartFrom(ctx, sx(cam, hs.x + 1.6), way.home, f); }; // at the door where the page is turned over she goes on standing as she stood
+      her(() => atM(hs.x, 0, () => twice(look, false, 7 + step * 3, () => houseAt(hs, look, 'back'))));
+      front = () => her(() => atM(hs.x, 0, () => { setPen(look, false); p.begin(9 + step * 3); houseAt(hs, look, 'front'); }));
     }
     if (v.hat || h.bare) pose.noHat = true; // a pigeon has it, or it is in the post
     const rare = v.rare; if (rare?.id === 'gust' && !rare.landed && rare.t > 0.15) pose.noHat = true; if (rare?.id === 'horse' && rare.phase === 'ride') hide = true; if (rare?.id === 'hand' && rare.phase === 'in') hide = true; if (h.inBed !== undefined) hide = true;
@@ -198,7 +215,8 @@ export function createArt(): Art {
     if (v.paused !== undefined && !h.fall) { // the pause strip is torn across the sky (.carry-on in ui.css). If he is up there he hangs from its edge, so that he can always be seen
       hide = false; cut = undefined; const edge = cam.ground - 0.64 * o.w - (sx(cam, h.x + hikDx) - o.w / 2) * 0.056 - 12, most = (cam.ground - edge) / ppm - 1.2; if (hikY > most) { hikY = most; hang(pose); }
     }
-    const drawHim = (): void => {
+    const drawHim = (): void => { if (way.turning && !(v.house && ALONG.has(v.house.gag))) apartFrom(ctx, hx, way.him, himself); else himself(); };
+    const himself = (): void => {
       if (hl === 5 && h.mode !== 'fall' && v.boo < 0.5) smell(ctx, p, cam, hx + 0.2 * ppm, hg - (hikY + 0.62) * ppm, v.t);
       if (h.fall?.kind === 'out') { fallOut(h.fall.t); return; }
       if (h.safe > 0 && !still && Math.floor(v.t * 9) % 2) ctx.globalAlpha = 0.55;
@@ -235,7 +253,7 @@ export function createArt(): Art {
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture
-      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'sofa' || q.id === 'lead' || q.id === 'bus' || q.id === 'otherhik' || q.id === 'gnomes') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
+      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'sofa' || q.id === 'lead' || q.id === 'geese' || q.id === 'scooters' || q.id === 'bus' || q.id === 'otherhik' || q.id === 'gnomes') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
       const bike = v.obstacles.find((q) => q.id === 'cyclist' && q.act > 0 && q.x + q.w < v.camX + 0.2); // version 1.5: she has rung, behind him. Her bell hangs at the left edge until she is in the picture
       if (bike) atM(v.camX + 0.5, 1.45, () => twice(lookAt(sx(cam, v.camX + 0.5)), false, 91 + step * 5, () => bellSign(p, lw, bike.act, v.t, still)));
       if (h.loud && !v.obstacles.some((q) => q.id === 'alarm' && q.x + q.w > v.camX + 0.5)) atM(v.camX, 1.0, () => twice(lookAt(sx(cam, v.camX + 0.3)), false, 95 + step * 5, () => alarmSign(p, lw, h.loud!, v.t, still)));

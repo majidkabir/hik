@@ -26,7 +26,7 @@ export function inTheBus(p: Pen, o: ObstacleView, e: Env, at: number, up: number
   bus.draw(p.ctx, { ...base(p, o, e), doors: o.doors, warn: o.warn, inside: () => { const c = p.ctx; c.save(); c.translate(at * 100, -25 - up * 100 - 30 * clamp(Math.min(at - 1.1, 4 - at) / 0.35)); /* between the doors the floor is higher, so that he can look out */ him(); c.restore(); } });
 }
 /** Draws it if it is one of these. */
-export function bandD(p: Pen, o: ObstacleView, e: Env): boolean {
+export function bandE(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'bus': bus.draw(p.ctx, { ...base(p, o, e), doors: o.doors, warn: o.warn }); return true;
     case 'drone': { const c = p.ctx; if ((o.leaves ?? 0) >= 1) return true; c.save(); c.translate(o.w * 50, 0); drone.draw(c, { ...base(p, o, e), y: 1.95, left: o.stays, bonk: o.bonk, away: o.leaves }); c.restore(); return true; } // it bobs 3 cm

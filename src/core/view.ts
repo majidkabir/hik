@@ -10,7 +10,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, STEP, TEXT, WRONG } from './tuning';
+import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -39,6 +39,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     nextPlace: next.place, nextNight: next.night, placeFrom: spot.from, placeTo: spot.door, doorAt: stretch.door,
     dejaVu: stretch.dejaVu,
     thumb: run.thumb && { x: run.thumb.x, xEnd: run.thumb.xEnd, down: x >= run.thumb.x && x < run.thumb.xEnd },
+    slip: run.slip && !run.fallen && !run.home && run.t < run.slip.stays + SLIP.goes ? { key: run.slip.key, vars: run.slip.vars, t: run.t, stays: run.slip.stays } : undefined, // a new fall has an excuse of its own
   };
 }
 

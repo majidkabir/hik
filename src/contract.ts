@@ -170,6 +170,10 @@ export interface GameView {
   paused?: number;                                    // seconds since the walk was stopped; the street stands still, only small things may move
   dejaVu?: { x: number; period: number };             // the background repeats three times from x, every `period` metres
   thumb?: { x: number; xEnd: number; down: boolean }; // pencil thumb on the pavement. Press at x, let go at xEnd. After a fall: tap anywhere, "again"
+  /** Version 1.3: the excuse of the fall before this walk (key `fall.*`), when the walk began before anybody could have read it. It rides along on a small torn slip of paper, in a corner where nothing is in the way.
+   *  t: seconds since this walk began. stays: seconds that it hangs there, 1.8 to 2.4 by the length of the sentence; then it blows away in 0.45 s (calm: it fades), and the field is gone. Not there after a new fall. No rule knows about it.
+   *  The same slip says hello when the game is opened by somebody who has a record: key `best`, vars.n his record in metres, from the first picture, for 2.4 s. */
+  slip?: { key: string; vars?: Record<string, string | number>; t: number; stays: number };
 }
 
 export type GameEvent =

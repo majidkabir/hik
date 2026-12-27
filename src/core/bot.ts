@@ -105,6 +105,15 @@ const gauss = (r: Random): number => Math.sqrt(-2 * Math.log(1 - r())) * Math.co
 
 /** The next hop that gets him past everything he knows about, nothing if he should be left alone, or no idea at all. */
 function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
+  const { start, list, ways } = lookAhead(run, known);
+  for (let n = list.length; n > 0; n--) for (const margin of MARGINS) {
+    const found = ways(n, margin), way = start.pressed === undefined ? found[0] : found.find(f => f !== start);
+    if (way) return firstHop(way);
+  }
+  return list.length ? 'lost' : undefined;
+}
+/** Where he stands now, whom he will meet, and `ways`: where he can stand behind the first n of them, if a release may be so much early or late. Times are seconds from now. */
+function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
   const { body: b, street } = run, pace = new Pace(b.x, street.speed);
   const start: Foothold = {
     land: b.flying ? b.airFor - b.airT : -b.sinceLand, own: true, press: 0, hics: [],
@@ -115,13 +124,19 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
   if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
   const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
   const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one
-  for (let n = list.length; n > 0; n--) for (const margin of MARGINS) {
+  return { start, list, ways(n, margin) {
     let ways = [start];
     for (let i = 0; i < n && ways.length; i++) ways = spread(ways.flatMap(f => past(pace, [...behind, ...list.slice(Math.max(0, i - 3), i + 1)], f, margin, true)));
-    const way = start.pressed === undefined ? ways[0] : ways.find(f => f !== start);
-    if (way) return firstHop(way);
-  }
-  return list.length ? 'lost' : undefined;
+    return ways;
+  } };
+}
+/**
+ * Every way past all of `known` from where he is now, if a release may be `margin` seconds early or late: the last foothold of each, with the one `before` it, back to where he stands.
+ * None if it cannot be done, or if nothing is in his way. The pencil thumb that comes back (first.ts) asks this, so that it never shows a touch that the rules would not keep.
+ */
+export function waysPast(run: Run, known: Run['live'], margin: number): Foothold[] {
+  const { list, ways } = lookAhead(run, known);
+  return list.length ? ways(list.length, margin) : [];
 }
 function firstHop(way: Foothold): Foothold | undefined {
   let f = way;

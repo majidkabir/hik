@@ -7,14 +7,15 @@ import { camera } from './camera';
 import { between, createRandom, nextSeed } from './random';
 import type { Deck } from './evening';
 import { createProgress, say, write, type Progress, type Run, type Session } from './run';
-import { bank } from './ending';
+import { bank, carried } from './ending';
 import { chalkUp } from './chalk';
 import { createStreet, type Street, type StreetOptions } from './street';
-import { AGAIN, CHALK, DROP, FALL, FIRST, GAP, HIC, KIND, KINDER, LATER, RARE, ROW, SIGHTS, TEXT } from './tuning';
+import { AGAIN, CHALK, DROP, FALL, FIRST, GAP, HIC, KIND, KINDER, LATER, RARE, ROW, SIGHTS, SLIP, TEXT } from './tuning';
 import { fateOf } from './rare';
 import { viewOf } from './view';
 import { nextGag, startAtGate } from './visit';
 import { comeOut, step } from './step';
+import { helpFor } from './first';
 import { forgotten, homeward, letIn, putBinOut, reach, rested, staged, stepHome, trust } from './home';
 import { remembered } from './memory';
 import { createTold, note } from './told';
@@ -30,6 +31,8 @@ export interface GameOptions {
   later?: boolean; rows?: boolean; opens?: PlaceId; tonight?: TonightId; rare?: RareId;
   /** For testing: as if somebody had already got this far since the game was opened. */
   sitting?: number;
+  /** How many letters the sentence with this key has in the language on the screen. From it the game works out whether an excuse could be read before the next walk began (SLIP in tuning.ts). Not given: 30 letters. The street never asks. */
+  letters?: (key: string) => number;
 }
 export interface Game {
   press(): void;
@@ -51,16 +54,17 @@ export interface Game {
 export function createGame(o: GameOptions): Game {
   let events: GameEvent[] = [], lines: LineEvent[] = [], first = o.firstRun ?? false;
   let begun = false;
-  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { if (e.type === 'line') { lines = [...lines.slice(-7), e]; return; } events.push(e); if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0, sitting: o.sitting ?? 0 };
+  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { if (e.type === 'line') { lines = [...lines.slice(-7), e]; return; } events.push(e); if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0, sitting: o.sitting ?? 0, letters: o.letters };
   const { trick, later, rows, opens, tonight, rare } = o, test = { trick, later: later ?? (tonight || rare ? true : undefined), rows, opens, tonight, rare };
   refill(s.progress); // whatever came true just before the game was closed
   let run = o.dist === undefined && tonight !== 'none' ? launch(s, o.seed, { firstRun: first, ...test }) : begin(s, o.seed, { ...test, start: o.dist });
   begun = true;
 
   function restart(): void {
-    const { finger } = run;
+    const { finger } = run, slip = carried(run, s);
     s.goes++;
     run = begin(s, nextSeed(run.seed), again());
+    run.slip = slip;
     s.emit({ type: 'restart' });
     if (run.dealt) { s.progress.deck = run.dealt; run.dealt = undefined; }
     if (finger) { hold(); run.dropping = true; } // the finger that says "again" already holds, if it stays
@@ -129,6 +133,7 @@ function launch(s: Session, seed: number, o: StreetOptions): Run {
   say(run, 'title', 'title', FIRST.start + TEXT.title);
   for (const t of run.texts) if (t.from !== undefined) t.x = t.from = TEXT.place; // after the measurement
   chalkUp(run, 0, CHALK.opening); // and his own chalk after that
+  if (s.progress.best > 0) run.slip = { key: 'best', vars: { n: s.progress.best }, stays: SLIP.stays[1] }; // the second visit knows him: his record, in his own hand, from the first picture. Nothing else at the gate is any different
   return run;
 }
 
@@ -154,7 +159,7 @@ function begin(s: Session, seed: number, o: Start): Run {
   const run: Run = {
     t: 0, seed, street, body: createBody(x), wasX: x, wasY: DROP.high, wasLeft: 0, wasWidth: 0, wasStride: 0, live: [], seen: new Set(), snacks: [], texts: [],
     finger: false, stride: 0, full: false, still: false, sandwich: false, safe: 0, clear: 0, hatOff: 0, stumble: 0, tripped: -9, chain: 0, bestChain: 0, lids: [], hats: tonightOf(tonight)?.hats ?? 0, gags: [], waits: 0, tonight, dealt, fate, woken: 0, sights: [], sightAt: between(s.random, ...SIGHTS.first),
-    first, touched: true, rounds: 0, mercy: first ? FIRST.mistakes : s.short >= KIND.goes ? 1 : 0,
+    first, touched: true, rounds: 0, mercy: first ? FIRST.mistakes : s.short >= KIND.goes ? 1 : 0, help: helpFor(s.progress.memory),
     gag: nextGag(s), lastGag: s.progress.notes[s.progress.notes.length - 1] ?? 'overRoof', nears: [], eager: false, dropping: false, bestWas: best, lastWas: first ? 0 : s.progress.last ?? 0, sittingWas: first ? 0 : s.sitting, passedBest: best <= start, place, night, tricks: [],
     from: Math.max(0, start), doors: 0, lastCm: Infinity, errand: createErrand(s.progress, x), ready: readyFor(s.progress), justYou: isJustYou(s.progress), shoes: s.progress.home > 0, remembers: remembered(s.progress), told: createTold(seed),
   };

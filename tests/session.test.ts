@@ -7,7 +7,8 @@ import type { Screen } from '../src/app/screens';
 import { createSession, type Session } from '../src/app/session';
 import { createProgress } from '../src/core/run';
 import { createGame, type Game } from '../src/core/game';
-import { emptyStreet, put, until } from './play';
+import { translate } from '../src/content/strings';
+import { clear, emptyStreet, put, until } from './play';
 
 function open(game: Game = emptyStreet(100)) {
   let page: Screen | undefined, trail: Screen[] = [], playing = true, clock = 1000, saved = 0;
@@ -94,6 +95,32 @@ it('he rests, and so does the phone, a while after a fall and on a page', () => 
   const a = open(); expect(a.session.resting).toBe(false); expect(a.session.view(0)?.paused).toBeUndefined();
   a.pause(); expect(a.session.resting).toBe(true); expect(a.session.view(3000)!.paused).toBeGreaterThan(0);
   a.go('settings'); expect(a.session.view(0)).toBeUndefined();
+});
+
+describe('the excuse outlives the thumb', () => {
+  /** He falls over a bin. A finger comes down `after` ms later and goes up again. How long the excuse is in the picture of the walk that follows, in ms, and what the picture says it is. */
+  function restartAfter(after: number): { shown: number; key?: string; excuse: string; walking: boolean; began: number } {
+    const a = open(emptyStreet(2, { letters: key => [...translate('en', key)].length })), fell = a.game.run;
+    put(a.game, 'bin', a.body.x + 1); while (!a.game.run.fallen) a.wait(10);
+    const excuse = a.session.view(0)!.texts.find(t => t.style === 'excuse' && t.key.startsWith('fall.'))!.key;
+    a.wait(after); a.down(); a.wait(50); a.up();
+    let began = after + 50; while (a.game.run === fell) { a.wait(10); began += 10; }
+    clear(a.game);
+    let shown = 0, key: string | undefined;
+    for (let t = 0; t < 5000; t += 10) { const slip = a.session.view(0)?.slip; if (slip) { shown += 10; key = slip.key; } a.wait(10); }
+    return { shown, key, excuse, walking: !a.game.run.fallen, began };
+  }
+  it('a touch a tenth of a second after the fall: the next walk begins at half a second, and the excuse is in the picture for the first two seconds of it', () => {
+    const { shown, key, excuse, walking, began } = restartAfter(100);
+    expect(began).toBeGreaterThanOrEqual(480); expect(began).toBeLessThanOrEqual(520); // the quick restart is as it was
+    expect(key).toBe(excuse); expect(translate('en', excuse)).not.toBe(excuse);
+    expect(shown).toBeGreaterThanOrEqual(1200); expect(shown).toBeLessThanOrEqual(2900);
+    expect(walking).toBe(true);
+  });
+  it('a touch three seconds after the fall: it has been read, and nothing comes along', () => {
+    const { shown, key, began } = restartAfter(3000);
+    expect(began).toBeLessThanOrEqual(3070); expect(shown).toBe(0); expect(key).toBeUndefined();
+  });
 });
 
 describe('a door', () => {

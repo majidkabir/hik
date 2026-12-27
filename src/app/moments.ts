@@ -43,7 +43,7 @@ function ending(v: GameView): Shot {
 /** Only what is in the picture, and nothing that was written on the street: it goes into the save. */
 function shot(id: MomentId, box: Box, { slopeAt: _, ...v }: GameView): Shot {
   const near = (q: { x: number }): boolean => q.x > box[0] - 5 && q.x < box[2] + 3;
-  return { id, box: box.map(round) as unknown as Box, view: JSON.parse(JSON.stringify({ ...v, texts: [], marks: [], nears: undefined, coming: undefined, thumb: undefined, wishes: undefined, wished: undefined, hik: { ...v.hik, safe: 0 }, after: undefined, told: undefined, obstacles: v.obstacles.filter(near), pickups: v.pickups.filter(near) }, (_k, x: unknown) => (typeof x === 'number' ? round(x) : x))) as Still };
+  return { id, box: box.map(round) as unknown as Box, view: JSON.parse(JSON.stringify({ ...v, texts: [], marks: [], nears: undefined, coming: undefined, thumb: undefined, slip: undefined, wishes: undefined, wished: undefined, hik: { ...v.hik, safe: 0 }, after: undefined, told: undefined, obstacles: v.obstacles.filter(near), pickups: v.pickups.filter(near) }, (_k, x: unknown) => (typeof x === 'number' ? round(x) : x))) as Still };
 }
 const round = (x: number): number => Math.round(x * 1000) / 1000;
 

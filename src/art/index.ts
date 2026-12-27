@@ -28,6 +28,7 @@ import { crewIsOut, crewSpot, metresOf, scoreWords, walkCrew } from './crew-walk
 import { HAT_SIZE, hatFace, Hats, hit, isBig, punch, rideOf, scraps } from './juice';
 import { cheer, contact, dust, EVERY, fallHit, fallKick, FEAT, featKick, Feats, recoil, tally, tallyOf, tape } from './feats';
 import { clearChalk, drawChalk } from './chalk';
+import { carried } from './slip';
 
 const CHALK = '#ffe9c4', SOOT = '#14102a'; // the power cut: white pencil on black paper
 type Opts = Parameters<Art['render']>[2];
@@ -217,6 +218,7 @@ export function createArt(): Art {
       }
     }
     if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));
+    if (v.slip) carried(ctx, p, cam, v, o.safeTop, o.tr, lookAt); // the excuse that nobody had time to read (slip.ts)
     ctx.restore();
   }
   const nearest = (v: GameView): number => { for (const q of v.obstacles) if (q.id === 'cone' && Math.abs(q.x - v.hik.x) < 3) return q.x > v.hik.x ? 1 : -1; return Math.sin(v.camX * 0.8) > 0 ? 0.9 : -0.9; };

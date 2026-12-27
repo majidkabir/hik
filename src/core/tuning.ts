@@ -166,6 +166,12 @@ export const SNACK_TIME = 0.4;
 /** Section 8. */
 export const FALL = { lock: 0.5, again: 1.2, freeze: 0.12, sit: 0.9, sleep: 4, houseIn: 2.6, houseStands: 2.2, excuseAgain: 1 / 3, nearly: 0.8, deep: 4, wakes: 0.5 };
 export const DROP = { high: 3, time: 0.5 };
+/**
+ * Section 8, the excuse rides along. A person needs `finds` seconds to find a sentence and reads `letters` letters a second, never under `least` and never over `most` seconds,
+ * counted from the moment the pencil begins it. A walk that begins sooner than that takes the excuse with it on a slip of paper: for as long as reading takes, between the two of `stays`,
+ * and then it blows away in `goes` seconds. `plain`: letters to reckon with where nobody has said how long the sentence is.
+ */
+export const SLIP = { finds: 0.5, letters: 18, least: 1.2, most: 2.8, plain: 30, stays: [1.8, 2.4] as const, goes: 0.45 };
 /** Section 7, chalk from his own earlier walks: the outline where the last one ended, the line of this sitting. `from`: none in the first metres of a walk, where the evening is still being written on the pavement; `opening`: the same when the game has just been opened, and the measurement at his own door is written first. `apart`: none is drawn within so many metres of one that counts for more. `stride`: he walked over it if he is no further past it than this; otherwise he was carried, and nothing is said. */
 export const CHALK = { from: 16, opening: 25, apart: 5, stride: 1 };
 /** One more go: his own hic is already on its way and the first gap is short, so that something happens soon. The gap after that is kind. */
@@ -185,6 +191,13 @@ export const FIRST = {
   eye: { from: 83, to: 106, things: [['bin', 88], ['lamp', 94], ['bin', 102.3]] as [ObstacleId, number][] },
   preben: 112.5, afterPreben: 7,
 };
+
+/**
+ * Section 9, the thumb comes back. The same kind of thing has ended `KINDER.twice` walks running, each within `short` metres: in the next walk the pencil thumb is at the first one of that kind.
+ * `ahead`: seconds before he would be at the thing from which the pencil thinks about it. `notice`: seconds before the touch from which the thumb is drawn even where something is still being read on the pavement.
+ * `margins`: how early or late a release may be and still do, the kindest first. `same`: a new reckoning this close to the old one, in metres, changes nothing on the pavement. `near`: letting go this many seconds before the arrow is letting go at the arrow.
+ */
+export const HELP = { short: 100, ahead: 3, notice: 1, margins: [0.2, 0.15, 0.1, 0.05, 0.02] as const, same: 0.3, near: 0.25 };
 
 /** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
 export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };

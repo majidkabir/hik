@@ -44,7 +44,7 @@ const now = (): number => performance.now();
 const hearing = watchSound(globalThis, () => screens.again()); // before the sound asks for anything
 const frame = document.getElementById('frame')!, stage = createStage(frame, test), audio = createAudio();
 const seed = test.seed ?? Math.floor(Math.random() * 2 ** 31);
-const game = createGame({ seed, firstRun: !save.progress.firstDone && !test.skipFirst, save: save.progress, dist: test.dist, trick: test.trick, tonight: test.tonight, rare: test.rare });
+const game = createGame({ seed, firstRun: !save.progress.firstDone && !test.skipFirst, save: save.progress, dist: test.dist, trick: test.trick, tonight: test.tonight, rare: test.rare, letters: key => [...tr(key)].length });
 const motor = phone?.haptics ?? browserHaptics;
 
 let play = (): void => {};

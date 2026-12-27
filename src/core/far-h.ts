@@ -1,18 +1,20 @@
 // Band H of the further things (3570 to 3990 m, things-100.md 74 to 80, for masters): what each of them does. The numbers are at the end of tuning.ts.
-import type { Follower, GameView } from '../contract';
+import type { Follower, GameView, ObstacleView } from '../contract';
 import type { Live } from './live';
-import { clamp, isLoud } from './physics';
+import { clamp, isLoud, ownEvery } from './physics';
 import type { Run, Session } from './run';
 import { did, note } from './step';
 import { isPit } from './things';
-import { BODY, FOLLOWERS, SOFT, STEP } from './tuning';
+import { BODY, FOLLOWERS, ICE, SOFT, STEP } from './tuning';
 
 export const TRAIN: readonly Follower[] = ['cat', 'duckling', 'snail'];
 /** Who walks behind him, and how many he has got past without waking anybody. */
 export interface Train { who: number; quiet: number; loud: boolean; joined: number[]; helped: number[]; warned?: number }
 
-/** A hiccup has been heard: was it a loud one? */
-export function heardH(run: Run, height: number): void {
+/** A hiccup has been heard: was it a loud one, and was it on a note of the ice-cream van? */
+export function heardH(run: Run, s: Session, height: number): void {
+  const van = run.live.find(q => q.id === 'icecream' && q.caught !== undefined && q.off === undefined);
+  if (van) { const i = Math.round((van.caught! - ICE.first) / ICE.beat), bit = 1 << i; if (i >= 0 && i < ICE.notes && Math.abs(van.caught! - ICE.first - i * ICE.beat) <= ICE.near && !((van.hits ?? 0) & bit)) { van.hits = (van.hits ?? 0) | bit; run.sprinkles = Math.max(run.sprinkles ?? 0, onNotes(van.hits)); s.emit({ type: 'thing', id: van.id, what: 'hit' }); } }
   if (run.train && isLoud(height)) run.train.loud = true;
 }
 /** He has got past something. Three of them running without a loud one, and somebody walks behind him. */
@@ -24,6 +26,25 @@ export function passedH(run: Run, s: Session, q: Live): void {
   if (t.quiet < FOLLOWERS.quiet || t.who >= TRAIN.length) return;
   t.quiet = 0; t.joined[t.who] = 0; t.helped[t.who] = 9; s.emit({ type: 'thing', id: 'followers', what: TRAIN[t.who]! }); t.who++;
   note(run, 'followers');
+}
+const onNotes = (hits: number): number => [0, 1, 2, 3].filter(i => hits & (1 << i)).length;
+/** The ice-cream van rolls along beside him and plays its four notes. */
+function stepVan(run: Run, s: Session): void {
+  const b = run.body;
+  for (const q of run.live) if (q.id === 'icecream' && !q.away) {
+    if (q.caught === undefined) { if (q.x - b.x - BODY.half <= ICE.from && !(run.visit && !run.visit.landed)) { q.caught = 0; did(run, s, q, 'comes'); } continue; }
+    if (q.off !== undefined) continue;
+    const was = noteAt(q.caught).note; q.caught += STEP; const { note: now, over } = noteAt(q.caught);
+    q.x += run.street.speed(b.x) * ICE.rolls * STEP; q.act += run.street.speed(b.x) * ICE.rolls * STEP / 0.22;
+    if (now !== undefined && now !== was) s.emit({ type: 'thing', id: q.id, what: `note${now}` });
+    if (!over) continue;
+    q.off = 0; if (onNotes(q.hits ?? 0) === ICE.notes) { if (b.flying) b.head = -ownEvery(b.x); else b.clock = -ownEvery(b.x); s.emit({ type: 'thing', id: q.id, what: 'all' }); } note(run, q.id);
+  }
+}
+/** Which of its notes sounds, so long after it began, and how far through its beat. */
+export function noteAt(since: number): { note?: 0 | 1 | 2 | 3; beat: number; over: boolean } {
+  const u = (since - ICE.first) / ICE.beat, i = Math.floor(u);
+  return { note: u >= 0 && i < ICE.notes ? i as 0 | 1 | 2 | 3 : undefined, beat: u >= 0 ? u - i : 0, over: since >= ICE.first + (ICE.notes - 1) * ICE.beat + ICE.ends };
 }
 /** They walk, and they help. Nothing that they do can spoil a way that was proved without them. */
 function stepTrain(run: Run, s: Session): void {
@@ -42,5 +63,10 @@ export function trainView(run: Run): GameView['hik']['train'] {
 
 /** Once a step, for all of them. */
 export function stepH(run: Run, s: Session): void {
-  stepTrain(run, s);
+  stepTrain(run, s); stepVan(run, s);
+}
+/** What there is to see of one of them. */
+export function viewH(q: Live): Partial<ObstacleView> {
+  if (q.id === 'icecream') { const { note, beat } = noteAt(q.caught ?? 0); return { tune: { note: q.off === undefined ? note : undefined, beat, hit: q.hits ?? 0, roll: q.act }, act: 0, off: undefined }; }
+  return {};
 }

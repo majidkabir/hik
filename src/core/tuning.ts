@@ -171,6 +171,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   gnomes: { w: 3, lo: 0, hi: 0.95 }, // a row of six garden gnomes, each taller than the one before. Standing they are in the way; lying down they are a ramp (GNOMES)
   fog: { w: 21, lo: 0, hi: 0.05 }, // fog, so many metres of it. It is nothing: what stands in it is the thing (FOG)
   // band H, from 3570 m
+  icecream: { w: 3.4, lo: 0, hi: 2.95 }, // the ice-cream van. It rolls along on the houses' side: nothing of it is in the way (ICE)
   followers: { w: 0.65, lo: 0, hi: 0.7 }, // a cat that sits beside the way and looks at him. Nothing of it is in the way: FOLLOWERS
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
@@ -372,6 +373,7 @@ Object.assign(FRESH, {
 /** Band H, 3570 to 3990 m (things 74 to 80), for masters. The rest of their numbers are at the end of this file. */
 export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
   followers: { from: 3780, first: 'followers' },
+  icecream: { from: 3850, first: 'icecream' },
 };
 Object.assign(FRESH, BAND_H);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -753,9 +755,10 @@ export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls:
 /** Band H, from 3570 m (far-h.ts). Each is added to the lists above here, so that the bands do not write in each other's lines. */
 export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];
 WORDED.push(...BAND_H_IDS);
-HARMLESS.push('followers'); SOFT.push('followers'); NOBODYS.push('followers');
+HARMLESS.push('followers', 'icecream'); SOFT.push('followers', 'icecream'); NOBODYS.push('followers', 'icecream');
 Object.assign(ROOM, {
   followers: { entry: 0.3, exit: 0.3 },
+  icecream: { entry: 0.3, exit: 0.2, lead: 3, trail: 10 }, // for as long as it plays
 } satisfies typeof ROOM);
 /**
  * 77, from 3780 m. A cat sits beside the way and watches him go by. From then on the street counts what he gets past: `quiet` things running without a hiccup as loud as startles a lamp post, and the cat walks behind him; as many again,
@@ -763,3 +766,8 @@ Object.assign(ROOM, {
  * They only ever help: the cat runs ahead and clears any pigeons less than `sees` metres in front of him, with his hat still on; the duckling peeps `warns` seconds before he is at a hole. `joins`, `helps`: seconds, for the eye.
  */
 export const FOLLOWERS = { quiet: 3, sees: 6.5, warns: 1.1, joins: 0.5, helps: 0.9, behind: [0.92, 0.52, 0.96] as const, up: [0, 0, 0.33] as const };
+/**
+ * 78, from 3850 m. The ice-cream van. When his toes are `from` metres from it it begins to roll along beside the way, at `rolls` of his pace, and plays four notes: the first after `first` seconds, then one every `beat` seconds (a tap is 0.52 s in the air, so there is time to load the next).
+ * Any hiccup of his that comes out less than `near` seconds from a note, his own too, puts sprinkles on his hat, and they stay there until he falls. All four, and there is a cherry on it, and his next own hiccup is skipped. The street is empty for as long as it plays, and doing nothing costs nothing.
+ */
+export const ICE = { from: 4.4, first: 1, beat: 0.82, notes: 4, near: 0.16, ends: 0.5, rolls: 0.68 };

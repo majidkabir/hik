@@ -56,6 +56,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   stairs: [[0, 'curb']],
   fog: [[0, 'foglow', -2]],
   followers: [[0, 'mrow', -4]],
+  icecream: [[0, 'bin', -2, 0.7]],
   gnomes: [[0, 'tock', 1, 0.7], [0.07, 'tock', -2, 0.62]],
   swing: [[0, 'tock', 0, 0.8], [0.08, 'swoosh', -5]],
   steam: [[0, 'puff']],
@@ -112,6 +113,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   stairs: ['curb', 'tock'],
   fog: ['foglow', 'foghigh'],
   followers: ['mrrp', 'peep', 'tock'],
+  icecream: ['jimmies', 'bin'],
   gnomes: ['topple', 'tock'],
   swing: ['swoosh', 'tock'],
   steam: ['puff', 'lidrattle'],
@@ -396,6 +398,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'gnomes': if (what === 'tip') hit('topple', T - 3, { pan: 0.3, rate: 0.96 + 0.08 * rnd() }); break;
       // Band H. Who walks behind him: the cat asks, the duckling peeps, the snail has wheels; and the duckling again, twice, when there is a hole
       case 'followers': if (what === 'cat') hit('mrrp', T - 5, { pan: -0.4, rate: 0.97 + 0.06 * rnd() }); if (what === 'duckling') hit('peep', T - 8, { pan: -0.45 }); if (what === 'snail') hit('tock', T - 12, { pan: -0.5, rate: 1.6 }); if (what === 'hole') for (const t of [0, 0.13]) hit('peep', T - 7, { t, pan: -0.35, rate: 1.1 }); break;
+      // The ice-cream van: four small bells in the key of whoever is playing, never the home note; and sprinkles for a hiccup on one of them
+      case 'icecream': if (what.startsWith('note')) light(nearest([93, 90, 88, 90][Number(what[4])]!, world.key), T - 9, 0, 0.35); if (what === 'hit') hit('jimmies', T - 7, { t: 0.05 }); if (what === 'all') light(nearest(95, world.key), T - 8, 0.05, 0.1); break;
       // Fog: whatever is in it, once: low for what stands, high for what hangs, from where it is
       case 'fog': if (what === 'low') hit('foglow', T, { pan: 0.35 }); if (what === 'high') hit('foghigh', T, { pan: 0.35 }); break;
       // The night bus: its bell, and 0.45 s later both doors

@@ -4,6 +4,7 @@ import { drawFetched } from './wishes';
 import { bag } from './home';
 import { back, circle, clamp, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline, trace } from './pen';
 import { onHisHat } from './further-d';
+import { onTheHat } from './further-h';
 import { HAT_SIZE, hatFace, type Ride, tower } from './juice';
 import { looksDown, nearlyPose } from './nearly';
 import { shoe as newShoe } from './further/squeak';
@@ -25,6 +26,7 @@ export interface Pose {
   squeak?: number; // band B: he has the new shoe on, and it is so far through a squeak (0..1)
   specs: boolean; shoes: boolean; carry: '' | FetchId; bag: boolean; sandwich: boolean; noMug: boolean; item: '' | 'key' | 'spoon'; tie: boolean;
   noArms: boolean; mugL: boolean; keyUp: boolean; keyNose: boolean; hatHand: boolean; letters: boolean; flatX: number; flatY: number; // for the visits
+  sprinkles?: number; // band H: on his hat
   duckling?: { t: number; air: number; calm: boolean }; // band C: a lost duckling on the top of his hat, whichever hat that is
   hats: [number, number][]; join: number; lay: number; layAt: number; layStep: number; spill: number; splash: number; sweat: number; // sweat: 0..1, a drop that leaves his brow, behind him. cones on top: [air under it, turn]. join: the newest on its way up. lay: thrown ahead, and standing in a row from layAt on. spill: 0..1 the beer up and back, splash: how high
 }
@@ -180,7 +182,7 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
   if (!o.noHat) {
     const drop = o.hatOver ? 25 : 0, hx = bx(1, 69) + o.hat[0], hy = by(69 - drop) - o.hat[1] + 1;
     const turn = o.hat[2] + o.lean * 0.5 + o.bend * 0.5; if (o.duckling && !o.hats.length) { c.save(); c.translate(hx, hy); c.rotate(turn); c.translate(0, -30); onHisHat(p, o.duckling, lw, o.duckling.calm); c.restore(); } // it sits behind the crown, so that it is on it and not in front of it
-    drawHat(p, hx, hy, turn, lw, o.hatLook);
+    drawHat(p, hx, hy, turn, lw, o.hatLook); if (o.sprinkles) { c.save(); c.translate(hx, hy); c.rotate(turn); onTheHat(p, o.sprinkles, lw); c.restore(); }
   } else if (o.duckling && !o.hats.length) { c.save(); c.translate(bx(2, 69), by(69)); onHisHat(p, o.duckling, lw, o.duckling.calm); c.restore(); }
   if (o.hats.length) { // the ones that came along. When he takes his hat off there is another one under it
     let X = bx(1, 69) + o.hat[0], Y = by(69) - o.hat[1] + 1, R = o.hat[2] + o.lean * 0.5 + o.bend * 0.5; const n = o.hats.length, put: [number, number, number, number][] = [];

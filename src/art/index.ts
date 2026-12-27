@@ -188,6 +188,7 @@ export function createArt(): Art {
       const me = h.x + fallDx, at = culprit && culprit.x + culprit.w > me ? culprit.x + culprit.w + 0.5 : me + 0.85; if (at + 0.75 < v.camX + v.streetW) pose.layAt = (at - me) * 100; else { pose.layAt = -39; pose.layStep = -18; } }
     const trip = h.stumble; if (trip !== undefined && trip > 0 && trip < 1) stumble(pose, trip);
     if (h.wind && !h.fall) { pose.lean += 0.14 + (still ? 0 : Math.sin(v.t * 23) * 0.02); pose.hat = [pose.hat[0] - 3, pose.hat[1] + (still ? 1 : 1 + Math.sin(v.t * 31) * 1.5), pose.hat[2] - 0.32]; } // band C: he leans into it, and holds nothing on to his hat
+    if (h.sprinkles) pose.sprinkles = h.sprinkles; // band H
     if (h.duckling !== undefined) pose.duckling = { t: h.duckling, air: h.mode === 'air' ? Math.sin(Math.min(1, h.airT) * Math.PI) : 0, calm: still }; // band C
     pose.squeak = shoeOn(h); pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
     const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };

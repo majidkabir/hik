@@ -40,7 +40,7 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
 /** It is heard. */
 function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): void {
   s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
-  heardH(run, height);
+  heardH(run, s, height);
   if (how !== 'echo' && echoes(run.live, run.body.x)) { run.body.echo = UNDERPASS.after; run.rung = { t: 0, x: run.body.x }; } // band C: it will be back
   for (const q of run.live) if (catches(q, lid, plain)) hear(q, run.body.x + BODY.half, s.emit, height);
   const baby = run.live.find(q => q.id === 'pram' && q.caught === 0);

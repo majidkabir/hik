@@ -10,6 +10,7 @@ export interface IcecreamState extends Base {
   mode?: 'van' | 'hat';
   note?: 0 | 1 | 2 | 3; // which note sounds; not said: none yet
   beat?: number;        // 0..1 through that note
+  roll?: number;        // how far its wheels have turned, radians
   hit?: number;         // bits 1, 2, 4, 8: the notes he was on
   count?: number;       // 'hat': 0..4 sprinkles
 }
@@ -19,7 +20,7 @@ export function draw(ctx: Ctx, s: IcecreamState): void {
   const k = start(ctx, s, 467), { p, w, t, c } = k, T = k.calm ? 0.4 : t, hit = s.hit ?? 0;
   if (s.mode === 'hat') { const n = Math.round(clamp(s.count ?? 0, 0, 4)); if (k.ink) for (let i = 0; i < n * 5; i++) { const v = 0.15 + hash(i, 1) * 0.8, u = (hash(i, 2) - 0.5) * 2, x = u * 13 * v, y = -36 + v * 30, b = hash(i, 3) * 3.14; seg(p, [x - Math.cos(b) * 2.6, y - Math.sin(b) * 2.6, x + Math.cos(b) * 2.6, y + Math.sin(b) * 2.6], w * 0.9, SPR[i % 6]); } if (n >= 4) { p.shape(circle(1, -42, 5), C.red, w * 0.6); if (k.ink) seg(p, [1, -46, 4, -52, 9, -54], w * 0.6); } k.end(); return; }
   const note = s.note, beat = clamp(s.beat ?? 0), sing = note !== undefined ? Math.sin(Math.min(1, beat * 2) * Math.PI) : 0;
-  wheel(k, 70, -22, 22, 0.3, C.dark, C.grey, 2); wheel(k, 270, -22, 22, 1.2, C.dark, C.grey, 2);
+  wheel(k, 70, -22, 22, 0.3 + (s.roll ?? 0), C.dark, C.grey, 2); wheel(k, 270, -22, 22, 1.2 + (s.roll ?? 0), C.dark, C.grey, 2);
   p.shape(spline([[6, -24, 1], [6, -220, 1], [250, -222, 1], [286, -150], [334, -138], [340, -24, 1]], true), '#fff', w * 1.1); p.shape(poly([6, -24, 340, -24, 338, -62, 6, -62]), C.pink, w); // the van: white over pink
   p.shape(poly([262, -150, 256, -204, 282, -204, 318, -150]), '#bfe6ff', w * 0.8); p.shape(circle(338, -76, 6), '#fff3cf', w * 0.6);
   // the hatch, its awning, and the man in it

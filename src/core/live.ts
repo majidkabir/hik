@@ -47,6 +47,7 @@ export interface Live extends Thing {
   did?: boolean;          // band B, the neighbour with a cure: what he thinks of it, once he has seen (`caught`: seconds since)
   above?: boolean;        // band B, a kite string: his feet have been above it since the peg. under: they were not, and he has to duck further on
   under?: boolean;
+  hits?: number;          // band H, the ice-cream van: a bit for each of its notes that he was on
   mother?: boolean;       // band C: the lost duckling's mother, who stands where its way home ends. `caught`: seconds since she has it back
 }
 /** Section 18: the street puts up with less, the further from home he is. */

@@ -54,7 +54,7 @@ export interface Game {
 export function createGame(o: GameOptions): Game {
   let events: GameEvent[] = [], lines: LineEvent[] = [], first = o.firstRun ?? false;
   let begun = false;
-  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { if (e.type === 'line') { lines = [...lines.slice(-7), e]; return; } events.push(e); if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0, sitting: o.sitting ?? 0, letters: o.letters };
+  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { events.push(e); if (e.type === 'line') { lines = [...lines.slice(-7), e]; return; } if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0, sitting: o.sitting ?? 0, letters: o.letters };
   const { trick, later, rows, opens, tonight, rare } = o, test = { trick, later: later ?? (tonight || rare ? true : undefined), rows, opens, tonight, rare };
   refill(s.progress); // whatever came true just before the game was closed
   let run = o.dist === undefined && tonight !== 'none' ? launch(s, o.seed, { firstRun: first, ...test }) : begin(s, o.seed, { ...test, start: o.dist });

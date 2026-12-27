@@ -27,6 +27,17 @@ const air = (d: number, env: Curve, f: Curve, q = 1, grain = 0): Buf => u(noise(
 const say = (d: number, f0: Curve, f: Curve[], a: Curve = [0, 0, 0.12, 1, 0.7, 0.8, 1, 0], more = {}): Buf => u(sing(HI, { d, f0, a, f, br: 0.03, tilt: 2600, ...more }));
 const M = (...p: [Buf, number, number][]): Buf => mix(HI, p);
 const knock = (k = 1): Buf => M([hit(0.16, by(WOOD, k)), 0, 1], [air(0.012, [0, 1, 1, 0], 1800, 1), 0, 0.25]);
+/** Something small and bright: 9 ms of it between two frequencies, swelling and fading, with nothing over 6 kHz in it. A tick, and no click
+ *  (3 ms of it with hard edges is what tools/audio-render.py counts as a click, and it is right). */
+const tick = (lo: number, hi: number, d = 0.009): Buf => { const x = air(d, [0, 0, 0.25, 1, 0.55, 0.6, 1, 0], between(lo, hi), 2.5), k = 1 - Math.exp((-2 * Math.PI * 4500) / HI); let a = 0, b = 0; for (let i = 0; i < x.length; i++) { a += (x[i]! - a) * k; b += (a - b) * k; x[i] = b; } return u(x); };
+/** The top of a landing: sole on stone, where a phone is clearest. */
+const pat = (): Buf => tick(2500, 3800);
+/** What only a landing has: grit under a sole, 5 to 7 kHz, where nothing else on this street is. Soft at both ends, so it is no click; it is heard because it is alone up there, not because it is loud. */
+const grit = (): Buf => air(0.03, [0, 0, 0.2, 1, 0.5, 0.5, 1, 0], [0, between(5600, 6400), 1, between(5200, 5800)], 4);
+/** A window pane with a light going on behind it, as a note. */
+export const pane = (f: number): Buf => hit(0.16, [[f, 1, 0.14], [2500, 0.5, 0.05], [3700, 0.3, 0.02]], 0.002);
+/** What can be heard as a note in things that are picked up or called out: the glass after the water, and the two who shout "hey". index.ts moves them to the nearest step of the key. */
+export const GLUG = 93, HEY = [62, 69];
 
 const sorryFrom = (m: Modes, k: number): Buf => u(through(HI, M([say(0.13, [0, 250 * k, 1, 235 * k], mm), 0, 0.8], [say(0.24, [0, 330 * k, 0.4, 320 * k, 1, 240 * k], mm), 0.17, 1]), m.map(([f, a]) => [f, a, 0.04]), 0.35));
 /** A bell with the slightly sour overtones of a bicycle or a front door. */
@@ -36,7 +47,7 @@ export const bell = (f: number, d = 0.9): Buf => M(
 /** What counts him down, a different thing every run: a tongue off the roof of the mouth, knuckles, or a drop. */
 export const cluck = (f: number, how: number): Buf =>
   how === 1 ? M([hit(0.1, [[f, 1, 0.06], [f * 1.51, 0.6, 0.04], [f * 2.8, 0.35, 0.015]], 0.0005), 0, 1], [air(0.01, [0, 1, 1, 0], 1500, 1), 0, 0.35]) // knuckles on a fence
-    : how === 2 ? M([say(0.07, [0, f * 0.8, 0.35, f, 1, f * 1.04], [f * 1.1, 2100], [0, 0, 0.2, 1, 1, 0], { oq: 0.75, br: 0.02 }), 0, 1], [hit(0.03, [[f * 2, 1, 0.015]]), 0, 0.3]) // a drop in a bucket
+    : how === 2 ? M([say(0.07, [0, f * 0.82, 0.3, f, 1, f * 1.004], [f * 1.1, 2100], [0, 0, 0.2, 1, 1, 0], { oq: 0.75, br: 0.02 }), 0, 1], [hit(0.03, [[f * 2, 1, 0.015]]), 0, 0.3]) // a drop in a bucket
       : M([hit(0.13, [[f, 1, 0.1], [f * 2.02, 0.45, 0.05], [f * 3.1, 0.18, 0.025]], 0.001), 0, 1], [air(0.014, [0, 1, 1, 0], [0, 2600, 1, 1400], 1.5), 0, 0.3]);
 
 /** What was heard at the door: the house on F sharp, and him that many cents under it. */
@@ -51,13 +62,14 @@ export function twoNotes(cents: number): Buf {
 export const KIT = {
   // feet
   shoe: () => { const k = between(0.93, 1.07); return M([hit(0.06, [[330 * k, 1, 0.034], [760 * k, 0.8, 0.024], [1320 * k, 0.42, 0.014], [2300 * k, 0.1, 0.008]], 0.0028), 0, 1], [air(0.045, [0, 0.4, 0.35, 1, 1, 0], [0, between(1100, 1600), 1, 800], 1), between(0.022, 0.036), between(0.18, 0.34)]); },
-  sock: () => M([hit(0.07, [[185, 1, 0.05], [390, 0.75, 0.035], [620, 0.35, 0.02]], 0.004), 0, 0.8], [air(0.07, [0, 0, 0.25, 1, 1, 0], [0, 650, 1, 1250], 0.8), 0, 0.55]),
+  // What he comes down on has its body where a phone can play it (350 Hz and up). A little of what was below is left for headphones.
+  sock: () => { const k = between(0.95, 1.06); return M([hit(0.07, [[188 * k, 0.3, 0.045], [372 * k, 1, 0.045], [585 * k, 0.7, 0.03], [870 * k, 0.28, 0.018]], 0.004), 0, 0.8], [air(0.07, [0, 0, 0.25, 1, 1, 0], [0, 650, 1, 1250], 0.8), 0, 0.55]); },
   pshoe: () => { const k = between(0.9, 1.1); return M([hit(0.05, [[620 * k, 1, 0.022], [1150 * k, 0.7, 0.012]], 0.003), 0, 0.9], [air(0.07, [0, 0, 0.25, 1, 1, 0], [0, 1500 * k, 1, 2000 * k], 0.9), 0, 0.45]); },
   psock: () => air(0.1, [0, 0, 0.35, 1, 1, 0], [0, between(1000, 1300), 1, between(750, 950)], 0.9),
   cshoe: () => hit(0.05, [[880, 1, 0.03], [1760, 0.4, 0.02]]), // cured: both feet the same, and in tune
-  land: () => M([hit(0.16, by([[120, 1, 0.12], [205, 0.9, 0.09], [410, 0.8, 0.05], [760, 0.3, 0.025]], between(0.93, 1.08)), 0.004), 0, 1], [air(0.1, [0, 0.2, 0.15, 1, 1, 0], [0, between(900, 1300), 1, 450], 0.8), 0, between(0.25, 0.4)], [air(0.05, [0, 0, 0.3, 1, 1, 0], 900, 0.8), 0.045, 0.3]),
+  land: () => M([hit(0.16, by([[176, 0.35, 0.11], [358, 1, 0.1], [540, 0.9, 0.07], [835, 0.6, 0.04], [1260, 0.22, 0.022]], between(0.93, 1.08)), 0.003), 0, 1], [pat(), 0, between(0.4, 0.52)], [grit(), 0.006, between(0.26, 0.34)], [air(0.1, [0, 0.2, 0.15, 1, 1, 0], [0, between(900, 1300), 1, 450], 0.8), 0, between(0.25, 0.4)], [air(0.05, [0, 0, 0.3, 1, 1, 0], 900, 0.8), 0.045, 0.3]),
   // most landings are nothing to speak of: both feet, one after the other, and the knees
-  alight: () => { const k = between(0.88, 1.12), t = between(0.018, 0.045); return M([hit(0.1, [[205 * k, 1, 0.07], [410 * k, 0.8, 0.045], [690 * k, 0.4, 0.025]], 0.005), 0, 0.9], [hit(0.09, [[230 * k, 1, 0.06], [470 * k, 0.7, 0.035]], 0.005), t, 0.6], [air(0.08, [0, 0, 0.3, 1, 1, 0], [0, 900, 1, 500], 0.8), 0.01, between(0.2, 0.4)]); },
+  alight: () => { const k = between(0.88, 1.12), t = between(0.018, 0.045); return M([hit(0.1, [[200 * k, 0.3, 0.06], [384 * k, 1, 0.06], [640 * k, 0.75, 0.04], [985 * k, 0.3, 0.022]], 0.004), 0, 0.9], [hit(0.09, [[425 * k, 1, 0.05], [735 * k, 0.6, 0.03]], 0.005), t, 0.6], [pat(), 0, between(0.24, 0.32)], [grit(), 0.006, between(0.2, 0.27)], [air(0.08, [0, 0, 0.3, 1, 1, 0], [0, 900, 1, 500], 0.8), 0.01, between(0.2, 0.4)]); },
   oof: () => say(0.14, [0, 330, 1, 190], [[0, 520, 1, 330], [0, 900, 1, 700], 2400], [0, 0, 0.1, 1, 1, 0], { br: 0.15 }),
   scuff: () => air(0.19, [0, 0, 0.15, 1, 0.6, 0.5, 1, 0], [0, 2300, 1, 700], 1, 260),
   // he trips: a toe, and then the feet try to catch up with the rest of him
@@ -87,7 +99,9 @@ export const KIT = {
   latch: () => M([u(creak(HI, 0.36, [0, 60, 0.5, 170, 1, 120], [0, 0, 0.3, 1, 1, 0], by(IRON, 1.05, 0.3))), 0, 0.8], [hit(0.2, by(IRON, 0.7, 0.5)), 0.38, 1], [hit(0.1, by(IRON, 0.95, 0.3)), 0.45, 0.4]),
   keys: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 7; i++) p.push([hit(0.14, [[between(1700, 2900), 1, 0.1], [between(3300, 4700), 0.25, 0.06]], 0.0012), i * 0.045 * between(0.6, 1.5), between(0.4, 1)]); return M(...p); },
   spoon: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 6; i++) p.push([hit(0.16, [[1650 + (i % 2) * 230, 1, 0.13], [3900, 0.5, 0.06]]), i * 0.095, i === 5 ? 1 : 0.7]); return M(...p); },
-  pane: () => hit(0.16, [[between(1350, 1900), 1, 0.14], [2500, 0.5, 0.05], [3700, 0.3, 0.02]], 0.002), // a light goes on
+  pane: () => pane(between(1350, 1900)), // glass, any glass. When a light goes on it is a note: see `pane`
+  // finger down: his lips shut on it. A string is plucked before it is bowed: this is an octave over where the hum begins (A), and two
+  mp: () => { const k = between(0.985, 1.015), d = between(0.02, 0.03); return M([hit(0.025 + d, [[440 * k, 0.8, d], [880 * k * between(0.995, 1.01), 1, d * 0.7], [1320 * k, 0.25, d * 0.4]], 0.0015), 0, 1], [tick(2200, 2900), 0, between(0.1, 0.2)]); },
   sash: () => M([air(0.22, [0, 0, 0.3, 1, 1, 0], [0, 700, 1, 1600], 1.4, 180), 0, 0.8], [knock(1.2), 0.22, 0.8]),
   stone: () => M([air(0.3, [0, 0, 0.3, 1, 0.8, 0.6, 1, 0], [0, 500, 1, 900], 1.2, 130), 0, 1], [hit(0.12, [[380, 1, 0.05], [720, 0.7, 0.035], [1500, 0.3, 0.02]]), 0.36, 0.8]),
   pop: () => M([hit(0.09, [[640, 1, 0.045], [1290, 0.35, 0.02]], 0.001), 0, 1], [air(0.012, [0, 1, 1, 0], 1500, 1), 0, 0.3]),
@@ -103,7 +117,7 @@ export const KIT = {
   flutter: () => { const p: [Buf, number, number][] = []; let t = 0; for (let i = 0; i < 6; i++) { p.push([air(0.05, [0, 0, 0.5, 1, 1, 0], [0, 900, 1, 1500], 2.5), t, 1 - i * 0.1]); t += 0.055 + i * 0.012; } return M(...p); },
   clatter: () => M([hit(0.3, by(IRON, between(0.9, 1.1), 0.5)), 0, 1], [hit(0.25, by(IRON, between(1.2, 1.4), 0.4)), 0.05, 0.6], [air(0.12, [0, 1, 1, 0], [0, 2500, 1, 1200], 0.9, 200), 0.01, 0.35]),
   bin: () => M([hit(0.25, BIN), 0, 1], [hit(0.2, by(BIN, 1.5)), 0.16, 0.6], [hit(0.14, by(BIN, 1.58)), 0.23, 0.35]),
-  tomp: () => M([hit(0.13, [[150, 1, 0.09], [270, 0.9, 0.07], [450, 0.7, 0.04]], 0.003), 0, 1], [air(0.08, [0, 0, 0.2, 1, 1, 0], 600, 0.8), 0, 0.5]),
+  tomp: () => M([hit(0.13, [[160, 0.4, 0.09], [352, 1, 0.08], [515, 0.85, 0.06], [790, 0.5, 0.035]], 0.003), 0, 1], [pat(), 0, 0.12], [air(0.08, [0, 0, 0.2, 1, 1, 0], 600, 0.8), 0, 0.5]),
   curb: () => hit(0.06, [[540, 1, 0.025], [1220, 0.8, 0.015], [2050, 0.5, 0.01]]),
   gong: () => hit(1.3, LAMP),
   lamp: () => M([u(creak(HI, 0.55, [0, 28, 0.5, 62, 1, 20], [0, 0, 0.2, 1, 0.85, 0.6, 1, 0], by(LAMP, 1, 0.35), 0.35)), 0, 1], [u(through(HI, say(0.3, [0, 230, 0.4, 215, 1, 330], mm), LAMP.map(([a, b]) => [a, b, 0.05]), 0.4)), 0.55, 0.75]), // bends down, then "mm?"
@@ -133,7 +147,7 @@ export const KIT = {
   // Things that say sorry: "mm-hm", in whatever they are made of.
   sorryBin: () => sorryFrom(BIN, 0.8), sorryWood: () => sorryFrom(WOOD, 1), sorryLamp: () => sorryFrom(LAMP, 1.15), sorryIron: () => sorryFrom(IRON, 1.3),
   splat: () => M([air(0.13, [0, 1, 0.3, 0.6, 1, 0], [0, 1600, 1, 420], 1.4, 160), 0, 1], [hit(0.09, [[260, 1, 0.05], [480, 0.7, 0.04]], 0.002), 0, 0.7]),
-  glug: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 3; i++) p.push([say(0.075, [0, 260 + i * 25, 0.5, 420 + i * 40, 1, 620 + i * 50], [[0, 350, 1, 900], 1500], [0, 0, 0.3, 1, 1, 0], { oq: 0.8, tilt: 1500 }), i * 0.155, 1]); p.push([hit(0.4, GLASS), 0.52, 0.3], [say(0.36, [0, 330, 0.3, 350, 1, 220], [[0, 780, 1, 600], 1250, 2500], [0, 0, 0.2, 1, 1, 0], { br: 0.3 }), 0.66, 0.5]); return M(...p); },
+  glug: () => { const p: [Buf, number, number][] = []; for (let i = 0; i < 3; i++) p.push([say(0.075, [0, 260 + i * 25, 0.5, 420 + i * 40, 1, 620 + i * 50], [[0, 350, 1, 900], 1500], [0, 0, 0.3, 1, 1, 0], { oq: 0.8, tilt: 1500 }), i * 0.155, 1]); p.push([hit(0.4, by(GLASS, hz(GLUG) / 1720)), 0.52, 0.3], [say(0.36, [0, 330, 0.3, 350, 1, 220], [[0, 780, 1, 600], 1250, 2500], [0, 0, 0.2, 1, 1, 0], { br: 0.3 }), 0.66, 0.5]); return M(...p); },
   // people and animals
   boo: () => say(0.7, [0, 390, 0.5, 440, 1, 350], [[0, 260, 0.1, 340], [0, 700, 1, 620], 2200], [0, 0, 0.12, 1, 0.8, 0.8, 1, 0], { br: 0.55, tilt: 1700, tr: [6, 0.25] }),
   quack: () => say(0.13, [0, 330, 0.3, 380, 1, 270], [[0, 700, 1, 850], 1450, 2700], [0, 0.4, 0.15, 1, 0.8, 0.9, 1, 0], { oq: 0.2, drive: 5, tr: [48, 0.4], tilt: 5000 }),

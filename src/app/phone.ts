@@ -17,6 +17,7 @@ export const haptics: Haptics = {
   tick: () => { void Motor.impact({ style: ImpactStyle.Light }).catch(nothing); },
   firm: () => { void Motor.impact({ style: ImpactStyle.Medium }).catch(nothing); },
   thump: () => { void Motor.impact({ style: ImpactStyle.Heavy }).catch(nothing); },
+  touch: () => { if (Capacitor.getPlatform() === 'ios') void Motor.impact({ style: ImpactStyle.Light }).catch(nothing); }, // an iPhone can tick finely; an Android motor cannot
 };
 
 let looked = false; // has the old copy been read? Before that a new one must not take its place

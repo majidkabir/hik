@@ -55,7 +55,7 @@ if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play
 const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, silent: hearing.silent, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between, door: stage.door,
-  feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); } }),
+  feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); }, touch: () => { if (settings.vibration) motor.touch(); } }),
   words: createAloud(tr),
 });
 

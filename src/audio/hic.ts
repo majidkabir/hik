@@ -1,6 +1,6 @@
 // The hiccup. Small ones are a jerk of the body, short and dry, because there are three hundred of them in an evening.
 // The joke is in the long holds: what comes out then is one of many different animals, and nobody knows which. kinds.ts chooses.
-import { between, creak, mix, noise, pick, rnd, sing as sung, strike, through, unit, type Curve, type Modes } from './dsp';
+import { between, creak, mix, noise, onPhone, pick, rnd, sing as sung, strike, through, unit, type Curve, type Modes } from './dsp';
 import { speak } from './voices';
 
 /** Over on the other side of the street everything is the wrong way up: what goes up goes down. */
@@ -37,6 +37,8 @@ const nextShape = (): Shape => {
   return bag.pop()!;
 };
 
+/** How much edge his throat has when it leaps. Without it nine tenths of a hiccup lay between 350 and 2000 Hz, and on a phone it was dull. */
+const BITE = 3.5;
 /** One gasp-leap-stop. Everything else is made of these. */
 function gulp(sr: number, d: number, lo: number, hi: number, m: Mouth, size: number, press: number, breath: number, shape: Shape = 'crack'): Float32Array {
   const k = between(0.36, 0.55), h = (x: number): number => lo * (hi / lo) ** x;
@@ -51,43 +53,65 @@ function gulp(sr: number, d: number, lo: number, hi: number, m: Mouth, size: num
   return unit(sing(sr, {
     d: shape === 'twice' || shape === 'croak' ? d * 1.4 : shape === 'stairs' ? d * 1.2 : d, f0, a,
     f: [scale(m.f1, size), scale(m.f2, size), 2950 * size, 3900 * size],
-    bw: [90, 110, 170, 260], br: [0, 0.5 * breath, 0.2, 0.28 * breath, 0.9, 0.1, 1, 0], oq: press, tilt: 5200, jit: 0.02, drive: 1.6,
+    bw: [90, 110, 170, 260], br: [0, 0.5 * breath, 0.2, 0.28 * breath, 0.9, 0.1, 1, 0], oq: press, tilt: 7000, jit: 0.02, drive: 1.6, bite: BITE,
   }));
 }
 const scale = (c: Curve, k: number): Curve => (typeof c === 'number' ? c * k : c.map((v, i) => (i % 2 ? v * k : v)));
 
 function stop(sr: number, tail: Mouth['tail'], size: number): Float32Array {
-  if (tail === 'k') return unit(noise(sr, 0.034, [0, 1, 0.25, 0.7, 1, 0], [0, 2300 * size, 1, 1500 * size], 2.2));
+  if (tail === 'k') return unit(noise(sr, 0.034, [0, 1, 0.25, 0.7, 1, 0], [0, 4400 * size, 1, 3000 * size], 2.2)); // where a phone is clearest
   if (tail === 'p') return unit(mix(sr, [[unit(strike(sr, 0.05, [[520 * size, 1, 0.03], [980 * size, 0.6, 0.02]])), 0, 1], [unit(noise(sr, 0.02, [0, 1, 1, 0], 900, 0.8)), 0, 0.5]]));
   return unit(sing(sr, { d: 0.09, f0: [0, 300 * size, 1, 210 * size], a: [0, 0.8, 1, 0], f: [270 * size, 1100 * size, 2300 * size], tilt: 1800 }));
 }
 
-/** The ordinary one, with a pop of the cheeks in front if they were full. Returns when the throat shuts, too. */
+/** How loud something is at its loudest, two milliseconds at a time, before `to` seconds have passed. */
+function loudest(x: Float32Array, sr: number, to = 99): number {
+  const w = Math.max(2, Math.floor(sr * 0.002)), n = Math.min(x.length, Math.floor(to * sr)); let e = 0, best = 0;
+  for (let i = 0; i < n; i++) { e += x[i]! * x[i]!; if (i >= w) e -= x[i - w]! * x[i - w]!; if (e > best) best = e; }
+  return Math.sqrt(best / w);
+}
+/** The first millisecond. The throat lets go with a crack: for the length of a snap of the fingers it is as loud as anything that follows, on a phone too,
+ *  so that the thumb gets its answer at once. It is over after 20 ms, and the chest (`thump`) carries on under what comes. */
+function crack(sr: number, rest: Part[], p: number, k = 1): Part {
+  const c = unit(mix(sr, [[unit(strike(sr, 0.03, [[560 * k, 1, 0.024], [890 * k, 0.9, 0.018], [1420 * k, 0.5, 0.012]], 0.0004)), 0, 1], [unit(noise(sr, 0.006, [0, 1, 0.4, 0.5, 1, 0], [0, 4300, 1, 3100], 1.6)), 0, 0.2 + 0.2 * p]])), body = mix(sr, rest);
+  return [c, 0, first(sr, c, body)];
+}
+/** How loud the first three milliseconds (`c`) must be played to come that near to the loudest moment of the rest, on a phone and off it. */
+const first = (sr: number, c: Float32Array, body: Float32Array): number => Math.max((NEAR * loudest(body, sr)) / loudest(c, sr, 0.003), (NEAR * loudest(onPhone(body.slice(), sr), sr)) / loudest(onPhone(c.slice(), sr), sr, 0.003));
+/** How near the first three milliseconds come to the loudest moment: 2.3 dB under it. Whoever measures looks for 3. */
+const NEAR = 0.77;
+const thump = (sr: number, g: number, soft = 0.0015): Part => [unit(strike(sr, 0.14, CHEST, soft)), 0, g];
+
+/** The ordinary one. The crack comes first and the breath is drawn in with it (it used to come 20 to 50 ms before anything else). Returns when the throat shuts, too. */
 function plain(sr: number, p: number, shape: Shape = nextShape(), size = between(1, 1.16)): { parts: Part[]; end: number; hi: number } {
   let i = Math.floor(rnd() * MOUTHS.length);
   if (i === lastMouth) i = (i + 1) % MOUTHS.length;
   lastMouth = i;
   // The big ones leap well over an octave.
   const m = MOUTHS[i]!, lo = (215 + 40 * p) * between(0.86, 1.12), hi = (440 + 520 * p) * between(0.88, 1.12), d = (0.115 + 0.085 * p) * between(0.8, 1.25);
-  const b = 0.022 + 0.02 * p, t = b * 0.8 + 0.016, main = gulp(sr, d, lo, hi, m, size, 0.5 - 0.12 * p, between(0.6, 1.6), shape), end = t + main.length / sr;
-  return { hi, end, parts: [
-    [unit(noise(sr, b, [0, 0.3, 0.2, 1, 1, 0], [0, 500, 1, 1300], 1.2)), 0, 0.35 + 0.25 * p], [unit(noise(sr, 0.03, [0, 0, 0.5, 1, 1, 0], [0, 900, 1, 1900], 1.4)), b * 0.8, 0.3],
-    [main, t, 1], [unit(strike(sr, 0.14, CHEST, 0.0015)), t + d * 0.1, 0.35 + 0.4 * p], [stop(sr, m.tail, 1.05), end + between(0.006, 0.02), 0.5]] };
+  const b = 0.022 + 0.02 * p, t = 0.003, main = gulp(sr, d, lo, hi, m, size, 0.5 - 0.12 * p, between(0.6, 1.6), shape), end = t + main.length / sr;
+  const rest: Part[] = [
+    [unit(noise(sr, b, [0, 0.3, 0.2, 1, 1, 0], [0, 500, 1, 1300], 1.2)), 0.004, 0.35 + 0.25 * p], [unit(noise(sr, 0.03, [0, 0, 0.5, 1, 1, 0], [0, 900, 1, 1900], 1.4)), 0.004 + b * 0.8, 0.3],
+    [main, t, 1], thump(sr, 0.35 + 0.4 * p), [stop(sr, m.tail, 1.05), end + between(0.006, 0.02), 0.5]];
+  return { hi, end, parts: [crack(sr, rest, p), ...rest] };
 }
 type Part = [Float32Array, number, number];
 type Buf = Float32Array;
 
 /** Something shuts in the throat and the chest gives a jerk. This is what happens when nobody has saved anything up.
- *  No ring to it and nothing to remember, but all of it where a small loudspeaker can push air, so that it is felt. */
+ *  No ring to it and nothing to remember, but all of it where a small loudspeaker can push air, and the jerk comes first: it is felt in the same moment as the thumb. */
 function small(sr: number): Buf {
   const f = between(215, 330), way = Math.floor(rnd() * 5), tick = (at: number, g = 0.6): Part => [unit(noise(sr, 0.018, [0, 1, 0.3, 0.6, 1, 0], between(1000, 2000), 1.6)), at, g];
-  const k = between(0.92, 1.15), chest: Part = [unit(strike(sr, 0.12, [[228 * k, 0.5, 0.07], [415 * k, 1, 0.075], [640 * k, 0.75, 0.06], [905 * k, 0.4, 0.04]], 0.003)), 0.028, 0.7];
+  const k = between(0.92, 1.15), chest: Part = [unit(strike(sr, 0.12, [[228 * k, 0.5, 0.07], [415 * k, 1, 0.075], [640 * k, 0.75, 0.06], [905 * k, 0.4, 0.04]], 0.001)), 0, 0.7];
   const mouth = (d: number, up: number, br: number): Buf => unit(sing(sr, { d, f0: [0, f, 0.7, f * up, 1, f * up * 0.96], a: [0, 0.3, 0.2, 1, 0.85, 0.9, 1, 0], f: [[0, 380, 1, 520], [0, 1050, 1, 1300], 2300], tilt: 1900, oq: 0.5, br }));
-  if (way === 0) return mix(sr, [tick(0), chest, [mouth(0.05, 1.1, 0.3), 0.02, 0.45]]);         // the throat
-  if (way === 1) return mix(sr, [[mouth(0.075, 1.4, 0.1), 0, 1], chest, tick(0.075, 0.35)]);     // mouth shut
-  if (way === 2) return mix(sr, [[unit(noise(sr, 0.05, [0, 0, 0.7, 1, 1, 0], [0, 800, 1, 1700], 2)), 0, 0.4], tick(0.048), chest, [mouth(0.05, 1.25, 0.2), 0.045, 0.6]]); // a sip of air
-  if (way === 3) return mix(sr, [chest, [mouth(0.065, 0.78, 0.2), 0.012, 0.8]]);                 // stomach
-  return mix(sr, [tick(0, 0.4), [mouth(0.085, 1.75, 0.05), 0.008, 0.9], chest]);                 // nearly a hic
+  const rest: Part[] = way === 0 ? [tick(0), [mouth(0.05, 1.1, 0.3), 0.012, 0.45]]                                  // the throat
+    : way === 1 ? [[mouth(0.075, 1.4, 0.1), 0.004, 1], tick(0.079, 0.35)]                                            // mouth shut
+    : way === 2 ? [tick(0), [mouth(0.05, 1.25, 0.2), 0.01, 0.6], [unit(noise(sr, 0.05, [0, 0, 0.3, 1, 1, 0], [0, 1700, 1, 800], 2)), 0.05, 0.3]] // and a sip of air after it
+    : way === 3 ? [[mouth(0.065, 0.78, 0.2), 0.008, 0.8]]                                                            // stomach
+    : [tick(0, 0.4), [mouth(0.085, 1.75, 0.05), 0.006, 0.9]];                                                        // nearly a hic
+  // Here the chest is the crack: it used to come 28 ms late.
+  chest[2] = Math.max(0.7, first(sr, chest[0], mix(sr, rest)));
+  return mix(sr, [chest, ...rest]);
 }
 
 /** The biggest there is: held until he stood quite still, and then all of it at once. What happens to so much air afterwards, nobody can say. */
@@ -114,8 +138,8 @@ const voice = (sr: number, d: number, f0: Curve, f1: Curve, f2: Curve, more = {}
 
 /** How it starts is as much of the character as how it ends, so nearly every kind brings its own opening. */
 function start(sr: number, lo: number, hi: number, d: number, mouth: number, size: number, shape: Shape, tail: Mouth['tail'] = 'k'): { parts: Part[]; end: number } {
-  const k = between(0.93, 1.08), x = gulp(sr, d, lo * k, hi * k, MOUTHS[mouth]!, size, 0.45, 1, shape), end = 0.01 + x.length / sr;
-  return { end, parts: [[x, 0.01, 1], [unit(strike(sr, 0.1, CHEST, 0.0015)), 0.02, 0.5], [stop(sr, tail, size), end + 0.008, 0.45]] };
+  const k = between(0.93, 1.08), x = gulp(sr, d, lo * k, hi * k, MOUTHS[mouth]!, size, 0.45, 1, shape), end = 0.003 + x.length / sr, rest: Part[] = [[x, 0.003, 1], thump(sr, 0.5), [stop(sr, tail, size), end + 0.008, 0.45]];
+  return { end, parts: [crack(sr, rest, 0.6), ...rest] };
 }
 
 /** What a long hold may turn into. Different animals, not different sizes of one. */
@@ -125,7 +149,8 @@ const KINDS = {
   /** All that air, through a hole the size of a pin. */
   squeak: (sr) => { const f = between(1250, 1700); return mix(sr, [[unit(noise(sr, 0.05, [0, 0, 0.8, 1, 1, 0], 700, 1)), 0, 0.3], [voice(sr, 0.13, [0, f * 0.62, 0.7, f, 1, f * 1.12], 1500, 2900, { oq: 0.75, tilt: 5000 }), 0.045, 1], [stop(sr, 'k', 1.3), 0.18, 0.2]]); },
   /** One, and then the one behind it, which was in a hurry. */
-  double: (sr) => { const a = plain(sr, 0.45, 'leap'), b = plain(sr, 1, 'leap'), at = a.end + between(0.05, 0.09); return mix(sr, [...a.parts, ...b.parts.map(([x, t, g]): Part => [x, t + at, g])]); },
+  double: (sr) => { const a = plain(sr, 0.45, 'leap'), b = plain(sr, 1, 'leap'), at = a.end + between(0.05, 0.09), [c, ...rest] = [...a.parts, ...b.parts.map(([x, t, g]): Part => [x, t + at, g])] as [Part, ...Part[]];
+    return mix(sr, [[c[0], 0, Math.max(c[2], first(sr, c[0], mix(sr, rest)))], ...rest]); }, // the first crack is the answer to the thumb, so it may not be the smaller one
   /** Back down again at the last moment. */
   swallowed: (sr) => { const f = between(330, 400); return mix(sr, [[voice(sr, 0.16, [0, f, 0.3, f * 1.25, 1, f * 0.42], [0, 420, 1, 260], [0, 1000, 1, 700], { tilt: 1500 }), 0, 1],
     [voice(sr, 0.09, [0, 170, 0.6, 330, 1, 420], [0, 280, 1, 620], 1300, { oq: 0.8 }), 0.2, 0.75], [unit(strike(sr, 0.12, CHEST, 0.003)), 0.19, 0.8], [voice(sr, 0.24, [0, 250, 1, 205], 280, 1050, { tilt: 1300 }), 0.42, 0.3]]); },

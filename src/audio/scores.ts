@@ -7,7 +7,8 @@ import type { Chord, Note, Player, Tune } from './tunes';
 
 /** at and len in seconds; m is midi, 0 for a noise. who: 0 is the neighbour himself, 1 to 5 are the ones who join in. bend: semitones he slides up from. */
 /** Two takes of every note of a tune, in turn: the same recording twice in a row is how one hears a machine. */
-export interface Played { at: number; what: Inst | Name; m: number; len: number; db: number; who: number; bend?: number; take?: 1 }
+/** bass: the bottom of it. When his feet are the bass (world.ts), nobody else plays these. */
+export interface Played { at: number; what: Inst | Name; m: number; len: number; db: number; who: number; bend?: number; take?: 1; bass?: 1 }
 /** What this evening does to a tune. lead: who plays it instead. taps: something that keeps time, on every [1st, 2nd...] beat from a first one. slows: it is running down. exact: as it was printed. */
 export interface Twist { exact?: boolean; lead?: Inst; taps?: readonly [what: Name, every: number, from: number, db: number]; slows?: number }
 /** beat: seconds. swing: where the second half of a beat begins. sway: how much the time gives. loose: how far off the beat, in seconds. */
@@ -40,19 +41,22 @@ const OWN: Partial<Record<Player, Role[]>> = {
 };
 
 type Lead = (n: Note, when: number, len: number, i: number, db: number) => void;
-function sheet(who: Player, tune: Tune, key: number, beat: number, company: number, { exact = false, lead: star, taps }: Twist = {}) {
+function sheet(who: Player, tune: Tune, key: number, beat: number, company: number, { exact = false, lead: star, taps }: Twist = {}, skip = 0) {
   const f = exact ? { ...FEEL[who], sway: 0, loose: 0, swing: 0.5 } : FEEL[who], out: Played[] = [], waltz = tune.beats === 3;
   const mean = tune.notes.reduce((s, n) => s + n.m, 0) / tune.notes.length;
   const roles = [...(OWN[who] ?? []).map((r) => ({ r, by: 0 })), ...COMPANY[who].slice(0, company).map((r, i) => ({ r, by: i + 1 }))].map((x) => ({ ...x, hand: [] as number[], lag: 0 }));
-  let leading = false; const takes = new Map<string, number>();
+  let leading = false, begun = false, low = false; const takes = new Map<string, number>(), marks: [bar: number, at: number][] = [];
   const s = {
     t: 0, out,
     note(what: Inst | Name, m: number, at: number, len: number, db: number, by = 0, bend = 0): void {
       let take = 0; if (leading && what in INST) { what = star ?? what; const k = `${what}${Math.round((key + m) / 3)}`; take = takes.get(k) ?? 0; takes.set(k, 1 - take); }
-      out.push({ at: Math.max(0, at), what, m: what in INST ? key + m : 0, len, db, who: by, ...(bend ? { bend } : {}), ...(take ? { take: 1 as const } : {}) });
+      out.push({ at: Math.max(0, at), what, m: what in INST ? key + m : 0, len, db, who: by, ...(bend ? { bend } : {}), ...(take ? { take: 1 as const } : {}), ...(low ? { bass: 1 as const } : {}) });
     },
     /** Bars a to b, from now on. Stops before note `until`. */
     play(a: number, b: number, lead: Lead, until = 1e9, roomy = true): void {
+      // Somebody who takes a tune over from the window before begins at bar `skip`, the first time through.
+      if (skip) { if (a === 0 && begun) skip = 0; else { begun = true; if (b <= skip) return; if (a < skip) a = skip; } }
+      if (a >= tune.bars.length || b <= a) return; // in a band he may be playing somebody else's tune, and it may be shorter than his own
       const from = tune.bars[a]!, to = tune.bars[b] ?? tune.length, start = s.t, times: number[] = [0], G = 8; let wander = 0;
       for (let i = 0; i < (to - from) * G; i++) { // the time gives: a little at every second bar, more at every fourth, and forward again in between
         const p = (((from + i / G - tune.bars[1]! % tune.beats) / tune.beats) % 4 + 4) % 4, full = p > 3.4 ? (p - 3.4) / 0.6 : p > 1.6 && p < 2 ? (p - 1.6) / 0.9 : 0;
@@ -62,6 +66,7 @@ function sheet(who: Player, tune: Tune, key: number, beat: number, company: numb
         const whole = Math.floor(at + 1e-6), h = at - whole, w = whole + (h < 0.5 ? h * 2 * f.swing : f.swing + (h - 0.5) * 2 * (1 - f.swing)), x = clamp((w - from) * G, 0, times.length - 1), k = Math.min(times.length - 2, Math.floor(x));
         return start + times[k]! + (times[k + 1]! - times[k]!) * (x - k);
       };
+      for (let k = a; k < b && k < tune.bars.length; k++) marks.push([k, time(tune.bars[k]!)]);
       let late = 0, end = to;
       tune.notes.forEach((n, i) => {
         if (n.at < from || n.at >= to) return; if (i >= until) { end = Math.min(end, n.at); return; }
@@ -91,11 +96,12 @@ function sheet(who: Player, tune: Tune, key: number, beat: number, company: numb
     chords.forEach((c, i) => {
       const next = chords[i + 1], beats = Math.round(c.len), again = i > 0 && chords[i - 1]!.chord === c.chord;
       if (part === 'bass') {
+        low = true;
         const root = near(key, c.chord[0]!, what === 'bom' ? 45 : 43) - key, fifth = near(key, c.chord.length > 3 ? c.chord[0]! + 7 : c.chord[2]!, root + key - 4) - key;
         put(waltz && again ? fifth : root, c.at, waltz ? 1.4 : 1.7, 1);
         if (!waltz && beats >= 4) put(rnd() < 0.6 ? fifth : root, c.at + 2, 1.5);
         if (next && beats >= 3 && what === 'pizz' && rnd() < 0.55) { const goal = near(key, next.chord[0]!, 43) - key; put(goal + pick([-1, -2, 2]), c.at + beats - 1, 0.8, -2); } // a step before the next one
-        return;
+        low = false; return;
       }
       if (part === 'line') { // one long voice that moves as little as it can, and never starts on what the bass has
         const mid = middle ?? 58, was = x.hand[0] ?? mid, good = c.chord.slice(1), m = good.map((q) => near(key, q, (was * 2 + mid) / 3)).sort((p, q) => Math.abs(p - was) - Math.abs(q - was))[again ? 1 : 0] ?? was;
@@ -114,12 +120,13 @@ function sheet(who: Player, tune: Tune, key: number, beat: number, company: numb
   }
   /** The next note of the chord that is at least so far below. */
   const under = (c: Chord, m: number, least: number): number => { let best = -99; for (const q of c) { const k = q + 12 * Math.floor((m - least - q) / 12); if (k > best) best = k; } return best; };
-  return { ...s, get t() { return s.t; }, set t(v) { s.t = v; }, under, key };
+  return { ...s, get t() { return s.t; }, set t(v) { s.t = v; }, under, key, marks };
 }
 
 /** Everybody plays until he is out of earshot. company: how many others have joined in. With two or more of them, things begin to go right. */
-export function perform(who: Player, tune: Tune, key: number, beat: number, company: number, twist: Twist = {}): { notes: Played[]; length: number } {
-  const s = sheet(who, tune, key, beat, company, twist), helped = company >= 2 || !!twist.exact || !!twist.lead, last = tune.bars.length, top = tune.notes.reduce((b, n, i) => (n.m > tune.notes[b]!.m ? i : b), 0);
+/** from: the bar at which he begins, the first time through. marks: when each bar begins, in seconds: [bar, at]. */
+export function perform(who: Player, tune: Tune, key: number, beat: number, company: number, twist: Twist = {}, from = 0): { notes: Played[]; length: number; marks: [bar: number, at: number][] } {
+  const s = sheet(who, tune, key, beat, company, twist, from), helped = company >= 2 || !!twist.exact || !!twist.lead, last = tune.bars.length, top = tune.notes.reduce((b, n, i) => (n.m > tune.notes[b]!.m ? i : b), 0);
   const barOf = (i: number): number => { let k = 0; while (k + 1 < last && tune.bars[k + 1]! <= tune.notes[i]!.at + 1e-6) k++; return k; };
   switch (who) {
     case 'trumpet': { // the high one breaks. He goes back a bar, gets it, and is so surprised that the next one is wrong
@@ -132,20 +139,22 @@ export function perform(who: Player, tune: Tune, key: number, beat: number, comp
     }
     case 'radio': { // somebody leans on the dial, and it is the weather, and the orchestra has gone on without us
       const reed: Lead = (n, on, len, i, db) => { if (n.len >= 1 && rnd() < 0.35) { s.note('clarinet', n.m - 1, on - 0.03, 0.07, db - 3); on += 0.04; } s.note('clarinet', n.m, on, len * (n.len >= 1 ? 0.9 : 0.72), db); if (i % 7 === 6) s.note('gasp', 0, on + len * 0.9, 0.1, -17); };
-      s.play(0, 4, reed); if (!helped) { s.note('tape', 0, s.t - 0.1, 0.7, -8); s.note('tele', 0, s.t + 0.6, 3, 0); s.note('tape', 0, s.t + 3, 0.7, -9); s.t += 3.6; s.play(6, 8, reed); } else s.play(4, 8, reed);
-      s.play(0, 8, reed); s.play(0, 8, reed); break;
+      const half = last >> 1; // his own have eight bars; somebody else's may have more
+      s.play(0, half, reed); if (!helped) { s.note('tape', 0, s.t - 0.1, 0.7, -8); s.note('tele', 0, s.t + 0.6, 3, 0); s.note('tape', 0, s.t + 3, 0.7, -9); s.t += 3.6; s.play(last - 2, last, reed); } else s.play(half, last, reed);
+      s.play(0, last, reed); s.play(0, last, reed); break;
     }
     case 'choir': { // tap, tap. One of them is sure of herself, and a little high. Tap, tap, tap. From the third bar, please
       const sing: Lead = (n, on, len, i, db) => {
-        const c = tune.chords.find((q) => q.at <= n.at + 1e-6 && q.at + q.len > n.at + 1e-6)!.chord, alto = s.under(c, n.m, 3), tenor = s.under(c, alto, 3); let bass = c[0]! - 12; while (tenor - bass > 14) bass += 12; while (bass >= tenor) bass -= 12;
+        const c = (tune.chords.find((q) => q.at <= n.at + 1e-6 && q.at + q.len > n.at + 1e-6) ?? tune.chords.filter((q) => q.at <= n.at + 1e-6).at(-1) ?? tune.chords[0]!).chord, alto = s.under(c, n.m, 3), tenor = s.under(c, alto, 3); let bass = c[0]! - 12; while (tenor - bass > 14) bass += 12; while (bass >= tenor) bass -= 12;
         [[n.m, 0], [alto, -4], [tenor, -4], [bass, -3]].forEach(([m, d], k) => s.note('choir', m!, on + k * 0.012 * rnd(), len * 0.97, db + d!)); if (!helped && i > 1) s.note('choir', n.m + 0.38, on + between(0.07, 0.16), len * 0.9, db - 5);
       }, tap = (n: number): void => { for (let k = 0; k < n; k++) s.note('plank', 0, s.t + k * 0.32, 0.2, -8 + k); s.t += n * 0.32 + 0.45; s.note('gasp', 0, s.t - 0.28, 0.2, -9); };
       tap(2); if (!helped) { s.play(0, 3, sing, 1e9, false); s.t -= 0.2; tap(3); } s.play(helped ? 0 : 2, last, sing); s.t += 0.9; s.play(0, last, sing); break;
     }
     case 'accordion': { // a button stays down. He plays on, stops, shakes it, and it lets go
       const press: Lead = (n, on, len, _i, db) => { if (n.at % 3 < 0.01 && rnd() < 0.4) { s.note('reed', n.m + 2, on - 0.02, 0.07, db - 2); on += 0.05; } s.note('reed', n.m, on, len * (n.len > 1 ? 0.96 : 0.8), db); };
-      s.play(0, 8, press); if (!helped) { const from = s.t, m = tune.notes.filter((n) => n.at < tune.bars[8]!).at(-1)!.m; s.play(8, 10, press); s.note('reed', m, from - 0.7, s.t - from + 0.6, -2); s.note('reed', m, s.t - 0.12, 1.75, -1); s.note('creak', 0, s.t + 0.5, 0.4, -8); s.note('creak', 0, s.t + 1.05, 0.4, -7); s.note('knock', 0, s.t + 1.62, 0.2, -4); s.t += 2.3; } else s.play(8, 10, press);
-      s.play(10, last, press); s.t += 0.15; s.play(0, last, press); break;
+      const half = last >> 1; // his own have sixteen bars; somebody else's may have fewer
+      s.play(0, half, press); if (!helped) { const from = s.t, m = tune.notes.filter((n) => n.at < tune.bars[half]!).at(-1)!.m; s.play(half, half + 2, press); s.note('reed', m, from - 0.7, s.t - from + 0.6, -2); s.note('reed', m, s.t - 0.12, 1.75, -1); s.note('creak', 0, s.t + 0.5, 0.4, -8); s.note('creak', 0, s.t + 1.05, 0.4, -7); s.note('knock', 0, s.t + 1.62, 0.2, -4); s.t += 2.3; } else s.play(half, half + 2, press);
+      s.play(half + 2, last, press); s.t += 0.15; s.play(0, last, press); break;
     }
     case 'recorder': { // she squeaks, and looks for the right one. Somebody shows her which it is, from the next room
       let owed = 0; const blow: Lead = (n, on, len, i, db) => {
@@ -176,6 +185,6 @@ export function perform(who: Player, tune: Tune, key: number, beat: number, comp
       for (let t = 0; t < 19; t += 1.5) s.note('spray', 0, t, 2, -15); break;
     }
   }
-  if (twist.slows) for (const n of s.out) { const k = twist.slows; n.len *= 1 + 2 * k * n.at; n.at += k * n.at * n.at; } // the spring is nearly out
-  return { notes: s.out.sort((a, b) => a.at - b.at), length: s.t };
+  if (twist.slows) { const k = twist.slows; for (const n of s.out) { n.len *= 1 + 2 * k * n.at; n.at += k * n.at * n.at; } for (const m of s.marks) m[1] += k * m[1] * m[1]; } // the spring is nearly out
+  return { notes: s.out.sort((a, b) => a.at - b.at), length: s.t, marks: s.marks };
 }

@@ -42,7 +42,7 @@ with sync_playwright() as p:
 
 print('3. The last four footsteps, on a phone speaker, against everything else at that moment; small and big hiccups')
 m, log = load('last four steps'); steps = [t for t, e in log if '"pitch"' in e]; q = phone(m)
-peak = lambda x: np.fft.rfftfreq(1 << 16, 1 / SR)[np.argmax(np.abs(np.fft.rfft(x * np.hanning(len(x)), 1 << 16)) * (np.fft.rfftfreq(1 << 16, 1 / SR) > 380))]; p4 = [round(peak(m[int((t + .012) * SR):int((t + .07) * SR)])) for t in steps]; print('   alone:', p4, 'Hz, a tone at a time is 1.12:', [round(z / a, 2) for a, z in zip(p4, p4[1:])])
+peak = lambda x: np.fft.rfftfreq(1 << 16, 1 / SR)[np.argmax(np.abs(np.fft.rfft(x * np.hanning(len(x)), 1 << 16)) * (np.fft.rfftfreq(1 << 16, 1 / SR) > 380))]; p4 = [round(peak(m[int((t + .012) * SR):int((t + .07) * SR)])) for t in steps]; print('   alone:', p4, 'Hz, four steps of the stair in a row (a tone is 1.12, half a tone 1.06):', [round(z / a, 2) for a, z in zip(p4, p4[1:])])
 m, log = load('game sofa'); q = phone(m); d, small, big = [], [], []
 for t, e in log:
     e = json.loads(e)
@@ -96,7 +96,7 @@ print('7. Cured: level in the middle of it'); m, log = load('cured'); print(f'  
 
 print('8. An evening on the sofa: 15 minutes of real runs, one after the other. Times per minute, and in all')
 import collections, statistics
-OFTEN = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'land', 'alight', 'hic small', 'hic mid', 'the four steps', 'lid bin', 'lid plank', 'lid cone', 'lid tick', 'lidBin', 'lidPlank', 'lidCone', 'stagger'}   # his body, and what the player has to know
+OFTEN = {'shoe', 'sock', 'pshoe', 'psock', 'cshoe', 'land', 'alight', 'mp', 'hic small', 'hic mid', 'the four steps', 'lid bin', 'lid plank', 'lid cone', 'lid tick', 'lidBin', 'lidPlank', 'lidCone', 'stagger'}   # his body, and what the player has to know
 MADE_UP = {'mumble'}                                                                                        # new every time, twice a minute
 TOGETHER = {'hop', 'clatter', 'bell', 'pane', 'scuff', 'peep', 'leaves', 'drag', 'tip', 'tomp', 'politely', 'stone', 'paper', 'tock', 'plank', 'knock', 'pop', 'quack', 'clap', 'hic cone', 'cloth'}  # several at a time belong to one moment
 bad = 0
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     for seed in (21, 22, 23):
         r = pg.evaluate('(s) => window.hikEvening(15, s)', seed); H = r['heard']; C = collections.Counter(); last = {}; gaps = collections.defaultdict(list)
         songs = [(h[0], h[1], h[3]) for h in H if h[0].startswith(('song', 'world'))]; inside = lambda t: any(a - .3 <= t <= a + l + 1.5 for _, a, l in songs)
-        body = [(t, t + l) for slot, t, _, l in H if slot.split('#')[0] not in {'kit:' + x for x in OFTEN} | {'hic:small', 'hic:mid'} and not slot.startswith(('cluck', 'inst', 'leak', 'lid'))]
+        body = [(t, t + l) for slot, t, _, l in H if slot.split('#')[0] not in {'kit:' + x for x in OFTEN} | {'hic:small', 'hic:mid'} and not slot.startswith(('cluck', 'inst', 'leak', 'lid', 'key'))]
         for slot, t, _, _ in sorted(H, key=lambda h: h[1]):
             k = slot.split('#')[0].split(':'); k = {'kit': k[-1], 'hic': 'hic ' + k[-1], 'cluck': 'the four steps', 'lid': 'lid ' + k[1], 'bell': 'bell', 'song': ' '.join(k), 'world': ' '.join(k), 'two': 'measurement'}.get(k[0])
             if k is None or (not k.startswith(('song', 'world', 'hic')) and k in ('plank', 'knock', 'creak', 'tape', 'tele', 'tomp', 'gasp', 'cough', 'spray', 'clap', 'bintap', 'snooze', 'tick', 'dig') and inside(t)): continue

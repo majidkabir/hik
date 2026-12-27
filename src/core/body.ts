@@ -112,6 +112,13 @@ export function shake(b: Body): void {
   b.afters = Math.max(1, b.afters); b.clock = 0;
 }
 
+/** Version 1.4: a dog barks. Unless he is holding it in, or cannot have any, his hic comes out now; in the air it waits for his feet (and a touch before then swallows it, like any other). */
+export function bark(b: Body): Hic | undefined {
+  if (b.holding || b.cured > 0 || b.bed || b.nearly) return undefined;
+  if (b.flying) { b.waiting ||= HIC.low; return undefined; }
+  return { how: 'own', height: HIC.low };
+}
+
 /** The highest point of the flight he is in. */
 export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
 

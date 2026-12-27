@@ -1,7 +1,7 @@
 // What is kept between visits. If the phone will not keep it, the game still runs.
 import type { GagId, Lang, NearlyId, ObstacleId, SightId, WishId } from '../contract';
-import { createProgress, type Progress } from '../core/run';
-import { EVENING, GAG_ORDER, KINDER, SIGHTS, SIZE } from '../core/tuning';
+import { createProgress, MEETS, type Progress } from '../core/run';
+import { EVENING, GAG_ORDER, SIGHTS, SIZE } from '../core/tuning';
 import { NEARLY_IDS } from '../core/nearly';
 import { isTonight } from '../content/tonight';
 import type { Deck } from '../core/evening';
@@ -60,7 +60,7 @@ function read(raw: unknown): Save {
     seen: names(raw.sights).filter((id): id is SightId => (SIGHT_IDS as readonly string[]).includes(id)).slice(-SIGHTS.apart),
     deck: deck(isRecord(raw.evenings) ? raw.evenings : {}),
     wishes: names(raw.wishes).filter(isWish), list: list(raw.list), thought: count(raw.thought), home: count(raw.home), memory: memory(isRecord(raw.street) ? raw.street : {}),
-    nearly: names(raw.nearly).filter((id): id is NearlyId => (NEARLY_IDS as readonly string[]).includes(id)), met: names(raw.met).filter((id): id is ObstacleId => (KINDER.first as readonly string[]).includes(id)),
+    nearly: names(raw.nearly).filter((id): id is NearlyId => (NEARLY_IDS as readonly string[]).includes(id)), met: names(raw.met).filter((id): id is ObstacleId => (MEETS as readonly string[]).includes(id)),
     excuses: names(raw.excuses).filter(id => isTextKey(`fall.${id}`)),
     notes: names(raw.notes).filter((id): id is GagId => (GAG_ORDER as string[]).includes(id)),
   };

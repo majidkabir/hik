@@ -157,11 +157,28 @@ const TEXT = {
   'fall.ducks.2': ['I am number six in a row of ducks.', 'Jeg er nummer seks i en række ænder.', 'تو صف اردک‌هام. نفر شیشم.'],
   'fall.jogger.1': ['Someone is out running. On purpose.', 'Der er en, der er ude at løbe. Helt frivilligt.', 'یکی داشت می‌دوید. کسی هم دنبالش نبود.'],
   'fall.jogger.2': ['It is morning. I would like to complain.', 'Det er blevet morgen. Det vil jeg gerne klage over.', 'صبح شده. من شکایت دارم.'],
+  // Version 1.4: what stands further out
+  'fall.cat.1': ['I fell over a cat. It never even woke up.', 'Jeg faldt over en kat. Den vågnede ikke engang.', 'پام گیر کرد به یه گربه. بیدار هم نشد.'],
+  'fall.cat.2': ['It is not our cat. It would like dinner anyway.', 'Det er ikke vores kat. Den vil gerne have mad alligevel.', 'گربه‌هه مال ما نیست. ولی منتظر شامه.'],
+  'fall.sprinkler.1': ['The lawn is plastic. They water it anyway.', 'Græsset er af plastik. De vander det alligevel.', 'چمنش مصنوعیه. بازم آبش می‌دن.'],
+  'fall.sprinkler.2': ['I slipped. The pavement had just been watered.', 'Jeg gled. Fortovet var lige blevet vandet.', 'لیز خوردم. داشتن پیاده‌رو رو آب می‌دادن.'],
   'fall.oneEye': ['There were two. I took the other one.', 'Der var to. Jeg tog den anden.', 'دو تا بود. قسمت من اون یکی شد.'],
   'fall.dejaVu': ['I have been here before. I fell better then.', 'Her har jeg været før. Dengang faldt jeg pænere.', 'اینجا رو بلدم. اون دفعه قشنگ‌تر افتادم.'],
   'fall.words': ['I can read. I just didn\'t believe it.', 'Jeg kan godt læse. Jeg troede bare ikke på det.', 'سواد دارم. فقط باورم نشد.'],
   'fall.lean': ['It was the street that leaned on me.', 'Det var vejen, der lænede sig op ad mig.', 'کوچه به من تکیه داد. من کاری نکردم.'],
   'fall.slipped': ['I tried to be polite. The hiccup didn\'t.', 'Jeg prøvede at være høflig. Det gjorde hikket ikke.', 'من رعایت کردم. سکسکه‌هه نه.'],
+
+  // Version 1.4: what he says when he is off a skateboard again. Backwards; and when it has bowled over two or more
+  'skate.back': ['I wanted to see where I had been.', 'Jeg ville lige se, hvor jeg kom fra.', 'می‌خواستم ببینم از کجا اومدم.'],
+  'skate.strike': ['Strike. Nobody was looking.', 'Strike. Der var ingen, der kiggede.', 'همه‌ی سطل‌ها خوابیدن. کسی ندید.'],
+
+  // and when his hat is back from the pigeons: because he jumped for it, or because they let it go
+  'pigeons.back': ['My hat is back. It has opinions now.', 'Hatten er tilbage. Nu har den meninger.', 'کلاهم برگشت. حالا نظر هم می‌ده.'],
+  'pigeons.gave': ['They brought it back. It was not their size.', 'De kom selv tilbage med den. Den passede dem ikke.', 'خودشون پسش آوردن. اندازه‌شون نبود.'],
+
+  // and about the dog behind the fence: when its bark has set him off, and when he held it in
+  'dog.small': ['The dog was smaller than the bark.', 'Hunden var mindre end sit bjæf.', 'خود سگه از صداش کوچیک‌تر بود.'],
+  'dog.held': ['I was not startled. I was holding my breath anyway.', 'Jeg blev ikke forskrækket. Jeg holdt bare vejret.', 'من نترسیدم. فقط نفسم رو حبس کرده بودم.'],
 
   // Nearly: what he says when he is on his feet again
   duckSays: ['Quack.', 'Rap.', 'کواک.'],
@@ -200,6 +217,8 @@ const TEXT = {
   'twice.crossout': ['The horse has been given a field of its own.', 'Hesten har fået sin egen mark.', 'به اسبه یه جای جدا دادن.'],
   'twice.ducks': ['The ducks go for their walk alone now. She insists.', 'Ænderne går tur for sig selv nu. Det vil hun have.', 'اردک‌ها دیگه تنها می‌رن گردش. مادرشون این‌جوری خواسته.'],
   'twice.jogger': ['She has promised to shout sooner.', 'Hun har lovet at råbe lidt før.', 'قول داده زودتر صدا کنه.'],
+  'twice.sprinkler': ['They have promised to water the lawn, not you.', 'De har lovet at vande græsset og ikke dig.', 'قول دادن چمن رو آب بدن، نه تو رو.'],
+  'twice.cat': ['I have asked the cat to sleep somewhere quieter.', 'Jeg har bedt katten om at sove et roligere sted.', 'به گربه گفتم یه جای خلوت‌تر بخوابه.'],
 
   ...WISH_TEXT,
 } satisfies Record<string, readonly [en: string, da: string, fa: string]>;

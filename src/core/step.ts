@@ -1,22 +1,25 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
+import { bark, drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
-import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, stepThing, stepThings, touch, wake, type Live } from './live';
+import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, scare, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
+import { boards, carry, getOff, getOn, rests, rollsOver } from './skate';
+import { stepPigeons } from './pigeons';
 import { answer, stepSights } from './sights';
-import { clamp, hicPower, isBig } from './physics';
+import { airTime, clamp, hicPower, isBig } from './physics';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, SNACK_TIME, STEP, TEXT } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, SKATE, SNACK_TIME, STEP, TEXT } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
   const { body, visit } = run;
   run.hicX = body.x; run.hicY = undefined;
+  if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
   letOut(body, hic);
   tell(run, s, hic);
@@ -59,15 +62,18 @@ export function step(run: Run, s: Session): void {
   stepThings(run.live, front, s.emit, !!run.body.nearly);
   stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
   stepAside(run, front);
+  for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
+  stepPigeons(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
+  if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
   if (!run.fallen) notice(run, s);
 }
 
 function walk(run: Run, s: Session): void {
   const { body: b, street, visit } = run, wasCured = b.cured > 0, fell = b.flying ? topOf(b) : 0, walking = street.speed(b.x);
   const speed = visit ? visitSpeed(visit, b.x, walking) : walking;
-  const wants = stepBody(b, speed, !visit || !!visit.landed), hic = (visit && stepVisit(run, s)) ?? wants;
+  const wants = stepBody(b, speed, (!visit || !!visit.landed) && !rests(run.ride)), hic = (visit && stepVisit(run, s)) ?? wants;
   if (fell && !b.flying) {
     run.dropping = false;
     s.emit({ type: 'land', power: clamp(fell / HIC.high) });
@@ -96,7 +102,7 @@ function walk(run: Run, s: Session): void {
 /** Feet. The last four before his own hic go up in pitch. */
 function footsteps(run: Run, s: Session, speed: number): void {
   const b = run.body, rate = PACE.stepsPerSecond + PACE.stepsPerSpeed * speed, was = Math.floor(run.stride / Math.PI);
-  if (b.flying) return;
+  if (b.flying || run.ride) return; // on a board his feet are still
   run.stride += Math.PI * rate * STEP * (run.visit?.homing ? speed / HOUSE.creep : 1); // smaller and smaller steps
   if (Math.floor(run.stride / Math.PI) === was) return;
   const coming = !b.holding && !b.water && !b.cured && (!run.visit || !!run.visit.landed), left = coming ? Math.floor((untilOwn(b) - b.clock) * rate) : PACE.countSteps;
@@ -164,10 +170,14 @@ function meetThings(run: Run, s: Session): void {
     q.nearest = Math.min(q.nearest, clearance(q, b));
     if (!q.passed && q.x + q.w < b.x - BODY.half) leaveBehind(run, s, q);
     if (q.shoved !== undefined && q.shoved < FIRST.shoveTime) continue;
+    if (boards(q, b)) { if (!run.ride) stepOn(run, s, q); continue; } // it never ends a walk
     const at = touch(q, b);
-    if (at === 'hat' && !run.hatOff) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
+    if (at === 'hat' && !run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
-    if (q.id === 'kerb') stumble(run, s, q);
+    if (q.id === 'skateboard') continue; // he is over it, or under way
+    if (q.id === 'cat' && b.flying) { scare(q, s.emit); continue; } // he comes down on it: it is off from under his feet. Only whoever walks into it falls over it
+    if (rollsOver(run.ride, q)) bowl(run, s, q);
+    else if (q.id === 'kerb') stumble(run, s, q);
     else if (nearly(run, s, q)) return;
     else if (!forgiving(run) && overNothing(run, q)) continue;
     else if (run.hats && fallKind(q) === 'bonk') loseHat(run, s, q);
@@ -178,6 +188,33 @@ function meetThings(run: Run, s: Session): void {
   }
 }
 
+/** The dog has barked. His hiccup comes out at once, unless he is holding it in. Once in a walk he has something to say about the dog. */
+function barked(run: Run, s: Session): void {
+  const b = run.body, can = !run.fallen && !(run.visit && !run.visit.landed), hic = can ? bark(b) : undefined, later = can && !hic && b.flying && !b.holding && b.cured <= 0;
+  s.emit({ type: 'bark', hic: !!hic || later });
+  if (hic) comeOut(run, s, hic);
+  if (!can || run.barked || !run.touched) return;
+  run.barked = true; say(run, 'note', hic || later ? 'dog.small' : 'dog.held', b.x + TEXT.ahead + (hic ? airTime(HIC.low) * run.street.speed(b.x) : 0));
+}
+/** He is on a skateboard. He has met it now, whichever way round. */
+function stepOn(run: Run, s: Session, q: Live): void {
+  run.ride = getOn(q, run.body); s.known.add(q.id); getToKnow(s, q.id);
+  s.emit({ type: 'skate', on: true, back: run.ride.back });
+}
+/** And off it. Once in a walk he has something to say: about the bins, or about which way round he was. */
+function stepOff(run: Run, s: Session, hopped: boolean): void {
+  const ride = run.ride!; run.ride = undefined;
+  getOff(ride, run.body, hopped);
+  s.emit({ type: 'skate', on: false, back: ride.back, hopped: hopped || undefined });
+  if (run.fallen || run.skated || !run.touched || !(ride.back || ride.n >= SKATE.says)) return;
+  run.skated = true; say(run, 'note', ride.back ? 'skate.back' : 'skate.strike', run.body.x + TEXT.ahead);
+}
+/** The board goes through it. A kerb does not count; a bin or a cone lies flat from now on. */
+function bowl(run: Run, s: Session, q: Live): void {
+  q.harmless = true;
+  if (q.id === 'kerb') return;
+  q.flat = STEP; s.emit({ type: 'strike', id: q.id, n: ++run.ride!.n });
+}
 /** The thing that kills him also throws him. */
 function bounce(run: Run, s: Session, q: Live): void {
   const b = run.body, bed = q.id === 'hammock', y = bed ? HAMMOCK.y : q.hi + q.y, x = q.x + q.w / 2, hic = bed ? goToBed(b, middleOf(q)) : throwOn(b, y), n = ++run.chain, p = s.progress;

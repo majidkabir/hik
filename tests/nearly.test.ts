@@ -10,7 +10,7 @@ import type { Thing } from '../src/core/things';
 import { hicHeight, upSpeed, walkSpeed } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
 import { createStreet } from '../src/core/street';
-import { BODY, CAMERA, HIC, JOGGER, KINDER, NEARLY, SIZE, STEP } from '../src/core/tuning';
+import { BODY, CAMERA, HARMLESS, HIC, JOGGER, KINDER, NEARLY, SIZE, STEP } from '../src/core/tuning';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
 const nearlies = (events: GameEvent[]) => events.filter(e => e.type === 'nearly');
@@ -146,7 +146,7 @@ describe('kinder', () => {
     expect(save.memory.falls).toEqual({ by: 'bin', n: 2 });
     let bins = 0; for (let x = 0; x < 900; x = g.run.street.at(x).door) for (const t of g.run.street.at(x).things) if (t.id === 'bin' && t.kinder) bins++; expect(bins).toBe(1);
     expect(noticeOf({ id: 'barrier', kinder: true })).toBeGreaterThan(noticeOf({ id: 'barrier' })); expect(noticeOf({ id: 'bin' })).toBe(0);
-    for (const id of Object.keys(SIZE)) if (id !== 'kerb') expect(TEXT_KEYS).toContain(`twice.${id}`);
+    for (const id of Object.keys(SIZE)) if (id !== 'kerb' && !(HARMLESS as string[]).includes(id)) expect(TEXT_KEYS).toContain(`twice.${id}`); // a kerb never ends a walk, and neither does a skateboard
   });
   it('she is heard before she is seen', () => {
     const g = emptyStreet(400), q = put(g, 'jogger', g.run.body.x + 12), events = until(g, () => !!q.called); expect(events.at(-1)).toEqual({ type: 'joggerHi' });

@@ -31,6 +31,7 @@ export interface StreetOptions {
   evening?: Tonight;                // what is special about it
   hush?: boolean;                   // she would like to hear nothing for a while
   kinder?: readonly ObstacleId[];   // each stands alone once
+  known?: readonly ObstacleId[];    // version 1.4: what this save has met before this walk. What is from further out may come sooner then (FRESH in tuning.ts)
   fetch?: readonly Fetch[];         // what she would like him to bring. Each once, where it belongs
 }
 

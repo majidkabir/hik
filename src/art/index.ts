@@ -8,6 +8,7 @@ import { Backdrop } from './backdrop';
 import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
 import { hatAhead, LOOKS, waltz } from './nearly';
 import { drawObstacle, drawPickup, jogger, drips, type Env, wordHeight } from './things';
+import { hatThief, onBoard } from './further';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
@@ -164,6 +165,7 @@ export function createArt(): Art {
     pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
     const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };
     let hikY = h.y, front: (() => void) | undefined, hide = false, hikDx = fallDx, cut: number | undefined;
+    if (h.board && !h.fall) { hikY += 0.12; onBoard(pose, h.board, v.t, still); } // version 1.4: he stands on it
     if (v.house && v.house.phase !== 'behind' && !asleep) {
       if (home) there = himAt(v, pose); const q = home ? { y: there!.y, dx: there!.x + v.house.x - h.x, hide: !there!.pose || there!.inside, cut: undefined } : visitPose(pose, v, v.house, still); hikY = q.y; hikDx = q.dx; hide = q.hide; cut = q.cut; if (eve === 'swapped') { hikY = h.y; hikDx = fallDx; hide = false; cut = undefined; }
       const hs = v.house, look = lookAt(sx(cam, hs.x + 1));
@@ -171,6 +173,7 @@ export function createArt(): Art {
       atM(hs.x, 0, () => twice(look, false, 7 + step * 3, () => houseAt(hs, look, 'back')));
       front = () => atM(hs.x, 0, () => { setPen(look, false); p.begin(9 + step * 3); houseAt(hs, look, 'front'); });
     }
+    if (v.hat) pose.noHat = true; // a pigeon has it
     const rare = v.rare; if (rare?.id === 'gust' && !rare.landed && rare.t > 0.15) pose.noHat = true; if (rare?.id === 'horse' && rare.phase === 'ride') hide = true; if (rare?.id === 'hand' && rare.phase === 'in') hide = true; if (h.inBed !== undefined) hide = true;
     if (eve === 'swapped' && h.nearly?.id === 'waltz' && h.nearly.p < 1) { const n = h.nearly, k = Math.sin(n.p * Math.PI) ** 0.4; hikY += (1.3 - hikY) * k; hikDx = (n.x + n.w / 2 - h.x) * k; } // she has never carried a house before, and it does not show
     if (v.paused !== undefined && !h.fall) { // the pause strip is torn across the sky (.carry-on in ui.css). If he is up there he hangs from its edge, so that he can always be seen
@@ -184,7 +187,8 @@ export function createArt(): Art {
       const inHerPen = (f: () => void): void => { const { ink, mono, paper } = p; if (p.halo <= 0 && (chalk || isBiro(hl))) { p.ink = p.mono = chalk ? CHALK : BIRO; if (chalk) p.paper = SOOT; } f(); p.ink = ink; p.mono = mono; p.paper = paper; }; // only he has any colour there, also when she has got hold of him
       const ahead = eve === 'swapped' ? undefined : hatAhead(h), partner = dance && v.obstacles.find((q) => q.id === 'jogger' && q.nearly);
       if (dance && partner) atM(dance.x + dance.w / 2 + (h.x - dance.x - dance.w / 2) * smooth(dance.p), 0, () => twice(hl, true, 501 + step * 29, () => waltz(p, dance, pose, lw, still, (turned, arms) => { const c = p.ctx; c.save(); if (turned) c.scale(-1, 1); c.translate(-25, 0); inHerPen(() => jogger(p, partner, { ...env(hl), t: partner.t }, arms)); c.restore(); }, inHerPen)));
-      else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => self(), h.big ? 3.2 : 0));
+      else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => { if (h.board?.back && !h.fall) ctx.scale(-1, 1); self(); }, h.big ? 3.2 : 0)); // backwards: he looks where he has been
+      if (v.hat && !h.fall) { const fl = v.hat; atM(fl.x, fl.y, () => twice(hl, true, 83 + step * 7, () => hatThief(p, fl, lw, still, () => hatOn(p, lw, 0)))); }
       if (ahead) atM(h.x + ahead.x, hikY + ahead.y, () => twice(hl, true, 77, () => { ctx.save(); ctx.rotate(ahead.turn); hatOn(p, lw, h.hats); ctx.restore(); })); ctx.globalAlpha = 1; ctx.restore();
       if (h.sinceHic < 0.4 && h.mode === 'air' && !still && !(ride && Math.abs(ride.t - h.sinceHic) < 0.06)) burst(p, sx(cam, h.x - h.speed * h.sinceHic), hg, h.sinceHic, isBig(h) ? 1.45 : powerOf(h), ppm, lw * (isBig(h) ? 0.7 : 1) * ppm / 100, h.spin !== 0 ? RED : hl === 3 ? '#fff8ea' : INK);
       if (h.strain > 0.05 && h.holding && !h.big) steam(p, cam, hx, hg - 1.0 * ppm, h.strain, step);
@@ -205,7 +209,7 @@ export function createArt(): Art {
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture
-      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
+      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
       if (seen) comingUp(ctx, p, cam, seen.id, clamp((seen.of - seen.in + 0.02) / 0.12), o.tr); else if (inside) comingUp(ctx, p, cam, inside.id, still ? 1 : clamp((0.8 - (edge - inside.x)) / 0.25), o.tr);
     }
     if (rare?.id === 'horse') { const lk = lookAt(sx(cam, rare.x)); atM(rare.x, 0, () => twice(lk, false, 71 + step, () => drawHorse(p, v, pose, lw, still, lk, env(lk)), 0.5)); }
@@ -228,7 +232,7 @@ export function createArt(): Art {
 
 // things that are standing still are drawn three times and then shown in turn
 function stillLife(o: ObstacleView, e: Env): string {
-  if (o.squash || o.startled) return ''; if (o.wet || (e.paused !== undefined && o.id === 'bin' && !o.word)) return ''; const a = o.act, f = [o.word ? 'w' : '', o.asleep ? 's' : '', e.night > 1 ? 'n' : ''].join('');
+  if (o.squash || o.startled || o.flat !== undefined) return ''; if (o.wet || (e.paused !== undefined && o.id === 'bin' && !o.word)) return ''; const a = o.act, f = [o.word ? 'w' : '', o.asleep ? 's' : '', e.night > 1 ? 'n' : ''].join('');
   if (o.word) return `${o.id}${f}${o.w}`;
   switch (o.id) {
     case 'kerb': case 'crossout': return o.id + f; case 'bin': return a === 0 ? 'bin' + f : ''; case 'barrier': return 'barrier' + (Math.floor(o.t) % 2);

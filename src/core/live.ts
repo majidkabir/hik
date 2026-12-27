@@ -3,8 +3,9 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
-import { sitting } from './way';
-import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
+import { sitting, spraying } from './way';
+import { DOG, PIGEONS, SKATE, SPRINKLER } from './tuning';
+import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   t: number;              // seconds alive
@@ -26,6 +27,10 @@ export interface Live extends Thing {
   lies: number;           // height of a bin before it sits up
   ear?: boolean;          // a lamp post: he hiccuped right in it
   nothing?: number;       // a hole: for how long he has walked on it without looking down
+  off?: number;           // version 1.4, a cat: seconds since a loud hic sent it off
+  lay?: number;           // and where it lay
+  sat?: number;           // and since it sat down again
+  flat?: number;          // what the cat knocked over: seconds since
 }
 /** Section 18: the street puts up with less, the further from home he is. */
 export function patience(x: number): number {
@@ -44,19 +49,36 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'lamp' && !q.word && !q.startled && isLoud(height) && ahead > 0 && ahead < STARTLE.hears) { q.startled = STEP; emit({ type: 'startle' }); }
   if (q.id === 'lamp' && !q.word && !q.startled && ahead + q.w + 2 * BODY.half > 0 && ahead + q.w + 2 * BODY.half < STARTLE.under * patience(front)) { q.startled = STEP; q.ear = true; } // when he was nearly past
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
+  if (q.id === 'pigeons' && ahead < PIGEONS.hears && ahead > -q.w) { q.off = 0; q.harmless = true; emit({ type: 'pigeons', hat: false }); } // any hic at all
+  if (q.id === 'cat' && isLoud(height) && ahead > 0 && ahead < CAT.hears) scare(q, emit); // it was never his cat
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
+/** The cat is off: a loud hic, or somebody coming down on it. Nothing of it is in his way from now on. */
+export function scare(q: Live, emit: Emit): void { q.off = 0; q.lay = q.x; q.harmless = true; emit({ type: 'catOff' }); }
 export const bikeFlat = (q: Live, i: number): number => clamp(((q.caught ?? 0) - i * BIKES.apart) / BIKES.fall);
 
 /** Everything around him goes on by one step. A cone's own hic is heard by the next ones. */
 export function stepThings(live: readonly Live[], front: number, emit: Emit, waits = false): void {
   for (const q of live) stepThing(q, front, emit, waits);
+  for (const q of live) if (q.id === 'cat') chase(q, live, emit);
   for (const q of live) {
     if (q.id !== 'cone' || q.harmless || q.caught === undefined || q.caught < CONE.puff || q.caught - STEP >= CONE.puff) continue;
     emit({ type: 'hic', how: 'cone', power: hicPower(CONE.high) });
+    if (q.cats) continue; // it has its eye on the cat
     for (const next of live) if (next.id === 'cone' && !next.row && !next.rung && !next.harmless && !next.away && next.caught === undefined && next.x > q.x && next.x - q.x < CONE.hears) { next.caught = 0; next.rung = true; emit({ type: 'coneCaught' }); }
   }
+}
+/** The cat runs on until it is at what stood behind it, and that goes over. If nothing is there any more, it sits down where it is. */
+function chase(q: Live, live: readonly Live[], emit: Emit): void {
+  if (q.off === undefined || q.sat !== undefined) return;
+  const lay = q.lay ?? q.x, prey = live.find(p => p.cats && !p.flat && p.x > lay && p.x - lay < CAT.runs);
+  if (prey && q.x + q.w >= prey.x) {
+    q.sat = 0; q.x = prey.id === 'cone' ? prey.x : prey.x + (prey.w - q.w) / 2;
+    if (prey.away || prey.gone) return;
+    q.y = prey.id === 'cone' ? 0 : CAT.seat;
+    prey.harmless = true; prey.flat = STEP; emit({ type: 'catKnock', id: prey.id });
+  } else if (q.x - lay >= CAT.runs) q.sat = 0;
 }
 /** `waits`: he is being danced with, or lies across something. Whoever else is out running waits her turn, on the spot. */
 export function stepThing(q: Live, front: number, emit: Emit, waits = false): void {
@@ -64,6 +86,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
   const ahead = q.x - front, over = ahead < 0 && ahead > -(q.w + 2 * BODY.half);
   if (q.away) q.aside = Math.min(1, q.aside + STEP / ASIDE.time);
   if (q.squash) q.squash = q.squash >= LID.squash ? 0 : q.squash + STEP;
+  if (q.flat) q.flat += STEP;
   if (q.startled && (shy(q) > STARTLE.atLeast || ahead < -(q.w + 2 * BODY.half))) q.startled += STEP; // it looks the other way until he has gone
   if (q.shoved !== undefined) {
     q.shoved += STEP;
@@ -101,6 +124,26 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.caught += STEP;
       break;
     case 'cone': stepCone(q); break;
+    case 'sprinkler': { // it begins when he is so near, and from then on it keeps its own time
+      if (q.caught === undefined) { if (ahead > SPRINKLER.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const on = spraying(q.beat ?? 0, q.caught);
+      if (on !== q.act > 0) emit({ type: 'sprinkler', on });
+      q.act = on ? 1 : 0;
+      break;
+    }
+    case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
+    case 'dog': // it barks once, when he is so near. What that does to him is his business (step.ts, and marks.ts for the x)
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= DOG.barks) { q.caught = 0; q.harmless = true; }
+      q.act = q.caught === undefined ? 0 : Math.max(0, 1 - q.caught / DOG.shows);
+      break;
+    case 'skateboard': // once he is off it, it rolls on a little way by itself
+      if (q.harmless && q.caught !== undefined) { q.caught += STEP; q.x += SKATE.rolls * Math.max(0, 1 - q.caught / SKATE.stops) * STEP; q.act = q.caught < SKATE.stops ? 1 : 0; }
+      break;
+    case 'cat':
+      if (q.off === undefined) { q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break; } // one eye, while he goes over
+      q.off += STEP;
+      if (q.sat !== undefined) q.sat += STEP; else if (q.off > CAT.wakes) q.x += CAT.speed * STEP;
+      break;
     default: break;
   }
 }
@@ -127,8 +170,10 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
 
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
-  if (q.harmless || q.away || shy(q) > 0) return undefined;
+  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog') return undefined;
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
+  if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
+  if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
   if (b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w) return undefined;
   if (q.id === 'bikes') {
     for (let i = 0; i < BIKES.n; i++) {
@@ -148,7 +193,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

@@ -115,6 +115,10 @@ export const DA: Lines = {
 [by:jogger] Mødte en motionist {n} m herfra. / Kun den ene var der frivilligt.
 [by:jogger] Nogen sagde godmorgen. / Det var der ikke stemning for.
 [by:jogger] Har været i kontakt med motion. / Det gik hurtigt over.
+[by:sprinkler] Gled, hvor græsset blev vandet. / Græsset er af plastik.
+[by:sprinkler] Sidst set {n} m hjemmefra, nyvandet. / Er ikke vokset.
+[by:cat] Faldt over en kat {n} m hjemmefra. / Katten sov videre.
+[by:cat] Sidst set ved siden af en kat. / Katten siger, at de aldrig har mødt hinanden.
 [word] Gik ind i et ord {n} m herfra. / Det var endda stavet rigtigt.
 [pic:bed] Har en udmærket seng derhjemme. / Det her er Prebens.
 [pic:bed] Set i en hængekøje. / Der lå en i forvejen.
@@ -214,6 +218,8 @@ export const DA: Lines = {
 [=duckling] ænderne har et par spørgsmål.
 [=ear] sig undskyld. I det andet øre.
 [=by:jogger] gå. Bare gå.
+[=by:sprinkler] vent, til vandet stopper.
+[=by:cat] giv ikke katten mad.
 [=word] læs det højt.
 [=pic:hats] én hat er nok.
 [=pic:lids] lad være med at klappe.

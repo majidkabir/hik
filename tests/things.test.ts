@@ -5,12 +5,13 @@ import { releaseWindow, shortestHold, timeToDecide, underTime } from '../src/cor
 import { airTime, hicHeight, ownEvery, walkSpeed } from '../src/core/physics';
 import { sizeOf } from '../src/core/sizes';
 import { hangs } from '../src/core/things';
+import { HARMLESS } from '../src/core/tuning';
 import { BIKES, BODY, GAP, HAT, HIC, COMING, LEAN, NEAR, PACE, SIZE, TRICK, WASHING_KERB } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 const FAST = (PACE.slow + PACE.gain) * (1 + LEAN.part), SLOW = walkSpeed(TRICK.first.lean) * (1 - LEAN.part);
-const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390 };
-const sizes = (Object.keys(SIZE) as ObstacleId[]).filter(id => !hangs(SIZE[id]) && id !== 'bikes');
+const from: Record<ObstacleId, number> = { kerb: 0, bin: 0, lamp: 0, washing: 60, bikes: 60, hammock: 60, undrawn: 170, cone: 170, barrier: 170, crossout: 280, ducks: 390, jogger: 390, cat: 570, sprinkler: 680, skateboard: 780, pigeons: 880, dog: 980 }; // not 550: a door stands at 560
+const sizes = (Object.keys(SIZE) as ObstacleId[]).filter(id => !hangs(SIZE[id]) && id !== 'bikes' && !HARMLESS.includes(id)); // what never ends a walk has tests of its own (further.test.ts)
 
 describe('release windows in section 6', () => {
   it.each(sizes)('%s has 0.16 s or more at its slowest and its fastest', id => {

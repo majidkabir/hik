@@ -9,7 +9,8 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
+import { SPRINKLER } from './tuning';
+import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -20,14 +21,16 @@ export interface Stretch extends Spot {
   hushed?: boolean;                 // there is a long silence behind the glass of water
   ways: Foothold[];                 // places to stand after the last thing, with the way there
 }
-export interface StretchOptions { firstRun: boolean; nextBoo: number; nextWater?: number; evening?: Tonight; trick?: TrickId; again?: boolean; later?: boolean; rows?: boolean; said?: string[]; kinder?: ObstacleId[]; clear?: number; horse?: boolean; fetch?: Fetch; hush?: boolean }
+export interface StretchOptions { firstRun: boolean; nextBoo: number; nextWater?: number; evening?: Tonight; trick?: TrickId; again?: boolean; later?: boolean; rows?: boolean; said?: string[]; kinder?: ObstacleId[]; known?: readonly ObstacleId[]; clear?: number; horse?: boolean; fetch?: Fetch; hush?: boolean }
 type Work<T = void> = Generator<void, T>; // yields after every thing, so that it can be made a little at a time
 
 /** Something to put down: a thing, a loaded pair, or a row of the same thing, front to front one throw apart. */
 interface Block { ids: ObstacleId[]; gaps: number[]; beat?: number; row?: boolean; name?: string; kinder?: boolean }
 const idsOf = (p: Pick): ObstacleId[] => p.split('+') as ObstacleId[];
 /** Would the same thing come twice running? Only cones may. */
-const follows = (last: Pick | '', p: Pick): boolean => last !== '' && p !== 'cone' && idsOf(last).at(-1) === idsOf(p)[0];
+const follows = (last: Pick | '', p: Pick): boolean => last !== '' && (p !== 'cone' && idsOf(last).at(-1) === idsOf(p)[0] || idsOf(p).some(id => id in FRESH && idsOf(last).includes(id))); // nor two cats running
+/** Version 1.4. Where a thing from further out may first stand: sooner for a save that has met it. */
+export const freshFrom = (id: ObstacleId, known: readonly ObstacleId[] = []): number => { const { from } = FRESH[id]!; return known.includes(id) ? Math.max(NEW.never, from - NEW.sooner) : from; };
 const shares = (a: Pick, b: Pick): boolean => idsOf(a).some(id => idsOf(b).includes(id));
 const blockOf = (p: Pick): Block => ({ ids: idsOf(p), gaps: p in PAIR_GAP ? [PAIR_GAP[p]!] : [] });
 const phraseOf = (name: string): Block => ({ ids: PHRASES[name]!.ids, gaps: PHRASES[name]!.gaps, beat: PHRASES[name]!.beat, name });
@@ -53,7 +56,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
 
   const make = (id: ObstacleId, x: number, extra: Partial<Thing> = {}): Thing => ({
     ...sizeOf(id, spot, walkSpeed(x)), key: Math.round(spot.from) * 100 + ++count, id, x,
-    asleep: id === 'bin' && spot.night > 1, startles: id === 'jogger' && spot.night > 1, ...extra,
+    asleep: id === 'bin' && spot.night > 1, startles: id === 'jogger' && spot.night > 1, ...(id === 'sprinkler' ? { beat: (count * 5 + Math.round(x)) % SPRINKLER.beats * (SPRINKLER.on + SPRINKLER.off) / SPRINKLER.beats } : {}), ...extra,
   });
   /** One block at x, dressed for the zone it stands in. The washing line always has its kerb. */
   function blockAt(b: Block, x: number, zone: Zone | undefined, extra: Partial<Thing> = {}, speed = walkSpeed(x)): Thing[] {
@@ -66,7 +69,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (b.name) look.phrase = b.name;
     if (b.kinder) look.kinder = true;
     for (const [i, id] of b.ids.entries()) {
-      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word });
+      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(look.kinder && b.ids.length > 1 && !(id in FRESH) ? { kinder: undefined } : {}) }); // what stands behind a cat is nothing new
       if (id === 'jogger') t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
       out.push(t);
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
@@ -93,14 +96,19 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   }
   const width = (b: Block, speed = v()): number => (b.beat ? sizeOf(b.ids[0]!, spot).w + b.beat * speed * (b.ids.length - 1)
     : b.ids.reduce((w, id) => w + sizeOf(id, spot, speed).w, 0) + b.gaps.reduce((s, g) => s + g, 0) * speed);
-  const single = (p: Pick): Block => ({ ...blockOf(p), kinder: !!o.kinder?.includes(p as ObstacleId) });
+  /** How a thing from further out stands the first time, here. */
+  const firstOf = (id: ObstacleId): Pick => (spot.place === NEW.cones && FRESH[id]!.cones) || FRESH[id]!.first;
+  const firstTime = (p: Pick): boolean => FRESH_IDS.some(id => o.kinder?.includes(id) && firstOf(id) === p);
+  const single = (p: Pick): Block => ({ ...blockOf(p), kinder: !!o.kinder?.includes(p as ObstacleId) || firstTime(p) });
+  /** What has come this far out with him. The first of each comes as `first` and nothing else; `then` waits until he knows it. */
+  const fresh = (): Pick[] => FRESH_IDS.filter(id => back >= freshFrom(id, o.known)).flatMap(id => [firstOf(id), ...(o.kinder?.includes(id) ? [] : FRESH[id]!.then ?? [])]);
   const enter = (id: ObstacleId): number => entryTime(id, worstOf(id, spot, v()), v(), tail);
   const room = (b: Block): number => v() * Math.max(apart, b.kinder ? KINDER.room : 0); // what stands alone, or whatever comes after it
   function leaveAfter(b: Block, x: number): void {
     const id = b.ids[b.ids.length - 1]!, speed = walkSpeed(x), size = worstOf(id, spot, speed);
     back = x + width(b, speed); tail = id; leave = b.row ? airTime(LID.plain) / 2 + airTime(LID.plain + size.hi) / 2 : exitTime(id, size, speed) + (b.name ? PHRASE.breath : 0);
     apart = b.kinder ? KINDER.room : 0;
-    if (b.kinder) o.kinder!.splice(o.kinder!.indexOf(id), 1); // the next one is like any other
+    if (b.kinder) for (const one of b.ids) if ((b.ids.length === 1 || one in FRESH) && o.kinder!.includes(one)) o.kinder!.splice(o.kinder!.indexOf(one), 1); // the next one is like any other
   }
   /** Puts a block down at x or, if there is no way past it, a little further. */
   function* putFrom(b: Block, x: number, zone?: Zone, limit = end): Work<boolean> {
@@ -208,10 +216,10 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     }
     const closing = hardest(); // the hardest thing the street can say here comes just before the door
     if (closing) {
-      const room = width(closing, walkSpeed(end)) + walkSpeed(end) * (GAP.notice + PHRASE.settle + entryTime(closing.ids[0]!, worstOf(closing.ids[0]!, spot), walkSpeed(end)));
-      if (end - room > Math.max(back, clear)) {
-        yield* walkTo(end - room, clear);
-        if (tail !== closing.ids[0] && (yield* putFrom(closing, Math.max(clear, back + gapTo(enter(closing.ids[0]!)), end - width(closing, walkSpeed(end)) - GAP.last * v())))) { speak(closing); last = tail!; }
+      const needs = width(closing, walkSpeed(end)) + walkSpeed(end) * (GAP.notice + PHRASE.settle + entryTime(closing.ids[0]!, worstOf(closing.ids[0]!, spot), walkSpeed(end)));
+      if (end - needs > Math.max(back, clear)) {
+        yield* walkTo(end - needs, clear);
+        if (tail !== closing.ids[0] && (yield* putFrom(closing, Math.max(clear, back + room(closing) + gapTo(enter(closing.ids[0]!)), end - width(closing, walkSpeed(end)) - GAP.last * v())))) { speak(closing); last = tail!; }
       }
     }
     yield* walkTo(end, clear);
@@ -230,9 +238,9 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   }
   /** What the place is made of, as far as he can get past it where he is now. */
   function offered(ids: readonly TrickId[]): Pick[] {
-    const slowest = v() * (ids.includes('lean') ? 1 - LEAN.part : 1), pool = poolFor(spot, ids, more).filter(p =>
+    const slowest = v() * (ids.includes('lean') ? 1 - LEAN.part : 1), pool = [...poolFor(spot, ids, more), ...(ids.length || easy || scripted ? [] : fresh())].filter(p =>
       (p !== 'hammock+ducks' || v() >= DUCKLINGS.from) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));
-    const plain = pool.filter(p => !(ids.length || p.includes('+')) || !idsOf(p).some(id => o.kinder?.includes(id))); // what has to stand alone does not come with a trick, or with something else
+    const plain = pool.filter(p => !(ids.length || p.includes('+')) || !idsOf(p).some(id => o.kinder?.includes(id)) || firstTime(p)); // what has to stand alone does not come with a trick, or with something else
     if (plain.length && (ids.length || new Set(plain).size > 1)) return plain;
     return easy && new Set(pool).size < 2 ? [...pool, ...LATER.instead] : pool;
   }
@@ -244,7 +252,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   function sayable(name: string): boolean {
     const p = PHRASES[name]!, favourite = o.evening?.phrase === name;
     return !!o.later && !easy && (p.places.includes(spot.place) || favourite) && !(p.late && back < (p.late === true ? PHRASE.late : p.late)) && !(p.firstNight && spot.night > 1) && !(p.fast && v() < DUCKLINGS.from)
-      && p.ids[0] !== tail && !o.said?.slice(-PHRASE.apart).includes(name) && p.ids.every(id => !o.kinder?.includes(id) && bestWindow(id, worstOf(id, spot, v()), v()) >= GAP.window);
+      && p.ids.every(id => !(id in FRESH) || back >= freshFrom(id, o.known)) && p.ids[0] !== tail && !o.said?.slice(-PHRASE.apart).includes(name) && p.ids.every(id => !o.kinder?.includes(id) && bestWindow(id, worstOf(id, spot, v()), v()) >= GAP.window);
   }
   const speak = (b: Block): void => { o.said?.push(b.name!); };
   function hardest(): Block | undefined {

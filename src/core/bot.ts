@@ -6,7 +6,7 @@ import { createRandom, type Random } from './random';
 import type { Run } from './run';
 import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
-import { HIC, HOUSE, JOGGER, LID, STEP } from './tuning';
+import { HIC, HOUSE, JOGGER, LID, SKATE, STEP } from './tuning';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
 import { noticeOf } from './nearly';
@@ -52,7 +52,7 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (q.id === 'jogger' ? JOGGER.speed : 0)); // it is announced at the edge
     for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q)) sight.set(q.key, t);
-    const known = live.filter(q => !q.away && !q.harmless && !q.startled && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
+    const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;
     aim = undefined;
     if (tries && !b.holding && !down && (!plan || t < plan.press)) { const p = tries.street(run); if (p) { plan = p; knew = ''; asked = -9; committed = p.release + 2 * STEP; } }
@@ -121,6 +121,7 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
     pressed: b.holding ? -b.hold : undefined,
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
+  if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = SKATE.ride - run.ride.t + ownEvery(b.x); // on a board his hiccups rest
   if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
   const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
   const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one

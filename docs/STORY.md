@@ -210,6 +210,20 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 
 `lamp`, `hammock` and `washing` hang from above and are solid as high as he can go. They cannot be jumped.
 
+**Further out** (version 1.4). Five things that nobody meets on the first night, so that whoever gets further always finds something new. Each has a behaviour of its own that plays with the one control, and is funny before it is hard. "First at" is the first metre at which it may stand for a save that has not met it. The first one a save meets stands alone, with 0.9 s of street before and after, outside every trick and sentence. Once met (`met` in the save; an old save has met none), it may stand 200 m sooner on later walks, never before 300 m: the street remembers. None of them stands where the world is drunk, or in the easy stretch a walk begins with. Rules: `FRESH`, `CAT`, `SPRINKLER`, `SKATE`, `PIGEONS`, `DOG` in `tuning.ts`; `tests/further.test.ts`.
+
+| id | What | First at | Size w × h (m) | What it does | How to play it | Window | The joke |
+|---|---|---|---|---|---|---|---|
+| `cat` | A cat asleep on the pavement, and 1.7 s behind it a `bin` (in The hat's family a `cone`) | 550 m | 0.5 × 0.25, and only the middle of his feet counts | Sleeps through a small hic, with one eye open while he is over it. **A hic of 1.7 m or more less than 4 m in front of it sends it off:** up in 0.15 s, ahead at 9 m/s, and it knocks what stands behind it flat, where it then sits. He walks over what is flat. If he comes down on the cat it is off from under his feet, and takes the bin with it all the same: only whoever walks into it falls over it. | Quiet: a small hop, and then the bin as always. Loud and early (hold 0.5 s): a present | 0.33 s for a tap | It was never his cat. It still expects dinner. |
+| `sprinkler` | A lawn sprinkler | 650 m | 1.0 wide, the wet part; only the middle of his feet counts | Begins when he is 7 m away, at one of eight moments of its round: **1 s of water on the pavement, 1 s of none.** Wet, and on his feet, he slips. It spits for 0.3 s before it comes round. Announced 0.5 s before it is seen. | Read the beat: walk through while it rests, hop while it waters. The first thing where not jumping is often right | 0.29 s for a tap; nothing to time when it rests | The lawn is plastic. |
+| `skateboard` | A skateboard | 750 m | 0.8 × 0.12 | **Never ends a walk.** Come down on it (his feet touch it within 0.1 s of landing) and it carries him 2.5 s at his own pace, the right way round: his own hiccups rest, and the next one is a whole wait after he steps off. Walk into it and it carries him anyway, backwards, arms going, and his hiccups do not rest. Either way kerbs do not count and bins and cones go over. Any hic takes him off it; he can hold and duck on it as on foot. | Land on it for a rest and a strike | 0.28 s to come down on it | "I wanted to see where I had been." |
+| `pigeons` | A flock on the pavement | 850 m | 1.6 wide, nothing solid | **Never end a walk.** Any hic less than 5 m in front of them sends them up. If he gets there without one, they go up with his hat: one of them waits with it 6.5 m on, 2.1 m up (never under something that hangs), and a jump gets it back as it gets a glass of water. Walked under three times, it lets go by itself. A hat with a cone on it they leave alone. | Make a noise, or win the hat back | none needed | The hat comes back with opinions. |
+| `dog` | A dog behind a garden fence | 950 m | nothing solid | **Never ends a walk by itself.** It barks when his front is 2 m from it, and the bark sets off his own hic at once, 0.8 m; in the air, when his feet touch. Not if he is holding. The x on the pavement stands where it will bark. Announced 0.5 s before it is seen. Once he knows it, a `lamp` may stand right behind it: then that hic goes into the lamp. | Hold while passing, 0.85 s with the lamp | 0.25 s for the touch | The dog is smaller than the bark. Its sign is not. |
+
+- **Proved like everything else.** The way-finder knows the sprinkler's beat and what the bark does to him on his feet, in the air and holding; it hops the cat and the board and walks through the pigeons. It does not count on the cat's present or on a ride: those are bonuses, as holding in the air is. A cone that is the cat's passes no hiccup on, so that the street behind it is the same whether the cat went or not.
+- **The strike:** for whoever knows the board, a sentence: `skateboard`, `bin`, `bin`, 0.95 s apart (places 1, 2, 4). On foot it is a hop and two bins; on the board it is two bins lying down.
+- **Sounds** (each seldom, soft, and none of them a note): `mrow` and `prrt`, `sprinkle`, `deck` and `wheels`, `wings`, `woof`.
+
 **What each place is made of**
 
 | Place | Drawn from |
@@ -510,6 +524,17 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `sandwich` | The house has made you a sandwich. | Huset har smurt en madpakke. |
 | `sandwichUsed` | Saved by liver pâté. | Reddet af leverpostej. |
 
+**Further out** (version 1.4): what he says about the things of section 6, "Further out", once in a walk each
+
+| Key | English | Danish |
+|---|---|---|
+| `skate.back` | I wanted to see where I had been. | Jeg ville lige se, hvor jeg kom fra. |
+| `skate.strike` | Strike. Nobody was looking. | Strike. Der var ingen, der kiggede. |
+| `pigeons.back` | My hat is back. It has opinions now. | Hatten er tilbage. Nu har den meninger. |
+| `pigeons.gave` | They brought it back. It was not their size. | De kom selv tilbage med den. Den passede dem ikke. |
+| `dog.small` | The dog was smaller than the bark. | Hunden var mindre end sit bjæf. |
+| `dog.held` | I was not startled. I was holding my breath anyway. | Jeg blev ikke forskrækket. Jeg holdt bare vejret. |
+
 **At the door**
 
 | Key | English | Danish |
@@ -619,6 +644,8 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `crossout` | The horse has been given a field of its own. | Hesten har fået sin egen mark. |
 | `ducks` | The ducks go for their walk alone now. She insists. | Ænderne går tur for sig selv nu. Det vil hun have. |
 | `jogger` | She has promised to shout sooner. | Hun har lovet at råbe lidt før. |
+| `cat` | I have asked the cat to sleep somewhere quieter. | Jeg har bedt katten om at sove et roligere sted. |
+| `sprinkler` | They have promised to water the lawn, not you. | De har lovet at vande græsset og ikke dig. |
 
 **Excuses from Hik.** Each begins with `sorry`: "Sorry I'm late." / "Undskyld, det blev lidt sent." (key `fall.<cause>.<n>`)
 
@@ -648,6 +675,10 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `ducks.2` | I am number six in a row of ducks. | Jeg er nummer seks i en række ænder. |
 | `jogger.1` | Someone is out running. On purpose. | Der er en, der er ude at løbe. Helt frivilligt. |
 | `jogger.2` | It is morning. I would like to complain. | Det er blevet morgen. Det vil jeg gerne klage over. |
+| `cat.1` | I fell over a cat. It never even woke up. | Jeg faldt over en kat. Den vågnede ikke engang. |
+| `cat.2` | It is not our cat. It would like dinner anyway. | Det er ikke vores kat. Den vil gerne have mad alligevel. |
+| `sprinkler.1` | The lawn is plastic. They water it anyway. | Græsset er af plastik. De vander det alligevel. |
+| `sprinkler.2` | I slipped. The pavement had just been watered. | Jeg gled. Fortovet var lige blevet vandet. |
 | `oneEye` | There were two. I took the other one. | Der var to. Jeg tog den anden. |
 | `dejaVu` | I have been here before. I fell better then. | Her har jeg været før. Dengang faldt jeg pænere. |
 | `words` | I can read. I just didn't believe it. | Jeg kan godt læse. Jeg troede bare ikke på det. |

@@ -6,7 +6,7 @@ import { createBody, fly, press, release } from './body';
 import { camera } from './camera';
 import { between, createRandom, nextSeed } from './random';
 import type { Deck } from './evening';
-import { createProgress, say, write, type Progress, type Run, type Session } from './run';
+import { createProgress, MEETS, say, write, type Progress, type Run, type Session } from './run';
 import { bank, carried } from './ending';
 import { chalkUp } from './chalk';
 import { createStreet, type Street, type StreetOptions } from './street';
@@ -144,13 +144,13 @@ function streetFor({ progress, began }: Session, seed: number, o: Start): { stre
   const just = isJustYou(progress); // every third evening is an ordinary one then. Not all of them: somebody may need a while
   const drawn = knows && !o.tonight && !(just && walks % 3 === 0) && o.later === undefined ? draw({ walks, deck }, createRandom(seed ^ 0x3c6ef372), just || o.opens !== undefined) : undefined, tonight = o.tonight ?? drawn?.id;
   const fate = o.rare ?? (drawn ? fateOf(createRandom(seed ^ 0x1b56c4e9), walks, notes, tonight) : undefined);
-  const street = createStreet(seed, { ...o, clear: fate === 'late' || fate === 'hand' ? RARE.space[fate] : undefined, horse: fate === 'horse', later: o.later ?? (knows && walks >= LATER.goes), rows: o.rows ?? lids >= ROW.lids, fetch: progress.firstDone && !o.firstRun ? toFetch(progress) : undefined, hush: wanted(progress).includes('quiet'), kinder: o.start === undefined && !o.trick ? kinderOnes(progress) : [], notFirst: began, evening: tonightOf(tonight) });
+  const street = createStreet(seed, { ...o, clear: fate === 'late' || fate === 'hand' ? RARE.space[fate] : undefined, horse: fate === 'horse', later: o.later ?? (knows && walks >= LATER.goes), rows: o.rows ?? lids >= ROW.lids, fetch: progress.firstDone && !o.firstRun ? toFetch(progress) : undefined, hush: wanted(progress).includes('quiet'), kinder: o.start === undefined && !o.trick ? kinderOnes(progress) : [], known: progress.met, notFirst: began, evening: tonightOf(tonight) });
   return { street, tonight, fate, dealt: drawn?.id && drawn.deck };
 }
 /** What stands alone the next time that he meets it: the hard ones that he does not know, and whatever has stopped him twice running. */
 function kinderOnes({ met, memory: { falls } }: Progress): ObstacleId[] {
   const again = falls && falls.n >= KINDER.twice && falls.by !== 'kerb' ? [falls.by] : [];
-  return [...new Set([...KINDER.first.filter(id => !met.includes(id)), ...again])];
+  return [...new Set([...MEETS.filter(id => !met.includes(id)), ...again])];
 }
 /** He drops in from above, as if he came over the roof. */
 function begin(s: Session, seed: number, o: Start): Run {

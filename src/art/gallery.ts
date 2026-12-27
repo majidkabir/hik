@@ -21,7 +21,7 @@ const HIK: Record<string, Partial<HikView>> = {
   walk: {}, feel: { due: 0.19 }, felt: { due: 0.44 }, feels: { due: 0.33 }, hold: { holding: true, hold: 0.45, hitH: 0.6 }, holdfull: { holding: true, hold: 0.9, hitH: 0.6 }, strain: { holding: true, hold: 1.25, strain: 0.85, hitH: 0.6 }, up: { mode: 'air', airT: 0.12, y: 0.6, vy: 6, sinceHic: 0.08 }, top: { mode: 'air', airT: 0.5, y: 1.7, vy: 0 }, down: { mode: 'air', airT: 0.8, y: 0.8, vy: -6 },
   slip: { mode: 'air', airT: 0.4, y: 1.3, vy: 1, spin: 2.2 }, near: { hatOff: 0.4 }, cured: { mode: 'cured' }, stumble: { stumble: 0.5 }, sit: { mode: 'sit' }, asleep: { mode: 'asleep' }, sandwich: { sandwich: true },
 };
-const SIZE: Record<ObstacleId, [number, number, number]> = { kerb: [0.3, 0, 0.2], bin: [0.7, 0, 1], lamp: [0.6, 0.7, 9], washing: [1.8, 2, 3.1], bikes: [3, 0, 1], hammock: [2.4, 1.05, 1.7], undrawn: [1.2, 0, 0], cone: [0.5, 0, 0.7], barrier: [0.3, 0, 1.6], crossout: [0.9, 0, 1.5], ducks: [2, 0, 0.35], jogger: [0.5, 0, 1.25] };
+const SIZE: Record<ObstacleId, [number, number, number]> = { kerb: [0.3, 0, 0.2], bin: [0.7, 0, 1], lamp: [0.6, 0.7, 9], washing: [1.8, 2, 3.1], bikes: [3, 0, 1], hammock: [2.4, 1.05, 1.7], undrawn: [1.2, 0, 0], cone: [0.5, 0, 0.7], barrier: [0.3, 0, 1.6], crossout: [0.9, 0, 1.5], ducks: [2, 0, 0.35], jogger: [0.5, 0, 1.25], cat: [0.5, 0, 0.25], sprinkler: [1, 0, 0.3], skateboard: [0.8, 0, 0.12], pigeons: [1.6, 0, 0.3], dog: [0.4, 0, 0.3] };
 
 function make(t: number): GameView {
   const camX = num('x', 20) + (str('play') === 'door' ? Math.max(0, num('at', 0) + t - 1.2) * 3.6 + Math.min(1.2, Math.max(0, num('at', 0) + t)) * 4.25 + Math.min(0, num('at', 0) + t) * 3 : 0) + (q.has('run') ? t * 3.6 : 0), streetW = num('w', q.has('play') ? 5.9 : 7.5), hx = camX + streetW * (q.has('play') || q.has('near14') ? 0.14 : 0.2), name = str('hik', 'walk');
@@ -34,6 +34,7 @@ function make(t: number): GameView {
     const o: ObstacleView = { key: i + 3, id, x: hx + Number(m[2]), w: w * wide, lo: id === 'lamp' ? lerp(2.6, 0.7, Number(m[3] ?? 0)) : lo, hi, t: num('t', 0.4) + t, act: Number(m[3] ?? 0) };
     if (id === 'bikes') o.fallen = Array.from({ length: 6 }, (_, j) => Math.min(1, Math.max(0, Number(m[3] ?? 0) * 7 - j)));
     if (f.includes('g')) o.ghost = 0.9; if (f.includes('q')) o.wet = true; if (f.includes('w')) o.word = true; if (f.includes('s')) { o.asleep = true; o.w = 1.1; o.hi = 0.7 + 0.3 * o.act; } if (f.includes('a')) o.aside = 1; if (f.includes('p')) o.plank = true; if (f.includes('n')) o.w = 1.2; if (f.includes('h')) o.shoved = 0.5; if (f.includes('y')) { o.y = 1.3; o.act = 1; }
+    if (id === 'sprinkler') { o.beat = (Number(m[3] ?? 0) + t) % 2; o.act = o.beat < 1 ? 1 : 0; } if (f.includes('F')) o.flat = Math.min(1, (Number(m[3] ?? 1) + t) / 0.25); if (f.includes('O')) { o.off = Number(m[3] ?? 0) + t; o.act = 0; o.x += Math.max(0, o.off - 0.15) * 9; } if (f.includes('S')) { o.sat = Number(m[3] ?? 0) + t; o.off = 2; o.act = 0; } if (f.includes('U')) o.y = 0.34; // version 1.4: knocked flat, a cat that is off, a cat that sits, and sits on something
     return o;
   });
   const v: GameView = {

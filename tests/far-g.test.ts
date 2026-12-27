@@ -4,7 +4,7 @@ import type { GameEvent, ObstacleId } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP } from '../src/core/tuning';
+import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, WEDDING } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -12,7 +12,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hold, pass, put, until } from './play';
 
-export const BAND_G = ['snail'] as const satisfies readonly ObstacleId[];
+export const BAND_G = ['wedding', 'snail'] as const satisfies readonly ObstacleId[];
 const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
 const FROM = 2800, TO = 4000;
 /** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -61,6 +61,29 @@ describe('band G: every street out there is proved', () => {
   it('and every release in it may be 0.04 s early or late', () => {
     const OFF = PROOF.margin - STEP;
     for (let seed = 1; seed <= 6; seed++) { const st = streetOf(seed); for (const s of stretches(st)) if (s.things.some(t => isG(t.id))) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (!f.own && f.lid === undefined) for (const off of [-OFF, OFF]) { const fell = replay(st, s, f, off); if (fell) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); } }
+  });
+});
+
+describe('a wedding in the street', () => {
+  const { cake, table } = WEDDING;
+  it('he goes up the stool and runs along the table without doing anything; everything up there is as on the pavement, only higher', () => {
+    const { g, b, q, save } = scene('wedding', 3); until(g, () => q.act > 0.9, 2); expect(g.view().hik.y).toBe(0);
+    const events = until(g, () => b.x > q.x + 1.2, 3); expect(things(events, 'wedding')).toEqual(['up']); expect(g.view().hik).toMatchObject({ y: table, mode: 'walk' }); expect(g.view().obstacles[0]!.at).toBeGreaterThan(1); expect(save.met).toContain('wedding'); expect(texts(g)).toContain('seen.wedding');
+    hold(g, 0.05); pass(g, 0.2); expect(g.view().hik.y).toBeCloseTo(table + b.y, 3); expect(things(until(g, () => !b.flying, 1), 'wedding')).toEqual(['plates']); expect(g.run.fallen).toBeUndefined();
+  });
+  it('and at the end there is the cake: whoever runs on is in it', () => {
+    const { g, b, q } = scene('wedding', 3); until(g, () => !!g.run.fallen, 4); expect(g.run.fallen).toMatchObject({ by: 'wedding' }); expect(b.x + BODY.half).toBeCloseTo(q.x + cake.at, 1); pass(g, 0.5); expect(g.view().obstacles[0]!.off).toBeGreaterThan(0.4); expect(g.view().hik.y).toBeGreaterThan(table - 0.01);
+    expect(texts(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.wedding\.[123]$/)]);
+  });
+  it('whoever hops it comes down in the street behind it, and nowhere does he jump up or down', () => {
+    const { g, b, q } = scene('wedding', 3); until(g, () => q.x + cake.at - b.x < 4.1, 4); hold(g, 0.6); let was = g.view().hik.y, most = 0; pass(g, 1.3, () => { const { y } = g.view().hik; most = Math.max(most, Math.abs(y - was)); was = y; });
+    expect(g.run.fallen).toBeUndefined(); expect(most).toBeLessThan(0.11); expect(g.view().hik.y).toBe(0); expect(b.x).toBeGreaterThan(q.x + q.w + WEDDING.off); expect(texts(g)).toContain('note.wedding');
+  });
+  it('is got past by a perfect player whenever his own hiccup is due; the x and the o are on the table', () => {
+    passed('wedding', undefined, 8); const { g, b, q } = scene('wedding', 2); until(g, () => b.x > q.x + 1, 3); g.press(); pass(g, 0.15); expect(g.view().marks.find(m => m.kind === 'o')!.y).toBeCloseTo(table, 2);
+  });
+  it('the cake can be read for 0.45 s before the last moment to touch', () => {
+    const { g, b, q } = scene('wedding', 7); until(g, () => q.x + cake.at < g.view().camX + g.view().streetW, 4); const meets = (q.x + cake.at - b.x - BODY.half) / g.run.street.speed(b.x); expect(meets - 0.18 - 0.42).toBeGreaterThan(0.45); // the rise of a hop that clears it, and the hold for it
   });
 });
 

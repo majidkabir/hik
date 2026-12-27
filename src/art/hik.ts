@@ -376,7 +376,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
       if ((ride || big) && !v.spin && !v.holding) { o.spill = clamp((z - 0.03) / (big ? 0.8 : 0.5)); o.splash = 26 + 40 * pw + (ride ? 4 * Math.min(ride.n, 5) : 0); }
       const pull = (z < 0.075 ? 1 : 1 - smooth((z - 0.075) / 0.06)) * (1 - flat); // for a moment his feet have not heard yet
       if (pull > 0 && !v.spin) {
-        const d = clamp((v.y - (ride?.y ?? 0)) * 100, 0, 78) * pull, a = pull * ((ride ? 0.55 : 0.35) + (ride ? 0.45 : 0.65) * pw + (big ? 0.25 : 0));
+        const d = clamp((v.y - (ride ? ride.y : v.floor ?? 0)) * 100, 0, 78) * pull, a = pull * ((ride ? 0.55 : 0.35) + (ride ? 0.45 : 0.65) * pw + (big ? 0.25 : 0));
         o.legs = 26 + 4 * a; o.body = lerp(o.body, 71 * (1 + 0.62 * a), pull); o.wide = lerp(o.wide, 1 - 0.32 * a, pull); o.footL = [-12, -d, 0.35 * a]; o.footR = [12, -d, 0.35 * a]; o.handL = [-13, -34 * a]; o.elbowL = -4; o.handR = [15, -8 - 14 * a]; o.lean = 0.1 * a; o.hat = [-3 * a, 10 + 24 * a, 0.05 - 0.4 * a];
       }
       o.mug = clamp(v.vy * 0.03, -0.3, 0.3) + slope * 0.6;

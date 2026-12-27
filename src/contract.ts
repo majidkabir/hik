@@ -20,6 +20,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   ; // band C: 1500 to 1730 m
 /** Band G, 3000 to 3500 m (things-100.md, 66 to 73), a line each. */
 export type BandG =
+  | 'wedding'
   | 'snail'
   ;
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
@@ -107,6 +108,7 @@ export interface HikView {
   yawn?: number;         // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   bunch?: { t: number; off?: number; x: number; y: number; strain: number }; // band C: balloons in his left hand, for `t` seconds; strain 0..1 they carry him. off 0..1: they have let go of him at x, y, and are away
   laden?: number;        // band C: he has a shopping bag in each hand. 0..1: how much they pull at him
+  floor?: number;        // band G: so many metres of y are what he walks on: a table, a deck, the half of a bridge
   road?: 'up' | 'low';  // band C: he is on a scaffold (y counts from the street, as always), or under it
   loud?: number;         // band C: seconds for which a car alarm still doubles his own hiccups
   slides?: number;       // version 1.5: metres that he still slides, out of a puddle. His feet are together and he leans back
@@ -164,6 +166,7 @@ export interface ObstacleView {
   // balloons: `gone` he has them, and the railing stands there alone
   // underpass: `w` all of it, `act` 0..1 while a hic is on its way back, `at` where it came out
   // bags (a neighbour): `act` 0 she holds them out, 0.5 he has them, 1 she is at her own door further on; `off` 0..1 there: she has them back
+  // wedding: `at` how far along the table he runs, `act` 0..1 rice in the air, `off` 0..1 he ran into the cake
   // snail: `off` 0..1 it is level with him, and then past; `squash` 1..0 it is in its shell, because he hiccuped beside it
   // scaffold: `squash` 1..0 the planks give, `at` where. What stands on its deck has `y`
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
@@ -308,6 +311,7 @@ export type GameEvent =
    *  balloons: 'grab', 'away' (his feet are on the pavement, and they are off).
    *  underpass: 'in', 'out'.
    *  bags: 'take', 'back'.
+   *  wedding: 'up' (he is on the table), 'plates' (he comes down on it), 'past' (the cake is behind him).
    *  snail: 'level' (it is beside him, and going past).
    *  scaffold: 'up', 'low' (which road he took), 'knock' (his hat on the planks), 'end'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.

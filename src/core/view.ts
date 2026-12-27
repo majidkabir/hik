@@ -13,7 +13,8 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { lift } from './far-c';
-import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { raise } from './far-g';
+import { ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, WEDDING } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -33,7 +34,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     obstacles: run.live.flatMap(q => thingViews(run, q, part)),
     pickups: run.snacks.map(q => ({ ...q, x: lerp(q.wasX, q.x, part), y: lerp(q.wasY, q.y, part) })),
     house: houseView(run, x, camX, streetW),
-    marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
+    marks: marksOf(run).map(m => (m.kind !== 'coneX' && !run.fallen && raise(run.live, m.x) ? { ...m, y: (m.y ?? 0) + raise(run.live, m.x) } : m)).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
     texts: run.texts.filter(t => t.from === undefined && (!run.thumb || t.style !== 'place')).map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
     leaves: run.leaves ? 1 - run.leaves / LEAVES.blind : undefined,
     boo: lifted, hitStop: run.fallen ? (run.fallen.kind === 'out' ? Math.max(0, run.fallen.t - NEARLY.looks) : run.fallen.t) : 0, // the pencil waits until he has understood
@@ -66,7 +67,7 @@ function modeOf(run: Run): HikMode {
 function hikView(run: Run, x: number, part: number): HikView {
   const { body: b, fallen } = run;
   return {
-    x, y: lerp(run.wasY, b.y, part) + lift(b, x), road: b.road?.at, vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
+    x, y: lerp(run.wasY, b.y, part) + lift(b, x) + raise(run.live, x), floor: lift(b, x) + raise(run.live, x) || undefined, road: b.road?.at, vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
     holding: b.holding, hold: b.holding ? b.hold : 0, holdLimit: b.limit,
     strain: b.holding ? clamp((b.hold - HIC.full) / (b.limit - HIC.full)) : 0,
     hitH: hitHeight(b), stride: lerp(run.wasStride, run.stride, part),
@@ -163,6 +164,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
+    ...(q.id === 'wedding' ? { at: !q.away && body.x > q.x && body.x < q.x + q.w ? body.x - q.x : undefined, off: fallen?.by === 'wedding' ? clamp(fallen.t / WEDDING.falls) : undefined } : {}),
     ...(q.id === 'snail' ? { squash: q.shy ? clamp(q.shy / 0.15) : undefined } : {}), // band G
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };

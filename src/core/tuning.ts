@@ -144,6 +144,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   kite: { w: 1.75, lo: 0.66, hi: 0.9 }, // a kite string, as far as it is at the height of his head: the part to duck under. Its low end, by the peg, is stepped over (KITE)
   cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
   // band G sizes (3000 to 3500 m)
+  wedding: { w: 6.5, lo: 0, hi: 1.9 }, // a table along the street, from the stool to the end. Only the cake on its far end is solid (WEDDING)
   snail: { w: 0.42, lo: 0, hi: 0.32 }, // it overtakes him. Nothing of it is in his way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -325,15 +326,22 @@ Object.assign(ROOM, {
  * in its shell for `shy` seconds; the shell goes on.
  */
 export const SNAIL = { from: 1.3, speed: 6.2, near: 1.1, shy: 0.9 };
+/**
+ * A wedding in the street. One long table stands along the pavement, and a stool in front of it is the step up: whoever comes there runs along the top, `table` metres up, and everything is as on the pavement, only higher (his height, b.y, is counted from what
+ * he runs on: raise() in far-g.ts, for the eye). On the last `cake.w` metres stands the cake, `cake.hi` metres higher than the table: hop it. Behind it he comes down to the street, `off` metres of the way, while he is still in the air. `stool`: how high, from where to where.
+ */
+export const WEDDING = { table: 0.8, from: 0.7, stool: [0.42, 0.05, 0.55] as const, cake: { at: 5.6, w: 0.9, hi: 1.1 }, off: 1.2, rice: 4.5, falls: 0.9 };
 Object.assign(FRESH, {
+  wedding: { from: 3000, first: 'wedding' },
   snail: { from: 3290, first: 'snail' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 Object.assign(ROOM, {
   snail: { entry: 0.2, exit: 0.4 },
+  wedding: { entry: 0.5, exit: 0.6, trail: 1.2 },
 } satisfies typeof ROOM);
 /** Band G: what never ends a walk, what he never bumps into, what is in nobody's way. */
 for (const id of ['snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
-WORDED.push('snail');
+WORDED.push('wedding', 'snail');
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */
@@ -454,7 +462,7 @@ export const LEAD = { long: 0.75, dog: 0.42, collar: 0.2, low: 0.3, hand: 1.7, h
 /** Whoever has met one of these sees nothing for a second. The street behind it is never drawn closer together, as it is behind anything else towards a door: what comes next is seen 0.45 s before it asks for anything. */
 export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts and tests/further-c.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure'];
+export const OWN_RULE: ObstacleId[] = ['wedding', 'gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
 /**
  * Band B, from 1310 m. A parcel on the pavement, and in it one new shoe. Nothing of it is solid: he walks into it (his feet on the pavement) and it opens in `opens` seconds, and for `lasts` seconds everything hears him coming.

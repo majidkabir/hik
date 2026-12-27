@@ -1,7 +1,9 @@
 // Band G (3000 to 3500 m, things-100.md 66 to 73): what the things there do, for the walk (step.ts, live.ts), for the copy that looks ahead (marks.ts) and for the way-finder (way.ts).
+import type { Body } from './body';
 import type { Live } from './live';
+import { smooth } from './physics';
 import type { GameEvent } from '../contract';
-import { BODY, SNAIL, STEP } from './tuning';
+import { BODY, SNAIL, STEP, WEDDING } from './tuning';
 
 type Emit = (e: GameEvent) => void;
 
@@ -14,3 +16,16 @@ export function stepSnail(q: Live, front: number, emit: Emit): void {
 }
 /** He has hiccuped beside it. */
 export function startled(q: Live, front: number): void { if (q.off !== undefined && Math.abs(q.x + q.w / 2 - front + BODY.half) < SNAIL.near) q.shy = SNAIL.shy; }
+
+/** A wedding: how high the way goes, d metres from its front edge. Up a stool, up on the table, and behind the cake down to the street again. */
+export function tableAt(d: number): number {
+  const { table, from, stool: [seat, a], off } = WEDDING, step = (x: number, at: number): number => smooth((x - at + 0.2) / 0.25), end = WEDDING.cake.at + WEDDING.cake.w;
+  return d <= a - 0.2 || d >= end + off ? 0 : d > end ? table * (1 - smooth((d - end) / off)) : seat * step(d, a) + (table - seat) * step(d, from);
+}
+/** How high over the street the ground is that he walks on, at x: for the eye, and for whatever is drawn where he is. The rules count from there. */
+export function raise(live: readonly Live[], x: number): number {
+  for (const q of live) if (q.id === 'wedding' && !q.away) { const y = tableAt(x - q.x); if (y) return y; }
+  return 0;
+}
+/** Is he in the cake? */
+export const inTheCake = (q: Live, b: Body): boolean => b.x + BODY.half > q.x + WEDDING.cake.at && b.x - BODY.half < q.x + WEDDING.cake.at + WEDDING.cake.w && b.y < WEDDING.cake.hi;

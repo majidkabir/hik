@@ -11,6 +11,7 @@ import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLef
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
+import { raise } from './far-g';
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
@@ -20,13 +21,13 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, WEDDING } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
   const { body, visit } = run;
-  run.hicX = body.x; run.hicY = lift(body, body.x) || undefined; if (body.road?.at === 'low' && !(visit && visit.since === undefined)) { run.planks = { t: 0, x: body.x }; s.emit({ type: 'thing', id: 'scaffold', what: 'knock' }); } // band C: he has hit the deck with his hat
+  run.hicX = body.x; run.hicY = lift(body, body.x) + raise(run.live, body.x) || undefined; if (body.road?.at === 'low' && !(visit && visit.since === undefined)) { run.planks = { t: 0, x: body.x }; s.emit({ type: 'thing', id: 'scaffold', what: 'knock' }); } // band C: he has hit the deck with his hat
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
   hic = weighed(body, hic); letOut(body, hic);
@@ -308,8 +309,15 @@ function carries(run: Run, s: Session): void {
 }
 /** Band G, 3000 m and further: what they do to him, and what is said about it. */
 function beyond(run: Run, s: Session): void {
+  const b = run.body;
   for (const q of run.live) {
     if (q.id === 'snail' && q.off === 1) note(run, q.id); // it has gone past
+    if (q.id === 'wedding' && !q.away) { // along the table
+      const d = b.x - q.x, on = d > WEDDING.from && d < WEDDING.cake.at;
+      if (d > -0.5 && !q.called && run.touched) { q.called = true; say(run, 'note', 'seen.wedding', b.x + TEXT.ahead); }
+      if (on && q.caught === undefined) { q.caught = 0; did(run, s, q, 'up'); } else if (on && b.sinceLand === 0 && !b.flying) s.emit({ type: 'thing', id: q.id, what: 'plates' });
+      if (q.passed && q.caught === 0) { q.caught = 1; s.emit({ type: 'thing', id: q.id, what: 'past' }); note(run, q.id); }
+    }
   }
 }
 /** Band C, balloons: he has them from the air, and when his feet are on something again they are off by themselves. */
@@ -419,6 +427,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };
+  if (q.id === 'wedding') near.x = q.x + WEDDING.cake.at + WEDDING.cake.w / 2;
   run.nears.push({ ...near, y: q.hi + q.y + lift(b, near.x), t: 0 });
   s.emit({ type: 'near', ...near });
 }

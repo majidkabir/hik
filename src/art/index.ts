@@ -164,7 +164,7 @@ export function createArt(): Art {
     if (ride && v.boo < 0.5) hit(p, sx(cam, h.x - h.speed * ride.t), gy(h.x) - ride.y * ppm, ride, ppm, lw * ppm / 100, hl, still);
     if (v.lids?.length && v.boo < 0.5) scraps(ctx, p, v.lids, cam, gy, lookAt, lw * ppm / 100);
     if (feat && v.boo < 0.5 && (feat.kind === 'record' || h.y < 0.3)) cheer(ctx, p, cam, feat, hx, hg, lw * ppm / 100, hl); // a record has a line to cross, also from the air; 500 m has none
-    if (h.mode === 'walk' && h.sinceLand < 0.34 && !h.nearly && !h.stumble && v.boo < 0.5 && v.paused === undefined) dust(p, cam, sx(cam, h.x - h.speed * h.sinceLand), hg, h.sinceLand, clamp((h.sinceHic - h.sinceLand) / 0.93, 0.35, 1), hl); // landings have weight
+    if (h.mode === 'walk' && h.sinceLand < 0.34 && !h.nearly && !h.stumble && v.boo < 0.5 && v.paused === undefined) dust(p, cam, sx(cam, h.x - h.speed * h.sinceLand), hg - (h.floor ?? 0) * ppm, h.sinceLand, clamp((h.sinceHic - h.sinceLand) / 0.93, 0.35, 1), hl); // landings have weight
 
     // 4. the house, and him
     const family = hl === 3 ? nearest(v) : 0, count = tallyOf(v, ride), least = (a: number | undefined, t: number | undefined): number | undefined => (t !== undefined && (a === undefined || t < a) ? t : a), pose = poseOf(h, still, step, { oneEye: v.tricks.includes('oneEye') && h.holding, family, face: clamp(1 + (64 - ppm * 390 / o.w) / 60, 1, 1.2), paused: v.paused, ride, join, near: count?.cm ? count.t : undefined, proud: v.texts.reduce<number | undefined>((a, q) => (q.style === 'last' || q.style === 'sitting' ? least(a, q.passed) : a), undefined), feat: feat?.t }); if (h.hats && h.fall) { // they fly on over what he fell over, and wait on the other side. Where that is too wide they stay behind him
@@ -207,7 +207,7 @@ export function createArt(): Art {
       else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => { if (h.board?.back && !h.fall) ctx.scale(-1, 1); if (over) { ctx.translate(0, -13 * Math.abs(over)); if (over < 0) ctx.scale(-1, 1); ctx.rotate(over); } self(); }, h.big ? 3.2 : 0)); // backwards: he looks where he has been
       if (v.hat && !h.fall) { const fl = v.hat; atM(fl.x, fl.y, () => twice(hl, true, 83 + step * 7, () => hatThief(p, fl, lw, still, () => hatOn(p, lw, 0)))); }
       if (ahead) atM(h.x + ahead.x, hikY + ahead.y, () => twice(hl, true, 77, () => { ctx.save(); ctx.rotate(ahead.turn); hatOn(p, lw, h.hats); ctx.restore(); })); ctx.globalAlpha = 1; ctx.restore();
-      if (h.sinceHic < 0.4 && h.mode === 'air' && !still && !(ride && Math.abs(ride.t - h.sinceHic) < 0.06)) burst(p, sx(cam, h.x - h.speed * h.sinceHic), hg, h.sinceHic, isBig(h) ? 1.45 : powerOf(h), ppm, lw * (isBig(h) ? 0.7 : 1) * ppm / 100, h.spin !== 0 ? RED : hl === 3 ? '#fff8ea' : INK);
+      if (h.sinceHic < 0.4 && h.mode === 'air' && !still && !(ride && Math.abs(ride.t - h.sinceHic) < 0.06)) burst(p, sx(cam, h.x - h.speed * h.sinceHic), hg - (h.floor ?? 0) * ppm, h.sinceHic, isBig(h) ? 1.45 : powerOf(h), ppm, lw * (isBig(h) ? 0.7 : 1) * ppm / 100, h.spin !== 0 ? RED : hl === 3 ? '#fff8ea' : INK);
       if (h.strain > 0.05 && h.holding && !h.big) steam(p, cam, hx, hg - 1.0 * ppm, h.strain, step);
     };
     const fallOut = (t: number): void => { // off the bottom of the paper; a hand comes up and puts the hat on the pavement

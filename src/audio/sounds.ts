@@ -200,6 +200,8 @@ export const KIT = {
   dripdrop: () => { const one = (): Buf => u(creak(HI, 0.07, [0, 700, 1, 1350], [0, 0, 0.1, 1, 0.6, 0.4, 1, 0], [[1150, 1, 0.02]], 0.01)); return M([one(), 0, 1], [one(), 0.17, 0.35], [one(), 0.33, 0.14]); },
   // band C. Two shopping bags change hands: paper, and tins that settle
   bagful: () => M([air(0.18, [0, 0, 0.2, 1, 0.5, 0.4, 0.7, 0.7, 1, 0], [0, 2600, 1, 1900], 1.1, 420), 0, 0.8], [hit(0.05, [[640, 1, 0.025], [1490, 0.4, 0.015]], 0.002), 0.09, 0.4], [hit(0.05, [[710, 1, 0.025], [1630, 0.4, 0.015]], 0.002), 0.16, 0.3]),
+  // band G. A table laid for sixty, and somebody steps on it: three plates, and none of them breaks
+  plates: () => M([hit(0.07, [[1310, 1, 0.03], [2870, 0.5, 0.02]], 0.002), 0, 0.7], [hit(0.06, [[1490, 1, 0.025], [3120, 0.4, 0.015]], 0.002), 0.07, 0.5], [hit(0.06, [[1210, 1, 0.025], [2640, 0.4, 0.015]], 0.002), 0.13, 0.35]),
   // band G. A snail in a hurry: something wet and very small goes by
   slither: () => u(creak(HI, 0.24, [0, 480, 0.6, 760, 1, 900], [0, 0, 0.3, 1, 0.7, 0.5, 1, 0], [[900, 1, 0.012], [1700, 0.4, 0.008]], 0.05)),
   // band C. A plank of a scaffold: it goes down, and comes back

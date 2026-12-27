@@ -1,22 +1,39 @@
 // Band G (3000 to 3500 m): the drawings of src/art/further/, given what the rules say (ObstacleView, HikView). Local units are centimetres, the origin is on the pavement at the front edge.
 import type { BandG, ObstacleView } from '../contract';
-import type { Pen } from './pen';
+import { canvas, type Pen, Shelf } from './pen';
 import type { Env } from './things';
 import type { Base } from './further/kit';
+import { draw as wedding } from './further/wedding';
 import { draw as snail } from './further/snail';
 
 /** Width, underside and top, for the gallery and the stickers; and there: the middle and the width of the picture, in centimetres. */
 export const SIZE_G: Record<BandG, [number, number, number]> = {
   snail: [0.42, 0, 0.32],
+  wedding: [6.5, 0, 1.9],
 };
 export const STICKER_G: Record<BandG, [number, number]> = {
   snail: [21, 80],
+  wedding: [330, 760],
 };
+
+const shelf = new Shelf<{ c: HTMLCanvasElement; k: number }>(12e6);
+/** A picture that is made once and shown again, as large as it is seen now. box: left, top, right and bottom in centimetres. */
+function kept(p: Pen, name: string, [l, t, r, b]: [number, number, number, number], f: () => void): void {
+  const c = p.ctx, m = c.getTransform(), k = Math.ceil(Math.hypot(m.a, m.b) * 20) / 20, key = `${name}|${p.halo > 0 ? 'h' : ''}${p.mono}${p.ink}${p.paper}|${k}`;
+  let q = shelf.get(key);
+  if (!q) { const s = canvas((r - l) * k, (b - t) * k), g = s.getContext('2d')!; g.scale(k, k); g.translate(-l, -t); p.ctx = g; f(); p.ctx = c; q = shelf.put(key, { c: s, k }); }
+  c.drawImage(q.c, l, t, q.c.width / k, q.c.height / k);
+}
 
 /** Draws it if it is one of these. */
 export function bandG(p: Pen, o: ObstacleView, e: Env): boolean {
   const b: Base = { pen: p, t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx }, c = p.ctx;
   switch (o.id) {
+    case 'wedding': { // the table, the guests and the flags are made once for each guest that he is near, and kept: it is forty times a snail
+      const n = Math.max(1, Math.round((o.w * 100 - 330) / 100)), gap = (o.w * 100 - 400) / Math.max(1, n - 1), i = o.at === undefined ? -1 : Math.round((o.at * 100 - 140) / gap), near = i >= 0 && i < n && Math.abs(140 + i * gap - o.at! * 100) < 85, s = { ...b, len: o.w, cake: o.off };
+      kept(p, `wedding${near ? i : ''}${(o.off ?? 0) > 0.35 ? 'c' : ''}`, [-20, -290, o.w * 100 + 30, 12], () => wedding(p.ctx, { ...s, calm: true, step: 0, hikX: near ? (140 + i * gap) / 100 : undefined, cake: (o.off ?? 0) > 0.35 ? 1 : 0, part: 'still' }));
+      wedding(c, { ...s, hikX: o.at, rice: o.act, part: 'live' }); return true;
+    }
     case 'snail': snail(c, { ...b, pass: o.off ?? 0, shy: o.squash ?? 0 }); return true;
     default: return false;
   }

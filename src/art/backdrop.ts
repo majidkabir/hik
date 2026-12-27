@@ -39,15 +39,15 @@ export class Backdrop {
   private near(c: Cam): number { return (c.w / 6.4 / 100) * this.q; }
   private far(c: Cam): number { return (c.h * 0.31) / 470; }
   private tile(kind: 'n' | 'f', look: Look, idx: number, late: boolean, c: Cam, words: (k: string) => string): Chunk {
-    const i = ((idx % 4) + 4) % 4, eve = look === 6 ? '' : this.eve, name = kind + look + i + (late ? 'l' : ''), key = name + lettered(look, turned.on) + tag(eve);
-    if (this.turning && !this.store.has(key)) { const was = this.store.get(name + lettered(look, !turned.on) + tag(eve)); if (was) return was as Chunk; } // the page has just been turned over: rather a mirrored sum on it for a moment than a stop
+    const i = ((idx % 4) + 4) % 4, eve = look === 6 ? '' : this.eve, name = kind + look + i + (late ? 'l' : ''), key = name + lettered(kind, look, turned.on) + tag(eve);
+    if (this.turning && !this.store.has(key)) { const was = this.store.get(name + lettered(kind, look, !turned.on) + tag(eve)); if (was) return was as Chunk; } // the page has just been turned over: rather a mirrored sum on it for a moment than a stop
     return this.make(key, true, this.starter(kind, look, i, late, c, 0, words, eve)) as Chunk;
   }
 
   // What will be seen soon, and nothing else, two milliseconds at a time. Places that are not on the screen are thrown out.
   private ahead(v: GameView, c: Cam, top: number, words: (k: string) => string): void {
     const night = (v.night - 1) * 500, end = v.placeTo ?? night + ENDS[v.place - 1], late = v.night > 1, next = v.nextPlace ?? ((v.place % 5) + 1) as Look, street = c.w / c.ppm, wants: [string, () => ReturnType<ReturnType<Backdrop['starter']>>][] = [];
-    const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean, eve: Eve, back: boolean): void => { const e = look === 6 ? '' : eve; wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l && look !== 6 ? 'l' : '') + tag(e) : kind + look + i + (l ? 'l' : '') + lettered(look, back) + tag(e), this.starter(kind, look, i, l, c, top, words, e)]); };
+    const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean, eve: Eve, back: boolean): void => { const e = look === 6 ? '' : eve; wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l && look !== 6 ? 'l' : '') + tag(e) : kind + look + i + (l ? 'l' : '') + lettered(kind, look, back) + tag(e), this.starter(kind, look, i, l, c, top, words, e)]); };
     const range = (look: Look, from: number, to: number, l: boolean, eve = this.eve, back = turned.on): void => {
       if (look !== 4) want('s', look, 0, l, eve, back); if (look === 3) want('g', 3, 0, false, eve, back);
       const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9, z = part * (kind === 'n' ? c.ppm : c.ref); for (let i = Math.floor((from * z - pad) / W); i * W - to * z < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l, eve, back); };
@@ -56,7 +56,7 @@ export class Backdrop {
     const tidy = v.boo > 0 || v.tonight === 'tidy' || v.nextDoor !== undefined || v.pickups.some((k) => k.id === 'boo' && k.x - c.camX < street * 2), soon = end - c.camX < 26 || v.placeBlend > 0, down = !!v.hik.fall, then = v.after ?? { place: 1 as Look };
     range(v.place, c.camX, Math.min(c.camX + (down ? 0 : street * 1.4), end), late);
     if (soon) range(next, end, end + 1, (v.nextNight ?? v.night) > 1); if (down) range(then.place, -1, 1, ('night' in then ? then.night ?? 1 : 1) > 1, ('tonight' in then && then.tonight) || '', sideAt(0, 'tonight' in then ? then.tonight : undefined) < 0); // the next walk
-    if (soon && sideAt(end - 0.01, v.tonight) !== sideAt(end, v.tonight) && turned.on === (sideAt(end - 0.01, v.tonight) < 0)) { range(next, end, end + 1, (v.nextNight ?? v.night) > 1, this.eve, !turned.on); if (lettered(v.place, true)) range(v.place, end - street * 0.6, end, late, this.eve, !turned.on); } // at the next door the page will be turned over (core/otherway.ts): what is written there, for the other side of it
+    if (soon && sideAt(end - 0.01, v.tonight) !== sideAt(end, v.tonight) && turned.on === (sideAt(end - 0.01, v.tonight) < 0)) { range(next, end, end + 1, (v.nextNight ?? v.night) > 1, this.eve, !turned.on); if (lettered('n', v.place, true)) range(v.place, end - street * 0.6, end, late, this.eve, !turned.on); } // at the next door the page will be turned over (core/otherway.ts): what is written there, for the other side of it
     if (tidy) range(6, c.camX, c.camX + street * 1.2, late, ''); // only what is in the picture: all four of them and a place border are more than fits, and then everything is drawn again in every frame
     const allowed = [v.place + tag(this.eve), soon ? next + tag(this.eve) : '', down ? then.place + tag(('tonight' in then && then.tonight) || '') : '', tidy ? '6' : ''].filter(Boolean), out = (k: string): boolean => !allowed.some((a) => k[1] === a[0] && (k[0] === 'g' || (k.replace(/\+$/, '').split('@')[1] ?? '') === (a.split('@')[1] ?? '')));
     if (allowed.join() !== this.allowed) { this.allowed = allowed.join(); this.store.drop(out); for (const k of this.jobs.keys()) if (out(k)) this.jobs.delete(k); }
@@ -162,7 +162,7 @@ export class Backdrop {
     ctx.beginPath(); for (let i = 0; i <= n; i++) side(-10, 3, i); for (let i = n; i >= 0; i--) side(17, 5, i); ctx.closePath(); ctx.fillStyle = gridPattern(ctx, 13, c.dpr); ctx.fill();
   }
 }
-const BACK = '~', lettered = (look: Look, back: boolean): string => (back && (look === 2 || look === 4) ? BACK : ''); // only in Nearly our street and The margin is anything written on the backdrop: the others are the same picture on both sides of the page
+const BACK = '~', lettered = (kind: string, look: Look, back: boolean): string => (back && kind === 'n' && (look === 2 || look === 4) ? BACK : ''); // only in Nearly our street and The margin is anything written on the backdrop: the others are the same picture on both sides of the page. The far side hangs from the top, and on a page that lies the other way its numbers are at last only upside down
 const tag = (eve: Eve): string => (eve ? '@' + eve : '');
 function sun(ctx: Ctx, c: Cam, G: { top: number }, v: GameView, still: boolean): void { // the only one who looks straight at him
   const x = c.w * 0.66, y = lerp(G.top, c.ground, 0.455), r = c.w * 0.2, p = new Pen(ctx); p.amp = still ? 0 : 1.2; p.begin(3);

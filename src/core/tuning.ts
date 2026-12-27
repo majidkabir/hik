@@ -171,7 +171,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
-export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.2, 'flowers+bin': 0.25 }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
+export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.5, 'flowers+bin': 0.25 }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
 /** Band B: the same for what is more than a pair. Two letterboxes: his hat is in the post from the one to the other. */
 export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
 
@@ -306,7 +306,7 @@ export const GATE = { hears: 6, opens: 0.4, hold: 0.5, spare: 0.3, shows: 0.5, s
 /**
  * A pram with a baby asleep in it, at the edge of the pavement: nothing of it is in his way. From `hears` metres in front of it until he is past it, a hic as loud as startles a lamp post wakes the baby,
  * and then every window opens: that is the end of the walk, and nobody is hurt. One of `stirs` metres or more only makes it turn over (`turns` seconds). His own hiccups are small enough.
- * Once he knows it, a bin may stand right behind it: that hop has to be a small one. `quiet`: seconds of street kept free before its hearing begins, so that nothing has to be shouted over there.
+ * Once he knows it, a bin may stand behind it: hold it in beside the baby, and let go when he is past. `quiet`: seconds of street kept free before its hearing begins, so that nothing has to be shouted over there.
  */
 export const PRAM = { hears: 5, stirs: 1.2, turns: 1.1, wakes: 0.5, quiet: 0.25, exit: 0.1 };
 /**

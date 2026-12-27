@@ -3,9 +3,9 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
-import { doorAt } from './far-e';
+import { doorAt, shutAt } from './far-e';
 import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
-import { CROSSING, CYCLIST, DOG, DRONE, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { BUS, CROSSING, CYCLIST, DOG, DRONE, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
@@ -65,6 +65,7 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
   if (q.id === 'pigeons' && ahead < PIGEONS.hears && ahead > -q.w) { q.off = 0; q.harmless = true; emit({ type: 'pigeons', hat: false }); } // any hic at all
   if (q.id === 'cat' && isLoud(height) && ahead > 0 && ahead < CAT.hears) scare(q, emit); // it was never his cat
+  if (q.id === 'bus' && ahead < BUS.hears && ahead > -(q.w + 2 * BODY.half)) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'bell' }); } // the driver has taken fright (while the doors are at it he hears no more: q.caught)
   if (q.id === 'watchman' && ahead > 0 && ahead < WATCHMAN.hears) { q.caught = 0; emit({ type: 'watchman' }); } // any hic at all wakes him
   if (q.id === 'pram' && ahead < PRAM.hears && ahead > -(q.w + 2 * BODY.half)) { // asleep at last. A loud one wakes it (and that is the end: step.ts); a middling one makes it turn over
     if (isLoud(height)) q.caught = 0; else if (height >= PRAM.stirs && (q.stir === undefined || q.stir > PRAM.turns)) { q.stir = 0; emit({ type: 'pramStir' }); }
@@ -216,6 +217,9 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = out ? 1 : 0;
       break;
     }
+    case 'bus': // bell, shut, and open again
+      if (q.caught !== undefined && (q.caught += STEP) >= BUS.warn + BUS.shut + BUS.folds) q.caught = undefined;
+      break;
     case 'drone': // it has found him; and later it has gone
       if (q.caught !== undefined) q.caught += STEP; else if (ahead <= DRONE.finds) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'comes' }); }
       if (q.off !== undefined) q.off += STEP; else if (ahead < -q.w - BODY.half) q.off = 0;
@@ -284,6 +288,10 @@ export function touch(q: Live, b: Body): Touch {
   if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
   if (q.id === 'kite' && b.x + BODY.half <= q.x + KITE.duck[0]) return undefined; // by the peg it is too low to walk into: it is stepped over there, or not (kite.ts)
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
+  if (q.id === 'bus') { // a door that is shut, or its roof
+    const d = b.x - q.x, [back, front] = BUS.doors;
+    return (q.caught !== undefined && shutAt(q.caught) && (Math.abs(d - back) < BUS.half || Math.abs(d - front) < BUS.half)) || (d > back - BUS.half && d < front + BUS.half && b.y + BODY.stand > q.lo) ? 'body' : undefined;
+  }
   if (q.id === 'hose' && q.act < 1) return undefined; // flat
   if (q.id === 'cyclist') return q.caught !== undefined && b.flying && b.y > CYCLIST.low && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w ? 'body' : undefined; // beside him, unless he is in the air
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it

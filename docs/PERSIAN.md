@@ -209,3 +209,5 @@ Where he sat down last time, and the best of this sitting. Keys `lastLine`, `sit
 
 **Unsure:** این نشست. It is exact (since the game was opened), and a little like a meeting. رکورد این سری is more spoken and can be read as this one go. رکورد امروز is what one would say, and is not true for whoever opens the game twice in a day. No Iranian has read these eight lines.
 
+
+**«این دور», not «این نشست».** The line for the best walk since the app was opened is «رکورد این دور»: نشست is a meeting with minutes, دور is a round of a game.

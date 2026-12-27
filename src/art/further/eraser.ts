@@ -24,7 +24,7 @@ export function draw(ctx: Ctx, s: EraserState): void {
   p.shape(spline([[-96, -6, 1], [-100, -210, 1], [-6, -210, 1], [0, -40], [-6, -14], [-26, 0], [-70, 2]], true), C.pink, w * 1.2);
   p.shape(poly([-99, -128, -4, -128, -5, -210, -100, -210]), C.sky, w * 1.1); p.shape(poly([-99, -112, -3, -112, -4, -130, -99, -130]), '#fff', w * 0.9);
   if (k.ink) { seg(p, [-84, -30, -82, -70, -84, -100], w * 0.9, '#ffc2d8'); for (const y of [-150, -170, -190]) seg(p, [-80, y, -52, y - 1, -24, y], w * 0.7, '#fff'); }
-  for (const x of [-78, -34]) p.shape(spline([[x - 16, -196, 1], [x - 18, -226], [x, -238], [x + 18, -226], [x + 16, -196, 1]], true), C.pale, w); // two fingertips
+  for (const x of [-78, -34]) p.shape(spline([[x - 16, -196, 1], [x - 18, -226], [x, -238], [x + 18, -226], [x + 16, -196, 1]], true), '#ffd2b0', w); // two fingertips
   c.restore();
   if (k.ink && !k.calm) for (let i = 0; i < 3; i++) { const f = (t * 3 + i / 3) % 1; p.fill(circle(6 + f * (30 + near * 30), -4 - Math.sin(f * Math.PI) * (14 + near * 10), 2.6), '#ff8ab3'); }
   if (near > 0.5 || got > 0.2) ticks(k, 26 + got * 60, -40, 6, 11, 3, -0.7, 0.4, undefined, 1);

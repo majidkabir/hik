@@ -1,6 +1,6 @@
 // 94 hand. The artist's hand comes into the picture and draws things in front of him as he walks. Read the pencil before the thing is finished.
 // One picture, two parts. The thing, half drawn (what: 'bin', 'cone', 'barrier', 'lamp' or 'hole'; done 0..1): first, and at once, the whole of it in pale blue pencil, as an artist sets a thing out: that is the tell, it says what is coming and how tall. Then the black line goes round it, from the ground up, and the hand with the pencil is at the end of that line. Origin: the front edge of the thing, as for the real one. At done 1 the hand lifts off (away 0..1) and the game stands the real thing there.
-// The hand: a right hand, so it comes down from the top right. 2.2 m of pencil with the fist round its upper half, a blue cuff; it is as big as a hand is beside a man 4 cm tall. Idle: the pencil point trembles on the paper, the little finger drums.
+// The hand: a right hand, so it comes down from the top right. 2.2 m of pencil with the fist round its upper half, the green sleeve and the skin of the hand that ../rare.ts already has, so that it is the same artist; it is as big as a hand is beside a man 4 cm tall. Idle: the pencil point trembles on the paper, the little finger drums.
 // The outlines are those of ../things.ts, as one stroke each: OUT.what, in centimetres. sizeOf() says how wide and tall each one is, in metres.
 import { type Base, type Ctx, C, circle, clamp, F, seg, smooth, spline, start } from './kit';
 
@@ -29,12 +29,12 @@ export function draw(ctx: Ctx, s: HandState): void {
   F(p, '0,0! 22,-9! 22,9! z', '#f2c29b', w * 0.8); F(p, '0,0! 7,-3! 7,3! z', '#3a3550', w * 0.4); F(p, '22,-9! 226,-10! 226,10! 22,9! z', C.sun, w); if (k.ink) seg(p, [24, 0, 120, -1, 226, 0], w * 0.6, '#e0a800');
   // the fist round it, well up the pencil so that what is being drawn is seen
   c.translate(76, 0);
-  p.shape(spline([[52, 12, 1], [44, 30], [52, 58], [86, 76], [124, 70], [138, 44], [130, 14, 1]], true), C.pale, w * 1.1); // the heel of the hand, below the pencil
-  p.shape(spline([[40, -14, 1], [34, 4], [44, 18], [64, 18], [70, 2], [62, -16, 1]], true), C.pale, w); // the first finger, over it
-  p.shape(spline([[60, -22, 1], [54, -44], [70, -60], [112, -62], [132, -44], [130, -14, 1]], true), C.pale, w * 1.1); // the back of the hand
+  p.shape(spline([[52, 12, 1], [44, 30], [52, 58], [86, 76], [124, 70], [138, 44], [130, 14, 1]], true), '#ffd2b0', w * 1.1); // the heel of the hand, below the pencil
+  p.shape(spline([[40, -14, 1], [34, 4], [44, 18], [64, 18], [70, 2], [62, -16, 1]], true), '#ffd2b0', w); // the first finger, over it
+  p.shape(spline([[60, -22, 1], [54, -44], [70, -60], [112, -62], [132, -44], [130, -14, 1]], true), '#ffd2b0', w * 1.1); // the back of the hand
   if (k.ink) { for (const x of [78, 98, 116]) seg(p, [x, -58, x - 3, -44, x - 1, -30], w * 0.7); seg(p, [46, 6, 54, 10, 62, 6], w * 0.6); }
-  { const dr = k.calm ? 0 : Math.max(0, Math.sin(t * 13)) * 6; p.shape(spline([[96, 70, 1], [92, 88 + dr], [102, 96 + dr], [114, 88 + dr], [116, 68, 1]], true), C.pale, w * 0.9); } // the little finger, drumming
-  p.shape(spline([[122, -58, 1], [190, -74], [250, -70, 1], [262, 60, 1], [196, 66], [128, 62, 1]], true), C.sky, w * 1.1); p.shape(spline([[120, -56, 1], [136, -60, 1], [142, 62, 1], [126, 62, 1]], true), '#fff', w * 0.9); p.shape(circle(134, 30, 4), C.sun, w * 0.5);
+  { const dr = k.calm ? 0 : Math.max(0, Math.sin(t * 13)) * 6; p.shape(spline([[96, 70, 1], [92, 88 + dr], [102, 96 + dr], [114, 88 + dr], [116, 68, 1]], true), '#ffd2b0', w * 0.9); } // the little finger, drumming
+  p.shape(spline([[122, -58, 1], [190, -74], [250, -70, 1], [262, 60, 1], [196, 66], [128, 62, 1]], true), '#7ec8a0', w * 1.1); p.shape(spline([[120, -56, 1], [136, -60, 1], [142, 62, 1], [126, 62, 1]], true), '#fff', w * 0.9); p.shape(circle(134, 30, 4), C.sun, w * 0.5);
   c.restore();
   k.end();
 }

@@ -88,6 +88,11 @@ import * as lampsabed from './lampsabed';
 import * as moon from './moon';
 import * as hand from './hand';
 import * as eraser from './eraser';
+import * as desk from './desk';
+import * as everything from './everything';
+import * as preben from './preben';
+import * as joggerwalks from './joggerwalks';
+import * as house from './house';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -185,6 +190,11 @@ export const THINGS: Record<string, Thing> = {
   moon: thing(moon.draw, [{ name: 'looks', s: { t: 0.7 }, w: 1.6, x: 0.9, up: 2.9, key: true }, { name: 'he ducks under', s: { t: 0.9, duck: 1, hikDx: -0.2 }, w: 1.6, x: 0.9, up: 2.9, key: true }, { name: 'bonk 0.3', s: { t: 0.7, bonk: 0.3 }, w: 1.6, x: 0.9, up: 2.9 }]),
   hand: thing(hand.draw, [{ name: 'sets out a bin', s: { t: 0.7, what: 'bin', done: 0.02 }, w: 2.6, x: 0.5, up: 2.6, key: true }, { name: 'half a bin', s: { t: 0.75, what: 'bin', done: 0.5 }, w: 2.6, x: 0.5, up: 2.8, key: true }, { name: 'a barrier, 0.4', s: { t: 0.7, what: 'barrier', done: 0.4 }, w: 2.6, x: 0.5, up: 3 }, { name: 'a lamp, 0.7', s: { t: 0.7, what: 'lamp', done: 0.7 }, w: 3.2, x: 0.5, up: 3.6 }, { name: 'a hole', s: { t: 0.7, what: 'hole', done: 0.6 }, w: 3, x: 0.5, up: 2 }, { name: 'a cone, done: away', s: { t: 0.7, what: 'cone', done: 1, away: 0.7 }, w: 2.6, x: 0.5, up: 2.8, key: true }]),
   eraser: thing(eraser.draw, [{ name: 'rubs', s: { t: 0.7, gone: 2.2, h: 2.9 }, w: 0.8, x: 2.4, up: 2.9, key: true }, { name: 'near', s: { t: 0.78, gone: 2.2, h: 2.9, near: 1 }, w: 0.8, x: 2.4, up: 2.9, key: true }, { name: 'got 0.6', s: { t: 0.7, gone: 2.2, h: 2.9, got: 0.6 }, w: 2, x: 2.4, up: 2.9 }]),
+  desk: thing(desk.draw, [{ name: 'the paper ends', s: { t: 0.7, what: 'edge', len: 3, room: 2.2 }, w: 3, x: 0.8, key: true }, { name: 'the ruler', s: { t: 0.7, what: 'ruler', len: 4 }, w: 4.1, x: 0.4, key: true }, { name: 'the sharpener', s: { t: 2.2, what: 'sharpener' }, w: 1.5, x: 0.6, key: true }, { name: 'it chews', s: { t: 0.9, what: 'sharpener', chew: 0.5 }, w: 1.5, x: 0.6 }, { name: 'the cup: a drop swells', s: { t: 0.7, what: 'cup', drop: 0.5 }, w: 4.6, x: 0.2, up: 3.8, key: true }, { name: 'it falls', s: { t: 0.9, what: 'cup', drop: 0.85 }, w: 4.6, x: 0.2, up: 3.8 }, { name: 'splash', s: { t: 0.9, what: 'cup', splash: 0.4 }, w: 4.6, x: 0.2, up: 3.8 }]),
+  everything: thing(everything.draw, [{ name: 'the banner: 23', s: { t: 0.7, count: 23 }, w: 3.5, x: 0.3, up: 3.3, key: true }, { name: '57', s: { t: 1.1, count: 57 }, w: 3.5, x: 0.3, up: 3.3 }, { name: 'a tag', s: { t: 0.7, what: 'tag', n: 7 }, w: 0.4, x: 0.4, up: 0.9, key: true }, { name: 'tag, hit', s: { t: 0.7, what: 'tag', n: 12, hit: 0.5 }, w: 0.5, x: 0.5, up: 0.9 }, { name: 'the rope', s: { t: 0.7, what: 'rope' }, w: 1.6, x: 0.2, key: true }]),
+  preben: thing(preben.draw, [{ name: 'walks, a tree in each fist', s: { t: 0.7 }, w: 1.5, x: 1.5, up: 3.7, key: true }, { name: 'tell: hm?', s: { t: 0.7, hm: 1 }, w: 1.5, x: 1.5, up: 3.7, key: true }, { name: 'turn 0.3', s: { t: 0.7, turn: 0.3 }, w: 1.5, x: 1.5, up: 3.7 }, { name: 'turn 0.5: duck', s: { t: 0.7, turn: 0.5 }, w: 1.5, x: 1.5, up: 3.7, key: true }, { name: 'turned', s: { t: 0.9, turn: 1 }, w: 1.5, x: 1.5, up: 3.7 }]),
+  joggerwalks: thing(joggerwalks.draw, [{ name: 'walks', s: { t: 0.7 }, w: 0.7, x: 0.5, key: true }, { name: 'Morning', s: { t: 0.9, speak: 0.5, says: 'Morning.' }, w: 0.7, x: 2, up: 2.3, key: true }, { name: 'tell: a start', s: { t: 0.7, start: 0.25 }, w: 0.7, x: 0.5 }, { name: 'three steps', s: { t: 0.7, start: 0.5 }, w: 0.7, x: 0.5, key: true }, { name: 'no', s: { t: 0.7, start: 0.95 }, w: 0.7, x: 0.7 }]),
+  house: thing(house.draw, [{ name: 'comes the other way', s: { t: 0.7, hop: 0.5 }, w: 6.3, x: 0.3, up: 5.3, key: true }, { name: 'lands', s: { t: 0.9, hop: 0.97 }, w: 6.3, x: 0.3, up: 5.3 }, { name: 'they pass: one eye', s: { t: 0.7, hop: 0.3, pass: 0.5 }, w: 6.3, x: 0.3, up: 5.3, key: true }, { name: 'gone by', s: { t: 0.7, hop: 0.6, pass: 1, gone: 1 }, w: 6.3, x: 0.3, up: 5.3 }, { name: 'early in the night', s: { t: 0.7, hop: 0.4, night: 1 }, w: 6.3, x: 0.3, up: 5.3 }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

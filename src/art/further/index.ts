@@ -33,6 +33,11 @@ import * as bags from './bags';
 import * as scaffold from './scaffold';
 import * as balloons from './balloons';
 import * as duckling from './duckling';
+import * as bucket from './bucket';
+import * as blower from './blower';
+import * as stairs from './stairs';
+import * as photo from './photo';
+import * as geese from './geese';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -75,6 +80,11 @@ export const THINGS: Record<string, Thing> = {
   scaffold: thing(scaffold.draw, [{ name: 'the high road', s: { t: 0.7, len: 7 }, w: 7.2, x: 0.3, up: 3, key: true }, { name: 'he landed on it', s: { t: 1.4, len: 7, bounce: 0.8, landX: 3 }, w: 7.2, x: 0.3, up: 3 }]),
   balloons: thing(balloons.draw, [{ name: 'tied', s: { t: 0.7 }, w: 0.9, x: 0.5, up: 2.6, key: true }, { name: 'held', s: { t: 0.9, held: true }, w: 0.7, x: 0.6, up: 2.6 }, { name: 'carrying: strain', s: { t: 0.7, held: true, strain: 1 }, w: 0.7, x: 0.6, up: 2.6, key: true }, { name: 'away 0.4', s: { t: 0.7, held: true, away: 0.4 }, w: 1.2, x: 0.6, up: 2.9 }]),
   duckling: thing(duckling.draw, [{ name: 'lost: peeps', s: { t: 0.2 }, w: 0.6, key: true }, { name: 'looks the other way', s: { t: 2.3 }, w: 0.6 }, { name: 'on his hat', s: { t: 0.7, mode: 'hat' }, w: 0.5 }, { name: 'on his hat, in the air', s: { t: 0.7, mode: 'hat', air: 1 }, w: 0.5, key: true }, { name: 'home 0.4', s: { t: 0.7, mode: 'home', p: 0.4 }, w: 1, x: 1.2, key: true }, { name: 'home', s: { t: 0.7, mode: 'home', p: 1 }, w: 1, x: 0.6 }]),
+  bucket: thing(bucket.draw, [{ name: 'swings away', s: { t: 0.7, angle: 0.55, speed: 0.3 }, w: 1.6, x: 1.5, up: 3.1, key: true }, { name: 'coming through', s: { t: 0.7, angle: 0, speed: -1 }, w: 1.6, x: 1.5, up: 3.1, key: true }, { name: 'the other end', s: { t: 0.7, angle: -0.6, speed: 0 }, w: 1.6, x: 1.5, up: 3.1 }]),
+  blower: thing(blower.draw, [{ name: 'hums', s: { t: 0.7 }, w: 1, x: 1.2 }, { name: 'tell: rev', s: { t: 0.7, rev: 1 }, w: 1, x: 1.3, key: true }, { name: 'on', s: { t: 0.7, on: 1, reach: 3 }, w: 1, x: 3.2, key: true }]),
+  stairs: thing(stairs.draw, [{ name: 'the next one', s: { t: 0.7 }, w: 3.8, key: true }, { name: 'on step 2', s: { t: 0.7, lit: 2, since: 0.3 }, w: 3.8, key: true }, { name: 'on the way down', s: { t: 0.9, lit: 8, since: 0.6 }, w: 3.8 }]),
+  photo: thing(photo.draw, [{ name: 'under the cloth', s: { t: 0.7 }, w: 1.3, x: 0.4 }, { name: 'tell: three', s: { t: 0.7, count: 3 }, w: 1.3, x: 0.4, up: 2.4, key: true }, { name: 'one', s: { t: 0.7, count: 1 }, w: 1.3, x: 0.4, up: 2.4 }, { name: 'flash', s: { t: 0.7, count: 1, flash: 0.5 }, w: 1.3, x: 0.8, up: 2.9, key: true }, { name: 'got it', s: { t: 0.7, got: 1 }, w: 1.3, x: 0.4, up: 2.4, key: true }]),
+  geese: thing(geese.draw, [{ name: 'in a row', s: { t: 0.2 }, w: 2.3, key: true }, { name: 'she looks back', s: { t: 1.25 }, w: 2.3 }, { name: 'honk', s: { t: 0.7, honk: 1 }, w: 2.6, x: 0.9, key: true }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

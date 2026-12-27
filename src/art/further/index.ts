@@ -53,6 +53,11 @@ import * as band from './band';
 import * as castle from './castle';
 import * as carpet from './carpet';
 import * as feather from './feather';
+import * as plank from './plank';
+import * as revolving from './revolving';
+import * as fountain from './fountain';
+import * as springs from './springs';
+import * as walkway from './walkway';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -115,6 +120,11 @@ export const THINGS: Record<string, Thing> = {
   castle: thing(castle.draw, [{ name: 'breathes, first star', s: { t: 0.7 }, w: 3.9, up: 2.8, key: true }, { name: 'second landing', s: { t: 0.7, spot: 1, press: 1, done: 1 }, w: 3.9, up: 2.8, key: true }]),
   carpet: thing(carpet.draw, [{ name: 'tell: it comes rolling', s: { t: 0.7, len: 2.5 }, w: 0.6, x: 3.2, key: true }, { name: 'nearly out', s: { t: 0.7, len: 4.4, full: 5 }, w: 0.6, x: 4.9 }, { name: 'he is on it', s: { t: 0.7, len: 5, full: 5, on: 1 }, w: 0.6, x: 5.4, key: true }]),
   feather: thing(feather.draw, [{ name: 'the fight', s: { t: 0.7 }, w: 1.3, x: 1.8, up: 3.1, key: true }, { name: 'a face', s: { t: 1.5 }, w: 1.3, x: 1.8, up: 3.1 }, { name: 'the one that finds him', s: { t: 0.7, mode: 'feather', y: 1.2 }, w: 0.6, x: 0.6 }, { name: 'tickle', s: { t: 0.72, mode: 'feather', y: 0.8, tickle: 1 }, w: 0.6, x: 0.8, key: true }]),
+  plank: thing(plank.draw, [{ name: 'over the trench', s: { t: 0.7 }, w: 5, x: 0.9, key: true }, { name: 'he is on it', s: { t: 0.7, hikX: 1.6 }, w: 5, x: 0.9 }, { name: 'a small one got out: wobble', s: { t: 0.74, hikX: 2.4, wobble: 1 }, w: 5, x: 0.9, key: true }]),
+  revolving: thing(revolving.draw, [{ name: 'far side open', s: { t: 0.7, turn: 0.1 }, w: 2, up: 2.7, key: true }, { name: 'shut to the far side', s: { t: 0.7, turn: 0.8 }, w: 2, up: 2.7, key: true }, { name: 'put out right', s: { t: 0.7, turn: 0.2, spat: 1 }, w: 2.2, up: 2.7 }, { name: 'put out wrong', s: { t: 0.7, turn: 1.7, spat: 1, wrong: true }, w: 2, x: 0.8, up: 2.7 }]),
+  fountain: thing(fountain.draw, [{ name: 'quiet', s: { t: 0.7, jets: [0, 0, 0] }, w: 3.5 }, { name: 'tell: the first fills its cheeks', s: { t: 0.7, jets: [0.2, 0, 0] }, w: 3.5, key: true }, { name: 'one up, the next fills', s: { t: 0.7, jets: [1, 0.15, 0] }, w: 3.5, key: true }, { name: 'in turn', s: { t: 0.7, jets: [0.4, 1, 0.2] }, w: 3.5 }]),
+  springs: thing(springs.draw, [{ name: 'the pair', s: { t: 0.7 }, w: 0.8, key: true }, { name: 'a beat on', s: { t: 0.95 }, w: 0.8 }, { name: 'worn', s: { t: 0.7, mode: 'worn' }, w: 0.4, x: 0.4 }, { name: 'worn, landing', s: { t: 0.7, mode: 'worn', squash: 1 }, w: 0.4, x: 0.4, key: true }]),
+  walkway: thing(walkway.draw, [{ name: 'runs', s: { t: 0.7, len: 6 }, w: 6.6, x: 0.6, key: true }, { name: 'he is on it', s: { t: 0.83, len: 6, on: 1 }, w: 6.6, x: 0.6 }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

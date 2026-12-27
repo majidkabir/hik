@@ -171,6 +171,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   gnomes: { w: 3, lo: 0, hi: 0.95 }, // a row of six garden gnomes, each taller than the one before. Standing they are in the way; lying down they are a ramp (GNOMES)
   fog: { w: 21, lo: 0, hi: 0.05 }, // fog, so many metres of it. It is nothing: what stands in it is the thing (FOG)
   // band H, from 3570 m
+  drum: { w: 3.2, lo: 0, hi: 0.52 }, // a big drum, skin up. He comes down on it from above; its side is in the way (DRUM)
   wind: { w: 0.4, lo: 0, hi: 2.9 }, // a pole with flags on it, beside the way. Where it blows: WIND
   skates: { w: 0.8, lo: 0, hi: 0.3 }, // a pair of roller skates that cannot stand still. Nothing of them is in the way: he has them on (SKATES)
   icecream: { w: 3.4, lo: 0, hi: 2.95 }, // the ice-cream van. It rolls along on the houses' side: nothing of it is in the way (ICE)
@@ -374,6 +375,7 @@ Object.assign(FRESH, {
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 /** Band H, 3570 to 3990 m (things 74 to 80), for masters. The rest of their numbers are at the end of this file. */
 export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
+  drum: { from: 3570, first: 'drum' },
   wind: { from: 3640, first: 'wind' },
   followers: { from: 3780, first: 'followers' },
   icecream: { from: 3850, first: 'icecream' },
@@ -761,6 +763,7 @@ export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];
 WORDED.push(...BAND_H_IDS);
 HARMLESS.push('followers', 'icecream', 'wind', 'skates'); SOFT.push('followers', 'icecream', 'wind', 'skates'); NOBODYS.push('followers', 'icecream', 'wind', 'skates');
 Object.assign(ROOM, {
+  drum: { entry: 0.6, exit: 1.2 }, // behind it: the highest that it throws him
   wind: { entry: 0.5, exit: 0.3 },
   skates: { entry: 0.4, exit: 0.4 },
   followers: { entry: 0.3, exit: 0.3 },
@@ -789,3 +792,10 @@ export const WIND = { half: 12, dead: 2, head: 0.7, tail: 1.3, end: 4, made: ['k
  * How fast he is depends on where he is and on nothing else, so the way-finder knows it (slowsOf). `h`: how high he stands on them, for the eye.
  */
 export const SKATES = { long: 38, fast: 1.22, h: 0.09, rolls: 0.7, made: ['kerb', 'bin', 'cone', 'undrawn', 'barrier', 'crossout'] as ObstacleId[] };
+/**
+ * 74, from 3570 m. A big drum, skin up. Its side is as solid as a kerbstone of 0.52 m; whoever comes down on it from above (a whole foot on the edge counts) is on it, and it carries him from star to star (`stars`, metres from its front edge) at `pace` of his own,
+ * in the air over it too: half a second from each to the next. Each landing on a star is a beat. A finger that comes down at most `early` seconds before a beat, or `late` seconds after it, is on it, and every bounce after that is higher; one at any other moment spoils that beat, so hammering does not help.
+ * From the last star it throws him on: `throws` metres over the skin, for none, one, two or three beats. His own hiccup rests until he is down again. The way-finder reckons with none; the street behind it is empty for as long as the highest takes. `low`, `more`: the bounces on it, for the eye.
+ */
+export const DRUM = { stars: [0.8, 1.6, 2.4] as const, pace: 0.34, early: 0.2, late: 0.08, throws: [0.8, 1.3, 1.9, 2.6] as const, low: 0.16, more: 0.17, hit: 0.35 };
+OWN_RULE.push('drum'); THROWS.push('drum'); BAND_B.push('drum');

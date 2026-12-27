@@ -8,15 +8,17 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BAND_H_IDS, BODY, FOLLOWERS, FRESH, FRESH_IDS, HIC, ICE, KINDER, NEW, PROOF, SKATES, STEP, WIND } from '../src/core/tuning';
+import { BAND_H_IDS, BODY, DRUM, FOLLOWERS, FRESH, FRESH_IDS, HIC, ICE, KINDER, NEW, PROOF, SIZE, SKATES, STEP, WIND } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { WIND_LONG } from '../src/core/band-h';
 import { hitHeight, topOf } from '../src/core/body';
 import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
 const BAND = BAND_H_IDS, FROM = 3400, TO = 4300, OFF = PROOF.margin - STEP, OTHERS = FRESH_IDS.filter(id => !BAND.includes(id));
-const has = (events: GameEvent[], id: ObstacleId, what: string): boolean => events.some(e => e.type === 'thing' && e.id === id && e.what === what);
 const made = new Map<string, Street>();
+/** Many of one thing: streets for a save that knows it all, on which everything else has stood already. */
+const often = (id: ObstacleId, seeds = 8): Street[] => Array.from({ length: seeds }, (_, i) => { const key = `${id}${i}`; if (!made.has(key)) { const rest = FRESH_IDS.filter(o => o !== id); made.set(key, createStreet(i + 70, { begins: FROM, later: true, rows: true, stood: [...rest, ...rest, ...rest, ...rest, ...rest], known: FRESH_IDS, kinder: [] })); } return made.get(key)!; });
+const has = (events: GameEvent[], id: ObstacleId, what: string): boolean => events.some(e => e.type === 'thing' && e.id === id && e.what === what);
 /** known: for a save that has met it all. fresh: for one that has met everything before this band, and none of this. */
 const streetOf = (seed: number, who: 'known' | 'fresh'): Street => { const key = who + seed; if (!made.has(key)) made.set(key, createStreet(seed, { begins: FROM, later: true, rows: true, stood: who === 'known' ? [...OTHERS, ...OTHERS, ...OTHERS, ...OTHERS] : [] /* there are so many by now: those of this band get their turn first */, known: who === 'known' ? FRESH_IDS : OTHERS, kinder: who === 'known' ? [] : [...BAND] })); return made.get(key)!; };
 const stretches = function* (street: Street, to = TO): Generator<Stretch> { for (let x = FROM; x < to; x = street.at(x).door) yield street.at(x); };
@@ -115,7 +117,7 @@ describe('wind', () => {
   it('whatever he falls over in there, it was the wind', () => { const { g, b, q } = scene(); put(g, 'bin', q.x + 6); until(g, () => !!g.run.fallen, 4); expect(b.x).toBeLessThan(q.x + 7); expect(notes(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.wind\.[123]$/)]); });
   it('begins against him the first time, later from either side; and only old acquaintances stand in it', () => {
     const ways = new Set<boolean>(), inside = new Set<string>();
-    for (const [street] of every()) { const all = thingsOf(street); for (const t of all) if (t.id === 'wind') { if (t.kinder) expect(t.tail).toBe(false); ways.add(!!t.tail); for (const o of all) if (o !== t && o.x > t.x && o.x < t.x + WIND_LONG) inside.add(o.id); expect(street.at(t.x).door).toBeGreaterThan(t.x + WIND_LONG + 8); } }
+    for (const street of [...every()].map(([s]) => s).concat(often('wind'))) { const all = thingsOf(street); for (const t of all) if (t.id === 'wind') { if (t.kinder) expect(t.tail).toBe(false); ways.add(!!t.tail); for (const o of all) if (o !== t && o.x > t.x && o.x < t.x + WIND_LONG) inside.add(o.id); expect(street.at(t.x).door).toBeGreaterThan(t.x + WIND_LONG + 8); } }
     expect(ways.size).toBe(2); expect(inside.size).toBeGreaterThan(1); for (const id of inside) expect(WIND.made).toContain(id);
   });
 });
@@ -133,5 +135,29 @@ describe('roller skates', () => {
   });
   it('nothing that hangs stands in there, on any street, and all of it is over before a door', () => {
     let n = 0; for (const [street] of every()) { const all = thingsOf(street); for (const t of all) if (t.id === 'skates') { n++; expect(street.at(t.x).door).toBeGreaterThan(t.x + SKATES.long + 8); for (const o of all) if (o !== t && o.x + o.w > t.x && o.x < t.x + SKATES.long) expect(SKATES.made).toContain(o.id); } } expect(n).toBeGreaterThan(3);
+  });
+});
+
+describe('the big drum', () => {
+  /** Down on it with a small hop. offs: for each star, when a finger comes down, seconds from the beat (undefined: not at all). */
+  const scene = (offs: (number | undefined)[] = [], ahead = 5) => {
+    const g = alone(3680), b = g.run.body, v = g.run.street.speed(3680), q = put(g, 'drum', b.x + BODY.half + ahead), events: GameEvent[] = []; pass(g, ahead / v - 0.34); events.push(...hold(g, 0.24), ...until(g, () => !!b.drum, 2));
+    const beat = 0.8 / (v * DRUM.pace), first = (q.x + DRUM.stars[0] - b.x) / (v * DRUM.pace), t0 = g.run.t; let top = 0;
+    offs.forEach((off, i) => { if (off === undefined) return; events.push(...pass(g, t0 + first + i * beat + off - g.run.t)); g.press(); events.push(...pass(g, 0.04)); g.release(); });
+    events.push(...until(g, () => q.off !== undefined, 4)); const x = b.x; b.head = -9; events.push(...until(g, () => { top = Math.max(top, b.y); return !b.flying; }, 3)); return { g, b, q, v, events, top, far: b.x - x, beat };
+  };
+  it('has a side: whoever walks into it falls over it', () => { const g = alone(3680), q = put(g, 'drum', g.run.body.x + 4); until(g, () => !!g.run.fallen, 3); expect(g.run.fallen).toMatchObject({ by: 'drum', kind: 'trip' }); expect(g.run.body.x).toBeLessThan(q.x); expect(notes(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.drum\.[123]$/)]); });
+  it('carries whoever comes down on it from star to star, three beats of half a second, and throws him on', () => {
+    const { g, events, top, far, v, beat } = scene(); expect(beat).toBeCloseTo(0.5, 1); expect(events.filter(e => e.type === 'thing' && e.what === 'beat0')).toHaveLength(2); expect(has(events, 'drum', 'throw0')).toBe(true); expect(top).toBeCloseTo(SIZE.drum.hi + DRUM.throws[0], 1); expect(far / v).toBeCloseTo(0.59, 1); expect(g.run.fallen).toBeUndefined(); expect(g.progress.met).toContain('drum'); expect(notes(g)).toContain('note.drum'); expect(hics(events)).toHaveLength(1);
+  });
+  it('a tap on a beat, a little early or a moment late, and he goes higher: three beats, four heights', () => {
+    for (const [offs, n] of [[[-0.05], 1], [[-0.15, -0.05], 2], [[-0.18, 0.05, -0.02], 3], [[undefined, 0.06, -0.19], 2]] as [(number | undefined)[], 1 | 2 | 3][]) { const { top, events } = scene(offs); expect(has(events, 'drum', `throw${n}`), `${offs}`).toBe(true); expect(top, `${offs}`).toBeCloseTo(SIZE.drum.hi + DRUM.throws[n], 1); }
+  });
+  it('beside the beat it spoils it, so hammering is no help', () => {
+    expect(has(scene([undefined, -0.28]).events, 'drum', 'throw0')).toBe(true); const g = alone(3680), b = g.run.body, v = g.run.street.speed(3680), q = put(g, 'drum', b.x + BODY.half + 5); pass(g, 5 / v - 0.34); hold(g, 0.24); until(g, () => !!b.drum, 2); while (b.drum) { hold(g, 0.03); pass(g, 0.04); } pass(g, 0.02); expect(q.hits).toBe(0);
+  });
+  it('the o on the pavement is on its skin, and the street behind it is empty as far as the highest throws him', () => {
+    const g = alone(3680), b = g.run.body, v = g.run.street.speed(3680), q = put(g, 'drum', b.x + BODY.half + 5); pass(g, 5 / v - 0.34); g.press(); pass(g, 0.22); const o = g.view().marks.find(m => m.kind === 'o')!; expect(o.y).toBeCloseTo(q.hi, 1); expect(o.x).toBeGreaterThan(q.x - BODY.half);
+    const best = scene([-0.05, -0.05, -0.05]); for (const [street, who, seed] of every()) { const all = thingsOf(street); all.forEach((t, i) => { const next = all[i + 1]; if (t.id === 'drum' && next && next.x < street.at(t.x).door) expect(next.x - BODY.half, `${who} ${seed}`).toBeGreaterThan(t.x + DRUM.stars[2] + best.far + 0.1 * v); }); }
   });
 });

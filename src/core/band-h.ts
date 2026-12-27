@@ -1,6 +1,6 @@
 // Band H, from 3570 m: what the street knows about itself before anybody walks on it. Pure, for the generator, the pace, the way-finder, the walk and the x and the o alike. What the things do to him is in far-h.ts.
 import type { ObstacleId } from '../contract';
-import { SKATES, WIND } from './tuning';
+import { DRUM, SKATES, WIND } from './tuning';
 
 /** As much of a thing as is needed here. */
 export interface Stood { id: ObstacleId; x: number; w?: number; tail?: boolean; away?: boolean; kinder?: boolean }
@@ -19,7 +19,7 @@ export function madeAt(things: readonly Stood[], x: number, after: number): Obst
   return q && STREETS[q.id]!.made;
 }
 /** Where he is faster or slower than he walks, on foot and in the air, and how much. */
-export const pacesOf = (things: readonly Stood[]): Blow[] => things.filter(q => !q.away && q.id === 'skates').map(q => [q.x, q.x + SKATES.long, SKATES.fast]);
+export const pacesOf = (things: readonly Stood[]): Blow[] => things.filter(q => !q.away).flatMap(q => (q.id === 'skates' ? [[q.x, q.x + SKATES.long, SKATES.fast]] : q.id === 'drum' ? [[q.x, q.x + DRUM.stars[2], DRUM.pace]] : []));
 export const paceAt = (things: readonly Stood[], x: number): number => { for (const [a, b, k] of pacesOf(things)) if (x >= a && x < b) return k; return 1; };
 /** Has he skates on there? */
 export const wheelsAt = (things: readonly Stood[], x: number): boolean => things.some(q => q.id === 'skates' && !q.away && x >= q.x && x < q.x + SKATES.long);

@@ -54,6 +54,9 @@ const SCENES: Record<string, Scene> = {
   // band H, from 3570 m: ?dist=3680&farc=followers
   followers: { things: [['followers', 5], ['bin', 9], ['bin', 14.5], ['bin', 20]], touches: [[1.42, 0.3], [2.6, 0.3], [3.78, 0.3]] }, // three quiet passes, and it walks behind him
   'followers.all': { things: [['pigeons', 9], ['undrawn', 17]], touches: [[3.45, 0.4]], set: (_, game) => { game.run.train = { who: 3, quiet: 0, loud: false, joined: [9, 9, 0], helped: [9, 9, 9] }; } }, // and what they are good for
+  drum: { things: [['drum', 7]], touches: [[1.0, 0.24], [1.98, 0.08], [2.47, 0.08], [2.96, 0.08]] }, // down on it, and a tap on each beat
+  'drum.none': { things: [['drum', 7]], touches: [[1.0, 0.24]] },
+  'drum.into': { things: [['drum', 7]] },
   wind: { things: [['wind', 4], ['undrawn', 10], ['bin', 23]], touches: [[1.38, 0.62], [4.2, 0.3]] }, // short jumps, and then long ones
   'wind.tail': { things: [['wind', 4], ['bin', 10]], touches: [[1.6, 0.25]], set: ([q]) => { q!.tail = true; } },
   skates: { things: [['skates', 4], ['bin', 13], ['undrawn', 24]], touches: [[1.75, 0.35], [3.55, 0.6]] }, // on, and jump everything

@@ -17,7 +17,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'bags'
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' | 'followers' | 'icecream' | 'wind' | 'skates'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' | 'followers' | 'icecream' | 'wind' | 'skates' | 'drum'; // band D, from 2050 m
 export type Follower = 'cat' | 'duckling' | 'snail'; // band H
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -208,6 +208,7 @@ export interface ObstacleView {
   home?: number;         // duckling, its mother: 0..1, it runs the last metre to her and is under her wing. Not there: it is the lost one
   gale?: { blows: number; turn?: number; len?: number }; // wind: -1 against him, 1 from behind. A pole with flags, or (`len`) so many metres of the wind itself. turn: 0..1 it is about to turn
   rolls?: number;        // skates: 0..1 through rolling on without him. Not there: they stand there and wait for somebody
+  skin?: { spot: 0 | 1 | 2; hit: number; level: number; done: number }; // drum: the star that he was on last, 0..1 through that landing, 0..3 beats that he was on, 0..3 stars behind him
   tune?: { note?: 0 | 1 | 2 | 3; beat: number; hit: number; roll: number }; // icecream: the note that sounds, 0..1 through its beat, a bit (1, 2, 4, 8) for each that he was on, and how far its wheels have turned, radians
   // Band B, from 1310 m
   both?: number;         // otherhik: 0..1 through the hiccup that they share. act: 0..1 he has seen him. y: off the ground

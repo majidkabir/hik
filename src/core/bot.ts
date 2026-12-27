@@ -10,7 +10,7 @@ import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
 import { rideLeft } from './skate';
 import { knocksAhead } from './live';
-import { BAGS, BODY, CEMENT, HIC, HOUSE, LID, NOBODYS, RUNS, STEP } from './tuning';
+import { BAGS, BODY, CEMENT, DRUM, HIC, HOUSE, LID, NOBODYS, RUNS, STEP } from './tuning';
 import { slowsOf, windsOf } from './far-d';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
@@ -127,6 +127,7 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
     hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g), ...(b.floats ? { slow: Math.max(0, b.v0 / b.g - b.airT) } : {}) } : { t: -9, hold: 0, height: 0 },
     pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn, road: b.road && { at: b.road.at, t: -9, to: b.road.to },
   };
+  if (b.drum) { const at = pace.timeAt(b.drum.x + DRUM.stars[2]), up = DRUM.throws[b.drum.level]!, height = b.drum.hi + up, t = at - (airTime(height) - airTime(up)) / 2; start.lid = at; start.hop = { t, hold: 0, height }; start.land = t + airTime(height); } // band H: it has him until its last star, and throws him on
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
   if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = rideLeft(run.ride) + ownEvery(b.x); // on a board, and in a trolley, his hiccups rest
   if (b.yawn) start.ownAt = b.yawn + ownEvery(b.x); // yawning, he has none

@@ -350,6 +350,8 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
   return live.find(q => above(q) && (q.id !== 'trampoline' || b.x - BODY.half < q.x + q.w) && (q.shoved === undefined || q.shoved >= FIRST.shoveTime) && touch(q, b) === 'body');
 }
 
+/** Band H, a big drum: does he come down on it now? */
+export const drums = (q: Live, b: Body): boolean => q.id === 'drum' && !q.harmless && !q.away && b.flying && !b.nearly && !b.lying && !b.bed && b.vy <= 0 && b.y <= q.hi && b.y >= q.hi - LID.row && b.x + BODY.half > q.x && b.x < q.x + q.w;
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
   if (elsewhere(q, b)) return undefined;

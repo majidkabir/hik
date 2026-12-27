@@ -2,11 +2,11 @@
 import type { Follower, GameView, ObstacleView } from '../contract';
 import { gusts, wheelsAt } from './band-h';
 import type { Live } from './live';
-import { clamp, isLoud, ownEvery } from './physics';
+import { clamp, isLoud, ownEvery, upSpeed } from './physics';
 import type { Run, Session } from './run';
 import { did, note } from './step';
 import { isPit } from './things';
-import { BODY, FOLLOWERS, ICE, WIND, SKATES, SOFT, STEP } from './tuning';
+import { BODY, DRUM, FOLLOWERS, ICE, WIND, SKATES, SOFT, STEP } from './tuning';
 
 export const TRAIN: readonly Follower[] = ['cat', 'duckling', 'snail'];
 /** Who walks behind him, and how many he has got past without waking anybody. */
@@ -80,6 +80,18 @@ export function wheelsView(run: Run, x: number): GameView['hik']['wheels'] {
   const q = run.body.wheels ? run.live.find(o => o.id === 'skates' && x >= o.x - 0.2 && x < o.x + SKATES.long + 0.2) : undefined;
   return q && { roll: x - q.x, left: clamp(1 - (x - q.x) / SKATES.long) };
 }
+/** The big drum: what each beat of it was, and that it has thrown him on. */
+function stepBeats(run: Run, s: Session): void {
+  const b = run.body, d = b.drum;
+  for (const q of run.live) if (q.id === 'drum' && q.harmless && !q.away && q.off === undefined) {
+    if (q.sat !== undefined) q.sat += STEP;
+    if (run.blame?.id === q.id) run.blame.t = run.t;
+    if (d && d.x === q.x) { if (d.level > (q.hits ?? 0) && d.next <= q.act) s.emit({ type: 'thing', id: q.id, what: 'late' }); q.hits = d.level; if (d.next > q.act && q.called) { q.sat = 0; s.emit({ type: 'thing', id: q.id, what: `beat${d.level}` }); } q.called = true; q.act = d.next; continue; }
+    if (!q.called) continue;
+    const most = Math.max(0, DRUM.throws.findIndex(h => Math.abs(upSpeed(h) - b.v0) < 0.01)); q.off = 0; q.sat = 0; q.act = 3; q.hits = most; s.emit({ type: 'thing', id: q.id, what: `throw${most}` }); note(run, q.id);
+  }
+  for (const q of run.live) if (q.id === 'drum' && q.off !== undefined) { q.off += STEP; q.sat! += STEP; }
+}
 /** They walk, and they help. Nothing that they do can spoil a way that was proved without them. */
 function stepTrain(run: Run, s: Session): void {
   const t = run.train, b = run.body;
@@ -97,11 +109,12 @@ export function trainView(run: Run): GameView['hik']['train'] {
 
 /** Once a step, for all of them. */
 export function stepH(run: Run, s: Session): void {
-  stepTrain(run, s); stepVan(run, s); stepGusts(run, s); stepSkates(run, s);
+  stepTrain(run, s); stepVan(run, s); stepGusts(run, s); stepSkates(run, s); stepBeats(run, s);
 }
 /** What there is to see of one of them. */
 export function viewH(q: Live): Partial<ObstacleView> {
   if (q.id === 'icecream') { const { note, beat } = noteAt(q.caught ?? 0); return { tune: { note: q.off === undefined ? note : undefined, beat, hit: q.hits ?? 0, roll: q.act }, act: 0, off: undefined }; }
   if (q.id === 'skates') return q.off !== undefined ? { x: q.x + SKATES.long, act: 0, off: undefined, rolls: clamp(q.off / SKATES.rolls) } : { gone: q.called || undefined, act: 0 };
+  if (q.id === 'drum') { const hit = q.sat === undefined ? 0 : clamp(q.sat / DRUM.hit); return { act: 0, off: undefined, sat: undefined, skin: { spot: clamp(q.act - 1, 0, 2) as 0 | 1 | 2, hit: hit < 1 ? hit : 0, level: q.hits ?? 0, done: q.called ? q.act : 0 } }; }
   return {};
 }

@@ -1,11 +1,11 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
-import { bark, joinIn, drink, forget, goToBed, letOut, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
+import { bark, joinIn, drink, forget, goToBed, letOut, onDrum, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
-import { catches, clearance, fallKind, gone, hear, lidUnder, liftsPole, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
+import { catches, clearance, drums, fallKind, gone, hear, lidUnder, liftsPole, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLeft, rollsOver, sitDown, sitsOn, under } from './skate';
 import { hangs, runs } from './things';
@@ -218,6 +218,7 @@ function meetThings(run: Run, s: Session): void {
     if (boards(q, b)) { if (!run.ride) stepOn(run, s, q); continue; } // it never ends a walk
     if (getsIn(q, b) || sitsOn(q, b)) { if (!run.ride) sitIn(run, s, q); continue; } // band B: he comes down in a trolley, or on a sofa
     if (runsOff(q, b)) { bounce(run, s, q); s.known.add(q.id); meets(run, s, q); gotPast(run, s, q); q.passed = true; continue; }
+    if (drums(q, b)) { q.harmless = q.passed = true; q.nearest = 9; onDrum(b, q.x, q.hi); run.dropping = false; if (run.chain) backOnThePavement(run, s); did(run, s, q, 'on'); gotPast(run, s, q); continue; } // band H: it carries him from here on
     if (swings(q, b)) { swingOff(q, b); run.dropping = false; q.passed = true; did(run, s, q, 'throw'); note(run, q.id); gotPast(run, s, q); continue; } // band D: far and flat
     if (run.ride?.q === q) continue; // what carries him is not in his way
     if (inTrolley(run.ride) && hangs(q)) continue; // and in a trolley he sits too low for anything that hangs

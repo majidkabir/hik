@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { ALARM, BAGS, BALLOONS, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, SCAFFOLD, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
+import { ALARM, BAGS, BALLOONS, BODY, DRUM, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PACE, PUDDLE, SCAFFOLD, STEP, TRAMPOLINE, UNDERPASS, WATER } from './tuning';
 
 /** Band C: how high one of his own comes out now. Twice as high while a car alarm is going. */
 const own = (b: Body, height: number): number => (b.loud ? height * ALARM.times : height);
@@ -31,6 +31,7 @@ export interface Body {
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
+  drum?: { x: number; hi: number; next: number; from: number; level: number; t: number; left: number; tap?: boolean; off?: boolean; free?: boolean }; // band H: he is on a big drum: where it begins, which star is next, where the last bounce began, beats that he was on, seconds since the last beat and until the next; and whether a finger was on that one, or beside it. free: nobody touched before the last one, so a moment after it still counts
   wheels?: boolean;       // band H: he has roller skates on, and cannot bend his knees
   wind?: number;          // band C: what is left of a hiccup in a leaf blower's wind, 0..1. Not there: there is none
   water: number; cured: number; // seconds left
@@ -48,6 +49,7 @@ export const hitHeight = (b: Body): number => BODY.stand - (BODY.stand - BODY.he
 /** A finger comes down. A hic that was waiting to land, or an aftershock, is swallowed again. */
 export function press(b: Body): boolean {
   if (b.holding || b.cured > 0) return false;
+  if (b.drum) onBeat(b.drum);
   b.holding = true; b.hold = 0; b.waiting = 0; b.echo = undefined;
   b.limit = b.water > 0 ? HIC.limitWater : HIC.limit;
   if (b.afters > 0) b.afters--;
@@ -59,6 +61,7 @@ export function release(b: Body): Hic | undefined {
   if (!b.holding) return undefined;
   b.holding = false;
   const height = hicHeight(b.hold);
+  if (b.drum) { b.waiting = 0; return undefined; }
   if (b.yawn) { b.taps = (b.taps ?? 0) + 1; return undefined; } // it comes out as a yawn
   if (b.flying) { b.waiting = height; return undefined; }
   return { how: 'let', height };
@@ -106,6 +109,26 @@ export function throwHigh(b: Body, top: number): void {
   const up = upSpeed(TRAMPOLINE.throws);
   b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
   fly(b, top, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * top)) / HIC.gravity);
+}
+/** Band H: he comes down on a big drum. From here on it carries him, and nothing comes out of him until it has thrown him on. */
+export function onDrum(b: Body, x: number, hi: number): void {
+  const first = DRUM.stars.findIndex(s => x + s > b.x + 0.05), next = first < 0 ? DRUM.stars.length - 1 : first, left = (x + DRUM.stars[next]! - b.x) / (PACE.slow + PACE.gain) / DRUM.pace;
+  b.drum = { x, hi, next, from: b.x, level: 0, t: 0, left, tap: (b.holding && b.hold + left <= DRUM.early) || undefined }; b.flying = true; b.y = hi; b.vy = 0; b.y0 = hi; b.v0 = 0; b.airT = 0; b.airFor = 1; b.waiting = 0; b.afters = 0; b.echo = undefined; b.head = 0; b.slipped = false;
+}
+/** A finger comes down on it: on the beat, or beside it. */
+function onBeat(d: NonNullable<Body['drum']>): void {
+  if (d.left <= DRUM.early) { if (d.tap) d.off = true; else if (!d.off) d.tap = true; } else if (d.t <= DRUM.late && d.free) { d.free = undefined; d.level++; } else d.off = true;
+}
+/** From star to star. The last one throws him on. */
+function stepDrum(b: Body, speed: number): void {
+  const d = b.drum!, star = d.x + DRUM.stars[d.next]!, u = clamp((b.x - d.from) / Math.max(0.01, star - d.from)), top = DRUM.low + DRUM.more * d.level;
+  d.t += STEP; d.left = (star - b.x) / speed; b.airT = u; b.airFor = 1; b.y = d.hi + 4 * u * (1 - u) * top; b.vy = 1 - 2 * u;
+  if (b.x < star) return;
+  if (d.tap && !d.off) d.level++;
+  d.free = !d.tap && !d.off; d.tap = d.off = undefined; d.from = b.x; d.t = 0; d.next++; d.left = 9;
+  if (d.next < DRUM.stars.length) return;
+  const up = upSpeed(DRUM.throws[d.level]!); b.drum = undefined;
+  fly(b, d.hi, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * d.hi)) / HIC.gravity);
 }
 /** He comes down beside Preben. Nothing comes out, and nobody wakes. */
 export function goToBed(b: Body, middle: number): void {
@@ -161,7 +184,7 @@ export function bark(b: Body): Hic | undefined {
   return { how: 'own', height: own(b, HIC.low) };
 }
 
-/** Seconds until his feet touch. */
+/** Seconds until his feet touch. (On a big drum the pace has to say: bot.ts.) */
 export function untilDown(b: Body): number {
   const left = b.airFor - b.airT, up = b.floats ? Math.max(0, b.v0 / b.g - b.airT) : left;
   return up + (left - up) * BALLOONS.slower;
@@ -194,6 +217,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
   if (b.bed) { stepInBed(b); return undefined; }
   if (b.lying) return stepLying(b);
+  if (b.drum) { stepDrum(b, speed); return undefined; }
   if (b.flying) {
     b.airT += b.floats && !b.nearly && b.airT >= b.v0 / b.g ? STEP / BALLOONS.slower : STEP;
     if (b.nearly) { [b.x, b.y] = rideAt(b.nearly, b.airT); if (b.airT < b.airFor - 1e-9) return undefined; b.nearly = undefined; }

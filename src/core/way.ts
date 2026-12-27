@@ -5,7 +5,7 @@ import { boomAt, reaches } from './far-c';
 import type { Pace } from './pace';
 import { doorAt, steamAt } from './far-e';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { GEESE, BUCKET, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, stringAt, BUS, GARAGE, GNOMES, OTHER, STEAM } from './tuning';
+import { DRUM, GEESE, BUCKET, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, stringAt, BUS, GARAGE, GNOMES, OTHER, STEAM } from './tuning';
 
 /** Band C: which road he took at a scaffold, when, and where it ends. */
 export interface Road { at: 'up' | 'low'; t: number; to: number }
@@ -51,6 +51,7 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
   if (thing.id === 'flowers') { const t = pace.timeAt(thing.x + FLOWERS.at - 2 * STEP); return { thing, from: t, to: t }; } // the moment of the sneeze. What it does to him the pace knows
   if (thing.id === 'seesaw') return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + SEESAW.near + BODY.half) }; // its near end, where he comes down
+  if (thing.id === 'drum') return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + DRUM.stars[2]) - 0.2 }; // band H: for as long as he can still come down on it before its last star
   if (thing.id === 'crossing') return { thing, from: pace.timeAt(thing.x + CROSSING.at - BODY.half), to: pace.timeAt(thing.x + CROSSING.at + CROSSING.wide + BODY.half) }; // where the bonnet is, when it is there
   if (thing.id === 'bucket') return { thing, from: pace.timeAt(thing.x - BODY.half) - PROOF.margin - OWN - STEP, to: pace.timeAt(thing.x + thing.w + BODY.half) }; // band C: from a little before, so that whoever comes down just in front of it is followed all the way under it
   if (thing.id === 'pram') return { thing, from: pace.timeAt(thing.x - PRAM.hears - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) }; // for as long as the baby can hear him
@@ -262,9 +263,9 @@ function comesDown({ thing, from, to }: Meeting, hop: Hop): number | undefined {
   return down > to ? undefined : down >= from ? down : front > thing.hi - LID.grace / 2 ? from : undefined;
 }
 /** From a lid at `at` he flies on, untouched. */
-function thrown(f: Foothold, down: number, { id, hi }: Thing): Foothold {
-  const at = down + (id === 'sofa' ? SOFA.carry : 0) /* a sofa carries him first, at his own pace, and throws him on when it is put down */, up = id === 'trampoline' ? TRAMPOLINE.throws : LID.plain, height = hi + up, hop = { t: at - (airTime(height) - airTime(up)) / 2, hold: 0, height };
-  return { land: hop.t + airTime(height), hop, press: hop.t, own: true, lid: at, hics: id === 'cone' || id === 'trampoline' ? f.hics : [...f.hics.slice(-2), at], before: f, road: f.road };
+function thrown(f: Foothold, down: number, { id, hi, x }: Thing, pace: Pace): Foothold {
+  const at = id === 'drum' ? pace.timeAt(x + DRUM.stars[2]) /* band H: it carries him to its last star, wherever he came down */ : down + (id === 'sofa' ? SOFA.carry : 0) /* a sofa carries him first, at his own pace, and throws him on when it is put down */, up = id === 'drum' ? DRUM.throws[0] : id === 'trampoline' ? TRAMPOLINE.throws : LID.plain, height = hi + up, hop = { t: at - (airTime(height) - airTime(up)) / 2, hold: 0, height };
+  return { land: hop.t + airTime(height), hop, press: hop.t, own: true, lid: at, hics: id === 'cone' || id === 'trampoline' || id === 'drum' ? f.hics : [...f.hics.slice(-2), at], before: f, road: f.road };
 }
 
 /**
@@ -289,7 +290,7 @@ function take(pace: Pace, thing: Thing, f: Foothold, margin: number): Foothold[]
 function pastOne(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean): Foothold[] {
   const { thing, to } = near[near.length - 1]!, all = plainWays(pace, near, from, margin, airHold);
   if (thing.id !== 'gnomes') return all;
-  return all.flatMap(f => (f.land > to + margin + STEP ? [f] : f.pressed !== undefined || f.land > to - margin - STEP || (f.ownAt ?? ownHicAt(pace, f.land)) < to + margin ? [] : [thrown(f, to, { ...thing, hi: GNOMES.ramp })]));
+  return all.flatMap(f => (f.land > to + margin + STEP ? [f] : f.pressed !== undefined || f.land > to - margin - STEP || (f.ownAt ?? ownHicAt(pace, f.land)) < to + margin ? [] : [thrown(f, to, { ...thing, hi: GNOMES.ramp }, pace)]));
 }
 function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean): Foothold[] {
   const now = near[near.length - 1]!, out: Foothold[] = [];
@@ -310,7 +311,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
     if (now.thing.id === 'bucket' && !early(from).every(e => passes(pace, now, shifted(hop, e), still, hics, near))) return out; // band C: it is long, and it is still coming when he has landed under it
     if (landedOn(now.thing)) {
       const at = comesDown(now, hop);
-      return at !== undefined && early(from).every(e => comesDown(now, shifted(hop, e)) !== undefined) ? [thrown(from, at, now.thing)] : out;
+      return at !== undefined && early(from).every(e => comesDown(now, shifted(hop, e)) !== undefined) ? [thrown(from, at, now.thing, pace)] : out;
     }
     return [now.thing.startles && now.to < from.land && from.pressed === undefined ? { ...from, ownAt: from.land + HIC.afterEvery } : from];
   }
@@ -340,7 +341,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
     }
     if (row) {
       const at = comesDown(now, hop)!;
-      out.push(thrown({ land: at, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from, road: from.road }, at, now.thing));
+      out.push(thrown({ land: at, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from, road: from.road }, at, now.thing, pace));
       return;
     }
     const land = t + airTime(hop.height), started = near.some(m => m.thing.startles && m.to > t && m.to < land);

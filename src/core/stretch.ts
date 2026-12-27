@@ -105,7 +105,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     const beds = list.some(t => t.id === 'flowers'), knocks = (things: Thing[]) => things.filter(t => t.id === 'flowers').map(t => ({ x: t.x + FLOWERS.at, back: FLOWERS.back }));
     if (beds) pace.setKnocks(knocks([...s.things, ...list])); // band B: where a flower bed throws him back, the pace has to know before anything behind it is timed
     const blows = list.some(t => t.id === 'blower' || t.id === 'wind'); if (blows) pace.winds = windsOf([...s.things, ...list]); // band C
-    const climbs = list.some(t => t.id === 'stairs' || t.id === 'skates'); if (climbs) pace.setSlows(slowsOf([...s.things, ...list])); // and where there are stairs he is slower
+    const climbs = list.some(t => t.id === 'stairs' || t.id === 'skates' || t.id === 'drum'); if (climbs) pace.setSlows(slowsOf([...s.things, ...list])); // and where there are stairs he is slower
     for (const t of list) {
       n = [...n.slice(-3), meet(pace, t)];
       ways = spread(ways.flatMap(f => past(pace, n, f, PROOF.margin, !!t.phrase && !t.row && t !== list[0]))); // inside a sentence he may hold the next one while he flies

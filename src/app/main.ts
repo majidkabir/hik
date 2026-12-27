@@ -50,6 +50,7 @@ const motor = phone?.haptics ?? browserHaptics;
 let play = (): void => {};
 const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
+if (test.far) void import('./farhand').then(({ createFarhand }) => { play = createFarhand(game, test.far!).play; });
 if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
 { const far = new URLSearchParams(location.search).get('farc'); if (far) void import('./farhand-c').then(({ createFarhand }) => { play = createFarhand(game, far).play; }); } // for the pictures of band B from 1310 m: ?dist=1400&farc=squeak (tools/far-shots-c.py)
 

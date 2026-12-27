@@ -22,5 +22,5 @@ export function stepPost(run: Run, s: Session): void {
 }
 function giveBack(run: Run, s: Session): void {
   run.posted!.back = 0; s.emit({ type: 'post', back: true });
-  if (s.progress.met.includes('letterbox') && run.touched && !run.stamped && !run.fallen) { run.stamped = true; say(run, 'note', 'twice.letterbox', run.body.x + TEXT.ahead); }
+  if (s.progress.met.includes('letterbox') && run.touched && !run.stamped && !run.fallen) { run.stamped = true; say(run, 'note', 'note.letterbox', run.body.x + TEXT.ahead); }
 }

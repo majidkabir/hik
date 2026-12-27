@@ -24,6 +24,6 @@ export function stepCure(run: Run, s: Session): void {
     q.caught = 0; q.harmless = true; q.did = did; run.cure = { t: 0, did };
     if (!did) double(b);
     s.emit({ type: 'cure', phase: did ? 'did' : 'didnt' });
-    if (s.progress.met.includes('cure') && run.touched && !run.advised) { run.advised = true; say(run, 'note', 'twice.cure', q.x + q.w + TEXT.ahead); }
+    if (s.progress.met.includes('cure') && run.touched && !run.advised) { run.advised = true; say(run, 'note', 'note.cure', q.x + q.w + TEXT.ahead); }
   }
 }

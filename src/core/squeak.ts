@@ -14,7 +14,7 @@ export function stepSqueak(run: Run, s: Session): void {
     const known = s.progress.met.includes('squeak');
     run.squeak = SQUEAK.lasts;
     s.emit({ type: 'squeak', on: true });
-    if (known && run.touched && !run.shod) { run.shod = true; say(run, 'note', 'twice.squeak', b.x + TEXT.ahead); } // the first time, the pavement says what it is called (step.ts); after that, once in a walk, what the house thinks of it
+    if (known && run.touched && !run.shod) { run.shod = true; say(run, 'note', 'note.squeak', b.x + TEXT.ahead); } // the first time, the pavement says what it is called (step.ts); after that, once in a walk, what the house thinks of it
   }
   if (!squeaking(run)) return;
   run.squeak = Math.max(0, run.squeak! - STEP);

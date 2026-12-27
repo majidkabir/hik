@@ -34,6 +34,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   cone: [[0, 'tock', 1], [0.09, 'tock', -3, 1.2]], barrier: [[0, 'plank', 1], [0.1, 'plank', -3, 0.85], [0.2, 'relay', -6]],
   crossout: [[0, 'stroke', 1], [0.08, 'stroke', 0, 1.3], [0.17, 'strokelet']], ducks: [[0.05, 'quack'], [0.5, 'quack', -4, 1.1], [0.62, 'peep', -5]],
   jogger: [[0, 'tomp'], [0.32, 'morning']],
+  mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   squeak: [[0, 'eek']], mower: [[0, 'tock', 1], [0.08, 'whirr', -3]], letterbox: [[0, 'gulp']], leaves: [[0, 'rustle']], cure: [[0, 'tut']], kite: [[0, 'thrum'], [0.12, 'flutter', -4]],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
 };
@@ -58,6 +59,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
+  mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   squeak: ['eek', 'paper'], mower: ['whirr', 'tock'], letterbox: ['gulp', 'flutter', 'hat1'], leaves: ['rustle'], cure: ['ahem', 'tut', 'mmHm'], kite: ['thrum', 'flutter'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
 };
@@ -271,6 +273,30 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     hum.stop(); world.stop(0.02); desk.hushSong(0.012); desk.room(0); hit('proper', MIX.talk, { t: 1.05 });
   }
 
+  /** Version 1.5, band A: what the further things sound like when they do what they do. Each is soft, seldom, and none of them a note. */
+  function farSound(id: ObstacleId, what: string): void {
+    const T = MIX.thing;
+    switch (id) {
+      case 'mattress': if (what !== 'up' && budget.fair('pomf', 4)) hit('pomf', T - 3, { pan: 0.1, rate: 0.95 + 0.1 * rnd() }); break;
+      // Wet cement: one foot into it, slowly. A newspaper: all of it round his head, and paper going when it goes
+      case 'cement': if (what === 'wade' && budget.fair('squelch', 2)) hit('squelch', T - 3, { pan: 0.05, rate: 0.94 + 0.12 * rnd() }); break;
+      case 'newspaper': if (what === 'face' && budget.fair('newsflap', 2)) hit('newsflap', T - 2, { pan: 0.1 }); if (what === 'off' && budget.fair('paper', 3)) hit('paper', T - 6, { pan: -0.2, rate: 1.15 }); break;
+      // A parrot: her word, exactly as she says it, from where she would be. That is the joke: it has no sound of its own until it is pleased with itself, seldom
+      case 'parrot': if (what === 'morning') { hit('morning', T + 2, { pan: 0.3 }); if (budget.fair('flutter', 30)) hit('flutter', T - 8, { t: 1.3, pan: 0.4, rate: 1.3 }); } break;
+      // A garden hose: water finding its way when it twitches, and the whole length of it off the pavement when she pulls
+      case 'hose': if (what === 'twitch' && budget.fair('fsst', 2)) hit('fsst', T - 7, { pan: 0.35 }); if (what === 'tight' && budget.fair('thwap', 1)) hit('thwap', T - 4, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); break;
+      // The neighbour yawns: all of it, once, from where he stands
+      case 'yawn': if (what === 'breath' && budget.fair('haah', 8)) hit('haah', T - 4, { pan: 0.4, rate: 0.94 + 0.12 * rnd() }); break;
+      // A cyclist: her bell, behind him and to the left, where she is
+      case 'cyclist': if (what === 'bell') hit('brring', T - 2, { pan: -0.6, rate: 0.97 + 0.06 * rnd() }); break;
+      // A puddle: both feet in it, and the water that leaves
+      case 'puddle': if (what === 'slide' && budget.fair('splish', 2)) hit('splish', T - 2, { pan: 0.05, rate: 0.94 + 0.12 * rnd() }); break;
+      // A football: a foot on leather, far off. His head on it, nearer; and a child who has seen it, seldom
+      case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
+      default: break;
+    }
+  }
+
   function one(e: GameEvent, all: GameEvent[]): void {
     const T = MIX.thing, a = (t: number, more: HitOptions = {}): HitOptions => ({ t, ...more });
     switch (e.type) {
@@ -310,6 +336,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'squeak': if (e.on) { eeks = 0; hit('paper', T - 6, { pan: 0.2 }); } break; // the parcel is torn open. What the shoe says is said at every other step
       case 'catOff': if (budget.fair('mrow', 6)) hit('mrow', T - 3, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); break;
       case 'catKnock': hit(e.id === 'cone' ? 'tock' : 'bin', T - 7, { pan: 0.55, rate: e.id === 'cone' ? 0.8 : 0.9 }); if (budget.fair('prrt', 40)) hit('prrt', T - 8, a(0.6, { pan: 0.5 })); break;
+      // Version 1.5, band A. A mattress: all of him on it at once, and one spring that has something to say
+      case 'thing': farSound(e.id, e.what); break;
       case 'ducks':
         hit('quack', T - 1, { pan: 0.2 }); hit('tock', T - 9, a(0.62, { rate: 1.9, pan: 0.5 }));
         for (let i = 0; i < 4; i++) hit('peep', T - 4 - i, a(0.2 + i * 0.11, { rate: 0.94 + i * 0.07, pan: 0.2 + i * 0.08 }));

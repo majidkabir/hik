@@ -6,7 +6,7 @@ import { createRandom, type Random } from './random';
 import type { Run } from './run';
 import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
-import { HIC, HOUSE, JOGGER, LID, SKATE, STEP } from './tuning';
+import { CEMENT, HIC, HOUSE, JOGGER, LID, NOBODYS, SKATE, STEP } from './tuning';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
 import { keyMetres } from './visit';
 import { noticeOf } from './nearly';
@@ -47,12 +47,12 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
   }
 
   function onTheStreet(): void {
-    if (run.body.bed || run.body.nearly) return; // nothing to do but laugh
+    if (run.body.bed || run.body.lying || run.body.nearly) return; // nothing to do but laugh
     if (run.body.over && !down && !(plan && run.t >= plan.press) && run.body.over.t >= who.reaction + SURPRISE) { plan = { press: run.t, release: run.t + HIC.tap }; return; } // he sees that there is no pavement, and does the only thing there is
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (q.id === 'jogger' ? JOGGER.speed : 0)); // it is announced at the edge
-    for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q)) sight.set(q.key, t);
-    const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
+    for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q) && (q.id !== 'cyclist' || q.caught !== undefined)) sight.set(q.key, t); // a cyclist is known by her bell
+    const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;
     aim = undefined;
     if (tries && !b.holding && !down && (!plan || t < plan.press)) { const p = tries.street(run); if (p) { plan = p; knew = ''; asked = -9; committed = p.release + 2 * STEP; } }
@@ -114,15 +114,16 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
 }
 /** Where he stands now, whom he will meet, and `ways`: where he can stand behind the first n of them, if a release may be so much early or late. Times are seconds from now. */
 function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
-  const { body: b, street } = run, pace = new Pace(b.x, street.speed);
+  const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
   const start: Foothold = {
     land: b.flying ? b.airFor - b.airT : -b.sinceLand, own: true, press: 0, hics: [],
     hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g) } : { t: -9, hold: 0, height: 0 },
-    pressed: b.holding ? -b.hold : undefined,
+    pressed: b.holding ? b.yawn ?? -b.hold : undefined, quiet: b.yawn,
   };
   if (!b.holding && !b.flying) start.ownAt = b.afters > 0 ? HIC.afterEvery - b.clock : b.water + ownEvery(b.x) - b.clock;
   if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = SKATE.ride - run.ride.t + ownEvery(b.x); // on a board his hiccups rest
-  if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
+  if (b.yawn) start.ownAt = b.yawn + ownEvery(b.x); // yawning, he has none
+  else if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
   const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
   const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one
   return { start, list, ways(n, margin) {

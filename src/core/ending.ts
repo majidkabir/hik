@@ -7,7 +7,7 @@ import { clamp, upSpeed } from './physics';
 import { pickOne } from './random';
 import { getToKnow, say, type Progress, type Run, type Session } from './run';
 import { CURE } from './tuning';
-import { FALL, FRESH, GAP, HIC, KIND, NEARLY, SANDWICH, SLIP, STEP, TEXT } from './tuning';
+import { FALL, GAP, HARMLESS, HIC, KIND, NEARLY, NEW, SANDWICH, SLIP, STEP, TEXT, WORDED } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -52,20 +52,21 @@ export function bank(run: Run, progress: Progress): void {
 }
 
 /** Band B: what he blames. Some further things never end a walk themselves, and have his excuses all the same: he fell over something else while they lasted. */
-function blamed(run: Run, q: Live): Live['id'] {
+function still(run: Run): Live['id'] | undefined {
   if ((run.squeak ?? 0) > 0) return 'squeak'; // the shoe told them he was coming
   if (run.cure && !run.cure.did && run.cure.t < CURE.blames) return 'cure'; // he was given advice, and took it badly
   if ((run.leaves ?? 0) > 0) return 'leaves'; // there were leaves in his eyes
   if (run.posted && run.posted.back === undefined) return 'letterbox'; // his hat is in the post
-  return q.id;
+  return undefined;
 }
 function chooseExcuse(run: Run, s: Session, q: Live): string {
   const seen = s.progress.excuses, x = run.body.x;
   const trick = run.street.at(x).zones.filter(z => x >= z.from && x <= z.to).flatMap(z => z.ids).find(id => EXCUSED.includes(id));
   const special = run.body.slipped ? 'slipped' : trick;
   if (special && (!seen.includes(special) || s.random() < FALL.excuseAgain)) return special;
-  const id = run.t - run.tripped < GAP.stumbled ? 'kerb' : blamed(run, q); // it was really the kerb
-  const lines = Array.from({ length: FRESH[id]?.excuses ?? 2 }, (_, i) => `${id}.${i + 1}`), fresh = lines.filter(id => !seen.includes(id));
+  const blamed = run.blame && run.t - run.blame.t < NEW.blames && HARMLESS.includes(q.id) === false ? run.blame.id : undefined; // one of the further things had just done something to him: it was that
+  const id = run.t - run.tripped < GAP.stumbled ? 'kerb' : still(run) ?? blamed ?? q.id; // it was really the kerb
+  const lines = WORDED.includes(id) ? [`${id}.1`, `${id}.2`, `${id}.3`] : [`${id}.1`, `${id}.2`], fresh = lines.filter(id => !seen.includes(id));
   return pickOne(s.random, fresh.length ? fresh : lines);
 }
 

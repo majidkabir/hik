@@ -37,10 +37,10 @@ describe('the rules of section 6', () => {
   it('leaves the last 10 m before a door clear', () => {
     for (const s of all) for (const t of s.things) if (t.id !== 'jogger') expect(t.x + t.w).toBeLessThanOrEqual(s.door - GAP.beforeDoor + 0.01);
   });
-  it('never has the same thing twice running, except cones', () => {
+  it('never has the same thing twice running, except cones, and letterboxes, which stand in twos', () => {
     for (const s of all) {
       const list = s.things.filter((t, i) => !(s.things[i - 1]?.id === 'washing'));
-      for (let i = 1; i < list.length; i++) if (list[i]!.id !== 'cone') expect(list[i]!.id, where(s)).not.toBe(list[i - 1]!.id);
+      for (let i = 1; i < list.length; i++) if (list[i]!.id !== 'cone' && !list[i]!.gives) expect(list[i]!.id, where(s)).not.toBe(list[i - 1]!.id);
     }
   });
   it('hangs a kerb under every washing line, and from the second night sometimes a hole', () => {

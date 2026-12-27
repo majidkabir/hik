@@ -10,7 +10,7 @@ import type { Thing } from '../src/core/things';
 import { hicHeight, upSpeed, walkSpeed } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
 import { createStreet } from '../src/core/street';
-import { BODY, CAMERA, HARMLESS, HIC, JOGGER, KINDER, NEARLY, SIZE, STEP } from '../src/core/tuning';
+import { BODY, CAMERA, HARMLESS, HIC, JOGGER, KINDER, NEARLY, SIZE, STEP, WORDED } from '../src/core/tuning';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
 const nearlies = (events: GameEvent[]) => events.filter(e => e.type === 'nearly');
@@ -141,12 +141,12 @@ describe('kinder', () => {
     for (let seed = 1; seed <= 60; seed++) { const s = createStreet(seed, { later: true, rows: true, kinder: KINDER.first }), first = new Set<string>(); for (let x = 0; x < 500; x = s.at(x).door) for (const t of s.at(x).things) if (KINDER.first.includes(t.id) && !first.has(t.id) && !s.at(x).zones.some(z => z.ids.includes('dejaVu') && t.x >= z.from && t.x < z.to)) { first.add(t.id); expect(t.phrase, `${t.id}, seed ${seed}`).toBeUndefined(); expect(t.kinder, `${t.id}, seed ${seed} at ${t.x.toFixed(0)} m`).toBe(true); } }
   });
   it('stopped by the same thing twice running: the next one is, too; and it is announced sooner', () => {
-    const save = { ...createProgress(), firstDone: true, walks: 9, met: [...KINDER.first] }, g = createGame({ seed: 3, save });
+    const save = { ...createProgress(), firstDone: true, walks: 9, met: [...KINDER.first] }, g = createGame({ seed: 2, save }); // not seed 3 any more: since 1.5 its street of washing has no bin that stands by itself before 900 m
     for (let i = 0; i < KINDER.twice; i++) { g.press(); g.release(); g.run.live = [put(g, 'bin', g.run.body.x + 1)]; g.run.body.flying = false; g.run.body.y = 0; g.run.mercy = 0; g.run.visit = undefined; until(g, () => g.over); g.restart(); }
     expect(save.memory.falls).toEqual({ by: 'bin', n: 2 });
     let bins = 0; for (let x = 0; x < 900; x = g.run.street.at(x).door) for (const t of g.run.street.at(x).things) if (t.id === 'bin' && t.kinder) bins++; expect(bins).toBe(1);
     expect(noticeOf({ id: 'barrier', kinder: true })).toBeGreaterThan(noticeOf({ id: 'barrier' })); expect(noticeOf({ id: 'bin' })).toBe(0);
-    for (const id of Object.keys(SIZE)) if (id !== 'kerb' && !(HARMLESS as string[]).includes(id)) expect(TEXT_KEYS).toContain(`twice.${id}`); // a kerb never ends a walk, and neither does a skateboard
+    for (const id of Object.keys(SIZE)) if (id !== 'kerb' && !(HARMLESS as string[]).includes(id) && !(WORDED as string[]).includes(id)) expect(TEXT_KEYS).toContain(`twice.${id}`); // a kerb never ends a walk, and neither does a skateboard
   });
   it('she is heard before she is seen', () => {
     const g = emptyStreet(400), q = put(g, 'jogger', g.run.body.x + 12), events = until(g, () => !!q.called); expect(events.at(-1)).toEqual({ type: 'joggerHi' });

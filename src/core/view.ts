@@ -11,8 +11,8 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { SPRINKLER } from './tuning';
-import { BODY, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, SPRINKLER, YAWN } from './tuning';
+import { CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -43,6 +43,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     nextPlace: next.place, nextNight: next.night, placeFrom: spot.from, placeTo: spot.door, doorAt: stretch.door,
     dejaVu: stretch.dejaVu,
     thumb: run.thumb && { x: run.thumb.x, xEnd: run.thumb.xEnd, down: x >= run.thumb.x && x < run.thumb.xEnd },
+    blind: run.paper && clamp(Math.min(1, run.paper.t / NEWS.in) * (1 - (run.paper.off ?? 0))),
     hat: run.hat && { x: lerp(run.hat.wasX, run.hat.x, part), y: lerp(run.hat.wasY, run.hat.y, part), t: run.hat.t, back: run.hat.back },
     slip: run.slip && !run.fallen && !run.home && run.t < run.slip.stays + SLIP.goes ? { key: run.slip.key, vars: run.slip.vars, t: run.t, stays: run.slip.stays } : undefined, // a new fall has an excuse of its own
   };
@@ -78,6 +79,8 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
+    paper: run.paper && { ...run.paper }, yawn: b.yawn, slides: b.slide,
+    lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
     due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
   };
 }
@@ -89,7 +92,7 @@ function hikView(run: Run, x: number, part: number): HikView {
  */
 function dueOf(run: Run, part: number): number | undefined {
   const { body: b, visit, street } = run;
-  if (run.fallen || run.home || rests(run.ride) || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
+  if (run.fallen || run.home || rests(run.ride) || b.yawn || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
   if (untilOwn(b) - b.clock > HIC.feels + STEP) return undefined; // not for a long while
   const gate = visit ? Infinity : gateOf(street.at(b.x).door), every = b.afters > 0 ? (): number => HIC.afterEvery : ownEvery;
   for (let x = b.x, clock = b.clock, over = b.over, steps = 1; (steps - 1) * STEP < HIC.feels; steps++) {
@@ -112,9 +115,10 @@ function postView(run: Run, q: Live): NonNullable<ObstacleView['post']> {
   return { want: done || p ? 0 : q.act, from, eat: done ? clamp(q.caught! / LETTERBOX.eats) : undefined, full: done && q.caught! >= LETTERBOX.eats && !!p && p.back === undefined };
 }
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
+  if (q.id === 'cyclist' && q.caught === undefined) return []; // she is not there until she rings
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
-    key: q.key, id: q.id, x: lerp(q.wasX, q.x, part), w: q.w,
+    key: q.key, id: q.id, x: q.id === 'newspaper' ? (q.off === undefined ? q.x + NEWS.speed * Math.max(0, q.x - body.x - BODY.half) / run.street.speed(body.x) : q.x - NEWS.speed * q.off) : lerp(q.wasX, q.x, part), w: q.w,
     lo: q.id !== 'lamp' ? q.lo : lerp(LAMP.straight, q.lo, shy(q) ? 0 : smooth(q.act)), hi: q.hi, t: q.t,
     y: y || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
     fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
@@ -123,7 +127,14 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     nearly: run.nearly?.q === q ? nearlyView(run) : undefined,
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
-    off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q === run.lain && body.lying ? { guest: clamp(body.lying.t / MATTRESS.lies), at: body.lying.to - q.x } : {}),
+    ...(q.id === 'puddle' && q.caught !== undefined ? { squash: clamp(1 - q.caught / PUDDLE.splash) || undefined, at: q.at, slid: Math.max(0.2, (q.at ?? 0) + PUDDLE.slide - q.w) } : {}),
+    ...(q.id === 'cyclist' && q.flat ? { squash: clamp(1 - q.flat / CYCLIST.wobbles) || undefined, flat: undefined } : {}),
+    ball: q.ball && { x: q.ball.x - q.x, y: q.ball.y, spin: (q.ball.back === undefined ? -11 : 9) * q.ball.t, back: q.ball.back !== undefined || undefined },
+    mood: q.mood && (q.sat ?? 0) < FOOTBALL.cheers ? q.mood : undefined,
+    off: q.off, sat: q.sat, prints: q.prints, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
+    ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),
     ...(q.id === 'mower' && q.caught !== undefined ? { round: ((q.beat ?? 0) + q.caught) % (MOWER.in + MOWER.out) } : {}),
     ...(q.id === 'letterbox' ? { post: postView(run, q) } : {}),
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),

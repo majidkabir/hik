@@ -1,7 +1,7 @@
 // What is kept between visits. If the phone will not keep it, the game still runs.
 import type { GagId, Lang, NearlyId, ObstacleId, SightId, WishId } from '../contract';
 import { createProgress, MEETS, type Progress } from '../core/run';
-import { EVENING, GAG_ORDER, SIGHTS, SIZE } from '../core/tuning';
+import { CEMENT, EVENING, GAG_ORDER, SIGHTS, SIZE } from '../core/tuning';
 import { NEARLY_IDS } from '../core/nearly';
 import { isTonight } from '../content/tonight';
 import type { Deck } from '../core/evening';
@@ -52,7 +52,8 @@ function read(raw: unknown): Save {
   const memory = (m: Record<string, unknown>): Memory => {
     const running = (f: unknown): Memory['falls'] => (isRecord(f) && typeof f.by === 'string' && Object.hasOwn(SIZE, f.by) && count(f.n) ? { by: f.by as ObstacleId, n: count(f.n) } : undefined);
     const falls = running(m.falls), stuck = running(m.stuck); // stuck: from 1.3 on. A save from before has none, and the thumb waits for two more
-    return { woken: count(m.woken), startled: count(m.startled), metres: count(m.metres), threeHats: m.threeHats === true, ...(falls && { falls }), ...(stuck && { stuck }) };
+    const cement = (Array.isArray(m.cement) ? m.cement : []).filter((n): n is number => typeof n === 'number' && n >= 0 && n <= SIZE.cement.w).slice(-CEMENT.most); // from 1.5 on
+    return { woken: count(m.woken), startled: count(m.startled), metres: count(m.metres), threeHats: m.threeHats === true, ...(falls && { falls }), ...(stuck && { stuck }), ...(cement.length && { cement }) };
   };
   save.progress = {
     best: count(raw.best), closest: count(raw.closest) || undefined, missed: count(raw.missed), firstDone: raw.firstDone === true, chain: count(raw.chain), lids: count(raw.lids),

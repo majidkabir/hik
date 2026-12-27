@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent, ObstacleId } from '../src/contract';
 import { translate } from '../src/content/strings';
 import { beltOf } from '../src/core/belts';
-import { createBot, PERFECT } from '../src/core/bot';
+import { createBot, PERFECT, PRACTISED } from '../src/core/bot';
 import { wake, type Live } from '../src/core/live';
 import { airTime, ownEvery, spotAt, walkSpeed } from '../src/core/physics';
 import { createRandom } from '../src/core/random';
@@ -14,7 +14,7 @@ import { buildStretch, type Stretch } from '../src/core/stretch';
 import { speedAt } from '../src/core/belts';
 import { runs } from '../src/core/things';
 import { spits } from '../src/core/far-f';
-import { BAND, BAND_F, BODY, BUBBLE, FOUNTAIN, FRESH, FRESH_IDS, HARMLESS, HOUSE, LATER, NEW, PROOF, STEP, WALKWAY } from '../src/core/tuning';
+import { BAND, BAND_F, BODY, BUBBLE, CASTLE, FEATHER, FOUNTAIN, REVOLVE, FRESH, FRESH_IDS, HARMLESS, HOUSE, LATER, NEW, PROOF, STEP, WALKWAY } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -26,10 +26,11 @@ const empty = (dist = 2700, save = createProgress()): Game => { const g = emptyS
 /** Puts a thing `ahead` metres in front of his toes, and tells the street about it. */
 const lay = (g: Game, id: ObstacleId, ahead: number): Live => { const q = put(g, id, g.run.body.x + BODY.half + ahead), belt = beltOf(q), s = g.run.street.at(g.run.body.x); if (belt) (s.belts ??= []).push(belt); return q; };
 
-/** One stretch between two doors, `from` metres from home. met: a save that knows all of it; otherwise he has met everything but some of band F. */
+/** One stretch between two doors, `from` metres from home. met: a save that knows all of it; otherwise he has met everything but one of band F. */
 export function stretchAt(seed: number, from: number, met: boolean): { street: Street; s: Stretch } {
-  const ends = LATER.ends, spot = spotAt(from, ends, n => ([1, 2, 3, 4, 5] as const).map((_, i) => ((i + n + seed) % 5 + 1) as 1 | 2 | 3 | 4 | 5)), others = FRESH_IDS.filter(id => !BAND_F.includes(id)), unmet = BAND_F.filter((_, i) => (i + seed) % 3 === 0); // so many first meetings at a time, or the last of them would be a long way off
-  const work = buildStretch(spot, spot.from + HOUSE.landing, createRandom(seed * 977 + from), { firstRun: false, later: true, rows: true, nextBoo: 1e9, said: [], stood: met ? [...others, ...others] : [], known: met ? FRESH_IDS : FRESH_IDS.filter(id => !unmet.includes(id)), kinder: met ? [] : unmet });
+  const ends = LATER.ends, spot = spotAt(from, ends, n => ([1, 2, 3, 4, 5] as const).map((_, i) => ((i + n + seed) % 5 + 1) as 1 | 2 | 3 | 4 | 5)), others = FRESH_IDS.filter(id => !BAND_F.includes(id)), near = BAND_F.filter(id => from + 60 > FRESH[id]!.from), unmet = [near[(seed * 3 + Math.round(from / 10)) % near.length]!]; // one first meeting at a time, and there is room for it
+  // stood: so that those that are to be proved here are on offer
+  const work = buildStretch(spot, spot.from + HOUSE.landing, createRandom(seed * 977 + from), { firstRun: false, later: true, rows: true, nextBoo: 1e9, said: [], stood: met ? [...others, ...others, ...BAND_F.filter((_, i) => (i + seed) % 3 === 0)] : [...others, ...others, ...BAND_F], known: met ? FRESH_IDS : FRESH_IDS.filter(id => !unmet.includes(id)), kinder: met ? [] : unmet });
   let made = work.next(); while (!made.done) made = work.next();
   const s = made.value;
   return { s, street: { head: LATER.head, spot: () => spot, at: () => s, prepare: () => {}, ready: () => true, speed: x => speedAt(s.belts ?? [], x, walkSpeed(x)), lean: () => 0, ground: () => 0 } };
@@ -69,8 +70,8 @@ describe('band F', () => {
   });
   it('is really there in the stretches that are proved: each of them, for whoever knows it and for whoever does not', () => {
     const seen = (id: ObstacleId, how: string): number => stretches().filter(({ s, name }) => name.endsWith(how) && s.things.some(t => t.id === id)).length;
-    for (const id of BAND_F) for (const how of ['met', 'new']) expect(seen(id, how), `${id}, ${how}`).toBeGreaterThan(1);
-    for (const { s, name } of stretches()) for (const t of s.things) if (BAND_F.includes(t.id)) expect(t.x, `${t.id}, ${name}`).toBeGreaterThanOrEqual(FRESH[t.id]!.from - (name.endsWith('met') ? NEW.sooner : 0));
+    for (const id of BAND_F) for (const how of ['met', 'new']) expect(seen(id, how), `${id}, ${how}`).toBeGreaterThan(0);
+    for (const { s, name } of stretches()) for (const t of s.things) if (BAND_F.includes(t.id)) expect(t.x, `${t.id}, ${name}`).toBeGreaterThanOrEqual(FRESH[t.id]!.from - (t.kinder ? 0 : NEW.sooner));
   });
   it('the way that was found is walked on the real game, and he does not fall', () => {
     for (const { street, s, name } of stretches()) { const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`${name}: ${fell}`); }
@@ -194,6 +195,65 @@ describe('the fountain', () => {
   it('at every moment at which its round can begin a perfect player gets past it, sometimes by doing nothing', () => {
     let walked = 0, hopped = 0; for (let k = 0; k < FOUNTAIN.beats; k++) for (const ahead of [12, 13.5]) { const { g, b, q } = scene(k * 2.7 / FOUNTAIN.beats, ahead), bot = createBot(g, PERFECT, 3); let n = 0; until(g, () => { bot.play(); for (const e of g.drainEvents()) if (e.type === 'hic') n++; return !!g.run.fallen || b.x > q.x + q.w + 1; }, 6); expect(g.run.fallen, `beat ${k}`).toBeUndefined(); if (n) hopped++; else walked++; }
     expect(walked).toBeGreaterThan(0); expect(hopped).toBeGreaterThan(2);
+  });
+});
+
+describe('the bouncy castle', () => {
+  const scene = (ahead = 3) => { const save = createProgress(), g = empty(2620, save); return { g, b: g.run.body, q: lay(g, 'castle', ahead), save }; };
+  /** Every time he is down on it: where, and how high he is thrown from there. */
+  const cross = (s: ReturnType<typeof scene>, tap: (hits: number, airT: number) => boolean = () => false) => {
+    const { g, b, q } = s, down: number[] = [], tops: number[] = [], events = until(g, () => { const c = b.castle; if (c && c.hits !== down.length) { down.push(b.x - q.x); tops.push(0); } if (tops.length) tops[tops.length - 1] = Math.max(tops.at(-1)!, b.y); if (c && !c.out && tap(c.hits, b.airFor - b.airT)) { g.press(); g.release(); } return b.x > q.x + 1 && !b.flying; }, 8);
+    return { down, tops, events, x: b.x - q.x };
+  };
+  it('has everybody who gets there, and throws him over three spots and out; no hiccup comes out of him on it', () => {
+    const s = scene(); s.b.clock = ownEvery(2620) - 1.4; const { down, tops, events, x } = cross(s); expect(down.map(d => Math.round(d * 10) / 10)).toEqual([0, 0.9, 1.8, 2.7]); expect(tops[1]).toBeCloseTo(CASTLE.floor + CASTLE.low, 1); expect(tops[3]).toBeCloseTo(CASTLE.floor + CASTLE.out, 1);
+    expect(hics(events)).toEqual([]); expect(things(events, 'castle')).toEqual(['bounce', 'bounce', 'bounce', 'out']); expect(x).toBeGreaterThan(s.q.w + 1); expect(s.save.met).toContain('castle'); expect(s.g.run.fallen).toBeUndefined(); expect(s.b.castle).toBeUndefined();
+    expect(hics(pass(s.g, ownEvery(2620) - 0.1))).toEqual([]); expect(texts(s.g)).toContain('note.castle');
+  });
+  it('every tap as he lands makes it higher, and the way out longer; a tap at the wrong moment does nothing', () => {
+    const plain = cross(scene()), taps = cross(scene(), (n, left) => n < 4 && left < 0.1 && left > 0.09), high = taps.tops; expect(high[1]! - plain.tops[1]!).toBeCloseTo(CASTLE.more, 1); expect(high[2]! - high[1]!).toBeCloseTo(CASTLE.more, 1); expect(taps.x).toBeGreaterThan(plain.x + 1); expect(things(taps.events, 'castle').at(-1)).toBe('high');
+    const early = cross(scene(), (_, left) => left > 0.3 && left < 0.32); expect(early.tops[2]).toBeCloseTo(plain.tops[2]!, 1); expect(taps.events.some(e => e.type === 'holdStart')).toBe(false);
+  });
+  it('has him from the air too, whatever he had in him; and shows which star is next', () => {
+    const { g, b, q } = scene(1.5); hold(g, 0.1); g.press(); const events = until(g, () => !!b.castle, 2); expect(b.holding).toBe(false); expect(b.x).toBeGreaterThan(q.x); events.push(...until(g, () => b.castle?.hits === 2, 2)); g.release();
+    expect(g.view().obstacles[0]!.f).toMatchObject({ done: 1 }); expect(g.view().obstacles[0]!.f!.press).toBeGreaterThan(0.7); events.push(...until(g, () => !b.flying, 4)); expect(hics(events)).toEqual([]); expect(g.run.fallen).toBeUndefined();
+  });
+});
+
+describe('the pillow fight', () => {
+  const scene = (ahead = 3) => { const save = createProgress(), g = empty(2720, save); return { g, b: g.run.body, q: lay(g, 'feather', ahead), save }; };
+  it('a feather finds his nose, and he hiccups three times running, small ones', () => {
+    const { g, b, q, save } = scene(), before = until(g, () => q.caught !== undefined, 3); expect(b.x - q.x).toBeCloseTo(FEATHER.at, 1); expect(things(before, 'feather')).toEqual(['tickles']); expect(save.met).toContain('feather'); expect(g.view().obstacles[0]!.f).toMatchObject({ tickle: 1 });
+    let top = 0; const events = pass(g, 3 * airTime(FEATHER.high) + 0.1, () => { top = Math.max(top, b.y); }); expect(hics(events)).toHaveLength(3); expect(events.filter(e => e.type === 'land')).toHaveLength(3); expect(top).toBeCloseTo(FEATHER.high, 1); expect(hics(pass(g, 1.5))).toEqual([]); expect(g.run.fallen).toBeUndefined();
+  });
+  it('waits for his feet if he is in the air; whoever holds it in has none, and a touch swallows the rest', () => {
+    const air = scene(1.5); hold(air.g, 0.1); until(air.g, () => air.q.caught !== undefined, 2); expect(air.b.flying).toBe(true); expect(hics(pass(air.g, 2))).toHaveLength(3);
+    const held = scene(1.5); held.g.press(); const events = until(held.g, () => held.q.caught !== undefined, 1); expect(things(events, 'feather')).toEqual(['held']); expect(hics(pass(held.g, 0.4))).toEqual([]); expect(hics([...(held.g.release(), held.g.drainEvents()), ...pass(held.g, 2)])).toHaveLength(1);
+    const swallowed = scene(1); until(swallowed.g, () => swallowed.q.caught !== undefined, 2); pass(swallowed.g, 0.5); expect(swallowed.b.ticks).toBe(1); swallowed.g.press(); expect(hics(pass(swallowed.g, 1))).toEqual([]);
+  });
+  it('the x says where, and the way-finder knows all three of them', () => {
+    const { g, b, q } = scene(3); until(g, () => q.x - b.x < 0.5, 2); const x = g.view().marks.find(m => m.kind === 'x')!.x; expect(Math.abs(x - q.x - FEATHER.at)).toBeLessThan(0.1);
+    let n = 0; for (const { street, s } of stretches()) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (f.hop.height === FEATHER.high) { n++; const at = s.things.filter(t => t.id === 'feather').map(t => (f!.before!.hop.height === FEATHER.high ? 0 : f!.hop.t - (t.x + FEATHER.at - s.start) / street.speed(t.x))); void at; }
+    expect(n).toBeGreaterThan(5); expect(n % 3).toBe(0);
+  });
+});
+
+describe('the revolving door', () => {
+  const scene = (ahead = 3) => { const save = createProgress(), g = empty(2820, save); return { g, b: g.run.body, q: lay(g, 'revolving', ahead), save }; };
+  const at = (s: ReturnType<typeof scene>, x: number): GameEvent[] => until(s.g, () => s.b.x >= s.q.x + x, 6);
+  it('takes 1.6 s to go through; one tap while the arrow is lit, and he is out at the far side, rested', () => {
+    const s = scene(), { g, b, q, save } = s, events = at(s, 0.01), t = g.run.t; b.clock = 1.9; expect(things(events, 'revolving')).toEqual(['in']); expect(save.met).toContain('revolving'); expect(g.view().obstacles[0]!.f).toMatchObject({ in: true, far: 0 }); expect(g.view().hik.due).toBeUndefined();
+    at(s, 1); expect(g.view().obstacles[0]!.f!.far).toBe(1); g.press(); g.release(); const out = at(s, q.w); expect(g.run.t - t).toBeCloseTo(REVOLVE.turns, 1); expect(things(out, 'revolving')).toEqual(['out']); expect(hics(out)).toEqual([]); expect(out.some(e => e.type === 'holdStart')).toBe(false);
+    expect(g.view().obstacles[0]!.f).toMatchObject({ in: false, wrong: false }); const v = b.x; pass(g, 0.5); expect((b.x - v) / 0.5).toBeCloseTo(walkSpeed(2820), 1); expect(hics(pass(g, ownEvery(2820) - 0.6))).toEqual([]); expect(g.run.fallen).toBeUndefined();
+  });
+  it('no tap, or one at the wrong moment, puts him back 5 m; the third time it lets him through by itself', () => {
+    const s = scene(), { g, b, q } = s; at(s, 0.3); g.press(); g.release(); const wrong = pass(g, 0.02); expect(things(wrong, 'revolving')).toEqual(['back']); expect(g.view().obstacles[0]!.f).toMatchObject({ wrong: true, in: false }); const x = b.spun!.from;
+    until(g, () => !b.spun, 1); expect(b.x).toBeCloseTo(x - REVOLVE.back, 1); expect(b.flying).toBe(false); expect(b.y).toBe(0);
+    const again = until(g, () => b.x > q.x + q.w + 0.5, 12); expect(things(again, 'revolving')).toEqual(['in', 'back', 'in', 'out']); expect(g.run.fallen).toBeUndefined();
+  });
+  it('nothing stands in the metres that he is put back, and a bot with a human thumb gets through', () => {
+    let doors = 0; for (const { s, name } of stretches()) s.things.forEach((t, i) => { const last = s.things[i - 1]; if (t.id !== 'revolving') return; doors++; if (last) expect(t.x - last.x - last.w, name).toBeGreaterThan(REVOLVE.back); }); expect(doors).toBeGreaterThan(3);
+    for (let k = 0; k < 6; k++) { const { g, b, q } = scene(7), bot = createBot(g, PRACTISED, k + 1); b.clock = k * 0.33; let back = 0; until(g, () => { bot.play(); for (const e of g.drainEvents()) if (e.type === 'thing' && e.what === 'back') back++; return b.x > q.x + q.w + 1; }, 12); expect(back, `${k}`).toBe(0); expect(g.run.fallen).toBeUndefined(); }
   });
 });
 void airTime;

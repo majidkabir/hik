@@ -12,6 +12,9 @@ import { BAND, BODY } from '../core/tuning';
 /** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: seconds after that at which his own hiccup is due. bot: a perfect player does the rest. set: what else they need. */
 interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: number; bot?: boolean; set?(list: Live[], game: Game): void }
 const SCENES: Record<string, Scene> = {
+  castle: { things: [['castle', 6]] }, 'castle.taps': { things: [['castle', 6]], touches: [[1.9, 0.05], [2.5, 0.05], [3.05, 0.05]] },
+  feather: { things: [['feather', 6]] },
+  revolving: { things: [['revolving', 6]], bot: true }, 'revolving.wrong': { things: [['revolving', 5]] },
   band: { things: [['band', 9.5], ['band', 16], ['band', 24.3]], bot: true, set: list => list.forEach((q, i) => { q.who = (['flute', 'drum', 'tuba'] as const)[i]!; ({ w: q.w, hi: q.hi } = BAND[q.who]); }) },
   fountain: { things: [['fountain', 8]], bot: true, set: ([q]) => { q!.beat = 0.2; } }, 'fountain.wet': { things: [['fountain', 8]], set: ([q]) => { q!.beat = 0.2; } },
   bubble: { things: [['bubble', 5]], own: 1.2 }, // his own hiccup comes in it, and he goes up until it pops

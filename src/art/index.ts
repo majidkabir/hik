@@ -12,7 +12,7 @@ import { hatThief, onBoard } from './further';
 import { inCart, onTheSofa, withHim } from './further-b';
 import { bellSign, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { leavesOver, shoeOn } from './further-c';
-import { liftF, poseF, skin } from './far-f';
+import { inDoor, liftF, poseF, skin } from './far-f';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
@@ -122,6 +122,7 @@ export function createArt(): Art {
     const obstacle = (ob: ObstacleView): void => {
       if (dance && ob.id === 'jogger' && ob.nearly) return; // she is drawn with him
       if (h.cart && !h.fall && ob.key === h.cart.key) return; // band B: so is the trolley that he sits in
+      if (ob.id === 'revolving' && ob.f?.in && !h.fall) return;
       if (h.sofa && !h.fall && ob.key === h.sofa.key) return; // and the sofa that he is carried on
       if (ob.nearly?.id === 'belly' && ob.nearly.p < 1 && ob.id !== 'crossout') ob = { ...ob, squash: 1 - ob.nearly.p };
       if (ob.gone) { if (ride && ride.t < 0.055 && Math.abs(ob.x + ob.w / 2 - h.x) < 0.8) ob = { ...ob, gone: false, squash: 1 }; else return; } const x = sx(cam, ob.x), w = ob.w * ppm;
@@ -177,6 +178,7 @@ export function createArt(): Art {
     const couch = h.sofa && !h.fall ? v.obstacles.find((q) => q.key === h.sofa!.key) : undefined; if (couch) inCart(pose, h.sofa!, v.t, still); // or on it
     if (h.yawn && !h.fall) yawning(pose, h.yawn, v.t, still);
     if (h.slides && !h.fall && h.mode === 'walk') sliding(pose, h.slides, v.t, still);
+    const indoors = h.fall ? undefined : v.obstacles.find((q) => q.id === 'revolving' && q.f?.in); // band F: he is in the revolving door
     const over = h.lies && !h.fall ? lying(pose, h.lies, still) : 0; // version 1.5: he lies on a mattress
     if (v.house && v.house.phase !== 'behind' && !asleep) {
       if (home) there = himAt(v, pose); const q = home ? { y: there!.y, dx: there!.x + v.house.x - h.x, hide: !there!.pose || there!.inside, cut: undefined } : visitPose(pose, v, v.house, still); hikY = q.y; hikDx = q.dx; hide = q.hide; cut = q.cut; if (eve === 'swapped') { hikY = h.y; hikDx = fallDx; hide = false; cut = undefined; }
@@ -200,6 +202,7 @@ export function createArt(): Art {
       const ahead = eve === 'swapped' ? undefined : hatAhead(h), partner = dance && v.obstacles.find((q) => q.id === 'jogger' && q.nearly);
       if (dance && partner) atM(dance.x + dance.w / 2 + (h.x - dance.x - dance.w / 2) * smooth(dance.p), 0, () => twice(hl, true, 501 + step * 29, () => waltz(p, dance, pose, lw, still, (turned, arms) => { const c = p.ctx; c.save(); if (turned) c.scale(-1, 1); c.translate(-25, 0); inHerPen(() => jogger(p, partner, { ...env(hl), t: partner.t }, arms)); c.restore(); }, inHerPen)));
       else if (couch) atM(couch.x, 0, () => twice(hl, true, 501 + step * 29, () => onTheSofa(p, couch, env(hl), h.sofa!.t, h.x - couch.x, self)));
+      else if (indoors) atM(indoors.x, 0, () => twice(hl, true, 501 + step * 29, () => inDoor(p, indoors, env(hl, indoors), h.x - indoors.x, () => { ctx.translate(0, -hikY * 100); self(); })));
       else if (cart) atM(cart.x, 0, () => twice(hl, true, 501 + step * 29, () => withHim(p, cart, env(hl), self))); // the far side of the basket, he, the near side
       else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => { if (h.board?.back && !h.fall) ctx.scale(-1, 1); if (over) { ctx.translate(0, -13 * Math.abs(over)); if (over < 0) ctx.scale(-1, 1); ctx.rotate(over); } self(); }, h.big ? 3.2 : 0)); // backwards: he looks where he has been
       if (v.hat && !h.fall) { const fl = v.hat; atM(fl.x, fl.y, () => twice(hl, true, 83 + step * 7, () => hatThief(p, fl, lw, still, () => hatOn(p, lw, 0)))); }
@@ -222,7 +225,7 @@ export function createArt(): Art {
     if (v.nextDoor !== undefined && v.nextDoor > 1.5 && v.house && o.tr('nextDoor') !== 'nextDoor') say(ctx, o.tr('nextDoor'), sx(cam, v.house.x + 0.5), cam.ground - 1.55 * ppm, 23 * (o.w / 390), o.w);
     if (h.paper && !h.fall) { const pa = h.paper; atM(h.x + hikDx, hikY, () => twice(lookAt(sx(cam, h.x)), true, 87 + step * 3, () => paperOn(p, pa, lw, v.t, still))); } // version 1.5: yesterday's paper, on his face
     if (v.blind && !h.fall) blindfold(ctx, sx(cam, h.x + 0.75), o.w, o.h, v.blind);
-    for (const q of v.obstacles) if (q.id === 'bubble' && q.f?.y !== undefined) atM(q.x, 0, () => twice(lookAt(sx(cam, q.x)), false, 93 + step * 13, () => skin(p, q, env(hl, q)))); // band F: the bubble is all round him
+    for (const q of v.obstacles) if ((q.id === 'bubble' || q.id === 'feather') && q.f?.y !== undefined) atM(q.x, 0, () => twice(lookAt(sx(cam, q.x)), false, 93 + step * 13, () => skin(p, q, env(hl, q)))); // band F: the bubble is all round him, and the feather is in front of his nose
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture

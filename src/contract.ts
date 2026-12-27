@@ -8,7 +8,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain'; // band F, from 2500 m (core/far-f.ts)
+  | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving'; // band F, from 2500 m (core/far-f.ts)
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -107,6 +107,9 @@ export interface FarF {
   len?: number;          // carpet: metres of it that are unrolled
   hikX?: number; wobble?: number; // plank: where he walks on it, metres from its near end; 0..1, how much it swings after somebody hiccuped on it
   who?: 'flute' | 'drum' | 'tuba'; awe?: number; beat?: number; // band: which of them this is; 1 once he has gone over; seconds, the same for all of them, so that they are in step
+  spot?: 0 | 1 | 2; press?: number; done?: number; // castle: the star he came down on last, 0..1 how deep it is pressed, and how many of the three are used
+  tickle?: number;       // feather: 1 while it is at his nose. `from`, `y`: where it is, metres from the window's left edge and above the pavement
+  turn?: number; far?: number; in?: boolean; spat?: number; wrong?: boolean; // revolving: radians; 1 while the arrow is lit (tap now); he is in it; 1..0 after it has put him out; and that was the wrong side
   jets?: [number, number, number]; // fountain, for each frog: up to 0.2 it fills its cheeks, above that its jet, which is in the way
   y?: number; pop?: number; from?: number; // bubble, once it has taken him up: metres from the pavement to its underside; 0..1 through popping; where its pot stands, metres from its front edge now
 }

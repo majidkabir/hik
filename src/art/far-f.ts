@@ -8,6 +8,9 @@ import type { Base } from './further/kit';
 import * as band from './further/band';
 import * as bubble from './further/bubble';
 import * as carpet from './further/carpet';
+import * as castle from './further/castle';
+import * as feather from './further/feather';
+import * as revolving from './further/revolving';
 import * as fountain from './further/fountain';
 import * as plank from './further/plank';
 import * as walkway from './further/walkway';
@@ -24,13 +27,21 @@ export function bandF(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'carpet': { const c = p.ctx; c.save(); c.translate(o.w * 100, 0); underCarpet(p, (o.f?.len ?? o.w) * 100, e); carpet.draw(c, { ...base(p, o, e), lw: e.lw * 0.5, full: o.w, len: o.f?.len, on: o.act }); c.restore(); return true; } // it is fixed at its far end
     case 'band': band.draw(p.ctx, { ...base(p, o, e), t: o.f?.beat ?? o.t, who: o.f?.who, awe: o.f?.awe }); return true;
     case 'fountain': fountain.draw(p.ctx, { ...base(p, o, e), jets: o.f?.jets }); return true;
+    case 'castle': castle.draw(p.ctx, { ...base(p, o, e), spot: o.f?.spot, press: o.f?.press, done: o.f?.done }); return true;
+    case 'feather': { const c = p.ctx, b = base(p, o, e); feather.draw(c, { ...b, mode: 'window' }); return true; } // the feather itself is drawn over him (skin)
+    case 'revolving': revolving.draw(p.ctx, { ...base(p, o, e), turn: o.f?.turn, far: o.f?.far, spat: o.f?.spat, wrong: o.f?.wrong }); return true;
     case 'plank': plank.draw(p.ctx, { ...base(p, o, e), len: o.w, hikX: o.f?.hikX, wobble: o.f?.wobble }); return true;
     case 'bubble': { const c = p.ctx, up = o.f?.y !== undefined; c.save(); c.translate(o.w * 50 + (o.f?.from ?? 0) * 100, 0); bubble.draw(c, { ...base(p, o, e), pot: true, pop: up ? 1 : 0 }); c.restore(); return true; } // once it is up, only its pot is left here
     default: return false;
   }
 }
-/** The bubble that he is in, or that was round him a moment ago. Origin: the pavement under its front edge. */
-export function skin(p: Pen, o: ObstacleView, e: Env): void { const c = p.ctx; c.save(); c.translate(o.w * 50, 0); bubble.draw(c, { ...base(p, o, e), y: o.f!.y, pop: o.f!.pop }); c.restore(); }
+/** The revolving door with him in it, between the wings behind him and those in front. `at`: how far in he is, metres. */
+export function inDoor(p: Pen, o: ObstacleView, e: Env, at: number, him: () => void): void { revolving.draw(p.ctx, { ...base(p, o, e), turn: o.f?.turn, far: o.f?.far, inside: () => { const c = p.ctx; c.save(); c.translate(at * 100, 0); him(); c.restore(); } }); }
+/** What is drawn over him: the bubble that he is in, or that was round him a moment ago; the feather that is looking for his nose. Origin: the pavement under its front edge. */
+export function skin(p: Pen, o: ObstacleView, e: Env): void {
+  const c = p.ctx; c.save(); if (o.id === 'feather') { c.translate((o.f!.from ?? 0) * 100, 0); feather.draw(c, { ...base(p, o, e), mode: 'feather', y: o.f!.y, tickle: o.f!.tickle }); c.restore(); return; }
+  c.translate(o.w * 50, 0); bubble.draw(c, { ...base(p, o, e), y: o.f!.y, pop: o.f!.pop }); c.restore();
+}
 /** The carpet seen a little from above: the drawing has only its edge, and that is not red enough for anybody. */
 function underCarpet(p: Pen, len: number, e: Env): void {
   if (len < 4) return;

@@ -24,6 +24,7 @@ export interface Live extends Thing {
   gone: boolean;          // a cone that is on his head now
   shoved?: number;        // first run: seconds since it said sorry
   shovedFrom: number;
+  tries?: number;         // band F, a revolving door: how often it has put him out at the wrong side
   passed: boolean;
   called?: boolean;       // she has said good morning from round the corner
   nearest: number;        // smallest distance between the two while they were at the same place

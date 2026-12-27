@@ -98,7 +98,7 @@ function hikView(run: Run, x: number, part: number): HikView {
  */
 function dueOf(run: Run, part: number): number | undefined {
   const { body: b, visit, street } = run;
-  if (run.fallen || run.home || rests(run.ride) || b.yawn || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
+  if (run.fallen || run.home || rests(run.ride) || b.yawn || b.ticks || b.inside || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
   if (untilOwn(b) - b.clock > HIC.feels + STEP) return undefined; // not for a long while
   const gate = visit ? Infinity : gateOf(street.at(b.x).door), every = b.afters > 0 ? (): number => HIC.afterEvery : ownEvery;
   for (let x = b.x, clock = b.clock, over = b.over, steps = 1; (steps - 1) * STEP < HIC.feels; steps++) {

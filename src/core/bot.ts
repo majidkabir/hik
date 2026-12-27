@@ -50,12 +50,12 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
   }
 
   function onTheStreet(): void {
-    if (run.body.bed || run.body.lying || run.body.nearly || run.body.float !== undefined) return; // nothing to do but laugh
+    if (run.body.bed || run.body.lying || run.body.nearly || run.body.float !== undefined || run.body.ticks || run.body.spun || (run.body.castle && !run.body.castle.out)) return; // nothing to do but laugh
     if (run.body.over && !down && !(plan && run.t >= plan.press) && run.body.over.t >= who.reaction + SURPRISE) { plan = { press: run.t, release: run.t + HIC.tap }; return; } // he sees that there is no pavement, and does the only thing there is
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (runs(q.id) ? JOGGER.speed : 0)); // it is announced at the edge
     for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q) && (q.id !== 'cyclist' || q.caught !== undefined)) sight.set(q.key, t); // a cyclist is known by her bell
-    const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
+    const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && !(q.id === 'revolving' && q.called) && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;
     aim = undefined;
     if (tries && !b.holding && !down && (!plan || t < plan.press)) { const p = tries.street(run); if (p) { plan = p; knew = ''; asked = -9; committed = p.release + 2 * STEP; } }

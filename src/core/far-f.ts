@@ -3,8 +3,8 @@
 import type { FarF } from '../contract';
 import { fly, type Body } from './body';
 import type { Live } from './live';
-import { clamp, lerp } from './physics';
-import { BODY, BUBBLE, CARPET, FOUNTAIN, HIC, PLANK, STEP } from './tuning';
+import { clamp, lerp, smooth, upSpeed } from './physics';
+import { BODY, BUBBLE, CARPET, CASTLE, FEATHER, FOUNTAIN, HIC, PLANK, REVOLVE, STEP } from './tuning';
 
 /** What has just happened, once, for whoever wants to know: the thing, and what it did. */
 export type Told = (q: Live, what: string) => void;
@@ -32,6 +32,39 @@ export function takenUp(live: readonly Live[], b: Body): Live | undefined {
   q.harmless = q.called = true; q.lay = q.x; b.float = 0; b.flying = true; b.slipped = false; b.airT = 0; b.airFor = BUBBLE.lasts; b.y = 0; b.vy = BUBBLE.rises;
   return q;
 }
+/** Is anything carrying him already? */
+const busy = (b: Body): boolean => !!(b.bed || b.lying || b.nearly || b.castle || b.inside || b.spun) || b.float !== undefined;
+/** Whatever he had in him stays there. */
+function empty(b: Body): void { b.holding = false; b.waiting = 0; b.afters = 0; b.ticks = undefined; b.head = 0; b.slipped = false; }
+
+/** A finger has come down on the bouncy castle: a moment before he lands, or just after. */
+export function tapOn(c: NonNullable<Body['castle']>, airT: number): void { if (c.hits && airT <= CASTLE.late && c.tap > CASTLE.tap) c.taps++; else c.tap = 0; }
+/** He is down on it, and on to the next spot; or out of it, after the last. Every bounce takes as long as its place asks for, however high it is. */
+export function bounceOn(b: Body): void {
+  const c = b.castle!, at = b.x - c.x, next = CASTLE.spots.find(s => s > at + 0.3); c.hits++;
+  if (c.tap <= CASTLE.tap) c.taps++; c.tap = 99;
+  if (next === undefined) { const up = upSpeed(CASTLE.out + CASTLE.more * c.taps); c.out = true; b.head = 0; fly(b, CASTLE.floor, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * CASTLE.floor)) / HIC.gravity); return; }
+  const time = (next - at) / CASTLE.speed, g = 8 * (CASTLE.low + CASTLE.more * c.taps) / time ** 2;
+  fly(b, b.y, (CASTLE.floor - b.y) / time + g * time / 2, g, time);
+}
+/** Out at the wrong side of the revolving door, and five metres back. */
+export function spinBack(b: Body): void {
+  const s = b.spun!; s.t += STEP; const k = clamp(s.t / REVOLVE.spins); b.airT = s.t; b.x = lerp(s.from, s.to, smooth(k)); b.y = 0.3 * Math.abs(Math.sin(2 * Math.PI * k));
+  if (k >= 1) { b.spun = undefined; b.flying = false; b.y = 0; b.vy = 0; b.clock = 0; b.sinceLand = 0; }
+}
+function door(q: Live, b: Body, tell: Told): void {
+  if (q.off !== undefined) q.off += STEP;
+  const within = over(q, b);
+  if (within && !b.spun && !q.harmless && !busy(b)) { empty(b); b.inside = {}; q.did = undefined; tell(q, 'in'); }
+  q.act = b.inside && within ? 1 : 0;
+  if (!b.inside || q.harmless) return;
+  const at = b.x - q.x, lit = at >= REVOLVE.lit[0] && at <= REVOLVE.lit[1], out = !within;
+  b.clock = 0; b.waiting = 0;
+  if (b.inside.tap && lit) q.called = true; // he will come out at the far side
+  if (out && (q.called || b.cured > 0 || (q.tries ?? 0) >= REVOLVE.tries)) { b.inside = undefined; q.harmless = true; q.did = true; q.off = 0; tell(q, 'out'); return; }
+  if (!out && (!b.inside.tap || lit || q.called)) { b.inside.tap = false; return; }
+  b.inside = undefined; q.tries = (q.tries ?? 0) + 1; q.did = false; q.off = 0; q.act = 0; b.spun = { t: 0, from: b.x, to: b.x - REVOLVE.back }; b.flying = true; b.airT = 0; b.airFor = REVOLVE.spins; b.y = 0; b.vy = 1; tell(q, 'back');
+}
 export function floatOn(b: Body): void {
   b.float! += STEP; b.airT = b.float!; b.y += BUBBLE.rises * STEP;
   if (b.float! >= BUBBLE.lasts - 1e-9) pop(b);
@@ -52,6 +85,17 @@ export function doesF(live: readonly Live[], b: Body, tell: Told): void {
       if (q.caught === undefined) { if (q.away || q.x - b.x - BODY.half > FOUNTAIN.wakes) break; q.caught = 0; } else q.caught += STEP;
       FOUNTAIN.at.forEach((_, i) => { if (spits(i, q.beat ?? 0, q.caught!) && !spits(i, q.beat ?? 0, q.caught! - STEP) && b.x < q.x + q.w) tell(q, 'jet'); });
       break;
+    case 'castle':
+      if (!q.harmless && !busy(b) && over(q, b) && (!b.flying || (b.vy <= 0 && b.y <= CASTLE.floor))) { q.harmless = q.called = true; empty(b); b.castle = { x: q.x, taps: 0, tap: 99, hits: 0 }; if (!b.flying) { b.flying = true; b.y = 0; } bounceOn(b); }
+      if (q.called && b.castle && q.sat !== b.castle.hits) { q.sat = b.castle.hits; tell(q, b.castle.out ? (b.castle.taps >= 3 ? 'high' : 'out') : 'bounce'); }
+      break;
+    case 'feather': // it is at his nose
+      if (q.caught !== undefined) { q.caught += STEP; break; }
+      if (q.away || b.x < q.x + FEATHER.at) break;
+      q.caught = 0; if (busy(b) || b.cured > 0) break;
+      if (b.holding) { tell(q, 'held'); break; }
+      b.ticks = FEATHER.times; b.afters = 0; tell(q, 'tickles'); break;
+    case 'revolving': door(q, b, tell); break;
     case 'walkway': if (over(q, b) !== q.act > 0) { q.act = q.act ? 0 : 1; if (q.act) tell(q, 'on'); } break;
     case 'carpet': { // his own hiccups rest while he is on it
       if (q.caught === undefined && q.x - b.x - BODY.half < CARPET.starts) { q.caught = 0; tell(q, 'unrolls'); }
@@ -65,6 +109,13 @@ export function doesF(live: readonly Live[], b: Body, tell: Told): void {
 export function viewF(q: Live, b: Body, t: number): FarF | undefined {
   switch (q.id) {
     case 'carpet': return { len: q.w * clamp((CARPET.starts - (q.x - b.x - BODY.half)) / (CARPET.starts - CARPET.ends)) };
+    case 'castle': { const c = q.called ? b.castle : undefined, hits = q.sat ?? 0; return { spot: Math.max(0, hits - 2) as 0 | 1 | 2, press: c && hits > 1 ? clamp(1 - b.airT / 0.18) : 0, done: Math.max(0, hits - 1) }; }
+    case 'feather': { // out of the window, down to his nose, and then it has had enough
+      const s = q.caught, k = clamp((FEATHER.falls - (q.x + FEATHER.at - b.x)) / FEATHER.falls), gone = s === undefined ? 0 : Math.max(0, s - 1.1);
+      if (k <= 0 || gone > 1.5) return undefined;
+      return { from: lerp(FEATHER.at, b.x + 0.2 - q.x, k * k) - gone * 1.5, y: lerp(2.3, b.y + 0.6, k) + (s === undefined ? 0 : gone * 0.3), tickle: s === undefined || !b.ticks && s > 1.1 ? 0 : 1 };
+    }
+    case 'revolving': { const at = b.x - q.x, lit = !!b.inside && q.act > 0 && (q.called || (at >= REVOLVE.lit[0] && at <= REVOLVE.lit[1])); return { turn: t * 2.4, far: lit ? 1 : 0, in: q.act > 0, spat: q.off === undefined ? undefined : clamp(1 - q.off / 0.7), wrong: q.did === false }; }
     case 'band': return { who: q.who ?? 'tuba', awe: q.passed ? 1 : 0, beat: t };
     case 'fountain': return { jets: [jet(q, 0), jet(q, 1), jet(q, 2)] };
     case 'plank': return { hikX: q.act && b.y <= 0 ? b.x - q.x : undefined, wobble: q.off === undefined ? 0 : clamp(1 - q.off / PLANK.wobbles) };

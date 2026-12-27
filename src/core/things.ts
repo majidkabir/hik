@@ -1,6 +1,6 @@
 // What stands on the street, as the generator plans it. How it behaves while Hik passes is in live.ts.
 import type { FetchId, ObstacleId, PickupId, TrickId } from '../contract';
-import type { Size } from './tuning';
+import type { BandPlayer, Size } from './tuning';
 
 export interface Thing extends Size {
   key: number; id: ObstacleId;
@@ -18,7 +18,11 @@ export interface Thing extends Size {
   beat?: number;        // version 1.4, a sprinkler: how far into its round it is when it begins, seconds
   cats?: boolean;       // version 1.4: what stands behind a cat, and is knocked flat if the cat is sent off. A cone that is the cat's does not pass a hiccup on
   posted?: boolean;     // band B: a cone between two letterboxes. His hat is in the post, so it does not know him: it catches nothing
+  who?: BandPlayer;     // band F: which of the marching band it is
   gives?: boolean;      // band B: the letterbox that gives the hat back. It never eats one
+  kid?: 0 | 1 | 2;      // band C: which of the three children on scooters
+  misty?: boolean;      // band D: it stands in the fog, and is known by its sound
+  nth?: number;         // band D: which of the paper boy's bundles it is, from 0
   phrase?: string;      // what the street is saying here, if it is a sentence
   asleep?: boolean; wet?: boolean; word?: boolean;
   ghost?: number;       // where the false copy stands, metres from the real one
@@ -32,7 +36,7 @@ export interface Space { from: number; to: number }
 
 export const isPit = (t: Size): boolean => t.hi === 0;
 /** Who comes running towards him: the jogger, and (band B) the jogger with her dog. */
-export const runs = (id: ObstacleId): boolean => id === 'jogger' || id === 'lead';
+export const runs = (id: ObstacleId): boolean => id === 'jogger' || id === 'lead' || id === 'otherhik' || id === 'band';
 /** What is not passed but come down on: one of a row, and (band B) a seesaw. */
 export const landedOn = (t: { id: ObstacleId; row?: boolean }): boolean => !!t.row || t.id === 'seesaw' || t.id === 'sofa' || t.id === 'trampoline';
 export const hangs = (t: Size): boolean => t.lo > 0;

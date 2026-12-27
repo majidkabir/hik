@@ -109,7 +109,7 @@ describe('the beach ball', () => {
   });
   it('the first that he meets is a low one, and of the later ones there are both', () => {
     const st = createStreet(4, { later: true, rows: true, kinder: ['beachball'], known: FRESH_IDS.filter(id => id !== 'beachball') }); const first = [...stretches(st)].flatMap(s => s.things).find(t => t.id === 'beachball'); expect(first).toBeDefined(); expect(first!.x).toBeGreaterThanOrEqual(1630); expect(first!.tall).toBe(false);
-    const both = new Set<unknown>(); for (let seed = 1; seed <= 23 && both.size < 2; seed += 2) for (const s of stretches(known(seed), 2600)) for (const t of s.things) if (t.id === 'beachball') both.add(t.tall); expect(both.size).toBe(2);
+    const others = FRESH_IDS.filter(id => id !== 'beachball'); /* the more there is out there, the rarer each: here it gets its turn first */ const both = new Set<unknown>(); for (let seed = 1; seed <= 23 && both.size < 2; seed += 2) for (const s of stretches(createStreet(seed, { later: true, rows: true, known: FRESH_IDS, stood: [...others, ...others, ...others] }), 2600)) for (const t of s.things) if (t.id === 'beachball') both.add(t.tall); expect(both.size).toBe(2);
   });
 });
 

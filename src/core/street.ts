@@ -5,6 +5,7 @@ import { groundAt, leanAt } from './pace';
 import { spotAt, type Spot } from './physics';
 import { between, createRandom, pickOne } from './random';
 import { buildStretch, speedOn, type Stretch } from './stretch';
+import { speedAt } from './belts';
 import type { Zone } from './things';
 import { BOO, HOUSE, LATER, PLACE_ENDS, RARE, WATER } from './tuning';
 
@@ -24,7 +25,8 @@ export interface StreetOptions {
   firstRun?: boolean; trick?: TrickId;
   again?: boolean;                  // a second go, which gets going sooner
   later?: boolean;                  // he knows the way: other doors, places in any order, tricks anywhere
-  begin?: number;                   // for testing, far out: the street begins with the piece that this is in, and what is before it is never made
+  begins?: number;                  // for tests: the first stretch made is the one at so many metres, and nothing nearer is there
+  stood?: readonly ObstacleId[];    // for tests: as if these had stood on this street already, so that the others come first
   opens?: PlaceId; notFirst?: readonly PlaceId[]; // with later: the place it begins with; those that the last go began with, so that this one does not
   rows?: boolean;                   // he has found out about lids
   clear?: number;                   // seconds of empty street, once, for something rare
@@ -59,18 +61,19 @@ function shuffledPlaces(seed: number, many: number, { opens, notFirst = [], even
 export function createStreet(seed: number, o: StreetOptions = {}): Street {
   const r = createRandom(seed), made: Stretch[] = [];
   const ends = o.later ? o.evening?.ends ?? LATER.ends : PLACE_ENDS, order = o.later ? shuffledPlaces(seed, ends.length, o) : undefined, spot = (x: number): Spot => spotAt(x, ends, order);
-  const outset = o.begin ? spot(o.begin).from : 0;
   const kinder = [...o.kinder ?? []]; // those that still have to stand alone
   const said: string[] = []; // the last phrases, so that none comes back at once
-  const stood: ObstacleId[] = []; // version 1.5: the things from further out that have stood on this street, so that the others get their turn
+  const stood: ObstacleId[] = [...o.stood ?? []]; // version 1.5: the things from further out that have stood on this street, so that the others get their turn
   const sheets = o.evening?.boo ?? BOO.every, glasses = o.evening?.water;
   let nextBoo = (o.evening?.boo ? BOO.first : BOO.from) + between(r, 0, BOO.first), nextWater = glasses ? between(r, ...WATER.first) : undefined, work: Generator<void, Stretch> | undefined;
 
   const errand = (x: number, place: PlaceId): Fetch | undefined => o.fetch?.find(f => (!f.place || f.place === place) && x >= (f.from ?? 0) && !made.some(s => s.treats.some(t => t.fetch === f.id)));
   /** One thing further. True when a stretch is finished. */
   function build(): boolean {
-    const last = made[made.length - 1], from = last ? last.door : outset, later = from > 0;
-    work ??= buildStretch(spot(from), later ? from + HOUSE.landing : 0, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(later ? from + HOUSE.landing : 0, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
+    const last = made[made.length - 1], from = last ? last.door : o.begins ? spot(o.begins).from : 0, starts = last || o.begins ? from + HOUSE.landing : 0;
+
+    work ??= buildStretch(spot(from), starts, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(starts, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
+
     const { done, value } = work.next();
     if (!done) return false;
     made.push(value); work = undefined;
@@ -88,7 +91,7 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
     spot, at, head: o.later ? LATER.head : 0,
     prepare(x) { if (made.length && x >= made[made.length - 1]!.from) build(); },
     ready: x => made.some(s => x < s.door),
-    speed: x => speedOn(zones(x))(x),
+    speed: x => { const s = at(x), v = speedOn(s.zones)(x); return s.belts?.length ? speedAt(s.belts, x, v) : v; },
     lean: x => leanAt(zones(x), x),
     ground: x => groundAt(zones(x), x),
   };

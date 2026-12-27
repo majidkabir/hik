@@ -1,5 +1,6 @@
 // The button after a fall that sends the record: where it hangs, and what is drawn on it, the metres themselves and a paper plane. The button itself is one (src/app/screens.ts, ui.css).
 import type { GameView, Lang } from '../contract';
+import { wayOf } from '../core/otherway';
 import { crewWidth, drawCrew } from './crew';
 import type { Cam } from './ground';
 import { canvas, Pen, poly } from './pen';
@@ -32,7 +33,7 @@ export function boastSpot(v: GameView, o: { w: number; h: number }, ground: numb
   };
   const post = q?.id === 'lamp' ? (q.x + POST - v.camX) * ppm + 8 * u : 0, pick = (all: Spot[]): Spot | undefined => all.reduce<Spot | undefined>((a, b) => (a && a.w * a.h * 1.02 >= b.w * b.h ? a : b), undefined), fits = (a: Spot | undefined): boolean => !!a && a.h >= 44 && a.w >= 90;
   let at = pick(spots(1.16, 10, post)); if (!fits(at)) at = pick(spots(1.12, 6, post)); if (!fits(at)) at = pick(spots(1.12, 6, 0));
-  return at && (v.tonight === 'turned' ? { ...at, x: o.w - at.x - at.w } : at);
+  return at && (wayOf(v).side < 0 ? { ...at, x: o.w - at.x - at.w } : at);
 }
 /** They stand above the word, or beside it. After a new record they cannot stand still. */
 export function crewOnButton(at: Pick<Spot, 'w' | 'h' | 'n' | 'fresh' | 'row'>, lang: Lang, dpr: number): HTMLCanvasElement {

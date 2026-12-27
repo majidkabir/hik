@@ -24,7 +24,7 @@ const texts = (g: ReturnType<typeof emptyStreet>): string[] => g.view().texts.ma
 
 describe('band A: words', () => {
   it.each(WORDED)('%s has three excuses, a note and a name in every language', id => {
-    for (const lang of ['en', 'da', 'fa'] as const) for (const key of [`fall.${id}.1`, `fall.${id}.2`, `fall.${id}.3`, `note.${id}`, `name.${id}`]) { const text = translate(lang, key); expect(text, key).not.toBe(key); expect(text.length, key).toBeGreaterThan(2); }
+    for (const lang of ['en', 'da', 'fa'] as const) for (const key of [`fall.${id}.1`, `fall.${id}.2`, `fall.${id}.3`, `note.${id}`, `name.${id}`]) { const text = translate(lang, key); expect(text, key).not.toBe(key); expect(text.length, key).toBeGreaterThan(1) /* fog is two letters in Persian */; }
     expect(FRESH[id], id).toBeDefined(); expect(FRESH[id]!.from).toBeGreaterThanOrEqual(780);
   });
 });

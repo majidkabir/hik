@@ -3,6 +3,7 @@
 // Idle: the brushes turn against each other, water sprays, the orange lamp goes round, the driver has earphones on and sees nothing; suds go round in the glass belly. Tell: it is seen and heard long before it is there: the lamp, and a fan of water that reaches 0.8 m further when it is close (near 0..1).
 // gulp 0..1: it has him: the belly swells and goes round like a washing machine, pink and orange in the suds (or give `guest`: draw him yourself, turning, behind the glass at x 1.05 m, y 0.95 m, 0.4 m across); at 0.6 a bubble with his hat in it leaves the funnel. He comes out at the back, clean: that is the caller's.
 // Cheap: about 60 shapes. Body and cab can be one picture; brushes, lamp, water and belly are drawn over it.
+import { turned } from '../lettering'; // what can be read is not read in a mirror
 import { type Base, type Ctx, C, circle, clamp, F, hash, poly, seg, shut, spline, start, ticks, wheel } from './kit';
 import { drawHat } from '../hik';
 
@@ -22,7 +23,7 @@ export function draw(ctx: Ctx, s: SweeperState): void {
   p.shape(spline([[4, -40, 1], [2 - sw * 5, -100], [6, -150, 1], [190, -150, 1], [190, -40, 1]], true), body, w * 1.1); if (k.ink) seg(p, [8, -58, 100, -56, 188, -58], w * 1.7, '#fff');
   p.shape(spline([[190, -40, 1], [190, -196, 1], [248, -198], [262, -150], [266, -40, 1]], true), '#fff', w * 1.1); p.shape(poly([204, -118, 252, -118, 246, -184, 204, -186]), '#bfe6ff', w * 0.8);
   { const x = 226, y = -140, nod = k.calm ? 0 : Math.sin(t * 6.3) * 2.5; p.shape(circle(x, y + nod, 13), C.tan, w * 0.8); shut(p, x + 2, y + nod, 3, w, true); shut(p, x + 9, y + nod, 3, w, true); if (k.ink) { p.line({ closed: false, p: [x - 12, y - 2 + nod, x - 9, y - 16 + nod, x + 6, y - 15 + nod] }, w * 1.1); seg(p, [x + 3, y + 7 + nod, x + 9, y + 7.5 + nod], w * 0.6); } p.shape(circle(x - 11, y + 1 + nod, 5, 6.5), C.dark, w * 0.5);
-    if (!k.calm && k.ink) { const f = (t * 0.9) % 1, nx = x - 4 - f * 12, ny = y - 26 - f * 16; p.fill(circle(nx, ny, 2.6, 2), p.ink); seg(p, [nx + 2, ny, nx + 2.4, ny - 8, nx + 6, ny - 6], w * 0.5); } }
+    if (!k.calm && k.ink) { const f = (t * 0.9) % 1, nx = x - 4 - f * 12, ny = y - 26 - f * 16; p.fill(circle(nx, ny, 2.6, 2), p.ink); const m = turned.on ? -1 : 1; seg(p, [nx + 2 * m, ny, nx + 2.4 * m, ny - 8, nx + 6 * m, ny - 6], w * 0.5); } }
   F(p, '262,-64! 276,-62! 276,-40! 262,-40! z', C.grey, w * 0.9); // bumper
   // the lamp on the cab
   { const on = k.calm || Math.sin(t * 9) > 0; p.shape(spline([[214, -197, 1], [215, -211], [224, -216], [233, -211], [234, -197, 1]], true), on ? C.orange : '#ffe1b0', w * 0.8); if (on) ticks(k, 224, -205, 14, 9 + near * 6, 5, -2.9, -0.25, C.orange, 0.9); }

@@ -101,6 +101,8 @@ One line each: a stroke when it is written on the pavement (at most every 100 s)
 | `digging` | from down in the hole: lower, darker, more echo, a spade at every second bar |
 | `moon` | a singing saw, slowly, and a very wide street. It hops when he does |
 
+In night 3 (1000 to 1500 m, `src/core/otherway.ts`) left is right too, from the moment the page stands on its edge, and nothing else is any different: no new sound, and the tunes run forwards.
+
 ## Passing by (`sights.ts`)
 24 sights, each with one answer cut to its picture; nine make a small noise as they come. Rare things have their own clocks. The red pencil crosses out a wish on the pavement at 0.28 s, on her slip from 1.6 s. A row of cones that hears one another goes up a chord and away. The hammock is a lid too: ropes, and a branch that gives.
 

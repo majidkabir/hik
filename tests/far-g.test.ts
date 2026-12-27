@@ -25,7 +25,7 @@ const texts = (g: ReturnType<typeof emptyStreet>): string[] => g.view().texts.ma
 export const passed = (id: ObstacleId, set?: (x: ReturnType<typeof scene>) => void, ahead = 12, beyond = 3): void => { for (let k = 0; k < 8; k++) { const x = scene(id, ahead), bot = createBot(x.g, PERFECT, 3); set?.(x); x.b.clock = 2.0 - k * 0.25; until(x.g, () => { bot.play(); return !!x.g.run.fallen || x.b.x > x.q.x + x.q.w + beyond; }, 15); expect(x.g.run.fallen?.by, `own hic ${k}`).toBeUndefined(); expect(x.g.run.gags).toEqual([]); } };
 /** Streets out there, made once: for a save that knows it all (odd), and for one that meets all of band G now, one after the other. */
 const made = new Map<number, Street>();
-const streetOf = (seed: number): Street => { if (!made.has(seed)) made.set(seed, createStreet(seed, { later: true, rows: true, begin: FROM, known: seed % 2 ? FRESH_IDS : FRESH_IDS.filter(id => !isG(id)), kinder: seed % 2 ? [] : [...BAND_G] })); return made.get(seed)!; };
+const streetOf = (seed: number): Street => { if (!made.has(seed)) made.set(seed, createStreet(seed, { later: true, rows: true, begins: FROM, known: seed % 2 ? FRESH_IDS : FRESH_IDS.filter(id => !isG(id)), kinder: seed % 2 ? [] : [...BAND_G] })); return made.get(seed)!; };
 const stretches = function* (st: Street, to = TO): Generator<Stretch> { for (let x = FROM; x < to; x = st.at(x).door) yield st.at(x); };
 /** The touches of the way that the generator found, played on the real game; the last release may be `off` seconds early or late (as further.test.ts does it). */
 function replay(st: Street, { start: from, things: list, treats }: Stretch, way: Foothold, off = 0): string | undefined {

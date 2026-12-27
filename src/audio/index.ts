@@ -2,6 +2,7 @@
 // What can be recognised comes seldom (budget.ts), and the big hiccups are many different animals (hic.ts, kinds.ts).
 // There is one song, kept for the door, and nobody ever gets to its last note. docs/SOUND.md explains; mix.ts has every level.
 import type { GagId, GameAudio, GameEvent, GameView, HikMode, ObstacleId, PickupId, PlaceId } from '../contract';
+import { wayOf } from '../core/otherway';
 import { HIC, LID } from '../core/tuning';
 import { createBudget } from './budget';
 import { createDesk, type AudioOptions, type HitOptions } from './desk';
@@ -30,6 +31,8 @@ const WALKING: ReadonlySet<HikMode> = new Set(['walk', 'air', 'visit']);
 
 /** What it sounds like to walk into each thing. */
 const INTO: Record<ObstacleId, Rung[]> = {
+  // band F, from 2500 m
+  walkway: [[0, 'belt']], carpet: [[0, 'unroll']], plank: [[0, 'twang'], [0.3, 'curb', -4]], bubble: [[0, 'pop']], band: [[0, 'pah'], [0.12, 'tomp', -4]], fountain: [[0, 'jet'], [0.1, 'splish', -3]], castle: [[0, 'bouncy']], feather: [[0, 'flutter']], revolving: [[0, 'pane']], springs: [[0, 'boink']], /*Fi*/
   kerb: [[0, 'curb'], [0.02, 'scuff', -3]], bin: [[0, 'bin', 2]], lamp: [[0, 'gong', 2]], washing: [[0, 'cloth', 2], [0.12, 'cloth']],
   bikes: [[0, 'clatter', 1], [0.11, 'clatter', -1], [0.2, 'clatter', -3, 1.2]], hammock: [[0, 'cloth']], undrawn: [[0.8, 'tear', 1]],
   cone: [[0, 'tock', 1], [0.09, 'tock', -3, 1.2]], barrier: [[0, 'plank', 1], [0.1, 'plank', -3, 0.85], [0.2, 'relay', -6]],
@@ -55,6 +58,22 @@ const INTO: Record<ObstacleId, Rung[]> = {
   yesterday: [[0, 'dulltumble']],
   wedding: [[0, 'plates'], [0.1, 'cloth', -3]],
   // band C into
+  duckling: [[0, 'peep']],
+  photo: [[0, 'click']],
+  geese: [[0.05, 'honk']],
+  bucket: [[0, 'tock', 1, 0.7], [0.06, 'slosh', -1]],
+  scooters: [[0, 'tring', -3], [0.1, 'tomp', -2]],
+  blower: [[0, 'blow']],
+  stairs: [[0, 'curb']],
+  fog: [[0, 'foglow', -2]],
+  gnomes: [[0, 'tock', 1, 0.7], [0.07, 'tock', -2, 0.62]],
+  swing: [[0, 'tock', 0, 0.8], [0.08, 'swoosh', -5]],
+  steam: [[0, 'puff']],
+  paperboy: [[0, 'bundle', 1], [0.1, 'paper', -4]],
+  otherhik: [[0, 'otherhic']],
+  bus: [[0, 'bin', 1, 0.6], [0.12, 'tock', -4, 0.8]],
+  drone: [[0, 'bin', 0, 0.8], [0.06, 'hover', -4]],
+  garage: [[0, 'bin', 0, 0.62], [0.08, 'roller', -5]],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
   gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
   crossing: [[0, 'bin', -1, 0.72], [0.1, 'tock', -5, 0.9]], // a bonnet
@@ -79,6 +98,8 @@ const ALWAYS: Name[] = ['crossed', 'gasp', 'flutter', 'strokelet', 'crowd', 'cla
 const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 2.4 };
 /** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
 const THINGS: Record<ObstacleId, Name[]> = {
+  // band F, from 2500 m
+  walkway: ['belt'], carpet: ['unroll'], plank: ['twang', 'tock'], bubble: ['blop', 'pop'], band: ['pah', 'tomp'], fountain: ['jet', 'splish'], castle: ['bouncy'], feather: ['tehee', 'flutter'], revolving: ['revolve', 'tock'], springs: ['boink'], /*Ft*/
   kerb: ['curb', 'scuff', 'stagger', 'whoa', 'sorryWood'], bin: ['bin', 'lidBin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'ahem', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
@@ -103,6 +124,22 @@ const THINGS: Record<ObstacleId, Name[]> = {
   yesterday: ['dulltumble'],
   wedding: ['plates'],
   // band C things
+  duckling: ['peep', 'quack'],
+  photo: ['click', 'paper'],
+  geese: ['honk', 'peep'],
+  bucket: ['slosh', 'tock'],
+  scooters: ['tring', 'yay', 'wheels', 'tomp'],
+  blower: ['blow', 'flutter'],
+  stairs: ['curb', 'tock'],
+  fog: ['foglow', 'foghigh'],
+  gnomes: ['topple', 'tock'],
+  swing: ['swoosh', 'tock'],
+  steam: ['puff', 'lidrattle'],
+  paperboy: ['bundle', 'brring', 'paper'],
+  otherhik: ['otherhic', 'flutter'],
+  bus: ['busdoor', 'bin', 'tock'],
+  drone: ['hover', 'bin', 'flutter'],
+  garage: ['roller', 'bin', 'tock'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
   gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'], flowers: ['atchoo', 'flutter'], watchman: ['hrmph', 'plank', 'tock'], sofa: ['cushion', 'cloth', 'tomp'], lead: ['yip', 'morning', 'tomp'],
 };
@@ -368,6 +405,50 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       // Band G. A snail goes past: one small wet slide, from left to right, and it is not sorry
       case 'snail': if (what === 'level' && budget.fair('slither', 8)) hit('slither', T - 9, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
+      // Band C, from 1760 m. A lost duckling: one peep when it is up there; and when it is home, its mother, once
+      case 'duckling': if (what === 'up') hit('peep', T - 5, { pan: 0.1, rate: 1.05 }); if (what === 'home') { hit('peep', T - 7, { pan: 0.25, rate: 1.15 }); if (budget.fair('duckHome', 20)) hit('quack', T - 6, { t: 0.45, pan: 0.35, rate: 1.05 }); } break;
+      // The stairs: a bar of a glockenspiel for each tap, in the key of whoever is playing, up and down again; a shoe against a step for each beat without one; and all six are worth a last one
+      case 'stairs': { const i = what.startsWith('note') ? Number(what[4]) : what === 'all' ? 6 : -1; if (what === 'stub') hit('curb', T - 9, { pan: 0, rate: 1.1 }); if (i < 0) break;
+        for (const [m, d] of stairs(world.key, 0, [1, 3, 5, 6, 4, 2, 8][i]!)) if (d > -9) { const [slot, rate] = slotFor('tick', m), go = (): void => { desk.play(desk.get(slot), { db: MIX.lid - 2 + d, rate, pan: 0.02 * i }); }; if (i === 6) desk.soon(0.12, go); else go(); } break; }
+      // A leaf blower: as long as he is in it, once, and not often
+      case 'blower': if (what === 'rev' && budget.fair('blow', 6)) hit('blow', T - 8, { pan: 0.4, rate: 0.95 + 0.1 * rnd() }); break;
+      // Three children on scooters: one bell between them, and the last of them has something to say about him
+      case 'scooters': if (what === 'bell') hit('tring', T - 3, { pan: 0.5, rate: 0.97 + 0.06 * rnd() }); if (what === 'whee' && budget.fair('yay', 20)) hit('yay', T - 7, { pan: -0.3, rate: 1.12 }); break;
+      // A bucket on a rope: the water in it, at the end of a swing, now and again
+      case 'bucket': if (budget.fair('slosh', 2)) hit('slosh', T - 8, { pan: 0.3, rate: 0.92 + 0.16 * rnd() }); break;
+      // A goose, and somebody hiccuped behind her
+      case 'geese': if (what === 'honk' && budget.fair('honk', 3)) hit('honk', T - 3, { pan: 0.25, rate: 0.94 + 0.12 * rnd() }); break;
+      // A street photographer: a shutter, and seldom the paper of the picture
+      case 'photo': if (what === 'flash') hit('click', T - 4, { pan: 0.3 }); if (what === 'new' && budget.fair('photoPaper', 10)) hit('paper', T - 9, { t: 0.35, pan: 0.3, rate: 1.2 }); break;
+      // Band D. Another Hik: his hiccup, on top of ours, from where he is
+      case 'otherhik': if (what === 'meet') hit('otherhic', T - 2, { t: 0.05, pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;
+      // The paper boy: a small bell behind him, and then every bundle as it comes down, which is the beat to hop in
+      case 'paperboy': if (what === 'bell') hit('brring', T - 5, { pan: -0.5, rate: 1.28 }); else if (what === 'down') hit('bundle', T - 3, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break;
+      // The steam lid: iron that rattles, and then the street breathes out
+      case 'steam': if (what === 'rattle' && budget.fair('lidrattle', 1.2)) hit('lidrattle', T - 9, { pan: 0.25 }); if (what === 'puff' && budget.fair('puff', 1.2)) hit('puff', T - 7, { pan: 0.2, rate: 0.95 + 0.1 * rnd() }); if (what === 'up') hit('puff', T - 1, { rate: 0.8 }); break;
+      // The swing: its hooks, and the air that he goes through
+      case 'swing': if (what === 'throw') hit('swoosh', T - 2, { pan: 0.1, rate: 0.95 + 0.1 * rnd() }); break;
+      // The gnomes: one on the next, as fast as he walks
+      case 'gnomes': if (what === 'tip') hit('topple', T - 3, { pan: 0.3, rate: 0.96 + 0.08 * rnd() }); break;
+      // Fog: whatever is in it, once: low for what stands, high for what hangs, from where it is
+      case 'fog': if (what === 'low') hit('foglow', T, { pan: 0.35 }); if (what === 'high') hit('foghigh', T, { pan: 0.35 }); break;
+      // The night bus: its bell, and 0.45 s later both doors
+      case 'bus': if (what === 'bell') hit('busdoor', T - 5, { pan: 0.25, rate: 0.97 + 0.06 * rnd() }); break;
+      // A drone: its four rotors, once, when it has found him
+      case 'drone': if (what === 'comes' && budget.fair('hover', 5)) hit('hover', T - 8, { pan: 0.2, rate: 0.96 + 0.08 * rnd() }); break;
+      // A garage door: a motor and all its slats, once, when it can first be seen
+      case 'garage': if (what === 'rolls' && budget.fair('roller', 3)) hit('roller', T - 7, { pan: 0.4, rate: 0.95 + 0.1 * rnd() }); break;
+      // Band F, from 2500 m. Each once for each time it does it, and as far away as it is
+      case 'carpet': if (what === 'unrolls') hit('unroll', T - 7, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break;
+      case 'band': if (what === 'plays' && budget.fair('pah', 6)) hit('pah', T - 5, { pan: 0.4, rate: 0.97 + 0.06 * rnd() }); break;
+      case 'fountain': if (what === 'jet' && budget.fair('jet', 1.6)) hit('jet', T - 9, { pan: 0.3, rate: 0.93 + 0.14 * rnd() }); break;
+      case 'castle': if (what !== 'spin') hit('bouncy', T - (what === 'bounce' ? 4 : 2), { rate: (what === 'high' ? 1.25 : what === 'out' ? 1.1 : 0.95) + 0.08 * rnd() }); break;
+      case 'feather': if (what === 'tickles' && budget.fair('tehee', 5)) hit('tehee', MIX.talk - 2, { rate: 0.96 + 0.08 * rnd() }); break;
+      case 'revolving': if (what === 'in') hit('revolve', T - 6, { rate: 0.96 + 0.08 * rnd() }); if (what === 'out') hit('tock', T - 6, { t: 0.02, rate: 1.4 }); if (what === 'back') hit('whoosh', T - 8, { rate: 1.1 }); break;
+      case 'springs': if (what === 'on' || budget.fair('boink', 0.9)) hit('boink', T - (what === 'on' ? 4 : 8), { rate: 0.92 + 0.16 * rnd() }); break;
+      case 'plank': if (what === 'swings') hit('twang', T - 1, { t: 0.1 }); break;
+      case 'bubble': if (what === 'up') hit('blop', T - 4, { t: 0.05, rate: 0.95 + 0.1 * rnd() }); if (what === 'pop') hit('pop', T - 4, { rate: 1.3 }); break;
+      case 'walkway': if (what === 'on') hit('belt', T - 8, { rate: 0.96 + 0.08 * rnd() }); break;
       default: break;
     }
   }
@@ -483,7 +564,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   /** What kind of evening it is. One stroke when it is written on the pavement, and everything after that sounds a little like it. */
   function dusk(v: GameView): void {
     const now = v.tonight ?? '';
-    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air, now === 'turned'); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
+    if (now !== tonight && !(now === 'none' && opened)) { tonight = now; opened = false; eve = now ? EVES[v.tonight!] : {}; desk.evening(eve.room, eve.air); if (!cured) desk.room(v.place); world.tonight(eve.mood); }
     if (!opened && v.hik.mode === 'walk' && v.t > 0.9) { opened = true; if (eve.open && budget.fair(`eve ${now}`, 100)) { hit(eve.open[0], MIX.thing - 4 + (eve.open[1] ?? 0), { t: 0.3, rate: eve.open[2] ?? 1, pan: 0.2 }); if (eve.twice) hit(eve.open[0], MIX.thing - 7, { t: 0.44, pan: -0.3 }); } }
   }
 
@@ -528,7 +609,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
     if (!card || !on || away || !touched) pulse.rest(); else if (pulse.look(card, performance.now())) wake(true);
     if (!running()) return;
     const t = desk.now, h = v.hik, free = WALKING.has(h.mode), dt = t - last;
-    desk.comeOn(); dusk(v);
+    desk.comeOn(); desk.side(wayOf(v).side); dusk(v);
     if (world.key !== keyWas) desk.heard(`key:${keyWas = world.key}`, t, 0); // for measuring
     if (home.frame(v, music)) { // for once nobody else has anything to say
       if (!past.home) { past.home = true; desk.ending(true); hum.stop(); door.letGo(); desk.hushSong(0.1); finale.due = undefined; world.stop(0.05); talk.hush(); desk.hushTalk(); }

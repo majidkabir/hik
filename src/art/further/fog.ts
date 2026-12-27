@@ -20,7 +20,7 @@ export function draw(ctx: Ctx, s: FogState): void {
       for (const [a, b] of half ? [[-60, hx - half + dr * 0.3], [hx + half + dr * 0.3, W + 60]] : [[-60, W + 60]]) { if (b - a < 20) continue; c.beginPath(); c.moveTo(a, y - 3); for (let x = a; x <= b; x += 60) c.lineTo(x, y - 3 + Math.sin((x + dr * 4) * 0.02 + i) * 5); c.lineTo(b + (half && a < 0 ? 18 * hash(i, 7) : 0), y + 15); for (let x = b; x >= a; x -= 60) c.lineTo(x, y + 33 + Math.sin((x - dr * 4) * 0.017 + i * 2) * 5); c.lineTo(a - (half && a > 0 ? 18 * hash(i, 8) : 0), y + 15); c.closePath(); c.fill(); }
     }
     c.globalAlpha = 1;
-    for (const q of s.pings ?? []) { const f = clamp(q.k), x = q.x * 100, y = -(q.y ?? 0.6) * 100, r = 18 + f * 46; c.globalAlpha = 1 - f * f; p.line({ closed: true, p: Array.from({ length: 14 }, (_, j) => [x + Math.cos(j * 0.449) * r, y + Math.sin(j * 0.449) * r * 0.8]).flat() }, w * 1.2, '#7f8aa6'); p.line({ closed: false, p: [x - r - 8, y - 12, x - r - 14, y - 18, x - r - 20, y - 24] }, w * 0.9, '#7f8aa6'); p.line({ closed: false, p: [x + r + 8, y - 12, x + r + 14, y - 18, x + r + 20, y - 24] }, w * 0.9, '#7f8aa6'); c.globalAlpha = 1; }
+    for (const q of s.pings ?? []) { const f = clamp(q.k), x = q.x * 100, y = -(q.y ?? 0.6) * 100, r = 18 + f * 46; c.globalAlpha = 1 - f * f; p.line({ closed: true, p: Array.from({ length: 14 }, (_, j) => [x + Math.cos(j * 0.449) * r, y + Math.sin(j * 0.449) * r * 0.8]).flat() }, w * 1.9, '#4a5478'); p.line({ closed: false, p: [x - r - 8, y - 12, x - r - 14, y - 18, x - r - 20, y - 24] }, w * 1.4, '#4a5478'); p.line({ closed: false, p: [x + r + 8, y - 12, x + r + 14, y - 18, x + r + 20, y - 24] }, w * 1.4, '#4a5478'); c.globalAlpha = 1; }
   }
   k.end();
 }

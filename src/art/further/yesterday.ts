@@ -2,6 +2,7 @@
 // He is the Hik of ../hik.ts with a pose of our own (as otherhik.ts does it), drawn pale: bare paper and a pencil line, no colour, and the street shows through him. Nothing is laid under him, so he is never taken for something solid. Size: Hik's own, 1.35 m with the hat; he walks to the right and the caller moves him (origin between his feet).
 // Idle: his walk, looser than today's, looking at his feet; yesterday's page of the calendar hangs from his hat on a thread, torn off. Tell: trip 0..1, two steps before the place: the stumble of the day before, exactly. fall 0..1: he is down and sits, as the chalk outline sits there (it is his).
 // seen 0..1: ours goes past: from where he sits he lifts his hat to him. fade 0..1: he goes, from the feet up.
+import { turned } from '../lettering'; // what can be read is not read in a mirror
 import { type Base, type Ctx, clamp, poly, seg, smooth, start } from './kit';
 import { drawHik, sit, stand, stumble } from '../hik';
 
@@ -23,7 +24,7 @@ export function draw(ctx: Ctx, s: YesterdayState): void {
   const mono = p.mono, paper = p.paper, ink = p.ink; p.mono = PENCIL; p.paper = '#fff'; p.ink = PENCIL;
   c.save(); if (fade > 0) { c.beginPath(); c.rect(-140, -260, 280, 260 - fade * 150); c.clip(); } c.globalAlpha = 0.82 * (1 - fade * 0.5);
   drawHik(p, o, w);
-  if (fall < 0.5) { const sw = k.calm ? 0.1 : Math.sin(a) * 0.25, x = -6 - Math.sin(0.5 + sw) * 30, y = -134 + Math.cos(0.5 + sw) * 30 - o.dy; p.mono = PENCIL; seg(p, [-2, -138 - o.dy, x, y], w * 0.5); c.translate(x, y); c.rotate(sw); p.shape(poly([-9, 0, 9, 0, 9, 22, -9, 22]), '#fff', w * 0.6); seg(p, [-9, 5, 0, 5.5, 9, 5], w * 1.1); seg(p, [-3, 10, 0, 9, 0, 18], w * 0.8); } // the page: a 1 on it, as on every yesterday
+  if (fall < 0.5) { const sw = k.calm ? 0.1 : Math.sin(a) * 0.25, x = -6 - Math.sin(0.5 + sw) * 30, y = -134 + Math.cos(0.5 + sw) * 30 - o.dy; p.mono = PENCIL; seg(p, [-2, -138 - o.dy, x, y], w * 0.5); c.translate(x, y); c.rotate(sw); p.shape(poly([-9, 0, 9, 0, 9, 22, -9, 22]), '#fff', w * 0.6); seg(p, [-9, 5, 0, 5.5, 9, 5], w * 1.1); seg(p, [turned.on ? 3 : -3, 10, 0, 9, 0, 18], w * 0.8); } // the page: a 1 on it, as on every yesterday
   c.restore(); p.mono = mono; p.paper = paper; p.ink = ink;
   k.end();
 }

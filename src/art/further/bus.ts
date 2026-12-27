@@ -28,6 +28,7 @@ export function draw(ctx: Ctx, s: BusState): void {
   p.shape(circle(514, -62, 8), '#fff3cf', w * 0.7); p.shape(circle(6, -60, 6), C.orange, w * 0.6);
   // the doors: two leaves each, folding to the sides
   for (const x of DOORS) { p.shape(poly([x, -24, x + 80, -24, x + 80, -214, x, -214]), op > 0.9 ? '#fff8e6' : '#fff8e6', w * 0.01); const lw = 40 * (1 - op * 0.78);
+    if (op > 0.05 && s.inside) { const c = p.ctx; c.save(); c.beginPath(); c.rect(x + lw, -212, 80 - 2 * lw, 186); c.clip(); s.inside(); c.restore(); } // and through an open door all of him is seen
     for (const d of [0, 1]) { const x0 = d ? x + 80 - lw : x; p.shape(poly([x0, -26, x0 + lw, -26, x0 + lw, -212, x0, -212]), C.sun, w * 0.9); p.shape(poly([x0 + lw * 0.2, -196, x0 + lw * 0.8, -196, x0 + lw * 0.8, -110, x0 + lw * 0.2, -110]), '#bfe6ff', w * 0.6); }
     if (op > 0.5 && k.ink) seg(p, [x + 14, -26, x + 40, -27, x + 66, -26], w * 1.2, C.dark);
     p.shape(circle(x + 40, -224, 6), on ? C.orange : '#fff', w * 0.6); if (on) ticks(k, x + 40, -226, 9, 7, 3, -2.5, -0.6, undefined, 0.8); }

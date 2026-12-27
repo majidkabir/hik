@@ -3,12 +3,15 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
+import { doorAt, gnomesOver, shutAt, steamAt } from './far-e';
+import { bucketAt, bucketHits, geeseUnder, leadUnder, lightAt, mowing, sitting, spraying } from './way';
+import { BUS, DRONE, GARAGE, STEAM } from './tuning';
 import { ballY, boomAt, boomHits, elsewhere, shedHits } from './far-c';
 import { bridgeAt, inTheCake, overWater, startled, stepSnail } from './far-g';
 import type { Knock } from './pace';
-import { ALARM, BAGS, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, CRYSTAL, WEDDING } from './tuning';
-import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
+import { wets } from './far-f';
+import { BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, ALARM, BAGS, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, CRYSTAL, WEDDING } from './tuning';
+import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, GNOMES, OTHER, PAPERS, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   pops?: number[];        // band G, molehills: when each came up (its own clock, t). -1: with him on it
@@ -26,6 +29,7 @@ export interface Live extends Thing {
   gone: boolean;          // a cone that is on his head now
   shoved?: number;        // first run: seconds since it said sorry
   shovedFrom: number;
+  tries?: number;         // band F, a revolving door: how often it has put him out at the wrong side
   passed: boolean;
   called?: boolean;       // she has said good morning from round the corner
   nearest: number;        // smallest distance between the two while they were at the same place
@@ -48,6 +52,7 @@ export interface Live extends Thing {
   did?: boolean;          // band B, the neighbour with a cure: what he thinks of it, once he has seen (`caught`: seconds since)
   above?: boolean;        // band B, a kite string: his feet have been above it since the peg. under: they were not, and he has to duck further on
   under?: boolean;
+  mother?: boolean;       // band C: the lost duckling's mother, who stands where its way home ends. `caught`: seconds since she has it back
 }
 /** Section 18: the street puts up with less, the further from home he is. */
 export function patience(x: number): number {
@@ -71,6 +76,8 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'alarm' && isLoud(height) && ahead > 0 && ahead < ALARM.hears) q.caught = 0; // band C: it is off. What that does to him is his business (step.ts)
   if (q.id === 'snail') startled(q, front); // band G
   if (q.id === 'crystal' && isLoud(height) && ahead > 0 && ahead < CRYSTAL.hears) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'glass' }); } // what becomes of that: far-g.ts, comesOut
+  if (q.id === 'gnomes' && ahead > 0 && ahead < GNOMES.hears) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'tip' }); } // any hic at all, and the first one goes
+  if (q.id === 'bus' && ahead < BUS.hears && ahead > -(q.w + 2 * BODY.half)) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'bell' }); } // the driver has taken fright (while the doors are at it he hears no more: q.caught)
   if (q.id === 'watchman' && ahead > 0 && ahead < WATCHMAN.hears) { q.caught = 0; emit({ type: 'watchman' }); } // any hic at all wakes him
   if (q.id === 'pram' && ahead < PRAM.hears && ahead > -(q.w + 2 * BODY.half)) { // asleep at last. A loud one wakes it (and that is the end: step.ts); a middling one makes it turn over
     if (isLoud(height)) q.caught = 0; else if (height >= PRAM.stirs && (q.stir === undefined || q.stir > PRAM.turns)) { q.stir = 0; emit({ type: 'pramStir' }); }
@@ -79,6 +86,7 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
     q.heard = 0;
     if (isLoud(height)) { q.caught = 0; emit({ type: 'gateOpen' }); } else { q.deaf = 0; emit({ type: 'gateDeaf' }); }
   }
+  if (q.id === 'geese' && ahead < GEESE.honks && ahead > -q.w) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'honk' }); }
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && !q.posted && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
@@ -165,7 +173,14 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = Math.max(q.act, look);
       break;
     }
-    case 'lead': case 'jogger':
+    case 'otherhik': // he walks his way; and when they meet both hop, and he is over and on
+      if (ahead <= JOGGER.startsAt) q.running = true;
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= OTHER.apart) { q.caught = 0; q.harmless = true; }
+      if (q.running && !waits) q.x -= (q.caught !== undefined && q.caught < OTHER.hops ? OTHER.leaps : JOGGER.speed) * STEP;
+      q.act = clamp((OTHER.sees - ahead) / 1.5);
+      q.y = q.caught === undefined ? 0 : OTHER.high * 4 * Math.max(0, q.caught / OTHER.hops * (1 - q.caught / OTHER.hops));
+      break;
+    case 'lead': case 'jogger': case 'band':
       if (ahead <= JOGGER.startsAt) q.running = true;
       if (q.running && !waits) q.x -= JOGGER.speed * STEP;
       if (ahead <= JOGGER.hiAt) q.act = Math.min(1, q.act + STEP / JOGGER.hiTime);
@@ -222,9 +237,59 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = out ? 1 : 0;
       break;
     }
+    case 'paperboy': // a bundle: thrown when he is so near, and down a moment later
+      if (q.caught === undefined) { if (q.away || ahead > PAPERS.throws) break; q.caught = 0; emit({ type: 'thing', id: q.id, what: 'throw' }); break; }
+      if (q.caught < PAPERS.flies && q.caught + STEP >= PAPERS.flies) emit({ type: 'thing', id: q.id, what: 'down' });
+      q.caught += STEP;
+      break;
+    case 'steam': { // it rattles and puffs by its own clock from when he is so near. act: 1 while it puffs
+      if (q.caught === undefined) { if (ahead > STEAM.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const { on, p } = steamAt(q.beat ?? 0, q.caught), was = q.act; q.act = on ? 1 : p > 0 && p < 0.3 ? 0.5 : 0;
+      if (q.act !== was && q.act) emit({ type: 'thing', id: q.id, what: on ? 'puff' : 'rattle' });
+      break;
+    }
+    case 'swing': if (q.off !== undefined) q.off += STEP; break; // since it let him go
+    case 'gnomes': if (q.caught !== undefined) q.caught += STEP; else q.act = clamp((GNOMES.sways - ahead) / 1.5); break; // the first would like to go
+    case 'bus': // bell, shut, and open again
+      if (q.caught !== undefined && (q.caught += STEP) >= BUS.warn + BUS.shut + BUS.folds) q.caught = undefined;
+      break;
+    case 'drone': // it has found him; and later it has gone
+      if (q.caught !== undefined) q.caught += STEP; else if (ahead <= DRONE.finds) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'comes' }); }
+      if (q.off !== undefined) q.off += STEP; else if (ahead < -q.w - BODY.half) q.off = 0;
+      break;
+    case 'garage': { // like the mower it begins when he is so near, and from then on it rolls by its own clock. act: how far up it is
+      if (q.caught !== undefined) q.caught += STEP; else if (ahead <= GARAGE.wakes) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'rolls' }); }
+      q.lo = doorAt(q.beat ?? 0, q.caught ?? 0).gap; q.act = q.lo / GARAGE.top;
+      break;
+    }
     case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = q.called ? 0 : clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts
     case 'leaves': if (q.caught !== undefined) q.caught = Math.min(LEAVES.settles, q.caught + STEP); break; // they come down again, somewhere else
     case 'kite': q.act = Math.max(q.act, clamp((4 - ahead) / 2)); break; // the wind takes it as he comes, and the string is one straight line when he is there
+    case 'bucket': { // like the sprinkler, it begins when he is so near and keeps its own time from then on. At each end of its swing a little goes over the side
+      if (q.caught === undefined) { if (ahead > BUCKET.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const { angle } = bucketAt(q.beat ?? 0, q.caught), was = q.act; q.act = angle / BUCKET.swing;
+      if (Math.abs(was) < 0.95 && Math.abs(q.act) >= 0.95 && ahead < 5 && !over) emit({ type: 'thing', id: q.id, what: 'slosh' });
+      break;
+    }
+    case 'scooters':
+      if (ahead <= SCOOTERS.startsAt) q.running = true;
+      if (q.running && !waits) q.x -= SCOOTERS.speed * STEP;
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.kid && ahead <= SCOOTERS.rings) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'bell' }); }
+      if (q.off !== undefined) q.off += STEP; else if (over && !q.away) q.off = 0; // somebody is going over: up it looks
+      break;
+    case 'blower': // the machine shakes, and then it blows (far-d.ts)
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= BLOWER.revs) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'rev' }); }
+      if (q.off !== undefined) q.off += STEP;
+      break;
+    case 'geese': // they walk his way, and she keeps an eye on him; behind her somebody hiccups, and she turns on him
+      if (ahead <= GEESE.startsAt) q.running = true;
+      if (q.running && !waits) q.x -= GEESE.speed * STEP;
+      if (q.caught !== undefined) { q.caught += STEP; q.act = Math.min(1, q.caught / GEESE.turns); }
+      break;
+    case 'duckling': if (q.caught !== undefined) q.caught += STEP; break; // since its mother has it back
+    case 'photo': // three, two, one, and what comes then is far-d.ts
+      if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= PHOTO.from) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'three' }); }
+      break;
     case 'squeak': if (q.caught !== undefined) q.caught = Math.min(SQUEAK.opens, q.caught + STEP); break; // the parcel opens
     case 'cat':
       if (q.off === undefined) { q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break; } // one eye, while he goes over
@@ -297,14 +362,22 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
   if (elsewhere(q, b)) return undefined;
-  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'pram' || q.id === 'flowers' || SOFT.includes(q.id) || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'cure') return undefined;
+  if (q.harmless || q.away || q.id === 'plank' || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'pram' || q.id === 'flowers' || SOFT.includes(q.id) || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'cure') return undefined;
   if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
   if (q.id === 'kite' && b.x + BODY.half <= q.x + KITE.duck[0]) return undefined; // by the peg it is too low to walk into: it is stepped over there, or not (kite.ts)
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
+  if (q.id === 'gnomes') return b.y < gnomesOver(q.caught, b.x - BODY.half - q.x, b.x + BODY.half - q.x) ? 'body' : undefined;
+  if (q.id === 'bus') { // a door that is shut, or its roof
+    const d = b.x - q.x, [back, front] = BUS.doors;
+    return (q.caught !== undefined && shutAt(q.caught) && (Math.abs(d - back) < BUS.half || Math.abs(d - front) < BUS.half)) || (d > back - BUS.half && d < front + BUS.half && b.y + BODY.stand > q.lo) ? 'body' : undefined;
+  }
+  if (q.id === 'fountain') return wets(q, b) ? 'body' : undefined; // one of its jets, while it is there
   if (q.id === 'hose' && q.act < 1) return undefined; // flat
   if (q.id === 'cyclist') return q.caught !== undefined && b.flying && b.y > CYCLIST.low && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w ? 'body' : undefined; // beside him, unless he is in the air
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
   if (q.id === 'lead') return b.y < leadUnder(b.x - BODY.half - q.x, b.x + BODY.half - q.x) ? 'body' : undefined;
+  if (q.id === 'bucket') return q.caught !== undefined && bucketHits(bucketAt(q.beat ?? 0, q.caught), b.x - q.x, b.y, hitHeight(b)) ? 'body' : undefined;
+  if (q.id === 'geese') return b.y < geeseUnder(b.x - BODY.half - q.x, b.x + BODY.half - q.x, q.act) ? 'body' : undefined;
   if (q.id === 'crossing') return q.act >= 1 && b.y < q.hi && b.x + BODY.half > q.x + CROSSING.at && b.x - BODY.half < q.x + CROSSING.at + CROSSING.wide ? 'body' : undefined; // only the bonnet, and only while it is there
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
   if (q.id === 'trampoline' && shedHits(q, b)) return 'body';
@@ -331,16 +404,16 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (elsewhere(q, b) || hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'lead' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
+  if (elsewhere(q, b) || hangs(q) || isPit(q) || q.id === 'gnomes' || q.id === 'plank' || q.id === 'fountain' || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'lead' || q.id === 'geese' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
   if (q.id === 'drawbridge' || (q.id === 'crystal' && !q.stands)) return Infinity;
   if (q.id === 'wedding') return b.x + BODY.half <= q.x + WEDDING.cake.at || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - WEDDING.cake.hi); // band G
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 
 export function fallKind(q: Live): FallKind {
-  if (isPit(q) || q.id === 'drawbridge') return 'out';
+  if (isPit(q) || q.id === 'plank' || q.id === 'drawbridge') return 'out';
   if (q.id === 'hammock') return 'woken';
   if (q.id === 'pram') return 'bonk'; // the baby is awake, and what it has to say knocks him over
   return hangs(q) || q.y > 0.05 || q.struck ? 'bonk' : 'trip';
 }
-export const gone = (q: Live, left: number): boolean => q.id === 'sweeper' && q.lay !== undefined ? q.off !== undefined && (q.x > left + 9 || q.x < left - 6) : q.id === 'snail' && q.off !== undefined ? q.x > left + 9 : q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'moles' ? 6 : q.id === 'underpass' ? UNDERPASS.long : q.id === 'bags' && q.harmless ? BAGS.far : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it
+export const gone = (q: Live, left: number): boolean => q.id === 'sweeper' && q.lay !== undefined ? q.off !== undefined && (q.x > left + 9 || q.x < left - 6) : q.id === 'snail' && q.off !== undefined ? q.x > left + 9 : q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.id === 'drone' ? q.w + 4 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) + (q.id === 'trampoline' ? TRAMPOLINE.ends : q.id === 'moles' ? 6 : q.id === 'underpass' ? UNDERPASS.long : q.id === 'bags' && q.harmless ? BAGS.far : 0) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it

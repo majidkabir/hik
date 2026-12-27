@@ -1,5 +1,5 @@
 // The state of one walk home. The other modules in this folder change it, view.ts turns it into a picture.
-import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
+import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent, ObstacleId, PavementText, PhotoId, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
 import type { Body } from './body';
 import type { Ride } from './skate';
 import type { Flown } from './pigeons';
@@ -26,6 +26,7 @@ export interface Progress {
   memory: Memory;         // what the street remembers
   nearly: NearlyId[];     // what he has nearly fallen over, in every way there is
   met: ObstacleId[];      // of the hard ones, and (version 1.4) of the ones from further out. The first of each stands alone; what is from further out may come sooner once it is in here
+  photos?: PhotoId[];     // band C: the poses in which the street photographer has caught him. Not there in a save from before, or before the first
   last?: number;          // whole metres at which the walk before this one ended. Not there: nobody has sat down yet, or he went in at his own door
 }
 export const createProgress = (): Progress => { const p: Progress = { best: 0, missed: 0, excuses: [], notes: [], firstDone: false, chain: 0, lids: 0, walks: 0, deck: createDeck(), seen: [], wishes: [], list: [], thought: 0, home: 0, memory: createMemory(), nearly: [], met: [] }; refill(p, true); return p; };
@@ -49,7 +50,7 @@ export interface Snack { fetch?: FetchId; key: number; id: PickupId; x: number; 
 export interface Written extends PavementText { stay: number; from?: number }
 /** id: the kind of thing. key: the one it is for, once it is there. plan: where to press and let go, as last reckoned. thumb: what the pencil has drawn of it. sig: what he was doing when it was reckoned. held: he was holding a moment ago. over: it has been said. */
 export interface Help { id: ObstacleId; key?: number; plan?: { x: number; xEnd: number }; thumb?: { x: number; xEnd: number }; sig?: string; held?: boolean; over?: boolean }
-export interface Fallen { kind: FallKind; by: ObstacleId; t: number; vy: number }
+export interface Fallen { kind: FallKind; by: ObstacleId; key?: number; t: number; vy: number }
 
 export interface Run {
   t: number; seed: number;
@@ -95,6 +96,7 @@ export interface Run {
   blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that
   noted: ObstacleId[];              // those of which the note has been written in this walk
   barked?: boolean;                 // the same for a dog
+  boy?: { t: number; xs: number[] }; // band D: the paper boy has rung, so many seconds ago, and his bundles will lie there
   posted?: { t: number; back?: number; swept?: boolean }; // band B: his hat is in the post, for so many seconds; back: seconds since a letterbox gave it back, on its way to his head
   stamped?: boolean;                // and the house has had its say about that in this walk
   leaves?: number;                  // band B: seconds left with leaves over the whole picture
@@ -103,6 +105,8 @@ export interface Run {
   advised?: boolean;                // and the house has had its say about him in this walk
   squeak?: number;                  // band B: seconds left of the squeaky shoe. Not there, or 0: he has none on
   shod?: boolean;                   // and the house has had its say about it in this walk
+  stairs?: { q: Live; played: number[]; taps: number; beat: number; t: number }; // band C: the stairs he is on, the beats that he has played, and seconds since his last tap
+  duckling?: { from: number; t: number; mother?: Live }; // band C: a lost duckling is on his hat, since where and for how many seconds; and its mother, once she is there
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may

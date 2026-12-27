@@ -27,6 +27,8 @@ export interface GameOptions {
   save?: Progress;
   /** For testing: start further on, or with one trick everywhere. */
   dist?: number; trick?: TrickId;
+  /** For testing: the street is made from here on, and not from his door (with `dist`, far out, where the way there takes seconds to make). */
+  begins?: number;
   /** For testing: as for somebody who knows the way, or has found out about lids. Otherwise the save says so. */
   later?: boolean; rows?: boolean; opens?: PlaceId; tonight?: TonightId; rare?: RareId;
   /** For testing: as if somebody had already got this far since the game was opened. */
@@ -55,7 +57,7 @@ export function createGame(o: GameOptions): Game {
   let events: GameEvent[] = [], lines: LineEvent[] = [], first = o.firstRun ?? false;
   let begun = false;
   const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { events.push(e); if (e.type === 'line') { lines = [...lines.slice(-7), e]; return; } if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0, sitting: o.sitting ?? 0, letters: o.letters };
-  const { trick, later, rows, opens, tonight, rare } = o, test = { trick, later: later ?? (tonight || rare ? true : undefined), rows, opens, tonight, rare };
+  const { trick, later, rows, opens, tonight, rare, begins } = o, test = { trick, begins, later: later ?? (tonight || rare ? true : undefined), rows, opens, tonight, rare };
   refill(s.progress); // whatever came true just before the game was closed
   let run = o.dist === undefined && tonight !== 'none' ? launch(s, o.seed, { firstRun: first, ...test }) : begin(s, o.seed, { ...test, start: o.dist });
   begun = true;
@@ -144,7 +146,7 @@ function streetFor({ progress, began }: Session, seed: number, o: Start): { stre
   const just = isJustYou(progress); // every third evening is an ordinary one then. Not all of them: somebody may need a while
   const drawn = knows && !o.tonight && !(just && walks % 3 === 0) && o.later === undefined ? draw({ walks, deck }, createRandom(seed ^ 0x3c6ef372), just || o.opens !== undefined) : undefined, tonight = o.tonight ?? drawn?.id;
   const fate = o.rare ?? (drawn ? fateOf(createRandom(seed ^ 0x1b56c4e9), walks, notes, tonight) : undefined);
-  const street = createStreet(seed, { ...o, begin: (o.start ?? 0) >= 2500 ? o.start : undefined, clear: fate === 'late' || fate === 'hand' ? RARE.space[fate] : undefined, horse: fate === 'horse', later: o.later ?? (knows && walks >= LATER.goes), rows: o.rows ?? lids >= ROW.lids, fetch: progress.firstDone && !o.firstRun ? toFetch(progress) : undefined, hush: wanted(progress).includes('quiet'), kinder: o.start === undefined && !o.trick ? kinderOnes(progress) : [], known: progress.met, notFirst: began, evening: tonightOf(tonight) });
+  const street = createStreet(seed, { ...o, begins: (o.start ?? 0) >= 2500 ? o.start : undefined, clear: fate === 'late' || fate === 'hand' ? RARE.space[fate] : undefined, horse: fate === 'horse', later: o.later ?? (knows && walks >= LATER.goes), rows: o.rows ?? lids >= ROW.lids, fetch: progress.firstDone && !o.firstRun ? toFetch(progress) : undefined, hush: wanted(progress).includes('quiet'), kinder: o.start === undefined && !o.trick ? kinderOnes(progress) : [], known: progress.met, notFirst: began, evening: tonightOf(tonight) });
   return { street, tonight, fate, dealt: drawn?.id && drawn.deck };
 }
 /** What stands alone the next time that he meets it: the hard ones that he does not know, and whatever has stopped him twice running. */

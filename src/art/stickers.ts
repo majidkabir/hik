@@ -11,8 +11,8 @@ import { drawObstacle, drips, type Env, jogger } from './things';
 import { drawFetched, FETCH } from './wishes';
 
 const GAGS: Record<GagId, [HouseView['phase'], number, number, number]> = { // phase, p, middle and width of the picture in cm
-  overRoof: ['tag', 0.13, 165, 700], spoon: ['approach', 0.3, 40, 470], turnsRound: ['approach', 0.95, 90, 500], doormat: ['tag', 0.1, 165, 580], straightThrough: ['tag', 0.31, 235, 540], withThePost: ['tag', 0.25, 230, 660], houseHasIt: ['tag', 0.1, 165, 650], otherSide: ['tag', 0.12, 40, 560],
-  birdBox: ['approach', 0.95, -30, 210], highDoor: ['turn', 0.55, 90, 540], goodEvening: ['approach', 0.95, 90, 500], lace: ['tag', 0.34, 270, 600] };
+  overRoof: ['tag', 0.13, 165, 700], spoon: ['approach', 0.3, 100, 540], turnsRound: ['approach', 0.95, 90, 500], doormat: ['tag', 0.1, 165, 580], straightThrough: ['tag', 0.31, 235, 540], withThePost: ['tag', 0.25, 230, 660], houseHasIt: ['tag', 0.1, 165, 650], otherSide: ['tag', 0.12, 40, 560],
+  birdBox: ['approach', 0.95, -30, 210], highDoor: ['turn', 0.55, 90, 540], goodEvening: ['approach', 0.95, 100, 540], lace: ['tag', 0.34, 270, 600] };
 /** What happens to him, with what, which drawing of it, how far through; middle, width and pavement of the picture. */
 const NEARLY: Record<NearlyId, [ObstacleId, number, number, number, number, number]> = { belly: ['barrier', 0, 0.3, 15, 235, 0.06], waltz: ['jogger', 2, 0.5, 25, 270, 0.06], look: ['undrawn', 0, 0, 3, 190, 0.34], duckling: ['ducks', 2, 0.5, 105, 250, 0.2], ear: ['lamp', 1, 1, 60, 390, 0.05] };
 const THINGS: Record<ObstacleId, [number, number, number]> = { kerb: [0.3, 0, 0.2], bin: [0.7, 0, 1], lamp: [0.6, 0.7, 3.4], washing: [1.8, 2, 3.4], bikes: [3, 0, 1], hammock: [2.4, 1.05, 3.4], undrawn: [1.2, 0, 0], cone: [0.5, 0, 0.7], barrier: [0.3, 0, 1.6], crossout: [0.9, 0, 1.5], ducks: [2, 0, 0.35], jogger: [0.5, 0, 1.25] };

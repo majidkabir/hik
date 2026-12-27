@@ -10,6 +10,7 @@ export interface Parts {
   feel(events: GameEvent[], view: GameView): void;
   keep(): void;                     // the save
   between(): void;                  // a new walk begins
+  door?(): void;                    // he has come to a door: nothing is in the way for a moment
   words(events: GameEvent[], view: GameView): string | undefined; // what a screen reader says now, if anything
 }
 export interface Session {
@@ -18,7 +19,8 @@ export interface Session {
   stop(now: number): void;
   /** `finger`: a touch did it, and is already a hold. */
   carryOn(now: number, finger?: boolean): void;
-  away(now: number): void; here(now: number): void;
+  /** `clock`: the time of day in ms, which goes on while the phone sleeps. Away for longer than a sitting lasts, and what comes after is another one. */
+  away(now: number, clock?: number): void; here(now: number, clock?: number): void;
   /** The back button. False when there is nothing to go back to. */
   back(now: number): boolean;
   view(now: number): GameView | undefined; // nothing when a page covers the street
@@ -26,8 +28,10 @@ export interface Session {
 }
 
 const DOZING = 3; // seconds after a fall, when only his z's still move
+export const SITTING = 30 * 60 * 1000; // ms away after which he has got up from the game: the chalk line of "this sitting" starts again (src/core/chalk.ts)
 
-export function createSession({ game, audio, loop, screens, feel, keep, between, words }: Parts): Session {
+export function createSession({ game, audio, loop, screens, feel, keep, between, door, words }: Parts): Session {
+  let left: number | undefined; // when the game was put away, by the clock on the wall
   let stopped = 0, gone = false; // gone: the app was left while he was on his way in. No page comes up; the street waits until somebody is back
 
   /** Sound, vibration and saving happen at the touch itself, not at the next picture. */
@@ -35,7 +39,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     const events = game.drainEvents(), view = game.view(loop.part);
     audio.events(events); audio.frame(view); feel(events, view);
     if (events.some(worthKeeping)) keep();
-    if (events.some(e => e.type === 'restart')) between();
+    if (events.some(e => e.type === 'restart')) between(); else if (door && events.some(e => e.type === 'gate')) door();
     const aloud = words(events, view);
     if (aloud) screens.tell(aloud);
   }
@@ -70,12 +74,15 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
       screens.show(undefined); audio.resume(); loop.resume(now);
       if (!finger) game.release();
     },
-    away(now) {
+    away(now, clock = now) {
+      left ??= clock;
       game.bank(); keep();
       if (game.homeward) { game.leave(); gone = true; }
       if (game.run.fallen || gone) audio.suspend(); else stop(now);
     },
-    here(now) {
+    here(now, clock = now) {
+      if (left !== undefined && clock - left > SITTING) game.newSitting();
+      left = undefined;
       if (screens.open && !game.over) return;
       back(now);
     },

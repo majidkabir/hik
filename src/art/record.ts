@@ -114,10 +114,11 @@ function words(ctx: Ctx, s: RecordSheet): void {
   row(s.caption, 341, fa ? 24 : 25, { weight: 0.15, seed: 2 });
   const line = s.line.replace(/([.?!]) (?=\S)/, '$1\n'), whole = layout(s.line, fa ? 22 : 22.5, { weight: 0.115, seed: 5 }).width <= 316 ? s.line : line; // a line that needs two rows turns at the full stop, so that no number loses its metres
   let size = fa ? 22 : 22.5, o: TextOpts = { weight: 0.115, seed: 5, maxWidth: 316, lineHeight: 1.02 }, L = layout(whole, size, o); while (L.lines.length > 2 && size > 15) { size -= 0.5; L = layout(whole, size, o); }
-  if (fa && L.lines.length > 1 && size > 19.5) { size = 19.5; L = layout(whole, size, o); } // two Persian rows need air above and below for their dots
+  if (fa && L.lines.length > 1 && size > 18.5) { size = 18.5; L = layout(whole, size, o); } // two Persian rows need air above and below for their dots
+  if (!fa && L.lines.length > 1 && size > 20.5) { size = 20.5; o = { ...o, lineHeight: 1.14 }; L = layout(whole, size, o); } // and two Latin rows for their tails: the g of the second one stood on the red dare
   if (L.lines.length > 1) { let wide = 316; while (layout(whole, size, { ...o, maxWidth: wide - 6 }).lines.length === L.lines.length) wide -= 6; o = { ...o, maxWidth: wide }; } // no lonely last word
-  drawText(ctx, whole, MID, (L.lines.length > 1 ? (fa ? 364 : 366) : 377), size, { ...o, align: 'center', drunk: 0.6, color: INK });
-  row(s.dare, fa ? DARE - 3 : DARE, fa ? 23.5 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 });
+  drawText(ctx, whole, MID, (L.lines.length > 1 ? (fa ? 363.5 : 366.5) : 377), size, { ...o, align: 'center', drunk: 0.6, color: INK });
+  row(s.dare, fa ? DARE - 2 : DARE, fa ? 23.5 : 26, { weight: 0.17, color: '#a80a1c', seed: 8 });
   signature(s).forEach(q => drawText(ctx, q.text, q.x, SIGNED, q.size, { ...q.o, color: INK }));
 }
 

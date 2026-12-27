@@ -11,6 +11,8 @@ const COMES = 0.9, MEANT = 0.65; // seconds after the fall; and seconds that it 
 export interface Spot { x: number; y: number; w: number; h: number; n: number; fresh: boolean; touch: boolean; row: boolean }
 type Size = readonly [w: number, h: number];
 const CARD: Size = [176, 112], ROW: Size = [214, 62], BIG_CARD: Size = [226, 138], BIG_ROW: Size = [262, 76];
+/** Metres from the left of a lamp to the right of its foot (things.ts: the foot stands behind and to the right). */
+export const POST = 1.27;
 /**
  * In the free piece of wall at the right, under her list and above the pavement: a thumb gets there, but nobody who says "again" does, who taps low down and at once.
  * And because some do tap there, it lets every touch through until it could be read. The red ring and what is in it stay free: it goes beside the ring or above it, wherever it can be bigger.
@@ -18,11 +20,18 @@ const CARD: Size = [176, 112], ROW: Size = [214, 62], BIG_CARD: Size = [226, 138
 export function boastSpot(v: GameView, o: { w: number; h: number }, ground: number, n: number, fresh: boolean): Spot | undefined {
   const t = v.hik.fall?.t ?? 0; if (t < COMES || v.home) return undefined;
   const u = Math.min(o.w / 390, o.h / 700), ppm = o.w / v.streetW, cam: Cam = { ref: o.w / 6.2, w: o.w, h: o.h, ppm, ground, camX: v.camX, dpr: 1, bottom: 0, calm: true, step: 0 }, q = culpritOf(v), ring = q && ringOf(q, cam, (v.hik.x - v.camX) * ppm);
-  const right = o.w - 10 * u, low = ground - 12 * u, top = v.wishes?.length ? ground - SLIP * ppm + 7 * u : ground - 4 * ppm, beside = ring ? Math.max(10 * u, ring.x + ring.rx * 1.12 + 6 * u) : 10 * u, above = ring ? Math.min(low, ring.y - ring.ry * 1.1 - 6 * u) : low, all: Spot[] = [];
-  for (const row of [false, true]) for (const [left, bottom] of [[beside, low], [10 * u, above]] as const) {
-    const [w0, h0] = row ? (fresh ? BIG_ROW : ROW) : fresh ? BIG_CARD : CARD, k = Math.min(u, (right - left) / w0, (bottom - top) / h0), w = w0 * k, h = h0 * k; if (k > 0) all.push({ x: right - w, y: bottom - h, w, h, n, fresh, row, touch: t >= COMES + MEANT });
-  }
-  const at = all.reduce<Spot | undefined>((a, b) => (a && a.w * a.h * 1.02 >= b.w * b.h ? a : b), undefined); return at && (v.tonight === 'turned' ? { ...at, x: o.w - at.x - at.w } : at);
+  const right = o.w - 10 * u, low = ground - 12 * u, top = v.wishes?.length ? ground - SLIP * ppm + 7 * u : ground - 4 * ppm;
+  // A lamp is more than what the ring is round: its post stands to the right of that, and the card lay across it. So: clear of the post and with air round the ring; where that leaves no button a thumb can hit, as close to the ring as before
+  const spots = (wide: number, air: number, post: number): Spot[] => {
+    const beside = ring ? Math.max(10 * u, ring.x + ring.rx * wide + air * u, post) : 10 * u, above = ring ? Math.min(low, ring.y - ring.ry * (wide - 0.02) - air * u) : low, all: Spot[] = [];
+    for (const row of [false, true]) for (const [left, bottom] of (post ? [[beside, low]] : [[beside, low], [10 * u, above]]) as [number, number][]) { // above a lamp is its post again
+      const [w0, h0] = row ? (fresh ? BIG_ROW : ROW) : fresh ? BIG_CARD : CARD, k = Math.min(u, (right - left) / w0, (bottom - top) / h0), w = w0 * k, h = h0 * k; if (k > 0) all.push({ x: right - w, y: bottom - h, w, h, n, fresh, row, touch: t >= COMES + MEANT });
+    }
+    return all;
+  };
+  const post = q?.id === 'lamp' ? (q.x + POST - v.camX) * ppm + 8 * u : 0, pick = (all: Spot[]): Spot | undefined => all.reduce<Spot | undefined>((a, b) => (a && a.w * a.h * 1.02 >= b.w * b.h ? a : b), undefined), fits = (a: Spot | undefined): boolean => !!a && a.h >= 44 && a.w >= 90;
+  let at = pick(spots(1.16, 10, post)); if (!fits(at)) at = pick(spots(1.12, 6, post)); if (!fits(at)) at = pick(spots(1.12, 6, 0));
+  return at && (v.tonight === 'turned' ? { ...at, x: o.w - at.x - at.w } : at);
 }
 /** They stand above the word, or beside it. After a new record they cannot stand still. */
 export function crewOnButton(at: Pick<Spot, 'w' | 'h' | 'n' | 'fresh' | 'row'>, lang: Lang, dpr: number): HTMLCanvasElement {

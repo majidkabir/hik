@@ -36,7 +36,7 @@ export function flakes(ctx: Ctx, c: Cam, t: number, camX: number): void { // out
 
 /** What is in the ground, and what somebody left on it. Only where nothing is written. */
 export function groundOf(ctx: Ctx, p: Pen, c: Cam, v: GameView, look: Look): void {
-  const eve = v.tonight, D = c.h - c.ground, u = c.w / 390, biro = isBiro(look); if (v.texts.some((t) => t.style !== 'record') || v.thumb || v.paused !== undefined) return;
+  const eve = v.tonight, D = c.h - c.ground, u = c.w / 390, biro = isBiro(look); if (v.texts.some((t) => t.style !== 'record' && t.style !== 'last' && t.style !== 'sitting') || v.thumb || v.paused !== undefined) return;
   const each = (L: number, f: (i: number) => void, y: number): void => { for (let i = Math.floor(v.camX / L) - 1; i * L < v.camX + c.w / c.ppm + 1; i++) { const X = sx(c, i * L + L * 0.6 * hash(i, 91)); if (v.obstacles.some((q) => q.id === 'undrawn' && Math.abs(sx(c, q.x + q.w / 2) - X) < 80 * u)) continue; ctx.save(); ctx.translate(X, c.ground + D * (y + 0.16 * hash(i, 92))); ctx.scale(u, u); p.begin(i); f(i); ctx.restore(); } };
   p.halo = 0; p.amp = c.calm ? 0 : 0.5; p.mono = biro ? BIRO : ''; p.paper = '#fff'; p.ink = biro ? BIRO : PAL[look].line;
   if (eve === 'digging') each(2.3, (i) => { switch (((i % 6) + 6) % 6) { // a cut through the street

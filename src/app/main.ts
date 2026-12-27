@@ -8,6 +8,7 @@ import { createGame } from '../core/game';
 import { createAloud } from './aloud';
 import { createFeel } from './feel';
 import { browserHaptics } from './haptics';
+import { watchSound } from './hears';
 import { createFingers, listen } from './input';
 import { directionOf, wantedBy } from './language';
 import { hangUp, LEAST, type Kept } from './kept';
@@ -40,6 +41,7 @@ const calm = (): boolean => settings.calm ?? still.matches;
 const tr = (key: string, vars?: Record<string, string | number>): string => translate(lang(), key, vars);
 const now = (): number => performance.now();
 
+const hearing = watchSound(globalThis, () => screens.again()); // before the sound asks for anything
 const frame = document.getElementById('frame')!, stage = createStage(frame, test), audio = createAudio();
 const seed = test.seed ?? Math.floor(Math.random() * 2 ** 31);
 const game = createGame({ seed, firstRun: !save.progress.firstDone && !test.skipFirst, save: save.progress, dist: test.dist, trick: test.trick, tonight: test.tonight, rare: test.rare });
@@ -50,9 +52,9 @@ const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
 if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
 
-const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
+const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, silent: hearing.silent, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
 const session = createSession({
-  game, audio, loop, screens, keep: remember, between: stage.between,
+  game, audio, loop, screens, keep: remember, between: stage.between, door: stage.door,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); }, touch: () => { if (settings.vibration) motor.touch(); } }),
   words: createAloud(tr),
 });
@@ -120,10 +122,10 @@ frame.addEventListener('pointerdown', e => { // in a pause a touch anywhere but 
 });
 frame.addEventListener('click', e => { if ((e as PointerEvent).pointerId === carriedOn) e.stopPropagation(); }, true);
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (screens.open) screens.back(); else session.stop(now()); } });
-const away = (): void => { fingers.forget(); session.away(now()); };
+const away = (): void => { fingers.forget(); session.away(now(), Date.now()); };
 window.addEventListener('blur', away);
-document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else session.here(now()); });
-window.addEventListener('focus', () => session.here(now()));
+document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else session.here(now(), Date.now()); });
+window.addEventListener('focus', () => session.here(now(), Date.now()));
 phone?.listen({ away, back: () => session.back(now()) });
 
 function draw(at: number): void {

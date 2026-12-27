@@ -314,6 +314,14 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
       const q = smooth((v.hold - 1.15) / 0.05); o.dx = 0; o.eyes = 'wide'; o.cheekL = o.cheekR = 15.5; o.red = 1; o.body = 50.5; o.legs = 17; o.wide = 1.3; o.lean = o.bend = 0; o.footL = [-12, 3.5, 0.55]; o.footR = [12, 3.5, 0.55]; o.hat = [0, 17 + 10 * q, 0.06]; o.mug = slope * 0.62; o.handR = [23, 33];
     }
   };
+  // Version 1.3: he feels his own hiccup coming (HikView.due). In the last half second his chest jumps twice, and from the first jump on he stares. With calm motion nothing moves: he stares, and that is the sign. Plain on purpose.
+  const feelIt = (): void => {
+    const d = v.due!; if (d > 0.5) return;
+    o.eyes = 'wide'; o.mouth = 'dots'; o.lookX = 0.1; o.lookY = -0.3;
+    if (calm) { o.cheekL = o.cheekR = 4; o.red = Math.max(o.red, 0.15); return; }
+    const jump = (from: number): number => { const k = (from - d) / 0.13; return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0; }, j = Math.max(jump(0.5), jump(0.25));
+    o.body += 8 * j; o.wide -= 0.06 * j; o.lean -= 0.05 * j; o.hat[1] += 7 * j; o.handL[1] += 8 * j; o.handR[1] += 4 * j;
+  };
   switch (v.mode) {
     case 'visit': case 'walk':
       if (v.speed > 0.05 || v.mode === 'walk') walk(v.mode === 'visit' ? 0.6 : 1); else { o.lean = Math.sin(step * 0.3) * 0.05; }
@@ -327,6 +335,7 @@ export function poseOf(v: HikView, calm: boolean, step: number, extra: { oneEye:
         const n = extra.ride.n, w = smooth((v.sinceLand - 0.16) / 0.07) * (1 - smooth((v.sinceLand - 0.42) / 0.16));
         if (w > 0) act(o, n > 1 ? { eyes: n > 2 ? 'proud' : 'droop', mouth: n > 2 ? 'smug' : 'smile', handL: [-29, 30], handR: [27, 38], elbowL: 9, lean: -0.06 } : { mouth: 'smile', lookX: -0.9 }, w);
       }
+      if (v.due !== undefined && v.mode === 'walk' && !v.holding) feelIt();
       break;
     case 'air': {
       const t = v.airT, up = smooth(1 - t * 2.4), dn = smooth((t - 0.5) * 2.2), pw = powerOf(v), z = v.sinceHic;

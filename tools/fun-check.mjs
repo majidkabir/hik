@@ -1,4 +1,5 @@
-// Is it still fun after a hundred goes? Prints the table of docs/FUN.md section 2 and fails outside its limits.
+// Is it still fun after a hundred goes? Prints the table of docs/FUN.md section 2 and fails outside its limits (the targets marked !).
+// A target without a ! that is not met is said in words at the end, as open. It does not fail, and it is not passed over in silence either.
 //   node tools/fun-check.mjs [goes in a row]   (a minute or two)
 // Three players, each with one save, one go after the other. They cannot laugh. They can tell how full, how varied and how fair the street is.
 import { loadCore } from './core.mjs';
@@ -81,8 +82,8 @@ function quarters() {
   return things.map((n, i) => 10 * n / time[i]);
 }
 
-const problems = [], seen = Object.fromEntries(Object.entries(WHO).map(([name, who]) => [name, table(SEEDS.map(s => measure(who, Math.ceil(N / SEEDS.length), s)))]));
-const must = (ok, what) => { if (!ok) problems.push(what); };
+const problems = [], open = [], seen = Object.fromEntries(Object.entries(WHO).map(([name, who]) => [name, table(SEEDS.map(s => measure(who, Math.ceil(N / SEEDS.length), s)))]));
+const must = (ok, what) => { if (!ok) problems.push(what); }, wish = (ok, what) => { if (!ok) open.push(what); };
 const f = v => (typeof v === 'number' ? v.toFixed(v < 10 ? 1 : 0) : v);
 const TARGET = {
   'touches in 10 s': '4.2 / 4.5   ! 3.9 or more', 'things in 10 s': '4.3', 'waits of over 4 s, % of the time': '25   ! 28 or less',
@@ -108,5 +109,12 @@ for (const name of ['clumsy', 'practised']) {
 }
 must(seen['shows off']['skill to see, a minute'] > 1.5 * seen.clumsy['skill to see, a minute'], 'somebody good who shows off looks no different');
 must(q.every((n, i) => !i || n > q[i - 1]), 'the street does not fill up towards the door');
-console.log(problems.length ? `\n${problems.map(p => `PROBLEM  ${p}`).join('\n')}` : '\nWithin the limits.');
+// ---------- what the table promises beside its numbers and does not keep. Said, not failed
+const go = seen.clumsy['middle go, s'];
+wish(go >= 50 && go <= 80, `clumsy: the middle go is ${f(go)} s, and the target is 50 to 80. The walk has no shape after the first 100 m; that is for version 1.4`);
+wish(seen.practised['middle go, s'] < LONGEST, `practised: half of the goes were still going after ${LONGEST} s, where this check stops them. The real middle is printed by tools/hard-check.mjs; that is for version 1.4 too`);
+for (const name of ['clumsy', 'practised']) wish(seen[name]['skill to see, a minute'] >= 2, `${name}: ${f(seen[name]['skill to see, a minute'])} a minute of skill that can be seen by somebody who only survives, and the target is 2`);
+for (const name of Object.keys(WHO)) wish(seen[name]['new in a go (not in the last ten)'] >= 2, `${name}: ${f(seen[name]['new in a go (not in the last ten)'])} new things in a go, and the target is 2`);
+console.log(problems.length ? `\n${problems.map(p => `PROBLEM  ${p}`).join('\n')}` : `\nWithin the limits that fail it${open.length ? `. Not within all of its targets: ${open.length} are open` : ''}.`);
+for (const o of open) console.log(`OPEN  ${o}`);
 process.exitCode = problems.length ? 1 : 0;

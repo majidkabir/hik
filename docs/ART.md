@@ -77,7 +77,7 @@
 From 500 m every place has a second set (`LATER`): coral sky and violet roofs, pink sky and green walls, bottle green instead of violet, yellow paper and a green pen, lilac dawn. She wears a nightcap, the sun has bags under its eyes. All in `places.ts`; `PAL` is what is on the page in this frame. Hik: pink `#ff8ab3`, hat `#ff5b04`, shoe `#2742e8`, sock green `#00884f`. The house: brick `#cf3a26`, roof `#24406e`, door `#0a8f57`, his other shoe.
 
 ## Lettering
-`drawText(ctx, text, x, y, size, opts)` and `measureText(text, size, opts)` in `src/art/lettering.ts`. For pages use the font **Hik Hand** (400 and 700, three versions of each letter that take turns), made from the same strokes by `node tools/art-font.mjs` into `src/art/fonts/`. Smallest size 18 px.
+`drawText(ctx, text, x, y, size, opts)` and `measureText(text, size, opts)` in `src/art/lettering.ts`. What sticks out of a letter at one height only does not count in full for its width (`TUCK`: the bar of t and f, the arm of r, the tail of j): measured by the whole bar, "Settings" read "Se t tings" and "off" read "of f", on the canvas and in the font. `spread` gives a word of fat capitals air between its letters. For pages use the font **Hik Hand** (400 and 700, three versions of each letter that take turns), made from the same strokes by `node tools/art-font.mjs` into `src/art/fonts/` (run it after every change to a letter or to `TUCK`; it holds only what the English and Danish pages write, 31 kB). Smallest size 18 px.
 
 ### Persian (`src/art/persian.ts`)
 Drawn by hand as strokes, like the Latin letters; no font was used or traced (Playpen Sans Arabic was looked at beside it, for proportions). Every letter has up to four forms. The pen starts at the right, y 0 is the line, and a joined word is **one stroke**; second strokes, dots and marks come after the word, as people write, so writing-on runs from the right by itself. Pieces stand as close as their outlines allow (`beside()`): the tail of a ر goes under what follows.
@@ -95,8 +95,8 @@ Drawn by hand as strokes, like the Latin letters; no font was used or traced (Pl
 | Class | |
 |---|---|
 | `.top` | small buttons, top right, on the far pavement. Buttons inside are `.icon` |
-| `.page[data-screen=settings / fridge / pause]` | a page over the street. `header` with an `.icon` and `h1` first |
-| `.rows` > `.row[data-key=sound / music / vibration / calm][aria-checked]` | a thing on the wall inside the front door; its picture follows `aria-checked`. State also in words, `b.on` or `b.off` |
+| `.page[data-screen=settings / fridge / pause]` | a page over the street. `header` with an `.icon` and `h1` first; it sticks to the top, so the way back is under the thumb on the longest fridge. While a page is open everything behind it is `inert` (`screens.ts`), and the frame is `.paged` unless it is the pause: on a phone on its side the page is then as wide as a phone (`style.css`) |
+| `.rows` > `.row[data-key=sound / music / vibration / calm][aria-checked]` | a thing on the wall inside the front door; its picture follows `aria-checked`. State also in words, `b.on` or `b.off`. It says what is true: no music while the sound is off (`aria-disabled`, greyed), and Off when the phone has refused the sound (`src/app/hears.ts`) |
 | `.rows` > `div.row` > `button[lang=en / da / fa]` | the doormats; the picked one `.chosen` |
 | `.carry-on`, `.big`, `footer` | pause: a strip torn across the street, which stays visible behind it |
 | `.facts`, `.door` > `.slip.house`, `.slip.hik`, `.slip.empty` | the fridge: paper from the house, paper from Hik, a lone magnet |
@@ -125,7 +125,7 @@ In a slip, the first canvas is `sticker('magnet', 22)`, the second `sticker(gag 
 - **Twelve scenes** in `SCENES`, each from and to so many metres: they carry him, he hiccups and they jump, they sleep against him, he shakes hands, he walks away from home while they point, a chorus line, a team photo, he balances and they cannot look, he only leaned on the first one, he looks over the top, he walks over their heads, he holds them up. 
 - The same number begins with the same scene; a tap on the picture gives the next.
 - **The whole number is on the paper**, hands and shoes too: `fit` makes them smaller and pushes them aside, and Hik is drawn before them, so nothing of his is over a figure. For the team photo they stand on a bench.
-- **The button** has the number on its feet, the word and a paper plane. It goes beside the red ring or above it (`ringOf` in `ring.ts`), never over it, as a card or, where there is little room, as a row; her slip ends 3.2 m up to make room. 0.9 s after a fall; for 0.65 s more it lets fingers through to "again". Bigger and pink after a new record, and they dance. The small LOST poster is smaller than it, comes at 3 s, and not at all after a new record (then it is on the fridge).
+- **The button** has the number on its feet, the word and a paper plane. It goes beside the red ring or above it (`ringOf` in `ring.ts`), never over it, and never across the post of a lamp (`POST` in `boast.ts`), as a card or, where there is little room, as a row; her slip ends 3.2 m up to make room. 0.9 s after a fall; for 0.65 s more it lets fingers through to "again". Bigger and pink after a new record, and they dance. The small LOST poster is smaller than it, comes at 3 s, and not at all after a new record (then it is on the fridge).
 - **The flag** (`?beat=397`) is his sock: white, two green stripes. On the garden wall, never on the pavement, so that it is not taken for something in the way. A small sign at 7 m says how far. Passed, it pulls itself up, hops along for 2.7 s, turns round and says "Fine."
 - Look at them: `npx vite --port 5199`, then `python3 tools/record-pictures.py x.png --scenes 397` or `--lang fa --n 7,48,1204`.
 
@@ -145,6 +145,7 @@ Made by code: `node tools/art-font.mjs` and `node tools/art-font-fa.mjs` (fonts)
 ## Memory and speed
 - Finished pictures live on a `Shelf` (`pen.ts`), counted in bytes: backdrop 43 MB, figures 9, texts 5, words 4. Only what is on the screen or about to be is kept; `Backdrop.ahead()` draws the next place 2 ms at a time during the last 26 m, and Our street while he lies there.
 - At a door the street gets wider, so `ppm` changes every frame. Whatever is cached is made once for the closest view and shown smaller; whatever repeats in fixed pixels scrolls by `Cam.ref`, never by `ppm`.
+- How sharp a phone can draw (`quality.ts`: 2.5, 2 or 1.5 times) is judged between two walks and at every door, kept until the next launch under the key `hik-sharp` (not in the save), and begins a step down on a phone with four cores or fewer. At 1.5 a 60 Hz screen may show every second picture.
 - Keep the pictures used in one frame small: past a limit Chrome stops and waits, 25 ms and more in every frame (skies are therefore halves, and The margin has none).
 - Clip only to rectangles. A ragged clip over the whole height cost up to 130 ms a frame; draw the ragged edge on top instead.
 - `paused` in the view: he stands on one leg, the eyes move, the bin looks at its watch, and nothing is written on the pavement. If he was in the air above the strip he hangs from its edge: keep `.carry-on` in `ui.css` and `0.64` in `index.ts` the same.

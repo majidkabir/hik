@@ -1,6 +1,7 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
 import { drink, forget, goToBed, letOut, press, shake, stepBody, throwOn, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
+import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, forgiving, goRound, teach } from './first';
@@ -35,7 +36,7 @@ function wakes(run: Run, height: number): void {
 
 export function step(run: Run, s: Session): void {
   run.t += STEP; run.wasX = run.body.x; run.wasY = run.body.y; ({ left: run.wasLeft, width: run.wasWidth } = camera(run)); run.wasStride = run.stride;
-  for (const t of run.texts) t.t += STEP;
+  for (const t of run.texts) { t.t += STEP; if (t.passed !== undefined) t.passed += STEP; }
   for (const n of run.nears) n.t += STEP;
   run.nears = run.nears.filter(n => n.t < NEAR.shows);
   for (const n of run.lids) n.t += STEP;
@@ -238,4 +239,5 @@ function notice(run: Run, s: Session): void {
   for (const id of run.tricks) if (!tricks.includes(id)) s.emit({ type: 'trick', id, on: false });
   run.tricks = tricks;
   if (run.touched && !run.passedBest && x > best) { run.passedBest = true; s.emit({ type: 'record' }); }
+  walkOver(run, s);
 }

@@ -1,6 +1,6 @@
 // The picture of a run that drawing and sound get. Nothing here changes anything.
 import type { GameView, HikMode, HikView, HouseView, NearlyView, ObstacleView } from '../contract';
-import { hitHeight } from './body';
+import { hitHeight, untilOwn } from './body';
 import { camera } from './camera';
 import { asleep } from './ending';
 import { tidiness } from './evening';
@@ -8,10 +8,10 @@ import { riding } from './rare';
 import { bikeFlat, shy, type Live } from './live';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
-import { clamp, lerp, smooth } from './physics';
+import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, TEXT, WRONG } from './tuning';
-import { keyMetres } from './visit';
+import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, STEP, TEXT, WRONG } from './tuning';
+import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
 
@@ -72,7 +72,27 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
+    due: dueOf(run, part),
   };
+}
+
+/**
+ * He feels his own hic coming: seconds until the step in which it comes out, in the last moments before it. Nothing where none can come by itself:
+ * held in, in the air or in bed, after water, cured, at a door, fallen. Counted in steps with the reckoning of stepBody(), so it is exact, and 0 in the last picture before it.
+ * If he will be at his gate first, it will not come: from there on the key counts.
+ */
+function dueOf(run: Run, part: number): number | undefined {
+  const { body: b, visit, street } = run;
+  if (run.fallen || run.home || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
+  if (untilOwn(b) - b.clock > HIC.feels + STEP) return undefined; // not for a long while
+  const gate = visit ? Infinity : gateOf(street.at(b.x).door), every = b.afters > 0 ? (): number => HIC.afterEvery : ownEvery;
+  for (let x = b.x, clock = b.clock, over = b.over, steps = 1; (steps - 1) * STEP < HIC.feels; steps++) {
+    if (over && x >= over.to) over = undefined;
+    x += street.speed(x) * STEP * (over ? NEARLY.look.slow : 1); clock += STEP;
+    if (clock >= every(x)) return (steps - part) * STEP;
+    if (x >= gate) return undefined;
+  }
+  return undefined;
 }
 
 function nearlyView({ nearly: n, body: b }: Run): NearlyView | undefined {

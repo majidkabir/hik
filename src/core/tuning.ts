@@ -17,6 +17,7 @@ export const HIC = {
   slip: 1.4, afters: 2, afterEvery: 1.0, after: 0.8,
   own: 2.6, ownFast: 2.0, ownFastAt: 500,
   markFrom: 1.2,
+  feels: 0.6, // seconds before his own hic that he feels it coming (HikView.due)
 };
 export const PACE = { slow: 3.0, gain: 1.7, over: 350, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
 
@@ -118,7 +119,7 @@ export const BIN_SITS = { hears: 3, high: 1.0, time: 0.5 };
 export const WASHING_HOLE = { chance: 0.4, at: 0.3 };
 export const UNDRAWN_WIDE = { w: 2.4, fromPlace: 4 as PlaceId };
 /** Walking slower than this he would have no time for the whole family. */
-export const DUCKLINGS = { w: 1.4, below: 4.3, from: 4.0 }; // from: this fast, and they come right behind something else
+export const DUCKLINGS = { w: 1.2, below: 4.4, from: 4.0 }; // from: this fast, and they come right behind something else
 export const WASHING_KERB = 0.75;
 export const LAMP = { bendFrom: 4.2, bentAt: 3, straight: 2.6 };
 export const BIKES = { n: 6, hears: 5, apart: 0.08, fall: 0.15 };
@@ -165,6 +166,8 @@ export const SNACK_TIME = 0.4;
 /** Section 8. */
 export const FALL = { lock: 0.5, again: 1.2, freeze: 0.12, sit: 0.9, sleep: 4, houseIn: 2.6, houseStands: 2.2, excuseAgain: 1 / 3, nearly: 0.8, deep: 4, wakes: 0.5 };
 export const DROP = { high: 3, time: 0.5 };
+/** Section 7, chalk from his own earlier walks: the outline where the last one ended, the line of this sitting. `from`: none in the first metres of a walk, where the evening is still being written on the pavement; `opening`: the same when the game has just been opened, and the measurement at his own door is written first. `apart`: none is drawn within so many metres of one that counts for more. `stride`: he walked over it if he is no further past it than this; otherwise he was carried, and nothing is said. */
+export const CHALK = { from: 16, opening: 25, apart: 5, stride: 1 };
 /** One more go: his own hic is already on its way and the first gap is short, so that something happens soon. The gap after that is kind. */
 export const AGAIN = { head: 1.3, slack: 1.5, then: 1.4 };
 
@@ -190,7 +193,7 @@ export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, duc
 export const NEARLY = {
   patience: [[0, 1.4], [140, 1.2], [280, 0.9], [550, 0.3]] as const,          // metres from home, and how much of the help is left there. In his own street they know him
   belly: { help: { barrier: 0.6, crossout: 0.6, bin: 0.45 } as Partial<Record<ObstacleId, number>>, time: 1.3, on: 0.52, high: 0.33, head: 0.16, beyond: 0.6 }, // help: his feet so far below the top. on: the part of the time that he lies there. high: his feet, if he stood, so far under the top. head: and so far up when he stands on it
-  waltz: { least: 0.3, time: 1.35, beyond: 0.5 }, // least: his feet so far up. Lower than that he has simply walked into her
+  waltz: { least: 0.45, time: 1.35, beyond: 0.5 }, // least: his feet so far up. Lower than that he has simply walked into her
   look: { grace: 0.4, slow: 0.45, seen: 0.1 },            // seconds until he looks down, how much of his speed there is over nothing, and how short it may be to be worth a word
   duckling: { last: 1.1, time: 0.85, up: 0.42, beyond: 0.35, stays: 0.4 }, // last: metres of the row that duck. stays: he runs on the spot so far before the end of it
   shows: 1.4, lines: 3, again: 1 / 3,                     // seconds that he goes on as if nothing had happened; lines to write about each, and how often, once he has had the first

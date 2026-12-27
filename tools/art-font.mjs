@@ -9,10 +9,12 @@ const thin = (p, tol) => { // Ramer-Douglas-Peucker
   for (let i = 1; i < p.length - 1; i++) { const e = Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / l; if (e > d) { d = e; k = i; } }
   return d > tol ? [...thin(p.slice(0, k + 1), tol).slice(0, -1), ...thin(p.slice(k), tol)] : [a, b];
 };
+// What the pages write: English and Danish. A name with any other accent is written on the canvas by glyphs.ts, never by the font, and the font is fetched at the start: 31 kB, not 76.
+const PAGES = /[\x20-\x7e·ÅÆÉ×Øàáâäåæèéöøüı–—’“”…→]/;
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s) - 0.5; };
 const make = (weight) => {
   const out = {};
-  for (const ch of [...Object.keys(GLYPHS), ...Object.keys(FALLBACK)]) out[ch] = [0, 1, 2].map((v) => {
+  for (const ch of [...Object.keys(GLYPHS), ...Object.keys(FALLBACK)].filter((c) => PAGES.test(c))) out[ch] = [0, 1, 2].map((v) => {
     const g = glyph(ch), contours = [], n = ch.codePointAt(0), rot = hash(n, v) * 0.075, up = hash(n, v + 5) * 6, cs = Math.cos(rot), sn = Math.sin(rot);
     const ctx = { cur: [], beginPath() { this.cur = []; }, moveTo(x, y) { this.cur.push([x, y]); }, lineTo(x, y) { this.cur.push([x, y]); }, closePath() {}, fill() { contours.push(this.cur); } };
     g.strokes.forEach((s, i) => stroke(ctx, s.p, weight * 100, n * 3 + v * 101 + i, 0.8, 0.72));

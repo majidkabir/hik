@@ -10,6 +10,7 @@ import { keyMetres } from './visit';
 import { endOfGo, remembered } from './memory';
 import { comeOut } from './step';
 import { bank } from './ending';
+import { comeHome, sitDown } from './chalk';
 
 export interface AtHome { phase: 'lock' | 'in' | 'dark' | 'hic' | 'out'; t: number; held: number; again: boolean } // again: not for the first time
 
@@ -50,7 +51,7 @@ export function letIn(run: Run, s: Session): void {
   if (h.phase !== 'lock') return;
   h.held = h.t; enter(run, 'in');
   s.progress.home++; bank(run, s.progress); // from now on he has been home, whatever happens to the phone
-  if (h.again) { s.progress.walks++; endOfGo(run, s); }
+  if (h.again) { s.progress.walks++; endOfGo(run, s); sitDown(s, Math.floor(run.body.x)); comeHome(s.progress); } // this go ends here, and not on the pavement
   s.emit({ type: 'homeIn' });
 }
 function enter(run: Run, phase: AtHome['phase']): void { run.home!.phase = phase; run.home!.t = 0; }

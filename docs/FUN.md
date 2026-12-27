@@ -26,6 +26,8 @@ What keeps the great one-button games alive for years, and what we take from it:
 
 `tools/fun-check.mjs`, built in wave 1 from the same parts as `story-check.mjs`: 100 runs in a row with one save, per player. Prints this table and fails outside the limits marked `!`.
 
+Since 1.3 it also says what it does not keep: a target without a `!` that is not met is printed at the end as OPEN, in words, and fails nothing. Today that is the middle run of the clumsy player, 122 s where 50 to 80 are the target (the walk has no shape after the first 100 m, and that is for version 1.4), the practised player still walking when the check stops him at 240 s, skill to see for whoever only survives (1.7 and 1.3 a minute, target 2) and new things in a go (1.2 to 1.6, target 2). Before, it printed 120 beside "50 to 80" and said "Within the limits". It runs on every push, with `hard-check` (`.github/workflows/ci.yml`).
+
 | Measure | Today, clumsy / practised | Prototype | Target |
 |---|---|---|---|
 | Touches in 10 s | 3.2 / 3.5 | 3.75 / 3.9 | 4.2 / 4.5 `!` ≥ 3.9 |
@@ -126,7 +128,7 @@ Small changes, large effect. The prototype has them all.
 4. **An easy first stretch,** whatever the place: until the first door no `jogger`, `ducks`, `barrier`, `crossout`, `undrawn`. If that leaves fewer than two kinds, add `lamp` and `bin`. Without this 15 % of runs were over in 10 s; with it 5 %.
 5. **Tricks from anywhere:** with the same condition, `planZones` uses the rules of night 2 (two slots, any trick) also in night 1. `oneEye` at 85 m and `dejaVu` at 121 m in *every* run is where people start to feel they have been here before. `dejaVu` at half weight.
 6. **Tighter, and rising:** `GAP.slack` 0.7 → 0.55, `GAP.early` 0.6 → 0.45, and slack × 1.05 in the first quarter of a stretch, × 0.85 to 60 %, × 0.7 to the door (the result never under 1.0).
-7. **Early Tomorrow:** slower than 4.0 m/s, `ducks` are a duck and two ducklings, `w = 1.4` (the full family leaves only 0.11 s at 3.3 m/s; this leaves 0.29 s), and `hammock+ducks` waits for 4.0 m/s.
+7. **Early Tomorrow:** slower than 4.0 m/s, `ducks` are a duck and two ducklings, `w = 1.4` (the full family leaves only 0.11 s at 3.3 m/s; this leaves 0.29 s), and `hammock+ducks` waits for 4.0 m/s. *(Since 1.3: slower than 4.4 m/s, and `w = 1.2`, which is how long the three of them are drawn; 0.35 s.)*
 8. "Night 2" is written when `night` changes, not when place 1 begins. `place5b` as now. `audio/world.ts` counts from `PLACE_ENDS`: give the view `doorAt` and use that. Check that `Backdrop.ahead()` warms `nextPlace` and not `place + 1`.
 
 ## 1.7 Contract, events, tests
@@ -484,3 +486,14 @@ Counters in the save, one drawing each, no text and no announcement. Noticing is
 ## 4. Order, if time runs out
 
 1.1, 1.6 → 1.3 → 1.2 → 2.1 with the first eight evenings → 3.1 with the first twelve wishes → 3.3 → 2.2 → 1.4, 1.5 → 2.5 → 3.2 → 2.4 → the rest. Never ship 3.1 without 3.3: a list without an end is a chore.
+
+---
+
+# Version 1.3: something of his own to walk to
+
+One save played for 300 goes set its record at go 16, and after that one walk in a hundred came within a fifth of it: with an even risk for every metre the 95th walk in a hundred is four times as long as the middle one, so any record is soon a fluke. "So close" was missing from every fall after the second day.
+
+**Where he sat down last time** (rules in `docs/STORY.md` section 7): an outline of himself in chalk where the last walk ended, and a thinner line for the best of this sitting. Walking over one is an event; after a fall the sentence under the metres is about the nearer one: "9 m short of last time". The street does not know, nothing is counted and nothing is won. `node tools/lines-check.mjs` prints how often there is a line to walk to; half of the walks from the 31st on is the least.
+
+**He feels it coming** (section 2): the fall that looks like the game's fault is his own hiccup taking him into something while the player looks at the right edge. In the last half second before it his chest jumps twice. It changes no rule. Whether it helps, only people can tell.
+

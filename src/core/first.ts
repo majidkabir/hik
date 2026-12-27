@@ -1,4 +1,5 @@
 // Section 9: until somebody touches the phone nothing can go wrong, and until he has reached the door at 60 m once, two mistakes in every go are free.
+import { isChalk } from './chalk';
 import { shortestHold } from './gaps';
 import type { Live } from './live';
 import { airTime, hicHeight } from './physics';
@@ -50,7 +51,7 @@ export function goRound(run: Run): void {
   run.live = run.live.filter(q => q.x < b.x); // what stands behind the second door is not behind the first
   b.x -= by; run.wasX -= by; run.wasLeft -= by; run.visit!.door -= by; run.visit!.from -= by;
   forgetApology(run); run.thumb = undefined;
-  for (const t of run.texts) if (t.style !== 'record') t.x -= by;
+  for (const t of run.texts) if (!isChalk(t.style)) t.x -= by;
   for (const q of run.live) { q.x -= by; q.wasX -= by; q.shovedFrom -= by; }
   run.seen.clear(); run.rounds++;
 }

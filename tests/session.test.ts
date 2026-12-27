@@ -95,3 +95,14 @@ it('he rests, and so does the phone, a while after a fall and on a page', () => 
   a.pause(); expect(a.session.resting).toBe(true); expect(a.session.view(3000)!.paused).toBeGreaterThan(0);
   a.go('settings'); expect(a.session.view(0)).toBeUndefined();
 });
+
+describe('a door', () => {
+  it('is told to the stage, which may then draw less sharply without waiting for a fall; a new walk is told as before', () => {
+    const game = emptyStreet(150), loop = createLoop(() => game.step()); let clock = 1000, doors = 0, walks = 0; loop.start(clock);
+    const audio = { unlock() {}, setOn() {}, suspend() {}, resume() {}, events() {}, frame() {} } satisfies GameAudio;
+    const screens = { show() {}, back() {}, top() {}, tell() {}, open: false, deep: false, pausing: false };
+    const session = createSession({ game, audio, loop, screens, feel() {}, keep() {}, between() { walks++; }, door() { doors++; }, words: () => '' });
+    for (let i = 0; i < 2500 && !doors; i++) { clock += 16; session.tick(clock); }
+    expect(doors).toBe(1); expect(walks).toBe(0); expect(game.run.fallen).toBeUndefined();
+  });
+});

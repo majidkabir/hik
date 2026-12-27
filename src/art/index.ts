@@ -24,7 +24,7 @@ import { hangSmall } from './small';
 import { culpritOf, ringOf } from './ring';
 import { Words } from './words';
 import { clearCrew } from './crew';
-import { crewIsOut, crewSpot, metresOf, walkCrew } from './crew-walk';
+import { crewIsOut, crewSpot, metresOf, scoreWords, walkCrew } from './crew-walk';
 import { HAT_SIZE, hatFace, Hats, hit, isBig, numbers, punch, rideOf, scraps } from './juice';
 
 const CHALK = '#ffe9c4', SOOT = '#14102a'; // the power cut: white pencil on black paper
@@ -84,7 +84,7 @@ export function createArt(): Art {
     let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { culprit = culpritOf(v); if (culprit && culprit.id !== 'jogger' && (h.fall.kind === 'trip' || h.fall.kind === 'bonk')) { const left = culprit.x - 0.62, right = culprit.x + culprit.w + 0.55, want = (left > v.camX + 0.42 ? left : right) - h.x; if (want > -1.1 && want < 1.3 && (want < 0 || left <= v.camX + 0.42)) fallDx = want * smooth(h.fall.t / 0.3); } } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
     const hx = sx(cam, h.x + fallDx);
     if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.16, 0.4, 1));
-    const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length) : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
+    const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length, h.fall ? 1 : 0, h.fall ? scoreWords(o.tr) : '') : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
     let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0, crew && crew.top - (h.fall ? (/[59]/.test(String(metresOf(v))) ? 0.26 : 0.08) * crew.h : 0));
     if (v.boo < 0.5 && !h.fall && v.paused === undefined) notes = () => houseNotes(ctx, p, cam, v.texts, lookAt(o.w * 0.5), h.sandwich && h.mode !== 'visit' && !v.obstacles.some((q) => q.lo > 0.05 && q.x + q.w > h.x - 0.6 && q.x < h.x + 4) ? [hx - 0.42 * ppm, hg - (h.y + 0.84) * ppm] : undefined, o.tr);
     if (v.rare?.id !== 'late') metres(); p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x));

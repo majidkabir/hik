@@ -9,7 +9,7 @@ export const DA: Lines = {
 [sent:milk !gave #errand] Gik efter mælk. Butikken er på hjørnet.
 [sent:milk !gave #errand] Der stod kun mælk på sedlen.
 [sent:milk !gave #errand] Det var én liter mælk.
-[sent:milk !gave #errand] Skulle hente mælk. Vi drikker den sort nu.
+[sent:milk !gave #errand] Skulle hente mælk. Vi drikker sort kaffe nu.
 [sent:pate !gave #errand] Skulle bare hente leverpostej.
 [sent:pate !gave #errand] Leverpostejen er heller ikke set.
 [sent:bread !gave #errand] Skulle hente brød. Det gode.
@@ -21,7 +21,7 @@ export const DA: Lines = {
 [gave:pate #errand] Leverpostejen kom hjem. Alene.
 [gave !gave:milk !gave:bread !gave:pate #errand] Varerne kom hjem. Kun varerne.
 [gave #errand] Afleverede varerne og gik igen.
-[#said] Skulle bare lige.
+[#said] Sagde: "Vi ses om lidt." Det er længe siden.
 [#said] Sagde: "To minutter." Sagde ikke hvornår.
 [#said] Sagde: "Jeg kender en smutvej."
 [#said] Sagde: "I skal ikke vente på mig." Vi venter.
@@ -83,7 +83,7 @@ export const DA: Lines = {
 [by:lamp] Set {n} m herfra, lige under en lygte. / Så det var ikke mørkets skyld.
 [by:lamp] Blev holdt tilbage af en lygtepæl. / Den var også bekymret.
 [by:washing] Hænger til tørre {n} m herfra. / Det er ikke vores snor.
-[by:washing] Gik ind i nogens vasketøj. / Er ikke kommet ud på den anden side.
+[by:washing] Gik ind i naboens vasketøj. / Er ikke kommet ud på den anden side.
 [by:washing] Fandt et par bukser {n} m herfra. / De passer. Mere ved vi ikke.
 [by:bikes] Rørte ved én cykel. / Der stod seks.
 [by:bikes] Parkeret {n} m forbi hoveddøren, / mellem seks cykler. Ikke låst.
@@ -96,7 +96,7 @@ export const DA: Lines = {
 [by:undrawn] Fortovet holdt op efter {n} m. / Det gjorde en af os ikke.
 [by:cone] Hatten mødte noget familie efter {n} m. / Den slags trækker ud.
 [by:cone] Er til familiefest {n} m herfra. / Det er ikke vores familie. Det er kegler.
-[by:cone cones #hic] Gav en vejkegle hikke. / Den gav igen.
+[by:cone cones #hic] Gav en kegle hikke. / Den gav igen.
 [by:barrier] Vejen er spærret efter {n} m. / Det er nu blevet undersøgt.
 [by:barrier] Ville bare lige se på vejarbejdet. / Er nu en del af det.
 [by:barrier] Gik ind i et vejarbejde {n} m herfra. / Vejarbejdet var der først.
@@ -110,7 +110,7 @@ export const DA: Lines = {
 [pic:waltz waltz] Sidst set i vals med en motionist. / Motionisten ville egentlig bare forbi.
 [waltz] Fik en enkelt vals på fortovet. / Der var ingen musik.
 [look] Gik lige hen over et hul. / Vi har ikke sagt noget.
-[duckling] Sprang over en hel andefamilie. / De dukkede sig.
+[duckling] Sprang over en hel andefamilie. / Ingen af dem var blevet spurgt.
 [ear] Hikkede en lygtepæl lige ind i øret. / Den siger, det er fint. Den råber det.
 [by:jogger] Mødte en motionist {n} m herfra. / Kun den ene var der frivilligt.
 [by:jogger] Nogen sagde godmorgen. / Det var der ikke stemning for.
@@ -276,7 +276,7 @@ export const DA: Lines = {
 [pic:hand] Nogen tegnede en dør for at hjælpe. / Det var en rigtig god dør. / Den førte {n} m for langt. / brug den anden dør.
 [pic:hand] Vi stod klar med en dør. / Så tegnede tegneren en lidt tættere på. / Det kan man ikke sige noget til. / ikke den dør.
 [night2 !evening] Gik ud i går aftes. / Vi har hængt et nyt opslag op. / Det er kun tallet, der er nyt: {n} m. / det er i morgen nu. Sig det pænt.
-[night2 !evening] Det er anden nat. / Vi har slukket og tændt lyset igen. / Det kan man ikke se på {n} m. / begynd at gå. Vi går i møde.
+[night2 !evening] Det er anden nat. / Vi har slukket og tændt lyset igen. / Det kan man ikke se på {n} m. / begynd at gå. Vi går jer i møde.
 `,
   notes: `
 [] pæn hat

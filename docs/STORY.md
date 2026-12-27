@@ -81,6 +81,8 @@ It looks like somebody's noughts and crosses. It is the whole tutorial, and it i
 
 **Sound carries it too:** the last four footsteps before his own hic go up in pitch. While holding, a closed-mouth hum rises, and wobbles after 0.90 s. Vibration: a light tick every 0.15 s after 0.90 s, one thump on release.
 
+**He feels it coming.** In the last 0.6 s before a hic that comes by itself, his own or an aftershock, the picture is told how long it will be (`hik.due`): counted in steps, never jumping, and 0 in the last picture before it. In the last half second his chest jumps twice and he stares; with calm motion nothing jumps and he only stares. It is not there while he holds one in, in the air, after water, while he is cured, at a door, or when he will be at his own gate before it comes. It is no rule and nothing is kept: it says on his body what the x and the footsteps say on the pavement, so that the hic that takes him into Preben is his own, also with the sound off.
+
 **Fairness**
 - Hit box: 0.50 wide, 0.85 tall (0.60 held). **The hat does not count.** If only the hat is touched it flies off, spins and lands back on his head. 
 - **Near miss:** less than 25 cm over something that stands, except a kerb. The red pencil writes how close it was beside it, "4 cm", for 1.2 s. Things that hang do not count.
@@ -199,7 +201,7 @@ Twelve. "From" is the place it first appears. The windows are for the slowest sp
 | `cone` | Traffic cone, a relative of the hat | 0.5 × 0.7 | Catches hiccups (trick 3) | Late: hold 0.3 s or more, over it. Early: under it. | 3 | 0.52 s | It and the hat greet each other. |
 | `barrier` | Roadworks barrier with a lamp | 0.3 × 1.6 | Lamp blinks once a second | Hold 0.65 s or more | 3 | 0.35 s | Sign shows a man digging. Behind it, no digging. |
 | `crossout` | A mistake the artist scribbled out | 0.9 × 1.5 | Scribble redraws itself in place | Hold 0.85 s or more | 4 | 0.21 s | You can just see it was a horse. |
-| `ducks` | A duck and four ducklings, in a row | 2.0 × 0.35 | They stop and look at him. They are never hurt: if he fails, he sits down and they walk round him. | Hold 0.9 s, for length not height | 5 | 0.18 s | The last one has a small cone on. While he walks slower than 4.3 m/s only two of the children are out: 1.4 wide, 0.29 s. |
+| `ducks` | A duck and four ducklings, in a row | 2.0 × 0.35 | They stop and look at him. They are never hurt: if he fails, he sits down and they walk round him. | Hold 0.9 s, for length not height | 5 | 0.18 s | The last one has a small cone on. While he walks slower than 4.4 m/s (the first 600 m) only two of the children are out: 1.2 wide, which is exactly as long as the three of them are drawn, 0.35 s. |
 | `jogger` | Someone out running | 0.5 × 1.25 | Sets off 8.6 m ahead, off the screen, and comes in from the right edge at 1.0 m/s. The gap is measured where they meet, so nobody runs through another obstacle. | Hold 0.5 s or more | 5 | 0.45 s | Says "Morning!" whatever happens. |
 
 After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that takes him over it also wakes it, so hold 0.65 s or more (best window 0.30 s).
@@ -265,8 +267,21 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 **Why one more go**
 - After a fall he is told how far away home was. It is always less than 110 m.
 - Your record is a chalk line across the pavement. You can see it coming.
+- Where he sat down last time is there too, in chalk: himself. About half of all walks get past it, on the twentieth day as on the first.
 - Falling over something new is worth it.
 - 11 cm.
+
+**Where he sat down last time** (version 1.3). The record is soon a fluke that nobody comes near. So there are two more things in chalk, and both are always his own:
+
+- **An outline of himself, sitting,** at the whole metre where the walk before this one ended, with "You sat here" beside it. That metre is kept in the save (`last`). A save from before 1.3 has none; one that is no number, or lies beyond the record, is ignored. A walk that ended at home leaves none, because nobody sat down.
+- **A thinner line** than the record's, at the furthest that somebody has walked in this sitting: "Best this sitting". A sitting begins when the game is opened, and again when it has been put away for half an hour. It is not kept.
+- **Nothing is drawn** in the first 16 m of a go (25 m when the game has just been opened), where the evening is still being written on the pavement, and nothing within 5 m of something that counts for more: the record line first, then the outline, then the line of the sitting. So the record keeps its line to itself, and two lines are never passed in the same second. When the last walk was also the best of the sitting, the outline stands for both.
+- **Walking over one** is small and proud. The red pencil ticks it off, and the game says `line`: which one, at how many metres, and whether the outline stood for both (`Game.drainLines()`; on the chalk itself `passed` counts the seconds since). Not on a walk that nobody walks, and not when he was carried past it.
+- **After a fall, one sentence about how far.** Past the record: "Further than ever". Otherwise the nearer of the two, if it is nearer than the record: "9 m short of last time", "3 m past last time", "Same spot as last time", and the same three about this sitting's best; where both are as near, the one that is still ahead. Otherwise "Best", within a fifth of it, as before. It is one line, where "Best" stood.
+- **Somebody new has none of it.** Until he has been past the first door the pencil thumb needs the pavement, and his first minute is as it was.
+- **The street does not know.** The same seed gives the same street and the same walk, step for step, with and without (`tests/chalk.test.ts`). Nothing is won, nothing is counted, and there is nothing to be done about a line except to walk further.
+
+`node tools/lines-check.mjs` plays one save for 300 goes from the very first, opening the game again every 15, and fails if fewer than half of the walks from the 31st on pass a line or end at four fifths of the way to one. Its table is the answer.
 
 ## 8. The end of a run
 
@@ -284,7 +299,7 @@ Three, and all of them are well-meaning. Take one by touching it, 0.6 m reach fr
 | 0.00 | Freeze. The artist's red pencil circles the thing that hit him and draws an arrow. The takeoff x stays visible. So: what, and where it went wrong. |
 | 0.50 | Touch is live. An earlier one is remembered. The excuse is written on the pavement: "Sorry I'm late." and one line. Under it "Home was 68 m away", and at the bottom the crew, fallen over: "212 m", with "too far" written beside it. |
 | 1.20 | Only after the first fall ever: "Again". |
-| 1.00 | Her list hangs beside the score for as long as he sits there, once he knows where she lives (section 15). "Best" is only written within a fifth of it. |
+| 1.00 | Her list hangs beside the score for as long as he sits there, once he knows where she lives (section 15). "Best" is only written within a fifth of it, and not when chalk of his own was nearer: then that is what is said (section 7). |
 | tap | He drops in from above, as if over the roof, and is walking 0.5 s later. If the finger stays down, he already holds. |
 
 The restart is anywhere on the screen. Fridge and settings are two small drawings at the top, outside the thumb area. The other end is being home (section 16): "0 m too far", a dark street and no button. Not touched for 4 s after a fall: he falls asleep, and the house hops in from behind and stands over him with its porch light on.
@@ -378,13 +393,21 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `newBest` | Further than ever | Længere væk end nogensinde |
 | `closest` | Closest: {n} cm | Tættest på: {n} cm |
 | `newClosest` | Closer than ever | Tættere på end nogensinde |
-| `homeWas` | Home was {n} m away | Der var {n} m hjem |
-| `noPavement` | {n} without the pavement | {n} uden at røre fortovet |
-| `bestChain` | Without the pavement: {n} | Uden at røre fortovet: {n} |
+| `homeWas` | Home was due again in {n} m | Huset kom forbi igen om {n} m |
+| `noPavement` | {n} lids, no pavement | {n} låg uden at røre fortovet |
+| `bestChain` | Lids in a row: {n} | Låg i træk: {n} |
 | `missedCount` | Missed home {n} times | Næsten hjemme {n} gange |
 | `missedCountOne` | Missed home once | Næsten hjemme én gang |
 | `night` | Night {n} | Nat {n} |
 | `recordLine` | You got this far | Så langt nåede du |
+| `lastLine` | You sat here | Her sad du sidst |
+| `sittingLine` | Best this sitting | Omgangens rekord |
+| `lastShort` | {n} m short of last time | {n} m kortere end sidst |
+| `lastPast` | {n} m past last time | {n} m længere end sidst |
+| `lastSame` | Same spot as last time | Samme sted som sidst |
+| `sittingShort` | {n} m short of this sitting's best | {n} m fra omgangens rekord |
+| `sittingPast` | {n} m past this sitting's best | {n} m forbi omgangens rekord |
+| `sittingSame` | Level with this sitting's best | Lige på omgangens rekord |
 | `again` | Again | Igen |
 | `pause` | Pause | Pause |
 | `resume` | Carry on | Videre |
@@ -404,7 +427,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `lost` | LOST | SAVNET |
 | `send` | Send it | Send den |
 | `otherWords` | Another one | En anden |
-| `whoseName` | Whose name? | Hvis navn? |
+| `whoseName` | Whose name? | Hvem er væk? |
 | `makePoster` (screen reader only) | Make a LOST poster | Lav et opslag: SAVNET |
 | `showOff` | Show off | Pral lidt |
 | `bestWord` | Best | Rekord |
@@ -445,7 +468,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `tonight.dark` | Power cut. The lamp posts are sorry. | Strømmen er gået. Lygtepælene beklager. |
 | `tonight.family` | Preben has family staying. | Preben har familien på besøg. |
 | `tonight.ducks` | The ducks are moving house. | Ænderne flytter. |
-| `tonight.birthday` | The hat has a birthday. | Hatten har fødselsdag. |
+| `tonight.birthday` | It's the hat's birthday. | Hatten har fødselsdag. |
 | `tonight.hush` | They've only just gone to sleep. | De er lige faldet i søvn. |
 | `tonight.bed` | The artist has gone to bed. | Tegneren er gået i seng. |
 | `tonight.glasses` | He has found some glasses. Not his. | Han har fundet et par briller. De er ikke hans. |
@@ -462,7 +485,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `tonight.swapped` | Tonight the house is walking home. | I aften går huset hjem. |
 | `tonight.none` | No hiccups tonight. | Ingen hikke i aften. |
 | `nextDoor` | Next door. | Inde ved siden af. |
-| `woke` | You woke {n}. | Du vækkede {n}. |
+| `woke` | You woke {n} of them. | Du vækkede {n} af dem. |
 | `wokeNone` | Nobody woke up. | Ingen vågnede. |
 | `horse` | It was a horse. | Det var en hest. |
 
@@ -506,15 +529,15 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `wish.near` | You needn't jump that high. 10 cm over is plenty. | Du behøver ikke hoppe så højt. 10 cm over er rigeligt. |
 | `wish.postcard` | A picture of the hat's family. | Et billede af hattens familie. |
 | `wish.wave` | Give the whole cone family the hiccups. | Giv hele keglefamilien hikke. |
-| `wish.two` | Two sandwiches in a row. Don't waste them. | To madder i træk. Spild dem ikke. |
+| `wish.two` | 30 cm, twice running. I've made two. | 30 cm to gange i træk. Jeg har smurt to. |
 | `wish.quiet` | Eight seconds without a hiccup. Just to hear it. | Otte sekunder uden hik. Bare for at høre det. |
 | `wish.pencil` | A new red pencil. The artist keeps borrowing mine. | En ny rød blyant. Tegneren låner altid min. |
-| `wish.hats3` | We are four for breakfast. All with hats. | Vi bliver fire til morgenmad. Alle med hat. |
+| `wish.hats3` | We'll be four for breakfast. All with hats. | Vi bliver fire til morgenmad. Alle med hat. |
 | `wish.hammock` | See if there is room next to Preben. | Se, om der er plads ved siden af Preben. |
 | `wish.nothing` | Walk across nothing. Just don't look down. | Gå hen over ingenting. Du må bare ikke kigge ned. |
 | `wish.far` | Bread. From the good baker. She is quite far away. | Brød. Fra den gode bager. Det er et stykke vej. |
 | `wish.bikes` | Ring all the bicycle bells. From far away. | Få alle cykelklokkerne til at ringe. På afstand. |
-| `wish.alone` | Leave him alone for once. He can do it himself. | Lad ham nu være. Han kan godt selv. |
+| `wish.alone` | 20 m without the thumb. You can walk by yourself. | 20 m uden tommelfingeren. Du kan godt selv. |
 | `wish.five` | Five in a row. Show-off. | Fem i træk. Pralhals. |
 | `wish.eleven` | 11 cm. I will hold the door. | 11 cm. Jeg holder døren. |
 | `wish.light` | A bulb. For the light outside. | En pære. Til lampen udenfor. |
@@ -522,7 +545,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `wish.neverMind` | Never mind. | Glem det bare. |
 | `thereYouAre` | There you are. | Der er du jo. |
 | `binOut` | Someone has to put the bin out. | Skraldet skal jo ud. |
-| `home` | Home: {n} | Hjemme: {n} |
+| `home` | Made it home: {n} | Nået helt hjem: {n} |
 
 **Notes from the house** (key `miss.<gag id>`)
 
@@ -568,7 +591,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `belly` | I hear you go over things on your stomach now. Mind the buttons. | Jeg hører, du går over ting på maven nu. Pas på knapperne. |
 | `waltz` | You have been dancing. The whole street has been round to tell me. | Du har danset. Hele vejen har været forbi for at fortælle det. |
 | `look` | There was no pavement there. I didn't like to say. | Der var ikke noget fortov der. Jeg nænnede ikke at sige det. |
-| `duckling` | The duck has been here. She would like a word. | Anden har været her. Hun vil gerne tale med dig. |
+| `duckling` | The duck has been here. She would like a word. | Andemor har været her. Hun vil gerne tale med dig. |
 | `ear` | The lamp post says you could just have waved. | Lygtepælen siger, at du bare kunne have vinket. |
 
 **Twice** by the same thing: she has had a word with it (key `twice.<thing>`)
@@ -600,7 +623,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `washing.1` | I have found my trousers. | Jeg har fundet mine bukser. |
 | `washing.2` | I am in somebody's sheets. Not like that. | Jeg ligger i fremmede lagner. Altså dem på tørresnoren. |
 | `bikes.1` | I only touched one bicycle. | Jeg rørte kun ved den ene cykel. |
-| `bikes.2` | The bicycles say I should have coughed. | Cyklerne siger, at jeg skulle have hostet. |
+| `bikes.2` | The bicycles say I should have rung first. | Cyklerne siger, at jeg skulle have ringet først. |
 | `hammock.1` | I woke Preben. He sends his love. | Jeg kom til at vække Preben. Jeg skulle hilse. |
 | `hammock.2` | Preben is up now. It's quite cosy. | Nu er Preben også oppe. Det er meget hyggeligt. |
 | `undrawn.1` | The pavement isn't finished. I am. | Fortovet er ikke færdigt. Det er jeg. |
@@ -722,7 +745,7 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 | Gag | When | What happens | Else |
 |---|---|---|---|
 | `belly` | He meets a `barrier` or `crossout` in the air, feet no more than 0.6 m under the top (`bin`: 0.45 m) | He lies across it on his stomach, tips over, stands on his head, looks at us, rolls, and his hat was there first. 1.3 s. The red pencil writes how much was missing: "-34 cm" | From lower down, or on his feet, he walks into it |
-| `waltz` | He meets the `jogger` in the air, feet 0.3 m up or more | She catches him, goes round with him and puts him down behind her. 1.35 s | On his feet he walks into her |
+| `waltz` | He meets the `jogger` in the air, feet 0.45 m up or more | She catches him, goes round with him and puts him down behind her. 1.35 s | On his feet he walks into her |
 | `look` | He walks into, or comes down in, a hole | He walks on over nothing at 0.45 of his speed, for 0.4 s, with silent feet. Any hic in that time takes him away. So does the other side, if it is near enough | He looks down, he looks at us, and after 0.8 s he goes. The pencil and his excuse wait for that |
 | `duckling` | He comes down on the last 1.1 m of the `ducks` | The last two duck, he keeps his feet up, lands behind them, and their mother says what she thinks. 0.85 s | On their mother, or on his feet: the ducks have right of way |
 | `ear` | He hics under a `lamp` with less than 0.45 m of himself still under it | It has never been so frightened. It is upright and not solid until he has gone | In the middle of it he hits his head |
@@ -737,13 +760,14 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 - BIN is a bin, also from above: a written one throws him like a drawn one. Before, it ended a walk four times as often as a drawn one.
 - In a row the lid counts from 0.45 m under it, because there is no way out of a row.
 - A lamp post sees that his knees are bending, and counts him as down from the touch.
-- The ducks bring all the children from 4.3 m/s on, not from 4.0.
+- The ducks bring all the children from 4.4 m/s on (about 600 m), not from 4.0 or 4.3.
+- While there are two children the row is 1.2 m long, not 1.4. That is how long it is drawn; the last 20 cm were a duckling that nobody could see.
 
 **Being warned.** `barrier` and `crossout` are announced 0.5 s before they can be seen, on a larger sign that says how high; the `ducks` 0.4 s, on one that says how long; the `jogger` 0.55 s, and that is when she says good morning.
 
 **Kinder.** The first `barrier`, `crossout`, hole, row of ducks and jogger that a save ever meets stand alone: 0.9 s of street more before and after, outside every sentence and trick, and announced 0.3 s sooner. So does the next one of whatever has stopped him twice running. The house has had a word with it, and says so on the fridge until he has got past (`twice.<thing>`). Nobody calls it anything.
 
-**Is it hard in the right way?** `node tools/hard-check.mjs`, under two minutes on two free processors. Three players with human thumbs; falls for every 100 of a thing met, how far they get, how often a gag took them past something.
+**Is it hard in the right way?** `node tools/hard-check.mjs`, four minutes on two free processors: 1440, 720 and 108 walks of three players with human thumbs. Falls for every 100 of a thing met, how far they get, how often a gag took them past something. Until 1.2.3 it took a third of the walks, which are the first 40 goes of each save and the kindest; with so few the middle walk of the ordinary player moves by 40 m from one roll of the dice to the next. Version 1.2.3 failed three limits with a third of the walks and keeps every one with all of them (the ducks stop 8.4 newcomers in 100, not 12.2). It runs on every push, with `fun-check` (`.github/workflows/ci.yml`).
 
 | | newcomer | ordinary |
 |---|---|---|
@@ -752,6 +776,10 @@ One drawing each and not a word. Counted in the save (`memory.ts`), looked up wh
 | 95th percentile | | at most 80 % over version 1.0 (729 m) |
 
 Also moved: the clumsy player of the long tests, from 110 s on any evening to 200, and from 300 m to 450.
+
+**Version 1.3: the jogger is somebody again.** Her waltz had made her the mildest thing on the street: 1.0 falls for every 100 of her for the ordinary player, where a bin has 2.5. Now she only catches him from 0.45 m up, and it is 2.1 (for a newcomer 3.4, where it was 2.6); between 2 and 4 is where she belongs. Nothing else was made harder, and for somebody new nothing but her.
+
+**Open, for version 1.4.** Somebody good does not fall: the practised player's middle walk is 338 s and 1390 m, and one in eleven is still walking after a quarter of an hour, where 30 to 120 s were asked for. The check used to take him off the street after 240 s, so nobody saw it. It prints it now, under a heading of its own, and it fails nothing yet. Walking faster and standing things closer together do not shorten it, because the windows widen with the speed; it needs rules of its own. And the limit on the ordinary player's 95th walk (1312 m) lies inside what chance does to that number, about 80 m either way with 720 walks: a change that has nothing to do with it can trip it.
 
 The brief said 170 and 330 m and a third. The product owner moved them: they could only be kept by making the street harder elsewhere, and nobody had asked for that.
 

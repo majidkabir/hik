@@ -49,7 +49,7 @@ export function draw(ctx: Ctx, s: WeddingState): void {
     c.restore();
     { const sp = k.calm ? 0.6 : t * 1.6, jx = cx - ck * 74, jy = -174 - Math.sin(ck * Math.PI) * 46 + ck * 92, d = Math.cos(sp) * 6 * (1 - ck) + ck * 6; // the two on top
       for (const [dx, col] of [[-d, '#fff'], [d, C.dark]] as const) { F(p, '-4,0! 4,0! 2,-11! -2,-11! z', col, w * 0.5, jx + dx, jy); p.shape(circle(jx + dx, jy - 14, 3.4), C.pale, w * 0.45); } if (ck > 0.1 && ck < 0.95) ticks(k, jx, jy - 22, 5, 6, 3, -2.4, -0.7, undefined, 0.6); }
-    if (rice > 0) for (let i = 0, m = Math.round(rice * 40); i < m; i++) { const f = k.calm ? hash(i, 3) : (t * 0.55 + hash(i, 3)) % 1, x = -250 + hash(i, 1) * 360 + f * 26, y = -262 + f * 250; p.shape(moved(circle(0, 0, 5, 2.4), x, y, hash(i, 2) * 3 + (k.calm ? 0 : t * 5)), '#fff', w * 0.45); }
+    if (rice > 0) for (let i = 0, m = Math.round(rice * 30); i < m; i++) { const f = k.calm ? hash(i, 3) : (t * 0.55 + hash(i, 3)) % 1, x = -250 + hash(i, 1) * 360 + f * 26, y = -262 + f * 250; p.shape(moved(circle(0, 0, 5, 2.4), x, y, hash(i, 2) * 3 + (k.calm ? 0 : t * 5)), '#fff', w * 0.45); }
   }
   k.end();
 }

@@ -4,7 +4,7 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { lightAt, sitting, spraying } from './way';
-import { CROSSING, DOG, FLOWERS, GATE, PIGEONS, PRAM, SEESAW, SKATE, SPRINKLER, TROLLEY } from './tuning';
+import { CROSSING, DOG, FLOWERS, GATE, PIGEONS, PRAM, SEESAW, SKATE, SPRINKLER, TROLLEY, WATCHMAN } from './tuning';
 import type { Knock } from './pace';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
@@ -56,6 +56,7 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
   if (q.id === 'pigeons' && ahead < PIGEONS.hears && ahead > -q.w) { q.off = 0; q.harmless = true; emit({ type: 'pigeons', hat: false }); } // any hic at all
   if (q.id === 'cat' && isLoud(height) && ahead > 0 && ahead < CAT.hears) scare(q, emit); // it was never his cat
+  if (q.id === 'watchman' && ahead > 0 && ahead < WATCHMAN.hears) { q.caught = 0; emit({ type: 'watchman' }); } // any hic at all wakes him
   if (q.id === 'pram' && ahead < PRAM.hears && ahead > -(q.w + 2 * BODY.half)) { // asleep at last. A loud one wakes it (and that is the end: step.ts); a middling one makes it turn over
     if (isLoud(height)) q.caught = 0; else if (height >= PRAM.stirs && (q.stir === undefined || q.stir > PRAM.turns)) { q.stir = 0; emit({ type: 'pramStir' }); }
   }
@@ -65,6 +66,18 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   }
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
+}
+/**
+ * Band B, the night watchman, once a hic has woken him: he waits until the gentleman has his feet on the pavement, lifts his pole, and from then on it hangs.
+ * He never finishes while somebody is at the pole: what is down when he gets there stays down. True in the step in which it is up.
+ */
+export function liftsPole(q: Live, b: Body): boolean {
+  if (q.id !== 'watchman' || q.caught === undefined || q.lo > 0 || q.away) return false;
+  if (q.off === undefined) { if (q.caught >= WATCHMAN.wakes && !b.flying) q.off = 0; return false; }
+  q.off += STEP; q.act = clamp(q.off / WATCHMAN.lifts) * 0.6;
+  if (q.off < WATCHMAN.lifts || b.x + BODY.half >= q.x) return false;
+  q.lo = WATCHMAN.under; q.hi = WATCHMAN.over; q.act = 1;
+  return true;
 }
 /** Band B, a flower bed: is this the step in which the pollen has him? Then he is thrown back, there and then. The walk and the copy of him that looks ahead both ask here. */
 export function sneezes(q: Live, b: Body): boolean {
@@ -154,6 +167,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
     case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
     case 'seesaw': if (q.off !== undefined) q.off += STEP; break; // since it went over
     case 'flowers': if (q.caught !== undefined) q.caught += STEP; break; // since his sneeze
+    case 'watchman': if (q.caught !== undefined) q.caught += STEP; break; // since he woke. The pole is his business, and Hik's (liftsPole)
     case 'crossing': { // its round begins when he is so near, and from then on it keeps its own time. act: 0 green, 0.25 flashing, 0.5 red, 1 the car is across the pavement
       if (q.caught === undefined) { if (ahead > CROSSING.wakes) break; q.caught = 0; } else q.caught += STEP;
       const { red, warn, solid } = lightAt(q.beat ?? 0, q.caught), act = solid ? 1 : red ? 0.5 : warn !== undefined ? 0.25 : 0;

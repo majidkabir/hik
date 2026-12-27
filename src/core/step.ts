@@ -5,7 +5,7 @@ import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
-import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
+import { catches, clearance, fallKind, gone, hear, lidUnder, liftsPole, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, getsIn, inTrolley, rests, rollsOver, sitDown, under } from './skate';
 import { hangs } from './things';
@@ -64,6 +64,7 @@ export function step(run: Run, s: Session): void {
   comeAlive(run);
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
   stepThings(run.live, front, s.emit, !!run.body.nearly);
+  for (const q of run.live) if (liftsPole(q, run.body)) s.emit({ type: 'watchman', up: true }); // band B: the watchman has his pole in the air
   stepNearly(run); noticedNothing(run, s); goodMorning(run, s);
   stepAside(run, front);
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);

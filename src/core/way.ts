@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, DOG, FLOWERS, GATE, HIC, JOGGER, LID, PRAM, PROOF, SEESAW, SPRINKLER, STEP } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, DOG, FLOWERS, GATE, HIC, JOGGER, LID, PRAM, PROOF, SEESAW, SPRINKLER, STEP, WATCHMAN } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -124,6 +124,14 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if (y(t) <= thing.hi && shut(t)) return false;
     return true;
   }
+  if (thing.id === 'watchman' && !hangs(thing)) { // his pole is down. Will a hic have woken him, and will it be up when he gets there? Over it while it is down; under it, or high over it, once it is up
+    const woke = m.heardAt ?? hics.filter(t => heard(pace, thing, t, WATCHMAN.hears)).sort((a, b) => a - b)[0];
+    const over = (h: number): boolean => y(from) > h && y(to) > h;
+    if (woke === undefined) return over(thing.hi);
+    const [least, most] = heights(woke, hop), up = (height: number): number => woke + Math.max(WATCHMAN.wakes, airTime(height)) + WATCHMAN.lifts; // he lifts when the hop that woke him is over
+    if (up(most) + PROOF.margin <= from) return (held(from) && held(to) && y(from) <= 0 && y(to) <= 0) || over(WATCHMAN.over);
+    return up(least) - PROOF.margin > from && over(thing.hi);
+  }
   if (hangs(thing)) {
     if (thing.lo < BODY.stand) return held(from) && held(to) && y(from) <= 0 && y(to) <= 0;
     const top = hop ? Math.min(to, Math.max(from, hop.t + airTime(hop.height) / 2)) : from;
@@ -204,7 +212,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
     const next: Foothold = { land, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from, ownAt: started ? land + HIC.afterEvery : undefined };
     if (land > now.from || walksPast(next, next.ownAt ?? ownHicAt(pace, land))) out.push(next);
   };
-  if (hangs(now.thing)) {
+  if (hangs(now.thing) || now.thing.id === 'watchman') {
     for (let t = now.to + margin + STEP; t < now.to + 0.4; t += 0.08)
       if (from.pressed !== undefined) tryHop(t - from.pressed, t);
       else for (let press = now.from - BODY.duckTime - margin - STEP; press > t - HIC.limit; press -= 0.12) tryHop(t - press, t);

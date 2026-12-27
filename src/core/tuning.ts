@@ -122,6 +122,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   gate: { w: 1.2, lo: 0, hi: HANG }, // shut, and taller than he can go. Open, nothing of it is solid
   pram: { w: 1.05, lo: 0, hi: 1.05 }, // it stands at the edge of the pavement and he walks past it: nothing of it is solid
   trolley: { w: 0.95, lo: 0, hi: 0.8 }, // the rim of its basket. Whoever comes down in it rides
+  watchman: { w: 1.4, lo: 0, hi: 0.55 }, // his pole, lying in its forks. Lifted it hangs: WATCHMAN
   flowers: { w: 1.6, lo: 0, hi: 0.78 }, // a bed at the edge of the pavement: nothing of it is solid
   seesaw: { w: 2.6, lo: 0, hi: 0.84 }, // the whole plank. Its near end is up, so high; only that end can be landed on (SEESAW)
   crossing: { w: 2.05, lo: 0, hi: 0.8 }, // from its post to the far side of the bonnet. Only the bonnet is solid, and only while the car is out (CROSSING)
@@ -174,6 +175,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   crossing: { from: 1130, first: 'crossing', excuses: 3 },
   seesaw: { from: 1160, first: 'seesaw', excuses: 3 },
   flowers: { from: 1190, first: 'flowers', then: ['flowers+bin'], excuses: 3 },
+  watchman: { from: 1280, first: 'watchman', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -225,6 +227,12 @@ export const SEESAW = { near: 0.9, tips: 0.15, flies: 1, entry: 0.8, exit: 0.35 
  * Whatever stops him within `blamed` seconds of a sneeze, he blames the flowers. The way-finder knows where he is thrown back (Pace), so every street with them is proved; once he knows them, a bin may stand right behind the bed.
  */
 export const FLOWERS = { at: 1, back: 0.5, warns: 2.6, lies: 0.8, blamed: 1.5, entry: 0.3, exit: 0.1 };
+/**
+ * A night watchman asleep beside his barrier, a pole lying low across the pavement (SIZE.watchman): a long hop takes him over the lot. Any hic with his front less than `hears` metres from it wakes the man:
+ * he starts awake (`wakes` seconds), waits until the gentleman has his feet on the pavement, and lifts the pole in `lifts` seconds, as high as he can: its underside at `under`, its top at `over`. Then it hangs, and he ducks under it.
+ * He never finishes lifting while somebody is at the pole: what is down when he gets there stays down until he is past. The way-finder wants to know which it will be, also when a thumb was 0.05 s off, or goes another way.
+ */
+export const WATCHMAN = { hears: 6, wakes: 0.1, lifts: 0.3, under: 0.75, over: 0.95 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts. */
 export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood

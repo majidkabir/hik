@@ -5,7 +5,7 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers'; // band B, from 1050 m
+  | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman'; // band B, from 1050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -130,6 +130,8 @@ export interface ObstacleView {
   fling?: number;        // seesaw: 0..1 through the second in which the bin from its far end flies ahead and out of the picture. Not there: the bin still stands on it
   puff?: number;         // flowers: 0..1 as he comes up to the place where he will sneeze: to 0.3 they lean his way and shake their heads, then a yellow cloud is on its way to him
   blown?: number;        // flowers: 1..0 after his sneeze: they lie back the other way, with petals in the air
+  wake?: number;         // watchman: 0..1 through starting awake at a hiccup. Asleep, his pole lies across the pavement at `hi`; `lift`: 0..1 through lifting it. At 1 it is up: `lo` is its underside, and he ducks under it
+  lift?: number;
   tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
 }
 
@@ -222,6 +224,7 @@ export type GameEvent =
   | { type: 'crossing'; light: 'warn' | 'red' | 'green' } // the pedestrian light: the green man begins to flash, the red man comes on (and a car with him), the green man is back
   | { type: 'seesaw' } // he has come down on the near end of a seesaw, and the bin on its far end is off (a 'bounce' comes with it: the plank throws him on like a lid)
   | { type: 'sneeze' } // the pollen of a flower bed: he sneezes, and is thrown half a metre back, on his feet or in the air
+  | { type: 'watchman'; up?: boolean } // a hiccup has woken the night watchman; up: he has his pole in the air
   | { type: 'pramStir' } // the baby in the pram turned over at a middling hiccup. A loud one wakes it, and that is a fall by 'pram'
   | { type: 'trolley'; on: boolean; tipped?: boolean } // he has come down in a shopping trolley and it rolls; or he is out of it again: tipped out at a kerb or when its time was up, or (not tipped) a hic took him out
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }

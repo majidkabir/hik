@@ -7,7 +7,7 @@ import { airTime, hicHeight, isLoud, ownEvery, walkSpeed } from '../src/core/phy
 import { createProgress } from '../src/core/run';
 import { Pace } from '../src/core/pace';
 import { knocksAhead } from '../src/core/live';
-import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, STEP, TROLLEY } from '../src/core/tuning';
+import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, STEP, TROLLEY, WATCHMAN } from '../src/core/tuning';
 import { lightAt } from '../src/core/way';
 import { TEXT_KEYS } from '../src/content/strings';
 import { createStreet } from '../src/core/street';
@@ -275,5 +275,47 @@ describe('the flower bed', () => {
   it('first stands at 1190 m, and has its words', () => {
     expect(FRESH.flowers).toMatchObject({ from: 1190, first: 'flowers', then: ['flowers+bin'] });
     for (const k of ['fall.flowers.1', 'fall.flowers.2', 'fall.flowers.3', 'twice.flowers', 'name.flowers']) expect(TEXT_KEYS).toContain(k);
+  });
+});
+
+describe('the night watchman', () => {
+  const v = walkSpeed(1070);
+  const scene = (ahead = 9, save = createProgress()) => { const g = emptyStreet(1070, { save }), b = g.run.body, q = put(g, 'watchman', b.x + BODY.half + ahead); g.run.touched = true; calm(g); return { g, q, b, save }; };
+  it('sleeps beside a pole that lies low across the pavement: whoever walks into it has walked into it, and a long hop takes him over the lot', () => {
+    const into = scene(3); until(into.g, () => !!into.g.run.fallen, 3); expect(into.g.run.fallen).toMatchObject({ by: 'watchman', kind: 'trip' }); expect(into.g.view().texts.some(t => /^fall\.watchman\.[123]$/.test(t.key))).toBe(true);
+    const { g, q, b, save } = scene(); upTo(g, q.x, 0.5 + 0.45 * v); const events = hold(g, 0.45); expect(events).toContainEqual({ type: 'watchman' }); // his own hop wakes the man
+    until(g, () => !b.flying, 3); expect(g.run.fallen).toBeUndefined(); expect(b.x - BODY.half).toBeGreaterThan(q.x + q.w); expect(q.lo).toBe(0); // and the pole stayed where it was while he was over it
+    pass(g, 1); expect(q.lo).toBe(0); expect(save.met).toContain('watchman'); expect(g.view().texts.some(t => t.key === 'name.watchman')).toBe(true);
+  });
+  it('is woken by any hiccup less than 6 m in front of the pole; when the gentleman is on his feet again he lifts it, and then it hangs: duck under', () => {
+    const { g, q, b } = scene(); upTo(g, q.x, 5.6 + 0.1 * v); const events = hold(g, 0.1); expect(events).toContainEqual({ type: 'watchman' }); expect(q.caught).toBe(0);
+    pass(g, 0.2); expect(b.flying).toBe(true); expect(q.off).toBeUndefined(); expect(g.view().obstacles[0]).toMatchObject({ wake: 1, lift: 0, lo: 0 }); // awake, and waiting for him to come down
+    until(g, () => !b.flying, 2); expect(pass(g, WATCHMAN.lifts + 0.05)).toContainEqual({ type: 'watchman', up: true }); expect(g.view().obstacles[0]).toMatchObject({ lift: 1, lo: WATCHMAN.under, hi: WATCHMAN.over });
+    g.press(); until(g, () => b.x - BODY.half > q.x + q.w, 3); expect(g.run.fallen).toBeUndefined(); g.release(); // held in, and under it
+    const stands = scene(); upTo(stands.g, stands.q.x, 5.6 + 0.1 * v); hold(stands.g, 0.1); until(stands.g, () => !!stands.g.run.fallen, 4); expect(stands.g.run.fallen).toMatchObject({ by: 'watchman', kind: 'bonk' }); // standing up straight he meets it with his head
+    const far = scene(12); upTo(far.g, far.q.x, WATCHMAN.hears + 0.3 + 0.1 * v); expect(has(hold(far.g, 0.1), 'watchman')).toBe(false);
+  });
+  it('never finishes lifting while somebody is at the pole: what is down when he gets there stays down', () => {
+    const { g, q, b } = scene(); upTo(g, q.x, 2.6 + 0.1 * v); hold(g, 0.1); until(g, () => !b.flying, 2); // he comes down 0.2 m in front of it
+    expect(b.x + BODY.half).toBeGreaterThan(q.x - 0.5); g.press(); pass(g, 0.02); g.release(); // and is off again at once: over the lot? No: a tap is too small
+    until(g, () => !!g.run.fallen || b.x > q.x + 3, 3); expect(q.lo).toBe(0); expect(g.run.fallen).toMatchObject({ by: 'watchman', kind: 'trip' });
+  });
+  it('the way-finder knows which it will be: a perfect player gets past, over the pole or under it, wherever his own hiccup stands', () => {
+    let under = 0, over = 0;
+    for (const ahead of [9, 10.3, 11.6, 13, 14.5]) for (const head of [0, 0.5, 1, 1.5]) {
+      const g = emptyStreet(1070), q = put(g, 'watchman', g.run.body.x + ahead), bot = createBot(g, PERFECT, 3), b = g.run.body; g.run.touched = true; b.clock = head; let ducked = false;
+      while (!g.run.fallen && b.x < q.x + 4) { bot.play(); g.step(); g.drainEvents(); if (q.lo > 0 && !b.flying && b.x > q.x && b.x < q.x + q.w) ducked = true; }
+      expect(g.run.fallen?.by, `${ahead} m, ${head} s`).toBeUndefined(); if (ducked) under++; else over++;
+    }
+    expect(under + over).toBe(20); expect(over).toBeGreaterThan(0);
+    for (const ahead of [8, 9.3, 10.6]) { // and when the pole is up already, he holds it in and goes under
+      const g = emptyStreet(1070), q = put(g, 'watchman', g.run.body.x + ahead), bot = createBot(g, PERFECT, 3), b = g.run.body; g.run.touched = true; Object.assign(q, { caught: 1, off: 1, lo: WATCHMAN.under, hi: WATCHMAN.over }); let ducked = false;
+      while (!g.run.fallen && b.x < q.x + 4) { bot.play(); g.step(); g.drainEvents(); if (!b.flying && b.holding && b.x > q.x && b.x < q.x + q.w) ducked = true; }
+      expect(g.run.fallen?.by, `up, ${ahead} m`).toBeUndefined(); expect(ducked, `up, ${ahead} m`).toBe(true);
+    }
+  });
+  it('first stands at 1280 m, and has its words', () => {
+    expect(FRESH.watchman).toMatchObject({ from: 1280, first: 'watchman' });
+    for (const k of ['fall.watchman.1', 'fall.watchman.2', 'fall.watchman.3', 'twice.watchman', 'name.watchman']) expect(TEXT_KEYS).toContain(k);
   });
 });

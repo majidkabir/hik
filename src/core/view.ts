@@ -12,7 +12,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { FLOWERS, GATE, PRAM, SEESAW, SPRINKLER, TROLLEY } from './tuning';
+import { FLOWERS, GATE, PRAM, SEESAW, SPRINKLER, TROLLEY, WATCHMAN } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -126,6 +126,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
     ...(q.id === 'crossing' ? crossingView(q) : {}),
+    ...(q.id === 'watchman' && q.caught !== undefined ? { wake: clamp(q.caught / WATCHMAN.wakes), lift: q.lo > 0 ? 1 : q.act } : {}),
     ...(q.id === 'flowers' ? (q.caught === undefined ? { puff: clamp(1 - (q.x + FLOWERS.at - body.x) / FLOWERS.warns) || undefined } : { blown: q.caught < FLOWERS.lies ? 1 - q.caught / FLOWERS.lies : undefined }) : {}),
     ...(q.id === 'seesaw' ? { tilt: q.off === undefined ? 1 : lerp(1, -1, smooth(q.off / SEESAW.tips)), fling: q.off === undefined ? undefined : clamp(q.off / SEESAW.flies) } : {}),
     ...(q.id === 'trolley' ? { tip: q.tipped ? clamp((q.caught ?? 0) / TROLLEY.tips) : undefined } : {}),

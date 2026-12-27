@@ -144,6 +144,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   kite: { w: 1.75, lo: 0.66, hi: 0.9 }, // a kite string, as far as it is at the height of his head: the part to duck under. Its low end, by the peg, is stepped over (KITE)
   cure: { w: 2.4, lo: 0.7, hi: 5 }, // the neighbour with a cure, and his fence: as long as it is, the breath is held. Nothing of it is solid
   garage: { w: 1.3, lo: 0.7, hi: HANG }, // a roller door in its frame. How high its underside is, its round says (GARAGE)
+  drone: { w: 22, lo: 2, hi: HANG }, // as far as it goes with him; its parcel hangs so high over the pavement (DRONE)
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -218,6 +219,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   cure: { from: 1460, first: 'cure' },
   // band D, from 2050 m
   garage: { from: 2200, first: 'garage' },
+  drone: { from: 2450, first: 'drone' },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper'];
@@ -229,6 +231,7 @@ export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper'];
 export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lead?: number; trail?: number }>> = {
   newspaper: { entry: 0.5, exit: 1.3 }, // behind it: for as long as he sees nothing
   parrot: { entry: 0.2, exit: 0.2 },
+  drone: { entry: 0.6, exit: 0.35 }, // before it: time to come down from a big one
   hose: { entry: 0.35, exit: 0.45, lead: 3 },
   yawn: { entry: 0.3, exit: 1.1, lead: 3.5 }, // behind him: until the yawn is over
   cyclist: { entry: 0.3, exit: 1.6 }, // behind her mark: until she is past him
@@ -236,9 +239,9 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   football: { entry: 0.3, exit: 0.45, lead: 5 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'garage'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'garage', 'drone'];
 /** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
-export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'garage'];
+export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'garage', 'drone'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */
@@ -408,6 +411,14 @@ export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, bea
  * when he gets there: over `duck` metres for bent knees, over `walk` metres for whoever stands up. Nobody gets under it in the air. The way-finder knows its round (doorAt in far-e.ts).
  */
 export const GARAGE = { wakes: 8, every: 4.4, least: 0.05, top: 1.35, duck: 0.68, walk: 0.97, beats: 8 };
+/**
+ * Band D, from 2450 m. A drone with a parcel finds him and goes with him for SIZE.drone.w metres, 4.7 s at his pace, its parcel 2 m over the pavement: a ceiling. A small hiccup, his own among them, fits under it;
+ * anything over 1.15 m bonks it. The first time there is nothing under it. After that two kerbs are, so many parts of the way along: two small taps. `away`: seconds in which it leaves. `finds`: metres before he is there that it is heard.
+ */
+export const DRONE = { kerbs: [0.3, 0.68] as const, away: 0.8, finds: 1.5, bonk: 1 };
+/** Band D: what is so long that the street has to look whether there is room for it at all, and how many seconds of street in front of it and behind it are reckoned with then. */
+export const LONG: ObstacleId[] = ['drone'];
+export const LONG_ROOM = 2.2;
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

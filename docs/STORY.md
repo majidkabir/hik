@@ -286,6 +286,7 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 | id | What | First at | Size (m) | What it does, and how to play it |
 |---|---|---|---|---|
 | `garage` | A roller door that has come loose from its garage | 2200 m | 1.3 wide, its underside 0.05 to 1.35 | It rolls up and down in 4.4 s, by a round that begins when his front is 8 m away. Under **0.97 m** he has to bend his knees, under **0.68 m** nobody gets through, and nobody gets under it in the air. The street only puts one down where it is high enough when he gets there. Look at the arrow: is it still coming down? Sound: `roller`. |
+| `drone` | A drone with a parcel for number 7 | 2450 m | a ceiling 2 m up, 22 m long | It finds him and hovers over his head for 22 m (nearly 5 s; five small lamps count them down). A small hiccup fits under it, his own too; **anything over 1.15 m bonks it**. Alone the first time; after that two kerbs are under it: two small taps. Sound: `hover`. The design says any jump bonks it, but his own hiccup comes every 2 s and nobody can hold for five |
 <!-- band D ends -->
 - **Sounds:** `eek` (rubber on stone, too short and too rough to be a note): the first six steps with it, then at most every 1.7 s; `paper` when the parcel is torn open.
 

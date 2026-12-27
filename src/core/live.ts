@@ -5,7 +5,7 @@ import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics'
 import { hangs, isPit, type Thing } from './things';
 import { doorAt } from './far-e';
 import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
-import { CROSSING, CYCLIST, DOG, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { CROSSING, CYCLIST, DOG, DRONE, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
@@ -216,6 +216,10 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = out ? 1 : 0;
       break;
     }
+    case 'drone': // it has found him; and later it has gone
+      if (q.caught !== undefined) q.caught += STEP; else if (ahead <= DRONE.finds) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'comes' }); }
+      if (q.off !== undefined) q.off += STEP; else if (ahead < -q.w - BODY.half) q.off = 0;
+      break;
     case 'garage': { // like the mower it begins when he is so near, and from then on it rolls by its own clock. act: how far up it is
       if (q.caught !== undefined) q.caught += STEP; else if (ahead <= GARAGE.wakes) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'rolls' }); }
       q.lo = doorAt(q.beat ?? 0, q.caught ?? 0).gap; q.act = q.lo / GARAGE.top;
@@ -315,4 +319,4 @@ export function fallKind(q: Live): FallKind {
   if (q.id === 'pram') return 'bonk'; // the baby is awake, and what it has to say knocks him over
   return hangs(q) || q.y > 0.05 ? 'bonk' : 'trip';
 }
-export const gone = (q: Live, left: number): boolean => q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it
+export const gone = (q: Live, left: number): boolean => q.id === 'cyclist' && q.caught !== undefined ? q.x > left + ALIVE.ahead + 4 : q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.id === 'drone' ? q.w + 4 : q.w) + Math.max(0, q.ghost ?? 0) + (q.at === undefined ? 0 : PUDDLE.slide) < left - ALIVE.behind; // with its false copy, or with the wet line that he drew out of it

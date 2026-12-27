@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone, runs } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { CROSSING, FLOWERS, GARAGE, MOWER, SPRINKLER } from './tuning';
+import { LONG, LONG_ROOM, CROSSING, DRONE, FLOWERS, GARAGE, MOWER, SPRINKLER } from './tuning';
 import { BLINDS, BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, NEWS, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
@@ -76,6 +76,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(b.ids[0] === 'letterbox' && i > 0 ? (id === 'cone' ? { posted: true } : { gives: true }) : {}), ...(look.kinder && b.ids.length > 1 && (!(id in FRESH) || (i > 0 && id === b.ids[0])) ? { kinder: undefined } : {}) }); // the second letterbox is the same new thing // what stands behind a cat is nothing new
       if (runs(id)) t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
       out.push(t);
+      if (id === 'drone' && !look.kinder) for (const part of DRONE.kerbs) out.push(make('kerb', x + part * t.w)); // band D: under its parcel, for whoever knows it
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
       x += t.w + (b.gaps[i] ?? 0) * speed;
     }
@@ -238,6 +239,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (yield* putFrom(b, Math.max(clear, back + room(b) + v() * (leave + GAP.notice + enter(b.ids[0]!)), end - width(b) - GAP.last * v()))) last = p;
   }
   function* walkTo(limit: number, notBefore: number, zone?: Zone): Work {
+    upTo = limit;
     for (;;) {
       const treat = due.findIndex(t => back >= t.x - GAP.room && (t.id === 'water' || !zone || zone.ids[0] === 'catching'));
       if (treat >= 0 && putTreat(due[treat]!)) { due.splice(treat, 1); continue; }
@@ -247,10 +249,13 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       if (fits) last = typeof p !== 'string' || b.row ? tail! : p; else if (!b.row && !b.name) return;
     }
   }
+  let upTo = end; // as far as this may be filled now
+  /** Band D: is there room for something so long before then? */
+  const longEnough = (p: Pick): boolean => !LONG.includes(idsOf(p)[0]!) || back + v() * LONG_ROOM + width(blockOf(p)) <= upTo;
   /** What the place is made of, as far as he can get past it where he is now. */
   function offered(ids: readonly TrickId[]): Pick[] {
     const slowest = v() * (ids.includes('lean') ? 1 - LEAN.part : 1), pool = [...poolFor(spot, ids, more), ...(ids.length || easy || scripted ? [] : fresh())].filter(p =>
-      (p !== 'hammock+ducks' || v() >= DUCKLINGS.from) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));
+      longEnough(p) && (p !== 'hammock+ducks' || v() >= DUCKLINGS.from) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));
     const plain = pool.filter(p => !(ids.length || p.includes('+')) || !idsOf(p).some(id => o.kinder?.includes(id)) || firstTime(p)); // what has to stand alone does not come with a trick, or with something else
     if (plain.length && (ids.length || new Set(plain).size > 1)) return plain;
     return easy && new Set(pool).size < 2 ? [...pool, ...LATER.instead] : pool;

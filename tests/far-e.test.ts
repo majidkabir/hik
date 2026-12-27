@@ -14,13 +14,14 @@ import type { Stretch } from '../src/core/stretch';
 import { runs, type Thing } from '../src/core/things';
 import { BODY, FRESH, FRESH_IDS, GARAGE, KINDER, NEW, PROOF, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
-import { emptyStreet, hold, pass, put, until } from './play';
+import { emptyStreet, hics, hold, pass, put, until } from './play';
 
 const BAND = FRESH_IDS.filter(id => FRESH[id]!.from >= 2050 && FRESH[id]!.from <= 2450), FROM = 1850, TO = 3000, OFF = PROOF.margin - STEP;
 const has = (events: GameEvent[], id: ObstacleId, what: string): boolean => events.some(e => e.type === 'thing' && e.id === id && e.what === what);
+const OTHERS = FRESH_IDS.filter(id => !BAND.includes(id));
 const made = new Map<string, Street>();
 /** known: for a save that has met it all. fresh: for one that has met everything before this band, and none of this. */
-const streetOf = (seed: number, who: 'known' | 'fresh'): Street => { const key = who + seed; if (!made.has(key)) made.set(key, createStreet(seed, { begins: FROM, later: true, rows: true, known: who === 'known' ? FRESH_IDS : FRESH_IDS.filter(id => !BAND.includes(id)), kinder: who === 'known' ? [] : [...BAND] })); return made.get(key)!; };
+const streetOf = (seed: number, who: 'known' | 'fresh'): Street => { const key = who + seed; if (!made.has(key)) made.set(key, createStreet(seed, { begins: FROM, later: true, rows: true, stood: who === 'known' ? [...OTHERS, ...OTHERS, ...OTHERS] : [] /* there are forty of them by now: those of this band get their turn first */, known: who === 'known' ? FRESH_IDS : FRESH_IDS.filter(id => !BAND.includes(id)), kinder: who === 'known' ? [] : [...BAND] })); return made.get(key)!; };
 const stretches = function* (street: Street, to = TO): Generator<Stretch> { for (let x = FROM; x < to; x = street.at(x).door) yield street.at(x); };
 const thingsOf = (street: Street): Thing[] => [...stretches(street)].flatMap(s => s.things);
 
@@ -101,5 +102,24 @@ describe('the garage door', () => {
     let walk = 0, duck = 0;
     for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who); for (const t of thingsOf(street)) if (t.id === 'garage') { const v = street.speed(t.x), gaps = [0, 0.5, 1].map(k => doorAt(t.beat!, (GARAGE.wakes + k * (t.w + 2 * BODY.half)) / v).gap); expect(Math.min(...gaps)).toBeGreaterThan(BODY.held); if (Math.min(...gaps) > GARAGE.walk) walk++; else duck++; } }
     expect(walk).toBeGreaterThan(1); expect(duck).toBeGreaterThan(1);
+  });
+});
+
+describe('the drone with a parcel', () => {
+  const scene = (ahead = 3) => { const g = alone(2500), b = g.run.body, q = put(g, 'drone', b.x + BODY.half + ahead); return { g, q, b, v: g.run.street.speed(2500) }; };
+  it('goes with him for 22 m, nearly 5 s, over his head, and leaves', () => {
+    const { g, q, b, v } = scene(), drone = () => g.view().obstacles.find(o => o.id === 'drone')!; expect(drone().x).toBeGreaterThan(b.x + 2);
+    const events = until(g, () => b.x > q.x + 5, 3); expect(has(events, 'drone', 'comes')).toBe(true); expect(drone().x + drone().w / 2).toBeCloseTo(b.x, 1); expect(drone().stays).toBeCloseTo((q.w - 5) / v, 1);
+    b.clock = -9; until(g, () => q.off !== undefined, 6); expect(b.x - BODY.half).toBeGreaterThan(q.x + q.w - 0.3); pass(g, 1); expect(drone().leaves).toBe(1); expect(g.run.fallen).toBeUndefined(); expect(q.w / v).toBeGreaterThan(4.5);
+  });
+  it('lets his own hiccup and a small tap pass under its parcel, and is bonked by anything bigger', () => {
+    const own = scene(); until(own.g, () => own.b.x > own.q.x + 2, 3); own.b.clock = 1.9; expect(hics(pass(own.g, 0.8))).toMatchObject([{ how: 'own' }]); hold(own.g, 0.2); pass(own.g, 0.7); expect(own.g.run.fallen).toBeUndefined();
+    const big = scene(); until(big.g, () => big.b.x > big.q.x + 2, 3); hold(big.g, 0.45); until(big.g, () => !!big.g.run.fallen, 1); expect(big.g.run.fallen).toMatchObject({ by: 'drone', kind: 'bonk' }); expect(big.g.view().obstacles[0]!.bonk).toBeGreaterThan(0.8);
+    expect(excuses(big.g)).toEqual([expect.stringMatching(/^fall\.drone\.[123]$/)]);
+  });
+  it('comes alone the first time, and over two kerbs once he knows it', () => {
+    let first = 0, later = 0;
+    for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const all = thingsOf(streetOf(seed, who)); for (const t of all) if (t.id === 'drone') { const under = all.filter(o => o !== t && o.x > t.x && o.x < t.x + t.w).map(o => o.id); expect(under).toEqual(t.kinder ? [] : ['kerb', 'kerb']); if (t.kinder) first++; else later++; } }
+    expect(first).toBeGreaterThan(2); expect(later).toBeGreaterThan(2);
   });
 });

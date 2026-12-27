@@ -11,7 +11,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { GATE, SPRINKLER } from './tuning';
+import { GATE, PRAM, SPRINKLER } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -116,6 +116,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'pram' ? { stir: q.stir !== undefined && q.stir < PRAM.turns ? q.stir / PRAM.turns : undefined, awake: q.caught !== undefined && fallen?.by === 'pram' ? clamp(fallen.t / PRAM.wakes) : undefined } : {}),
     ...(q.id === 'gate' ? { open: q.caught === undefined ? undefined : clamp(q.caught / GATE.opens), heard: q.heard !== undefined && q.heard < GATE.shows ? q.heard / GATE.shows : undefined, deaf: q.deaf !== undefined && q.caught === undefined && q.deaf < GATE.shrugs ? q.deaf / GATE.shrugs : undefined } : {}),
   };
   if (q.ghost === undefined) return [real];

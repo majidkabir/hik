@@ -209,7 +209,7 @@ export function createArt(): Art {
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture
-      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'gate') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
+      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'gate' || q.id === 'pram') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
       if (seen) comingUp(ctx, p, cam, seen.id, clamp((seen.of - seen.in + 0.02) / 0.12), o.tr); else if (inside) comingUp(ctx, p, cam, inside.id, still ? 1 : clamp((0.8 - (edge - inside.x)) / 0.25), o.tr);
     }
     if (rare?.id === 'horse') { const lk = lookAt(sx(cam, rare.x)); atM(rare.x, 0, () => twice(lk, false, 71 + step, () => drawHorse(p, v, pose, lw, still, lk, env(lk)), 0.5)); }

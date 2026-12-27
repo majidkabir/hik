@@ -119,6 +119,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   dog: { w: 0.4, lo: 0, hi: 0.3 }, // nor of the dog: it is behind a fence
   sprinkler: { w: 1.0, lo: 0, hi: 0.3 }, // the wet part of the pavement. Only the middle of his feet counts, as for a hole
   gate: { w: 1.2, lo: 0, hi: HANG }, // shut, and taller than he can go. Open, nothing of it is solid
+  pram: { w: 1.05, lo: 0, hi: 1.05 }, // it stands at the edge of the pavement and he walks past it: nothing of it is solid
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -139,7 +140,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp';
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'pram+bin';
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
@@ -147,7 +148,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
-export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0 }; // behind a cat: time for a small hop over it and a real one after
+export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'pram+bin': 0.2 }; // behind a cat: time for a small hop over it and a real one after
 
 /**
  * Version 1.4, further out: things that nobody meets on the first night. `from`: the first metre at which each may stand. Once a save has met one (Progress.met), it may stand `sooner` metres
@@ -163,6 +164,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   pigeons: { from: 850, first: 'pigeons' },
   dog: { from: 950, first: 'dog', then: ['dog+lamp'] },
   gate: { from: 1050, first: 'gate', excuses: 3 },
+  pram: { from: 1080, first: 'pram', then: ['pram+bin'], excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -182,8 +184,14 @@ export const SPRINKLER = { wakes: 7, on: 1, off: 1, beats: 8 };
  * `spare`: the way-finder wants the hic this many metres inside its hearing. It is announced, because the last moment to press is `hold` + `opens` before he is there.
  */
 export const GATE = { hears: 6, opens: 0.4, hold: 0.5, spare: 0.3, shows: 0.5, shrugs: 0.8, entry: 1.25, exit: 0.1 };
-/** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['gate'];
+/**
+ * A pram with a baby asleep in it, at the edge of the pavement: nothing of it is in his way. From `hears` metres in front of it until he is past it, a hic as loud as startles a lamp post wakes the baby,
+ * and then every window opens: that is the end of the walk, and nobody is hurt. One of `stirs` metres or more only makes it turn over (`turns` seconds). His own hiccups are small enough.
+ * Once he knows it, a bin may stand right behind it: that hop has to be a small one. `quiet`: seconds of street kept free before its hearing begins, so that nothing has to be shouted over there.
+ */
+export const PRAM = { hears: 5, stirs: 1.2, turns: 1.1, wakes: 0.5, quiet: 0.25, exit: 0.1 };
+/** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts. */
+export const OWN_RULE: ObstacleId[] = ['gate', 'pram'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
@@ -244,7 +252,7 @@ export const FIRST = {
 export const HELP = { short: 100, ahead: 3, notice: 1, margins: [0.2, 0.15, 0.1, 0.05, 0.02] as const, same: 0.3, near: 0.25 };
 
 /** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
-export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, gate: 0.6 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
+export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, gate: 0.6, pram: 0.5 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
 
 /** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
 export const NEARLY = {

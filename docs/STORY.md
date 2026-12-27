@@ -224,14 +224,15 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **The strike:** for whoever knows the board, a sentence: `skateboard`, `bin`, `bin`, 0.95 s apart (places 1, 2, 4). On foot it is a hop and two bins; on the board it is two bins lying down.
 - **Sounds** (each seldom, soft, and none of them a note): `mrow` and `prrt`, `sprinkle`, `deck` and `wheels`, `wings`, `woof`.
 
-**Further out, band B** (from 1050 m). The same law as above: first alone and announced, 200 m sooner once met, never before 300 m, proved like everything else. Their words are in `src/content/further.*.ts` (three excuses each, the line from the house as `twice.<id>`, and the name, which is written on the pavement the first time he has got past one). Rules: `GATE` in `tuning.ts`; `tests/further-b.test.ts`.
+**Further out, band B** (from 1050 m). The same law as above: first alone and announced, 200 m sooner once met, never before 300 m, proved like everything else. Their words are in `src/content/further.*.ts` (three excuses each, the line from the house as `twice.<id>`, and the name, which is written on the pavement the first time he has got past one). Rules: `GATE`, `PRAM` in `tuning.ts`; `tests/further-b.test.ts`.
 
 | id | What | First at | Size w × h (m) | What it does | How to play it | Window | The joke |
 |---|---|---|---|---|---|---|---|
 | `gate` | An iron gate across the pavement, with an ear trumpet on its post | 1050 m | 1.2 wide, taller than any hiccup | Shut. **A hic of 1.7 m or more (a hold of 0.5 s) with his front less than 6 m from it, and it swings open in 0.4 s;** from then on nothing of it is solid. A smaller one it shrugs off, with a question mark. Whoever gets there while it is shut walks into it. Announced 0.6 s before it is seen, because the last moment to press is 0.9 s before he is there. | Shout early, walk through. The first thing that wants him loud | 0.8 s in which to let go | It opens for noise. It has never opened for a knock. |
+| `pram` | A pram at the edge of the pavement, with a baby asleep in it | 1080 m | 1.05 × 1.05, nothing solid | He walks past it. **From 5 m in front of it until he is past, a hic of 1.7 m or more wakes the baby, and every window opens: the walk ends there, and nobody is hurt.** One of 1.2 m or more makes it turn over, with one eye open; his own hiccups it sleeps through. Announced 0.5 s before it is seen. Once he knows it, a `bin` may stand 0.2 s behind it: that hop has to be a small one. | Small hiccups only | from the edge of its hearing on | Asleep at last. The whole street is holding its breath. |
 
 - **Proved:** the way-finder knows how loud every hic on its way was, also when it is let go 0.05 s early or late, and wants the loud one 0.3 m inside the gate's hearing and 0.05 s before the last moment.
-- **Sounds:** `bolt` (the latch lifts; at one that was too small it only rattles, seldom).
+- **Sounds:** `bolt` (the latch lifts; at one that was too small it only rattles, seldom); `coo` (the baby turns over; when it wakes, the same a little higher, and three windows going up).
 
 **What each place is made of**
 

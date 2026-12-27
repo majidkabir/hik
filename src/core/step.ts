@@ -28,6 +28,8 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
 function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): void {
   s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
   for (const q of run.live) if (catches(q, lid, plain)) hear(q, run.body.x + BODY.half, s.emit, height);
+  const baby = run.live.find(q => q.id === 'pram' && q.caught === 0);
+  if (baby && !run.fallen && !(run.visit && !run.visit.landed)) { if (run.sandwich) saveWithSandwich(run, s, baby); else if (forgiving(run)) baby.harmless = true; else fall(run, s, baby); } // band B: he has woken the baby. Nobody is hurt; every window opens
   const lamp = run.live.find(q => q.ear);
   if (lamp) { lamp.ear = undefined; s.emit({ type: 'startle' }); inItsEar(run, s, lamp); }
   wakes(run, height); answer(run, s);

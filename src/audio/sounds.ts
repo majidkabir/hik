@@ -179,6 +179,8 @@ export const KIT = {
   prrt: () => say(0.2, [0, between(410, 440), 1, between(610, 670)], [[0, 500, 1, 900], 1700, 2900], [0, 0, 0.2, 1, 0.8, 0.8, 1, 0], { tr: [27, 0.7], oq: 0.5, tilt: 4000 }),
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // a baby that turns over in its sleep: one small sound with its mouth half shut, and a breath after it
+  coo: () => { const f = between(470, 520); return M([say(0.2, [0, f, 0.45, f * 1.16, 1, f * 0.9], [[0, 620, 1, 480], [0, 1500, 1, 1250], 3100], [0, 0, 0.2, 1, 0.7, 0.7, 1, 0], { oq: 0.6, br: 0.12, tilt: 2200 }), 0, 1], [air(0.16, [0, 0, 0.4, 1, 1, 0], [0, 1500, 1, 1100], 1.2), 0.2, 0.18]); },
   // a lamp post that has been shouted at stands up straight and clears its throat
   ahem: () => { const k = between(0.95, 1.1), f = 205 * k; return M([u(creak(HI, 0.16, [0, 70, 1, 260], [0, 0, 0.3, 1, 1, 0], by(LAMP, 1.3, 0.25), 0.2)), 0, 0.7], [hit(0.3, by(LAMP, 1.6, 0.35)), 0.15, 0.25],
     [u(through(HI, M([say(0.09, [0, f * 1.1, 1, f * 0.95], mm, [0, 0.2, 0.2, 1, 1, 0], { br: 0.35, tr: [38, 0.6] }), 0, 0.8], [say(0.2, [0, f * 1.25, 0.6, f * 1.2, 1, f], [[0, 420, 1, 280], 1100, 2300], [0, 0.2, 0.15, 1, 0.7, 0.8, 1, 0], { br: 0.25, tr: [44, 0.35] }), pick([0.13, 0.17]), 1]), LAMP.map(([a, b]) => [a, b, 0.05]), 0.5)), between(0.4, 0.5), 1]); },

@@ -19,6 +19,8 @@ const SCENES: Record<string, Scene> = {
   'letterbox.cone': { things: [['letterbox', 3], ['cone', 8], ['letterbox', 12]], touches: [[0.95, 0.3]], set: ([, cone, two]) => { cone!.posted = true; two!.gives = true; } }, // a cone that does not know him
   leaves: { things: [['leaves', 4]] }, // he walks into the wheelbarrow
   'leaves.clean': { things: [['leaves', 6]], touches: [[0.62, 0.45]] }, // and jumps it clean
+  kite: { things: [['kite', 7]], touches: [[1.22, 0.14]] }, // early: over its low end
+  'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
 };
 const REST = 3.4, ROOM = 30;
 

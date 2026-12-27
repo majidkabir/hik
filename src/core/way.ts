@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, DOG, HIC, JOGGER, LID, MOWER, PROOF, SPRINKLER, STEP } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, DOG, HIC, JOGGER, KITE, LID, MOWER, PROOF, SPRINKLER, STEP, stringAt } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -99,6 +99,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     const began = m.heardAt ?? pace.timeAt(thing.x - MOWER.wakes - BODY.half);
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if (y(t) <= thing.hi && (mowing(thing.beat ?? 0, t - began + 2 * STEP) || mowing(thing.beat ?? 0, t - began - 2 * STEP))) return false;
     return true;
+  }
+  if (thing.id === 'kite') { // over its low end, early; or under it with bent knees where it is at the height of his head, late; or over that part too
+    const peg = pace.timeAt(thing.x), low = pace.timeAt(thing.x + KITE.over), head = pace.timeAt(thing.x + KITE.duck[0] - BODY.half);
+    if (y(peg) > stringAt(0) + KITE.spare && y(low) > stringAt(KITE.over) + KITE.spare) return true;
+    return (held(head) && held(to) && y(head) <= 0 && y(to) <= 0) || (y(head) > thing.hi && y(to) > thing.hi);
   }
   if (hangs(thing)) {
     if (thing.lo < BODY.stand) return held(from) && held(to) && y(from) <= 0 && y(to) <= 0;

@@ -179,6 +179,8 @@ export const KIT = {
   prrt: () => say(0.2, [0, between(410, 440), 1, between(610, 670)], [[0, 500, 1, 900], 1700, 2900], [0, 0, 0.2, 1, 0.8, 0.8, 1, 0], { tr: [27, 0.7], oq: 0.5, tilt: 4000 }),
   // band B, from 1310 m. One new shoe: rubber on stone, up and a little down again, too short and too rough to be a note
   eek: () => u(creak(HI, 0.11, [0, between(520, 600), 0.6, between(900, 1000), 1, between(730, 790)], [0, 0, 0.15, 1, 0.7, 0.7, 1, 0], [[1180, 1, 0.012], [2350, 0.6, 0.01], [3300, 0.3, 0.008]], 0.2)),
+  // a kite string is brushed: a slack thrum that drops at once, more wood (the peg) than string. It slides, so it is no note
+  thrum: () => M([u(creak(HI, 0.22, [0, between(150, 165), 0.15, between(118, 128), 1, between(84, 92)], [0, 0, 0.04, 1, 0.3, 0.45, 1, 0], [[330, 1, 0.03], [870, 0.5, 0.015], [1750, 0.25, 0.01]], 0.35)), 0, 0.8], [tick(900, 1300, 0.01), 0, 0.35]),
   // a heap of dry leaves: a soft burst of paper-thin noise, and the last ones settling
   rustle: () => M([air(0.55, [0, 0, 0.06, 1, 0.35, 0.5, 1, 0], [0, 2600, 0.3, 4200, 1, 3000], 0.5, 240), 0, 0.7], [air(0.5, [0, 0, 0.3, 0.6, 1, 0], [0, 5200, 1, 3800], 0.8, 120), 0.3, 0.3], ...[0.52, 0.66, 0.83].map((t, i): [Buf, number, number] => [tick(2400, 3400, 0.012), t + between(0, 0.03), 0.3 - i * 0.07])),
   // a letterbox swallows a hat: one soft gulp down a tin throat. It falls, so it is no note

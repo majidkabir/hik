@@ -9,7 +9,7 @@ import { createBot, PERFECT } from '../src/core/bot';
 import { createStreet } from '../src/core/street';
 import type { Thing } from '../src/core/things';
 import { exitTime } from '../src/core/gaps';
-import { BLOCK_GAPS, BODY, FRESH, FRESH_IDS, LEAVES, LETTERBOX, MOWER, NEW, SIZE, SQUEAK } from '../src/core/tuning';
+import { BLOCK_GAPS, BODY, FRESH, FRESH_IDS, HIC, KITE, LEAVES, LETTERBOX, MOWER, NEW, SIZE, SQUEAK, stringAt } from '../src/core/tuning';
 import { mowing } from '../src/core/way';
 import { emptyStreet, hold, pass, put, until } from './play';
 
@@ -172,4 +172,35 @@ describe('the wheelbarrow of leaves', () => {
     const known = scene(1, { ...createProgress(), met: ['leaves'] }); until(known.g, () => !!known.g.run.leaves, 2); expect(known.g.view().texts.map(t => t.key)).toContain('twice.leaves');
     for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.leaves', 'twice.leaves', 'fall.leaves.1', 'fall.leaves.2', 'fall.leaves.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3);
   });
+});
+
+describe('the kite string', () => {
+  /** A kite string whose peg is `ahead` metres in front of the middle of his feet. His own hiccup is a long way off. */
+  const scene = (ahead = 6) => { const g = emptyStreet(1440), b = g.run.body, q = put(g, 'kite', b.x + ahead); b.clock = -9; g.run.touched = true; return { g, b, q, v: g.run.street.speed(1440) }; };
+  it('stands from 1430 m and slants: low by the peg, at the height of his head 1.1 m to 1.75 m on, over his hat after that', () => {
+    expect(FRESH.kite).toMatchObject({ from: 1430, first: 'kite' }); expect(stringAt(0)).toBe(KITE.lo); expect(stringAt(KITE.over)).toBeLessThan(HIC.low - 0.3); // the smallest hiccup gets over the low end
+    expect(stringAt(KITE.duck[0])).toBeCloseTo(SIZE.kite.lo, 1); expect(SIZE.kite.lo).toBeGreaterThan(BODY.held + 0.05); expect(stringAt(KITE.duck[1])).toBeGreaterThan(BODY.stand); expect(SIZE.kite.w).toBe(KITE.duck[1]);
+  });
+  it('whoever does nothing walks into it at head height, not at the peg', () => {
+    const { g, b, q } = scene(3); until(g, () => !!g.run.fallen, 3); expect(g.run.fallen).toMatchObject({ by: 'kite', kind: 'bonk' }); expect(b.x + BODY.half).toBeGreaterThan(q.x + KITE.duck[0]); expect(b.x + BODY.half).toBeLessThan(q.x + KITE.duck[0] + 0.1);
+    expect(g.view().texts.map(t => t.key).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.kite\.[123]$/)]);
+  });
+  it('early: a small hiccup over its low end, and the rest of it is behind him', () => {
+    const { g, b, q, v } = scene(6), air = airTime(hicHeight(0.12)); pass(g, (6 + KITE.over / 2) / v - air / 2 - 0.12); const events = [...hold(g, 0.12), ...until(g, () => b.x > q.x + 3, 2)];
+    expect(events).toContainEqual({ type: 'kite', over: true }); expect(g.run.fallen).toBeUndefined(); expect(q.harmless).toBe(true); expect(b.holding).toBe(false);
+  });
+  it('late: under it with bent knees, and he lets go when he is out', () => {
+    const { g, b, q, v } = scene(6); pass(g, (6 + KITE.duck[0] - BODY.half) / v - 0.15); g.press(); const events = until(g, () => b.x - BODY.half > q.x + q.w + 0.05, 2); g.release(); pass(g, 0.5);
+    expect(events).toContainEqual({ type: 'kite', over: false }); expect(g.run.fallen).toBeUndefined(); expect(q.under).toBe(true); expect(g.run.hatOff).toBe(0);
+  });
+  it('a hiccup that begins too late for the peg does not count as stepping over: he is in the string', () => {
+    const { g, q, v } = scene(6); pass(g, (6 + 0.2) / v - 0.12); hold(g, 0.12); until(g, () => !!g.run.fallen || g.run.body.x > q.x + 3, 2); expect(q.under).toBe(true); expect(g.run.fallen?.by).toBe('kite');
+  });
+  it('the way-finder knows both ways: a perfect player gets past it wherever his own hiccup falls, and so does the way through 3 streets', () => {
+    for (let k = 0; k < 8; k++) {
+      const { g, b, q } = scene(12), bot = createBot(g, PERFECT, 3); b.clock = k * 0.3;
+      until(g, () => { bot.play(); g.drainEvents(); return !!g.run.fallen || b.x > q.x + 4; }, 6); expect(g.run.fallen, `clock ${k}`).toBeUndefined();
+    }
+  });
+  it('has words in three languages', () => { for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.kite', 'twice.kite', 'fall.kite.1', 'fall.kite.2', 'fall.kite.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3); });
 });

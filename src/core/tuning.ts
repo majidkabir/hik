@@ -122,6 +122,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   mower: { w: 0.6, lo: 0, hi: 0.5 }, // a robot lawn-mower, while it is out on the pavement. On the grass nothing of it is in the way
   letterbox: { w: 0.46, lo: 0, hi: 1.2 }, // a letterbox at the wall. Nothing of it is in the way: it only takes his hat as he goes by
   leaves: { w: 1.2, lo: 0, hi: 0.8 }, // a wheelbarrow heaped with leaves. Nothing of it stops him: whoever touches it has them in his face
+  kite: { w: 1.75, lo: 0.66, hi: 0.9 }, // a kite string, as far as it is at the height of his head: the part to duck under. Its low end, by the peg, is stepped over (KITE)
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -171,6 +172,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   mower: { from: 1340, first: 'mower', excuses: 3 },
   letterbox: { from: 1370, first: 'letterbox+letterbox', then: ['letterbox+cone+letterbox', 'letterbox+cone+cone+letterbox'], excuses: 3 },
   leaves: { from: 1400, first: 'leaves', excuses: 3 },
+  kite: { from: 1430, first: 'kite', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -193,6 +195,15 @@ export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, sea
  */
 export const SQUEAK = { lasts: 20, opens: 0.35, loud: 1.7, hears: ['cat', 'pigeons', 'bikes'] as ObstacleId[], every: 2, entry: 0.3, exit: 0.1 };
 /**
+ * Band B, from 1430 m. A kite string that slants along the pavement: `lo` metres up at the peg, `hi` metres up `w` metres on, where the kite is. There are two ways past it, and they are at two different moments.
+ * Early: over its low end. If his feet are above the string all the way from the peg to `over` metres on (0.3 m rising to 0.46 m: the smallest hiccup does it), he has stepped over it, and the rest of it is behind him.
+ * Late: under it. From `duck[0]` to `duck[1]` metres on, the string is at the height of his head (0.66 m to 0.87 m: `SIZE.kite`): there he bends his knees, as under a lamp post, and lets go when he is out.
+ * Further on it is over his hat. Whoever does neither walks into it at head height. `clear`: so many metres of street behind that stay empty, where the string is still low enough to jump into.
+ */
+export const KITE = { w: 4, lo: 0.3, hi: 1.6, over: 0.5, duck: [1.1, 1.75] as const, clear: 1.2, spare: 0.03 };
+/** How high the string is, so many metres from the peg. */
+export const stringAt = (d: number): number => KITE.lo + (KITE.hi - KITE.lo) * d / KITE.w;
+/**
  * Band B, from 1400 m. A wheelbarrow heaped with leaves, 1.2 m long and 0.8 m high. It never ends a walk: whoever touches it, on his feet or coming down in it, has the leaves over the whole picture for `blind` seconds
  * (they slide off one after another, so the street comes back bit by bit), and the barrow is empty after `settles` seconds. Whoever jumps it clean sees everything. `exit`: so long after its back edge
  * the street stays empty, so that what comes next is read 0.45 s after the last leaf has gone, and before anything has to be done about it.
@@ -211,7 +222,7 @@ export const LETTERBOX = { eats: 0.35, gives: 0.45, sees: 3, lost: 9, entry: 0.3
  */
 export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, beats: 8 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['squeak', 'letterbox', 'mower', 'leaves'];
+export const OWN_RULE: ObstacleId[] = ['squeak', 'letterbox', 'mower', 'leaves', 'kite'];
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

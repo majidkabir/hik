@@ -17,7 +17,7 @@ class Copy {
   private readonly near: Live[];
   private ride?: { left: number; back: boolean }; // version 1.4: the skateboard under him, or the one he is about to get on
   constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed, ride?: Ride) {
-    this.b = { ...b, bed: b.bed && { ...b.bed }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || hangs(q))).map(q => ({ ...q }));
+    this.b = { ...b, bed: b.bed && { ...b.bed }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || (hangs(q) && q.id !== 'kite'))).map(q => ({ ...q })); // a kite string is stepped over, and that is not reckoned here
     if (ride) { this.ride = { left: SKATE.ride - ride.t, back: ride.back }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
   private comeOut(hic: Hic): void { this.ride = undefined; letOut(this.b, hic); this.heard(hic); }

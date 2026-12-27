@@ -4,7 +4,7 @@ import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
 import { BODY, CAMERA, COMING, DOG, GAP, HIC, JOGGER, PIGEONS, WASHING_KERB, type Size } from './tuning';
-import { LEAVES, LETTERBOX, SQUEAK } from './tuning';
+import { KITE, LEAVES, LETTERBOX, SQUEAK } from './tuning';
 
 const WIDE = BODY.half * 2;
 const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
@@ -35,6 +35,7 @@ export function exitTime(id: ObstacleId, s: Size, v: number): number {
   if (id === 'squeak') return SQUEAK.exit;
   if (id === 'letterbox') return LETTERBOX.exit;
   if (id === 'leaves') return LEAVES.exit;
+  if (id === 'kite') return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare)) + KITE.clear / v; // he has held it from the peg on
   if (id === 'washing') return GAP.washingExit;
   if (hangs(s)) return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare));
   return Math.max(0, airTime(HIC.high) - rise(HIC.high, s) - s.w / closing(id, v));

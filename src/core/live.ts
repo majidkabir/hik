@@ -5,7 +5,7 @@ import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics'
 import { hangs, isPit, type Thing } from './things';
 import { mowing, sitting, spraying } from './way';
 import { DOG, PIGEONS, SKATE, SPRINKLER } from './tuning';
-import { LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -32,6 +32,8 @@ export interface Live extends Thing {
   lay?: number;           // and where it lay
   sat?: number;           // and since it sat down again
   flat?: number;          // what the cat knocked over: seconds since
+  above?: boolean;        // band B, a kite string: his feet have been above it since the peg. under: they were not, and he has to duck further on
+  under?: boolean;
 }
 /** Section 18: the street puts up with less, the further from home he is. */
 export function patience(x: number): number {
@@ -149,6 +151,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
     }
     case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts
     case 'leaves': if (q.caught !== undefined) q.caught = Math.min(LEAVES.settles, q.caught + STEP); break; // they come down again, somewhere else
+    case 'kite': q.act = Math.max(q.act, clamp((4 - ahead) / 2)); break; // the wind takes it as he comes, and the string is one straight line when he is there
     case 'squeak': if (q.caught !== undefined) q.caught = Math.min(SQUEAK.opens, q.caught + STEP); break; // the parcel opens
     case 'cat':
       if (q.off === undefined) { q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break; } // one eye, while he goes over
@@ -183,6 +186,7 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
 export function touch(q: Live, b: Body): Touch {
   if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || q.id === 'letterbox') return undefined;
   if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
+  if (q.id === 'kite' && b.x + BODY.half <= q.x + KITE.duck[0]) return undefined; // by the peg it is too low to walk into: it is stepped over there, or not (kite.ts)
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
@@ -214,4 +218,4 @@ export function fallKind(q: Live): FallKind {
   if (q.id === 'hammock') return 'woken';
   return hangs(q) || q.y > 0.05 ? 'bonk' : 'trip';
 }
-export const gone = (q: Live, left: number): boolean => q.x + q.w + Math.max(0, q.ghost ?? 0) < left - ALIVE.behind; // with its false copy
+export const gone = (q: Live, left: number): boolean => q.x + (q.id === 'kite' ? KITE.w + 0.5 : q.w) + Math.max(0, q.ghost ?? 0) < left - ALIVE.behind; // with its false copy

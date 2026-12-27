@@ -19,9 +19,9 @@ const knows = (more: Partial<Progress> = {}): Progress => ({ ...createProgress()
 /** On an empty street, with this one on the list. */
 function wishing(id: WishId, dist = 5): Game { return emptyStreet(dist, { save: knows({ list: [[id, 0]] }) }); }
 const yes = (g: Game, id: WishId): boolean => g.progress.wishes.includes(id);
-const drop = (g: Game, id: ObstacleId = 'bin'): void => { const q = put(g, id, g.run.body.x + 0.1); fall(g.run, { progress: g.progress, random: () => 0.5, emit: e => tell(g, e), gags: [], known: new Set(), taught: true, short: 0, ways: {}, lines: {}, goes: 1 }, q); };
+const drop = (g: Game, id: ObstacleId = 'bin'): void => { const q = put(g, id, g.run.body.x + 0.1); fall(g.run, { progress: g.progress, random: () => 0.5, emit: e => { if (e.type !== 'line') tell(g, e); }, gags: [], known: new Set(), taught: true, short: 0, ways: {}, lines: {}, goes: 1, sitting: 0 }, q); };
 import { attend } from '../src/core/wishes';
-const session = (g: Game) => ({ progress: g.progress, random: () => 0.5, emit: () => {}, gags: [], known: new Set<ObstacleId>(), taught: true, short: 0, ways: {}, lines: {}, goes: 1 });
+const session = (g: Game) => ({ progress: g.progress, random: () => 0.5, emit: () => {}, gags: [], known: new Set<ObstacleId>(), taught: true, short: 0, ways: {}, lines: {}, goes: 1, sitting: 0 });
 const tell = (g: Game, e: GameEvent): void => attend(g.run, session(g), e);
 /** To her door: `cm` from the lock when it comes out. */
 function atDoor(g: Game, cm: number, visit = g): void { until(visit, () => !!g.run.visit && !g.run.body.flying); g.run.visit!.cm = cm; g.run.visit!.since = 0; atHerDoor(g.run, session(g), g.run.visit!, cm / 100); }

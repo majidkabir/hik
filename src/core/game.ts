@@ -1,5 +1,5 @@
 // One walk home after another. createGame is all that the app and the tests see of the simulation.
-import type { GameEvent, GameView, ObstacleId, PlaceId, RareId, TonightId, TrickId } from '../contract';
+import type { GameEvent, GameView, LineEvent, ObstacleId, PlaceId, RareId, TonightId, TrickId } from '../contract';
 import { tonightOf } from '../content/tonight';
 import { draw } from './evening';
 import { createBody, fly, press, release } from './body';
@@ -8,8 +8,9 @@ import { between, createRandom, nextSeed } from './random';
 import type { Deck } from './evening';
 import { createProgress, say, write, type Progress, type Run, type Session } from './run';
 import { bank } from './ending';
+import { chalkUp } from './chalk';
 import { createStreet, type Street, type StreetOptions } from './street';
-import { AGAIN, DROP, FALL, FIRST, GAP, HIC, KIND, KINDER, LATER, RARE, ROW, SIGHTS, TEXT } from './tuning';
+import { AGAIN, CHALK, DROP, FALL, FIRST, GAP, HIC, KIND, KINDER, LATER, RARE, ROW, SIGHTS, TEXT } from './tuning';
 import { fateOf } from './rare';
 import { viewOf } from './view';
 import { nextGag, startAtGate } from './visit';
@@ -27,6 +28,8 @@ export interface GameOptions {
   dist?: number; trick?: TrickId;
   /** For testing: as for somebody who knows the way, or has found out about lids. Otherwise the save says so. */
   later?: boolean; rows?: boolean; opens?: PlaceId; tonight?: TonightId; rare?: RareId;
+  /** For testing: as if somebody had already got this far since the game was opened. */
+  sitting?: number;
 }
 export interface Game {
   press(): void;
@@ -34,9 +37,11 @@ export interface Game {
   step(): void;                     // one fixed step of STEP seconds
   view(part?: number): GameView;    // part: 0..1 between the last step and this one
   drainEvents(): GameEvent[];
+  drainLines(): LineEvent[];        // version 1.3: he has walked over the chalk of an earlier walk. Apart from the others until `line` is one of GameEvent (contract.ts); nobody has to ask
   restart(): void;
   leave(): void;                    // the finger is gone, but nobody let go. Only on his way in
   bank(): void;                     // keep the distance so far, for when the game may be closed
+  newSitting(): void;               // the game was put away for a long while: what comes now is another sitting, and its line starts again
   readonly homeward: boolean;       // he is on his way in, or in: nothing may come between
   readonly over: boolean;           // he has fallen and a touch will start again
   readonly progress: Progress;
@@ -44,9 +49,9 @@ export interface Game {
 }
 
 export function createGame(o: GameOptions): Game {
-  let events: GameEvent[] = [], first = o.firstRun ?? false;
+  let events: GameEvent[] = [], lines: LineEvent[] = [], first = o.firstRun ?? false;
   let begun = false;
-  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { events.push(e); if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0 };
+  const s: Session = { progress: o.save ?? createProgress(), random: createRandom(o.seed ^ 0x51f15e), emit: e => { if (e.type === 'line') { lines = [...lines.slice(-7), e]; return; } events.push(e); if (begun) { attend(run, s, e); note(run, e); } }, gags: [], known: new Set(), taught: false, short: 0, ways: {}, lines: {}, goes: 0, sitting: o.sitting ?? 0 };
   const { trick, later, rows, opens, tonight, rare } = o, test = { trick, later: later ?? (tonight || rare ? true : undefined), rows, opens, tonight, rare };
   refill(s.progress); // whatever came true just before the game was closed
   let run = o.dist === undefined && tonight !== 'none' ? launch(s, o.seed, { firstRun: first, ...test }) : begin(s, o.seed, { ...test, start: o.dist });
@@ -102,9 +107,11 @@ export function createGame(o: GameOptions): Game {
       if (run.eager && run.fallen!.t >= FALL.lock) restart();
     },
     bank() { bank(run, s.progress); },
+    newSitting() { s.sitting = 0; },
     leave() { forgotten(run); },
     view: (part = 1) => ({ ...staged(run, withHer(run, s.progress, viewOf(run, s.progress, part))), after: next(), told: run.fallen && run.told }),
     drainEvents() { const list = events; events = []; return list; },
+    drainLines() { const list = lines; lines = []; return list; },
     restart,
     get homeward() { return homeward(run); },
     get over() { return !!run.fallen && run.fallen.t >= FALL.lock; },
@@ -121,6 +128,7 @@ function launch(s: Session, seed: number, o: StreetOptions): Run {
   ({ left: run.wasLeft, width: run.wasWidth } = camera(run));
   say(run, 'title', 'title', FIRST.start + TEXT.title);
   for (const t of run.texts) if (t.from !== undefined) t.x = t.from = TEXT.place; // after the measurement
+  chalkUp(run, 0, CHALK.opening); // and his own chalk after that
   return run;
 }
 
@@ -147,7 +155,7 @@ function begin(s: Session, seed: number, o: Start): Run {
     t: 0, seed, street, body: createBody(x), wasX: x, wasY: DROP.high, wasLeft: 0, wasWidth: 0, wasStride: 0, live: [], seen: new Set(), snacks: [], texts: [],
     finger: false, stride: 0, full: false, still: false, sandwich: false, safe: 0, clear: 0, hatOff: 0, stumble: 0, tripped: -9, chain: 0, bestChain: 0, lids: [], hats: tonightOf(tonight)?.hats ?? 0, gags: [], waits: 0, tonight, dealt, fate, woken: 0, sights: [], sightAt: between(s.random, ...SIGHTS.first),
     first, touched: true, rounds: 0, mercy: first ? FIRST.mistakes : s.short >= KIND.goes ? 1 : 0,
-    gag: nextGag(s), lastGag: s.progress.notes[s.progress.notes.length - 1] ?? 'overRoof', nears: [], eager: false, dropping: false, bestWas: best, passedBest: best <= start, place, night, tricks: [],
+    gag: nextGag(s), lastGag: s.progress.notes[s.progress.notes.length - 1] ?? 'overRoof', nears: [], eager: false, dropping: false, bestWas: best, lastWas: first ? 0 : s.progress.last ?? 0, sittingWas: first ? 0 : s.sitting, passedBest: best <= start, place, night, tricks: [],
     from: Math.max(0, start), doors: 0, lastCm: Infinity, errand: createErrand(s.progress, x), ready: readyFor(s.progress), justYou: isJustYou(s.progress), shoes: s.progress.home > 0, remembers: remembered(s.progress), told: createTold(seed),
   };
   s.began = [place, street.spot(door).place];
@@ -157,6 +165,7 @@ function begin(s: Session, seed: number, o: Start): Run {
   if (tonight === 'none') run.body.cured = Infinity; // until he is at the wrong door
   if (o.again) run.body.head = AGAIN.head;
   if (best > start + TEXT.stays) say(run, 'record', 'recordLine', best);
+  chalkUp(run, start);
   if (start > 0) for (const t of [...street.at(start).things, ...street.at(start).treats]) if (t.x < start + GAP.beforeDoor) run.seen.add(t.key);
   return run;
 }

@@ -1,22 +1,24 @@
 // Is it hard in the right way? Prints docs/STORY.md section 17 for three players with human thumbs, and fails outside its limits.
-//   node tools/hard-check.mjs [part of the usual number of walks]   (under two minutes; 3 is better for a decision, and takes three times as long)
+//   node tools/hard-check.mjs [part of the usual number of walks]   (four minutes on two free processors; 0.33 is a quick look in a third of the time, and decides nothing)
 // A clear mistake ends the walk. A near one is a gag. This counts both: falls for every 100 of a thing that he met, and how often a gag took him past it.
+import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { loadCore } from './core.mjs';
 
-const c = await loadCore(), MUCH = +(isMainThread ? process.argv[2] : workerData) || 1, LONGEST = { newcomer: 400, ordinary: 400, practised: 240 }, SEEDS = [4242, 77, 1999, 31, 508, 6001];
-/** `walks`: enough for a number that stays the same from one set of seeds to the next. `was`: version 1.0, measured in the same way with three times as many. */
+// Nobody is stopped early any more: the practised player used to be taken off the street after 240 s, and so nobody saw how long he walks. 900 s is where this check gives up on him.
+const c = await loadCore(), MUCH = +(isMainThread ? process.argv[2] : workerData) || 1, LONGEST = { newcomer: 400, ordinary: 400, practised: 900 }, SEEDS = [4242, 77, 1999, 31, 508, 6001];
+/** `walks`: three times what it was until 1.2.3. A third of this is the first 40 goes of each save, which are the kindest ones, and its middle walk moves by 40 m from one roll of the dice to the next: the same game passed and failed. `was`: version 1.0, measured in the same way with as many as now. */
 const WHO = {
-  newcomer: { who: { reaction: 0.32, shaky: 0.09, lapse: 0.12, lapseBy: 0.28, brave: true }, walks: 480 },
-  ordinary: { who: { reaction: 0.25, shaky: 0.065, lapse: 0.06, lapseBy: 0.28, brave: true }, walks: 240 },
-  practised: { who: c.PRACTISED, walks: 36 },
+  newcomer: { who: { reaction: 0.32, shaky: 0.09, lapse: 0.12, lapseBy: 0.28, brave: true }, walks: 1440 },
+  ordinary: { who: { reaction: 0.25, shaky: 0.065, lapse: 0.06, lapseBy: 0.28, brave: true }, walks: 720 },
+  practised: { who: c.PRACTISED, walks: 108 },
 };
 const FEW = 40; // met less often than this says nothing
 
 /** One save, one go after the other. */
 function evening(name, seed) {
   const { who, walks } = WHO[name];
-  const r = { met: {}, fell: {}, dist: [], said: {}, phrases: {}, saves: {}, perWalk: [], lids: 0 }, count = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
+  const r = { met: {}, fell: {}, dist: [], time: [], still: 0, said: {}, phrases: {}, saves: {}, perWalk: [], lids: 0 }, count = (o, k) => { o[k] = (o[k] ?? 0) + 1; };
   const save = { ...c.createProgress(), firstDone: true, walks: c.EVENING.from, lids: c.ROW.lids }, g = c.createGame({ seed, save }), bot = c.createBot(g, who, seed + 1);
   g.press(); g.release();
   for (let i = 0; i < Math.ceil(walks * MUCH / SEEDS.length); i++) {
@@ -29,8 +31,8 @@ function evening(name, seed) {
     if (run.fallen) {
       const { by } = run.fallen;
       count(r.fell, by); count(r.phrases, run.live.filter(q => q.id === by).sort((a, b) => Math.abs(a.x - run.body.x) - Math.abs(b.x - run.body.x))[0]?.phrase ?? 'alone');
-    } else run.fallen = { kind: 'trip', by: 'bin', t: 9, vy: 0 }; // enough; the next one
-    r.dist.push(run.body.x); r.perWalk.push(gags);
+    } else { r.still++; run.fallen = { kind: 'trip', by: 'bin', t: 9, vy: 0 }; } // enough; the next one
+    r.dist.push(run.body.x); r.time.push(run.t); r.perWalk.push(gags);
     while (!g.over) g.step();
     g.restart(); g.drainEvents();
   }
@@ -40,16 +42,16 @@ if (!isMainThread) {
   parentPort.on('message', ({ name, seed }) => parentPort.postMessage({ name, r: evening(name, seed) }));
   await new Promise(() => {}); // until it is told to stop
 }
-/** Two at a time, because one alone takes twice as long. */
+/** Two at a time, because one alone takes twice as long; up to four where there are the processors for it. The numbers do not depend on it. */
 const all = Object.fromEntries(Object.keys(WHO).map(name => [name, []])), jobs = Object.keys(WHO).reverse().flatMap(name => SEEDS.map(seed => ({ name, seed })));
-await Promise.all([0, 1].map(() => new Promise((done, fail) => {
+await Promise.all(Array.from({ length: Math.max(2, Math.min(4, availableParallelism())) }, () => new Promise((done, fail) => {
   const w = new Worker(new URL(import.meta.url), { workerData: MUCH }), next = () => { const job = jobs.shift(); if (job) w.postMessage(job); else { void w.terminate(); done(); } };
   w.on('message', ({ name, r }) => { all[name].push(r); next(); }); w.on('error', fail); next();
 })));
 function together(list) {
-  const add = k => list.reduce((o, r) => { for (const [id, n] of Object.entries(r[k])) o[id] = (o[id] ?? 0) + n; return o; }, {}), dist = list.flatMap(r => r.dist).sort((a, b) => a - b), perWalk = list.flatMap(r => r.perWalk), met = add('met');
+  const add = k => list.reduce((o, r) => { for (const [id, n] of Object.entries(r[k])) o[id] = (o[id] ?? 0) + n; return o; }, {}), dist = list.flatMap(r => r.dist).sort((a, b) => a - b), time = list.flatMap(r => r.time).sort((a, b) => a - b), perWalk = list.flatMap(r => r.perWalk), met = add('met');
   const per = (n, of) => Object.fromEntries(Object.keys(of).filter(k => of[k] >= FEW).map(k => [k, 100 * (n[k] ?? 0) / of[k]]));
-  return { at: p => dist[Math.floor(dist.length * p)], falls: per(add('fell'), met), phrases: per(add('phrases'), add('said')), saves: add('saves'), lids: list.reduce((n, r) => n + r.lids, 0) / perWalk.length, met, perWalk, gags: perWalk.reduce((a, b) => a + b, 0) / perWalk.length };
+  return { at: p => dist[Math.floor(dist.length * p)], seconds: p => time[Math.floor(time.length * p)], still: 100 * list.reduce((n, r) => n + r.still, 0) / time.length, falls: per(add('fell'), met), phrases: per(add('phrases'), add('said')), saves: add('saves'), lids: list.reduce((n, r) => n + r.lids, 0) / perWalk.length, met, perWalk, gags: perWalk.reduce((a, b) => a + b, 0) / perWalk.length };
 }
 
 const seen = Object.fromEntries(Object.entries(all).map(([name, list]) => [name, together(list)])), names = Object.keys(WHO), f = (n, d = 1) => (n === undefined ? '-' : n.toFixed(d)).padStart(10);
@@ -72,4 +74,12 @@ must(seen.ordinary.at(0.95) <= WAS.p95 * 1.8, `ordinary: 5 in 100 get further th
 must(between(seen.ordinary.gags, 0.45, 2) && between(seen.ordinary.gags + seen.ordinary.lids, 1, 4), `ordinary: ${seen.ordinary.gags.toFixed(2)} gags in a walk, and ${seen.ordinary.lids.toFixed(2)} lids`);
 must(seen.practised.gags < 0.5, `practised: ${seen.practised.gags.toFixed(2)} gags in a walk. Somebody good does not need them`);
 console.log(problems.length ? `\n${problems.map(p => `PROBLEM  ${p}`).join('\n')}` : '\nWithin the limits.');
+
+// ---------- known, and not mended by numbers: docs/STORY.md section 18. Printed so that it is seen; it fails nothing until version 1.4 has an answer
+const good = seen.practised, asked = [30, 120];
+console.log('\nOPEN FOR VERSION 1.4 (this fails nothing yet): for somebody good the walk does not end');
+console.log(`${'  walk, seconds'.padEnd(22)}${names.map(n => n.padStart(10)).join('')}`);
+for (const [what, p] of [['  a quarter under', 0.25], ['  middle walk', 0.5], ['  a quarter over', 0.75]]) console.log(what.padEnd(22) + names.map(n => f(seen[n].seconds(p), 0)).join(''));
+console.log(`${'  still walking, %'.padEnd(22)}${names.map(n => f(seen[n].still, 0)).join('')}   when this check stops them, after ${names.map(n => LONGEST[n]).join(', ')} s`);
+console.log(`  The practised middle walk is ${good.seconds(0.5).toFixed(0)} s and ${good.at(0.5).toFixed(0)} m; walks of ${asked[0]} to ${asked[1]} s were asked for${good.seconds(0.5) <= asked[1] ? ', and that is what it is' : ''}. Speed and tighter gaps do not shorten it; it needs rules of its own.`);
 process.exitCode = problems.length ? 1 : 0;

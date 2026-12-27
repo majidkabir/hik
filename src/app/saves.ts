@@ -32,7 +32,7 @@ export function isSave(text: string | null): boolean {
 /** Returns what it wrote, or would have written, so that a copy can be kept elsewhere. */
 export function keep({ progress: p, settings, lost, beat, asked }: Save, store: Storage | undefined = storage()): string {
   const text = JSON.stringify({
-    version: VERSION, asked, best: p.best, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, beat,
+    version: VERSION, asked, best: p.best, last: p.last, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, beat,
   });
   try { store?.setItem(KEY, text); } catch { /* full, or private browsing */ }
   return text;
@@ -63,6 +63,8 @@ function read(raw: unknown): Save {
     excuses: names(raw.excuses).filter(id => isTextKey(`fall.${id}`)),
     notes: names(raw.notes).filter((id): id is GagId => (GAG_ORDER as string[]).includes(id)),
   };
+  const last = count(raw.last); // from before 1.3 there is none; one that lies beyond the record is not his
+  if (last && last <= save.progress.best) save.progress.last = last;
   refill(save.progress, !Array.isArray(raw.list)); // from before there was a list: the first three
   const s = isRecord(raw.settings) ? raw.settings : {};
   save.settings = {

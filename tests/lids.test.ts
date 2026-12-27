@@ -230,7 +230,7 @@ describe('never the same start', () => {
   it('while he is slow the ducks bring only two of the children', () => {
     const w = { slow: new Set<number>(), fast: new Set<number>() };
     for (let seed = 1; seed <= 60; seed++) { const s = createStreet(seed, { later: true }); for (let x = 0; x < 900; x = s.at(x).door) for (const t of s.at(x).things) if (t.id === 'ducks') w[t.x < 500 ? 'slow' : 'fast'].add(t.w); }
-    expect([...w.slow]).toEqual([1.4]); expect(w.fast).toContain(2);
+    expect([...w.slow]).toEqual([1.2]); expect(w.fast).toContain(2); // 1.2 m: as long as the three of them are drawn (src/art/things.ts), and no longer
   });
 });
 

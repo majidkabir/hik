@@ -122,3 +122,15 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 Majid read the button as «یز بده». The word was right, but the torn edge of the button cut off the third dot of پ. Every piece of paper with Persian on it needs about half a letter of room below the line; look at پ, چ and ی in a picture of the real button, not only in the text.
 
 The caption used to be «متر از در خونه‌ش رد شده». Majid stumbled over it: it can also mean that he went in through the door. «از خونه‌ش دور شده» is clear but loses the joke, that he was on his way home and overshot. **جلو زده** keeps both: he has overtaken his own house.
+
+## Chalk of his own (1.3)
+
+Where he sat down last time, and the best of this sitting. Keys `lastLine`, `sittingLine` and `last…` / `sitting…` in `strings.ts`.
+
+- Beside the outline: **اینجا نشسته بودی**, in the same tense as the record line (تا اینجا اومده بودی).
+- After a fall: **۹ متر عقب‌تر از دفعه‌ی قبل** and **۳ متر جلوتر از دفعه‌ی قبل**. Behind and ahead, as جلو زده in the record picture. Not رد شدی: Majid has stumbled over رد شدن before, it can also be read as going in through it.
+- In his own outline to the metre: **همون‌جای دفعه‌ی قبل**.
+- The line of the sitting: **رکورد این نشست**, as in تو یه نشست, and it sits beside نشسته بودی. Level with it: **پابه‌پای رکورد این نشست**, which is a walking word.
+
+**Unsure:** این نشست. It is exact (since the game was opened), and a little like a meeting. رکورد این سری is more spoken and can be read as this one go. رکورد امروز is what one would say, and is not true for whoever opens the game twice in a day. No Iranian has read these eight lines.
+

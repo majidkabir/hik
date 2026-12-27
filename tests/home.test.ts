@@ -105,6 +105,14 @@ describe('once he has been home', () => {
     pass(g, HOME.in + HOME.touch + 0.1); expect(g.view().after).toBeDefined(); g.press();
     expect(g.run).not.toBe(run); expect(g.run.shoes).toBe(true); expect(g.homeward).toBe(false);
   });
+  it('and it leaves no outline on the pavement, because nobody sat down; but it was a walk of this sitting', () => {
+    const save = { ...ready(1), best: 300, last: 33 }, g = touch(0.02, save); until(g, () => atLock(g)); g.release();
+    expect(save.last).toBeUndefined(); g.bank(); expect(save.last).toBeUndefined(); // also when the game is put away while he is in there
+    pass(g, HOME.in + HOME.touch + 0.1); g.press();
+    expect(g.view().texts.some(t => t.style === 'last')).toBe(false); expect(g.run.lastWas).toBe(0); expect(g.run.sittingWas).toBeGreaterThan(50);
+    const first = { ...ready(), best: 300, last: 33 }, f = touch(0.1, first); until(f, () => atLock(f)); f.release(); f.bank();
+    expect(first.last).toBe(33); // the first time he comes out again and walks on: the fall will say where that ended
+  });
   it('before that, somebody who has done less does not get in however well he does it', () => {
     const save = { ...createProgress(), firstDone: true }, g = touch(STEP, save), events = until(g, () => g.run.visit!.since !== undefined);
     expect(types(events)).not.toContain('homing');

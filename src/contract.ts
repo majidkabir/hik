@@ -82,6 +82,7 @@ export interface HikView {
   nearly?: NearlyView;   // mode stays 'air' while p < 1. x and y are his feet, or where they would be
   over?: number;         // 0..1: he walks on nothing. At 1 he looks down, and fall.kind 'out' begins, which waits 0.8 s before he goes
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
+  due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
 }
 
 export interface ObstacleView {
@@ -128,7 +129,12 @@ export interface Mark { kind: 'x' | 'o' | 'coneX'; x: number; y?: number; big?: 
   bump?: boolean;        // o only: letting go now would hit something that hangs; draw it broken open at the top
 } // edge: its place is beyond the right edge of the screen; it waits there, half size
 
-export interface PavementText { key: string; vars?: Record<string, string | number>; x: number; t: number; style: 'title' | 'place' | 'note' | 'excuse' | 'score' | 'record' | 'measure'; still?: number } // still: hangs still on the screen, not on the street (the house's note, `miss.*`); 0..1 through its time
+/** Chalk on the pavement, at x, from his own earlier walks. record: the furthest ever, a line straight across. Version 1.3: last: where the walk before this one ended, an outline of himself sitting there. sitting: the furthest since the game was opened, a thinner line. */
+export type ChalkId = 'record' | 'last' | 'sitting';
+export interface PavementText { key: string; vars?: Record<string, string | number>; x: number; t: number; style: 'title' | 'place' | 'note' | 'excuse' | 'score' | 'measure' | ChalkId; still?: number; // still: hangs still on the screen, not on the street (the house's note, `miss.*`); 0..1 through its time
+  passed?: number;       // chalk only: seconds since he walked over it, on a walk that somebody walks. Not there before
+  both?: boolean;        // 'last' only: that walk was also the furthest of this sitting, so no line of that is drawn
+}
 
 export interface GameView {
   told?: Told;             // from the fall on
@@ -184,6 +190,11 @@ export type GameEvent =
   // Waves 2 and 3 (names from docs/FUN.md). All optional to send: the sound of these follows the view (sights, rare, wished, wishes, hik.homing, home), so that it cannot come loose from the picture.
   | { type: 'sight'; id: SightId } | { type: 'sightHic'; id: SightId } | { type: 'rare'; id: RareId } | { type: 'wish'; id: WishId } | { type: 'wishes'; ids: WishId[] }
   | { type: 'homing' } | { type: 'lock' } | { type: 'homeIn' } | { type: 'homeHic' };
+
+/** Version 1.3: he walks over the chalk of an earlier walk of his own (PavementText styles 'last' and 'sitting'), on a walk that somebody walks. n: the metres at which it lies. both: the outline of last time is also the furthest of this sitting, because that was the same walk.
+ *  Never within 5 m of another one or of the record line, so never in the same second as `record`. The same moment is in the view: that PavementText gets `passed`.
+ *  Not yet one of GameEvent: src/audio answers every GameEvent or does not build, and it is being rebuilt. Until it has moved in there, Game.drainLines() gives these, and Game.drainEvents() does not. */
+export type LineEvent = { type: 'line'; id: 'last' | 'sitting'; n: number; both?: boolean };
 
 // src/art/index.ts exports createArt(): Art
 export interface Art {

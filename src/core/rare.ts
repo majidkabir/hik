@@ -3,6 +3,7 @@ import type { GagId, RareId, RareView, TonightId } from '../contract';
 import { tonightOf } from '../content/tonight';
 import { forget } from './body';
 import { camera } from './camera';
+import { isChalk } from './chalk';
 import type { Live } from './live';
 import type { Random } from './random';
 import { say, type Run, type Session } from './run';
@@ -98,7 +99,7 @@ function stepHand(run: Run, r: RareView): boolean {
     const { door } = run.street.at(b.x), to = door + HOUSE.landing, by = to - b.x;
     b.waiting = 0; b.afters = 0; b.flying = false; b.y = 0; b.vy = 0; b.clock = run.street.head; b.sinceLand = 0; b.x = to; run.wasX += by; run.wasLeft += by;
     run.live = []; run.snacks = []; run.sights = []; run.lids = []; run.nears = []; run.chain = 0;
-    run.texts = run.texts.filter(t => t.style === 'record');
+    run.texts = run.texts.filter(t => isChalk(t.style));
     enter(r, 'out', to - h.beside); run.rubs = true;
   }
   if (r.phase === 'out' && r.t > h.fades) run.rare = undefined;

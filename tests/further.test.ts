@@ -52,17 +52,16 @@ describe('further out: who meets what, and where', () => {
   });
   it('once met, it may come 200 m sooner, and never before 300 m', () => {
     const first: Partial<Record<ObstacleId, number>> = {};
-    for (const seed of SEEDS) for (const t of thingsOf(streetOf(seed, 'met'), FAR)) if (t.id in FRESH) {
+    const sooner = (): boolean => FRESH_IDS.every(id => (first[id] ?? Infinity) < FRESH[id]!.from); // each of them does so on one street in six or fewer: as many streets as it takes, and all of them hold to the limits
+    for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), FAR)) if (t.id in FRESH) {
       expect(t.x, t.id).toBeGreaterThanOrEqual(Math.max(NEW.never, FRESH[t.id]!.from - NEW.sooner)); first[t.id] = Math.min(first[t.id] ?? Infinity, t.x);
     }
-    for (const id of FRESH_IDS) { expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200)); if (FRESH[id]!.from < 1000) expect(first[id], id).toBeLessThan(FRESH[id]!.from); } // and it does come sooner
-    const far = FRESH_IDS.filter(id => FRESH[id]!.from >= 1000), sooner = far.filter(id => (first[id] ?? Infinity) < FRESH[id]!.from); expect(sooner.length, `sooner: ${sooner.join(' ')}`).toBeGreaterThan(far.length / 2); // so many to choose from out there that in twenty streets not each of them does
-    const missing = new Set(FRESH_IDS.filter(id => first[id] === undefined)); for (const seed of SEEDS) { if (!missing.size) break; for (const t of thingsOf(streetOf(seed, 'met'), 2600)) missing.delete(t.id); } expect([...missing]).toEqual([]); // but none is forgotten, if one looks a little further
+    for (const id of FRESH_IDS) { expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200)); expect(first[id], id).toBeLessThan(FRESH[id]!.from); } // and it does come sooner, every one of them
   });
   it.each(FRESH_IDS)('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;
     for (const seed of SEEDS) {
-      const street = streetOf(seed, 'fresh'), all = thingsOf(street, Math.max(FAR, FRESH[id]!.from + 250)), i = all.findIndex(t => t.id === id); // what begins near 1500 m is looked for a little further
+      const street = streetOf(seed, 'fresh'), all = thingsOf(street, FRESH[id]!.from < 1000 ? FAR : FRESH[id]!.from + 700), i = all.findIndex(t => t.id === id); // on one endless walk the first meetings wait for each other, so what begins far out is looked for further on
       if (i < 0) continue;
       const block = all.filter(t => t.kinder && Math.abs(t.x - all[i]!.x) < 9 && all.indexOf(t) >= i), last = block[block.length - 1]!, before = all[i - 1], after = all[all.indexOf(last) + 1], v = street.speed(all[i]!.x);
       expect(all[i]!.kinder, `seed ${seed}`).toBe(true); n++;

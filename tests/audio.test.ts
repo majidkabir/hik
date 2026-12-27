@@ -400,7 +400,8 @@ describe('the score', () => {
     noBuffers(); const e = evening(3, 22, true, undefined, undefined, 140); vi.unstubAllGlobals();
     const records = e.events.filter((x) => x[1] === 'record').map((x) => x[0]); expect(records.length).toBeGreaterThanOrEqual(1); expect(records.length).toBeLessThanOrEqual(e.walks.length + 1);
     for (const t of records) expect(e.heard.filter((h) => h[0].startsWith('bell:') && h[1] >= t - 0.01 && h[1] < t + 0.6).length).toBeGreaterThanOrEqual(6);
-    expect(played('sofa', 21).events.filter((x) => x[1] === 'record')).toEqual([]);
+    const fresh = played('sofa', 21), all = [...fresh.walks, ...(fresh.open ? [fresh.open] : [])], when = fresh.events.filter((x) => x[1] === 'record').map((x) => x[0]); // he begins this evening without one: never in his first walk, and after that exactly in the walks that go further than all before them
+    all.forEach((w, i) => { const best = Math.floor(Math.max(0, ...all.slice(0, i).map((q) => q.metres))); expect(when.filter((t) => t >= w.from && t <= w.to).length, `walk ${i + 1}, ${w.metres.toFixed(0)} m after ${best} m`).toBe(i > 0 && w.metres > best + 1 ? 1 : 0); });
   });
   it('has a small proud sound for the chalk of last time, and one more for the furthest of this sitting', () => {
     const last = answer([{ type: 'line', id: 'last', n: 30 }]), sitting = answer([{ type: 'line', id: 'sitting', n: 48 }]), both = answer([{ type: 'line', id: 'last', n: 30, both: true }]);

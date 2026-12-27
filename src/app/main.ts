@@ -128,7 +128,7 @@ const away = (): void => { fingers.forget(); session.away(now(), Date.now()); };
 window.addEventListener('blur', away);
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else session.here(now(), Date.now()); });
 window.addEventListener('focus', () => session.here(now(), Date.now()));
-phone?.listen({ away, back: () => session.back(now()) });
+phone?.listen({ away, here: () => session.here(now(), Date.now()), back: () => session.back(now()) });
 
 function draw(at: number): void {
   requestAnimationFrame(draw);

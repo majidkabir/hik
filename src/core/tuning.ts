@@ -174,7 +174,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
-export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.3, 'pram+bin': 0.2, 'flowers+bin': 0.25 }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
+export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.2, 'flowers+bin': 0.25 }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
 /** Band B: the same for what is more than a pair. Two letterboxes: his hat is in the post from the one to the other. */
 export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
 
@@ -184,7 +184,7 @@ export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'letterbox+letterbo
  * None of them stands where the world is drunk, or in the easy stretch that a walk begins with.
  */
 export interface Fresh { from: number; first: Pick; cones?: Pick; then?: Pick[] }
-export const NEW = { sooner: 200, never: 300, cones: 3 as PlaceId, most: 5, blames: 3, named: 0.4 }; // most: so many of those that he knows are on offer at a time, in turn. blames: seconds after one of them did something to him in which a fall is its fault
+export const NEW = { sooner: 200, never: 300, cones: 3 as PlaceId, most: 5, running: 3, blames: 3, named: 0.4 }; // most: so many of those that he knows are on offer at a time, those first that have stood least on this street. running: so many first meetings come one after the other, and then the street says a sentence. blames: seconds after one of them did something to him in which a fall is its fault
 export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   cat: { from: 550, first: 'cat+bin', cones: 'cat+cone' },
   sprinkler: { from: 650, first: 'sprinkler' },

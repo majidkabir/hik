@@ -7,6 +7,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'alarm'
+  | 'beachball'
   ; // band C: 1500 to 1730 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -136,7 +137,9 @@ export interface ObstacleView {
   // cyclist: she is only there once she has rung. x: the back of her back wheel, which is behind him at first, out of the picture. `act` 1..0: the bell. `sat`: seconds since she was past him. `squash` 1..0: he jumped into her way
   // puddle: `squash` 1..0 after he came down in it, `at` where, `act` 0..1 through his slide out of it, which is `slid` metres long past its far end
   slid?: number;
-  // band C. alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
+  tall?: boolean;
+  // band C. beachball: `y` metres of air under it, `squash` 1..0 since it was on the pavement, `tall`: it is up in a high bounce when it gets to him
+  // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
   ball?: { x: number; y: number; spin: number; back?: boolean }; // the ball in the air: its middle, in metres from the front edge (minus is towards him) and above the pavement. back: he headed it, and it flies home
   mood?: 'cheer' | 'aw'; // the child, for a moment afterwards: he headed it; it went past
@@ -237,6 +240,7 @@ export type GameEvent =
    *  yawn: 'breath' (the neighbour breathes in), 'caught' (he has it), 'over' (he can hiccup again).
    *  cyclist: 'bell' (she rings, behind him), 'passed' (she is past, and he stood still).
    *  puddle: 'slide' (he came down in it, and slides).
+   *  beachball: 'land' (it bounces on the pavement).
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */
   | { type: 'thing'; id: ObstacleId; what: string }

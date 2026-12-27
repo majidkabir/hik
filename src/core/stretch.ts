@@ -10,7 +10,7 @@ import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
 import { SPRINKLER } from './tuning';
-import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
+import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -70,7 +70,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (b.kinder) look.kinder = true;
     for (const [i, id] of b.ids.entries()) {
       const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(look.kinder && b.ids.length > 1 && !(id in FRESH) ? { kinder: undefined } : {}) }); // what stands behind a cat is nothing new
-      if (id === 'jogger') t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
+      const runs = RUNS[id]; if (runs) t.x += runs.startsAt / (walkSpeed(x) + runs.speed) * runs.speed;
+      if (id === 'beachball') t.tall = !look.kinder && Math.round(x) % 2 === 0; // the first is a low one
       out.push(t);
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
       x += t.w + (b.gaps[i] ?? 0) * speed;

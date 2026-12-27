@@ -5,7 +5,7 @@ import { createProgress } from '../src/core/run';
 import { topOf } from '../src/core/body';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { ALARM, BODY, FRESH, FRESH_IDS, HIC, PROOF, STEP } from '../src/core/tuning';
+import { ALARM, BALL, BODY, FRESH, FRESH_IDS, HIC, PROOF, STEP } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -13,7 +13,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
-export const BAND_C = ['alarm'] as const;
+export const BAND_C = ['alarm', 'beachball'] as const;
 /** A street with nothing on it and nothing drunk about it, somewhere in band C. */
 const street = (dist: number, save = createProgress()) => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.touched = true; return g; };
 const things = (events: GameEvent[], id: string): string[] => events.flatMap(e => (e.type === 'thing' && e.id === id ? [e.what] : []));
@@ -21,7 +21,7 @@ const texts = (g: ReturnType<typeof emptyStreet>): string[] => g.view().texts.ma
 /** Streets for a save that knows it all, made once, and only the part of them that is out here. */
 const made = new Map<number, Street>(), FROM = 1300, TO = 2000;
 const known = (seed: number): Street => { if (!made.has(seed)) made.set(seed, createStreet(seed, { later: true, rows: true, known: FRESH_IDS })); return made.get(seed)!; };
-const stretches = function* (st: Street): Generator<Stretch> { for (let x = FROM; x < TO; x = st.at(x).door) yield st.at(x); };
+const stretches = function* (st: Street, to = TO): Generator<Stretch> { for (let x = FROM; x < to; x = st.at(x).door) yield st.at(x); };
 /** The touches of the way that the generator found, played on the real game; the last release may be `off` seconds early or late (as further.test.ts does it). */
 function replay(st: Street, { start: from, things: list, treats }: Stretch, way: Foothold, off = 0): string | undefined {
   const g = emptyStreet(5), { run } = g, plan: { press: number; release: number }[] = [];
@@ -82,5 +82,31 @@ describe('the car with an alarm', () => {
   });
   it('is passed quietly by whoever plays perfectly: with a bin right behind it, nothing loud where it can hear', () => {
     for (let k = 0; k < 8; k++) { const { g, b, q } = scene(7), bot = createBot(g, PERFECT, 3); put(g, 'bin', q.x + q.w + 0.4 + k * 0.3); b.clock = 2.0 - k * 0.25; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 4; }, 8); expect(g.run.fallen, `bin ${k}`).toBeUndefined(); expect(q.caught, `bin ${k}`).toBeUndefined(); }
+  });
+});
+
+describe('the beach ball', () => {
+  const scene = (tall: boolean, ahead = 9.5, dist = 1640) => { const save = createProgress(), g = street(dist, save), b = g.run.body, q = put(g, 'beachball', b.x + BODY.half + ahead); q.tall = tall; b.clock = -9; return { g, b, q, save }; };
+  it('comes at him in bounces, high and low in turn, and lands with a sound', () => {
+    const { g, q } = scene(true), tops: number[] = []; let was = 0, up = false; const events = pass(g, 1.9, () => { if (up && q.y < was) tops.push(was); up = q.y > was; was = q.y; });
+    const seen = tops.slice(-3).map(y => Math.round(y * 100) / 100); expect(seen.length).toBeGreaterThanOrEqual(2); for (const [i, y] of seen.entries()) { expect([BALL.high, BALL.low]).toContain(y); if (i) expect(y).not.toBe(seen[i - 1]); }
+    expect(things(events, 'beachball').filter(w => w === 'land').length).toBeGreaterThanOrEqual(2);
+  });
+  it('up in a high bounce when it gets to him, it goes over whoever stays on his feet; and whoever hops well meets it', () => {
+    const { g, b, q, save } = scene(true); until(g, () => b.x > q.x + 2, 6); expect(g.run.fallen).toBeUndefined(); expect(g.view().hik.hatOff).toBe(0); expect(save.met).toContain('beachball');
+    const up = scene(true); until(up.g, () => up.q.x - up.b.x < 2.6, 6); hold(up.g, 0.35); until(up.g, () => !!up.g.run.fallen, 1); expect(up.g.run.fallen).toMatchObject({ by: 'beachball', kind: 'bonk' });
+  });
+  it('low, it is hopped; and whoever walks into it has an excuse of his own', () => {
+    const { g } = scene(false); until(g, () => !!g.run.fallen, 6); expect(g.run.fallen!.by).toBe('beachball'); expect(texts(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.beachball\.[123]$/)]);
+    for (const tall of [false, true]) for (let k = 0; k < 8; k++) { const { g: h, b, q } = scene(tall, 12), bot = createBot(h, PERFECT, 3); b.clock = 2.0 - k * 0.25; until(h, () => { bot.play(); return !!h.run.fallen || b.x > q.x + 3; }, 8); expect(h.run.fallen, `${tall ? 'high' : 'low'}, own hic ${k}`).toBeUndefined(); }
+  });
+  it('is announced at the edge; it can be told which bounce it will be for 0.45 s before the last moment to touch', () => {
+    const { g, b, q } = scene(false); until(g, () => (g.view().coming ?? []).some(c => c.id === 'beachball'), 4);
+    until(g, () => q.x < g.view().camX + g.view().streetW, 3); const t0 = g.run.t, v = g.run.street.speed(b.x) + BALL.speed; // it is in the picture now
+    const meets = (q.x - b.x - BODY.half) / v, release = 0.21, held = 0.32; expect(meets - release - held + 0.5, `${t0}`).toBeGreaterThan(0.45); // announced 0.5 s before that
+  });
+  it('the first that he meets is a low one, and of the later ones there are both', () => {
+    const st = createStreet(4, { later: true, rows: true, kinder: ['beachball'], known: FRESH_IDS.filter(id => id !== 'beachball') }); const first = [...stretches(st)].flatMap(s => s.things).find(t => t.id === 'beachball'); expect(first).toBeDefined(); expect(first!.x).toBeGreaterThanOrEqual(1630); expect(first!.tall).toBe(false);
+    const both = new Set<unknown>(); for (let seed = 1; seed <= 12 && both.size < 2; seed++) for (const s of stretches(known(seed), 2600)) for (const t of s.things) if (t.id === 'beachball') both.add(t.tall); expect(both.size).toBe(2);
   });
 });

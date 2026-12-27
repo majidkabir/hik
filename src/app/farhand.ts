@@ -19,6 +19,7 @@ const SCENES: Record<string, Scene> = {
   cement: { id: 'cement', ahead: 4 }, 'cement.hop': { id: 'cement', ahead: 4, touches: [[0.55, 0.3]] },
   newspaper: { id: 'newspaper', ahead: 7 }, 'newspaper.hic': { id: 'newspaper', ahead: 7, touches: [[1.9, 0.1]] },
   // band C
+  beachball: { id: 'beachball', ahead: 9, touches: [[1.24, 0.36]] }, 'beachball.high': { id: 'beachball', ahead: 9, set: q => { q.tall = true; } }, 'beachball.hit': { id: 'beachball', ahead: 9 },
   alarm: { id: 'alarm', ahead: 6.5, touches: [[0.35, 0.6]], own: true }, 'alarm.quiet': { id: 'alarm', ahead: 6.5, touches: [[0.6, 0.12]] },
 };
 const REST = 3.2, ROOM = 22;

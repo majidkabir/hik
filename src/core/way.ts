@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { ALARM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, JOGGER, LID, NOBODYS, PROOF, SPRINKLER, STEP, YAWN } from './tuning';
+import { ALARM, BALL, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SPRINKLER, STEP, YAWN } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -34,16 +34,16 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'yawn') { const from = (heardAt ?? pace.timeAt(thing.x - YAWN.from - BODY.half)) + YAWN.tell; return { thing, from, to: from + YAWN.lasts }; } // from when it is catching until it is over
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
   if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
-  if (thing.id === 'jogger') return meetJogger(pace, thing);
+  const runs = RUNS[thing.id]; if (runs) return meetRunner(pace, thing, runs);
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
   if (thing.id === 'alarm') return { thing, from: pace.timeAt(thing.x - ALARM.hears - BODY.half), to: pace.timeAt(thing.x - BODY.half) }; // band C: for as long as it can hear him
   return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) };
 }
-function meetJogger(pace: Pace, thing: Thing): Meeting {
-  const start = Math.max(0, pace.timeAt(thing.x - JOGGER.startsAt - BODY.half)); // if she is on her way already, thing.x is where she is now
+function meetRunner(pace: Pace, thing: Thing, { speed, startsAt }: { speed: number; startsAt: number }): Meeting {
+  const start = Math.max(0, pace.timeAt(thing.x - startsAt - BODY.half)); // if she is on her way already, thing.x is where she is now
   const when = (x: number): number => { // both are moving; a few rounds settle it
     let t = start;
-    for (let i = 0; i < 8; i++) t = pace.timeAt(x - JOGGER.speed * (t - start));
+    for (let i = 0; i < 8; i++) t = pace.timeAt(x - speed * (t - start));
     return t;
   };
   return { thing, from: when(thing.x - BODY.half), to: when(thing.x + thing.w + BODY.half) };
@@ -78,6 +78,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   const y = (t: number): number => (hop ? hopY(hop.height, t - hop.t) : 0);
   if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
   if (thing.id === 'alarm') return heardAt !== undefined || !hop || !isLoud(hop.height + 0.02) || hop.t < from - STEP || hop.t > to + STEP; // band C: nothing loud where it can hear. (Once it is off, it is off.)
+  if (thing.id === 'beachball') return thing.tall ? [from, (from + to) / 2, to].every(t => y(t) + BODY.stand < BALL.high - 0.08) : y(from) > BALL.top && y(to) > BALL.top; // band C: under the high one, on his feet or in a small hop, and over the low one
   if (thing.id === 'hose') { // over it for as long as it is tight and he is at it
     const tight = (m.heardAt ?? pace.timeAt(thing.x - HOSE.from - BODY.half)) + HOSE.tell, a = Math.max(from, tight) - 2 * STEP, b = Math.min(to, tight + HOSE.tight) + 2 * STEP;
     return a >= b || (y(a) > thing.hi && y(b) > thing.hi);

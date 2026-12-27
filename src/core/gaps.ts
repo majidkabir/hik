@@ -3,10 +3,10 @@ import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
-import { BODY, CAMERA, COMING, DOG, GAP, HIC, JOGGER, PIGEONS, ROOM, WASHING_KERB, type Size } from './tuning';
+import { BODY, CAMERA, COMING, DOG, GAP, HIC, PIGEONS, ROOM, RUNS, WASHING_KERB, type Size } from './tuning';
 
 const WIDE = BODY.half * 2;
-const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
+const closing = (id: ObstacleId, v: number): number => v + (RUNS[id]?.speed ?? 0);
 /** Seconds from leaving the ground to being higher than the thing. */
 const rise = (height: number, s: Size): number => airTime(height) / 2 - Math.sqrt(2 * Math.max(0, height - s.hi) / HIC.gravity);
 

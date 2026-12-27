@@ -11,6 +11,8 @@ import { draw as cyclist } from './further/cyclist';
 import { draw as yawn } from './further/yawn';
 import { draw as hose } from './further/hose';
 import { draw as parrot } from './further/parrot';
+import { draw as beachball } from './further/beachball';
+import { ballY } from '../core/far-c';
 import { draw as alarm } from './further/alarm';
 import { draw as cement } from './further/cement';
 import { draw as newspaper } from './further/newspaper';
@@ -30,6 +32,10 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
     case 'cyclist': cyclist(c, { ...b, bell: o.act, wave: o.sat === undefined ? 0 : Math.sin(Math.PI * clamp(o.sat / 1.2)), wobble: o.squash, speed: 9, lamp: true }); break;
     case 'puddle': puddle(c, { ...b, w: o.w, splash: o.squash, splashX: o.at, slide: o.at === undefined ? 0 : o.act, slideLen: o.slid }); break;
     case 'football': wall(p, e.lw); football(c, { ...b, ball: o.ball, spin: o.ball?.spin, back: o.ball?.back, wind: o.act, mood: o.mood ?? 'play' }); break;
+    case 'beachball': { // the bow it has just flown, in dots behind it. Things in the air are drawn from where they are (index.ts); its shadow stays on the pavement
+      const up = o.y ?? 0, at = o.at ?? 0; c.save(); c.translate(0, up * 100);
+      beachball(c, { ...b, y: up, land: o.squash, spin: at * -1.4, trail: [1, 2, 3, 4].map(i => ({ x: 0.3 + i * 0.2, y: ballY(at + i * 0.2, !!o.tall) + 0.3 })) }); c.restore(); break;
+    }
     case 'alarm': alarm(c, { ...b, alarm: o.act, shame: o.off ?? 0 }); break; // band C
     default: break;
   }

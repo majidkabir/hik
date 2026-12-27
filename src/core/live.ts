@@ -4,7 +4,8 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { sitting, spraying } from './way';
-import { ALARM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, YAWN } from './tuning';
+import { ballY } from './far-c';
+import { ALARM, BALL, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, YAWN } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -168,6 +169,14 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = Math.max(0, 1 - q.caught / CYCLIST.rings);
       if (q.sat !== undefined) q.sat += STEP; else if (q.x > front && !q.flat) { q.sat = 0; emit({ type: 'thing', id: q.id, what: 'passed' }); }
       break;
+    case 'beachball': { // band C: it comes, high and low. Heard where it lands
+      if (ahead <= BALL.startsAt) q.running = true;
+      if (q.running && !waits) q.x -= BALL.speed * STEP;
+      const y = ballY(q.x - front, !!q.tall), up = y > q.y ? 1 : 0;
+      if (q.running && up > q.act) { q.caught = 0; emit({ type: 'thing', id: q.id, what: 'land' }); } else if (q.caught !== undefined) q.caught += STEP;
+      q.act = up; q.y = y;
+      break;
+    }
     case 'alarm': if (q.caught !== undefined) { q.caught += STEP; q.act = clamp((ALARM.lasts - q.caught) / 0.3); } break; // band C: for as long as it goes on, and then it is sorry
     case 'puddle': if (q.caught !== undefined) { q.caught += STEP; q.act = Math.min(1, q.caught / PUDDLE.time); } break;
     default: break;

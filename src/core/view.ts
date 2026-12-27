@@ -11,8 +11,8 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { ALARM, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, SPRINKLER, YAWN } from './tuning';
-import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
+import { ALARM, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SPRINKLER, YAWN } from './tuning';
+import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -50,7 +50,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
 /** Things that need an early touch and are just about to come into the picture. */
 function comingUp(run: Run, x: number, right: number): GameView['coming'] {
   const v = run.street.speed(x);
-  return run.live.filter(q => noticeOf(q) && !q.away && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (q.id === 'jogger' ? JOGGER.speed : 0)), of: noticeOf(q) })).filter(c => c.in < c.of);
+  return run.live.filter(q => noticeOf(q) && !q.away && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (RUNS[q.id]?.speed ?? 0)), of: noticeOf(q) })).filter(c => c.in < c.of);
 }
 
 function modeOf(run: Run): HikMode {
@@ -125,6 +125,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ball: q.ball && { x: q.ball.x - q.x, y: q.ball.y, spin: (q.ball.back === undefined ? -11 : 9) * q.ball.t, back: q.ball.back !== undefined || undefined },
     mood: q.mood && (q.sat ?? 0) < FOOTBALL.cheers ? q.mood : undefined,
     off: q.off, sat: q.sat, prints: q.prints, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'beachball' ? { squash: q.caught === undefined ? undefined : clamp(1 - q.caught / 0.18) || undefined, tall: q.tall, at: q.x - body.x - BODY.half } : {}),
     ...(q.id === 'alarm' && q.caught !== undefined ? { off: clamp((q.caught - ALARM.lasts) / ALARM.shame) } : {}),
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),

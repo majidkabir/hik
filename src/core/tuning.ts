@@ -128,6 +128,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
   // band C sizes
+  beachball: { w: 0.6, lo: 0, hi: 0.6 }, // the ball itself, on the pavement. How high it is where: far-c.ts
   alarm: { w: 2.3, lo: 0, hi: 1.2 }, // a parked car, asleep at the kerb. It stands beside the way: nothing of it is in his way
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
@@ -201,18 +202,31 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
 export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper'];
+/** What of the further things is announced at the right edge, and so many seconds before it is seen (COMING). */
+export const COMING_FAR: Partial<Record<ObstacleId, number>> = {};
 /**
  * Band C, 1500 to 1730 m (things-100.md, 31 to 38). Each is added to the lists above here, so that the bands do not write in each other's lines.
  * A car with an alarm, parked beside the way. A hic as loud as startles a lamp post, less than `hears` metres in front of it, sets it off: for `lasts` seconds his own hiccups (the one that comes by itself, an aftershock,
  * the one a dog sets off) are `times` as high. What he lets go himself is as it always is: pass quietly, or hold on. The way-finder is never loud where the car can hear. `shame`: seconds afterwards, for the eye.
  */
 export const ALARM = { hears: 4, lasts: 4, times: 2, shame: 0.6 };
+/**
+ * A beach ball that bounces towards him, as somebody running does, at `speed`. High, low, high, low: `high` and `low` metres of air under it at the top of a bounce, and it falls at `g`, slowly.
+ * It is at the top of one of the two when it gets to him, the high one or the low one (Thing.tall): walk under the high one, hop the low one. The bounce is counted in the metres between them (at `pace` metres a second),
+ * so that nothing he does changes which it will be. `top`: what a hop over the low one has to clear. The first one that he ever meets is low.
+ */
+export const BALL = { speed: 0.8, startsAt: 8.6, pace: 5.5, high: 1.75, low: 0.28, g: 9, top: 0.92 };
+/** Who comes towards him. */
+export const RUNS: Partial<Record<ObstacleId, { speed: number; startsAt: number }>> = { jogger: JOGGER, beachball: BALL };
 Object.assign(FRESH, {
+  beachball: { from: 1630, first: 'beachball' },
   alarm: { from: 1570, first: 'alarm' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
-HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm');
+HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm', 'beachball');
+COMING_FAR.beachball = 0.5;
 Object.assign(ROOM, {
   alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears
+  beachball: { entry: 0.75, exit: 0.5 },
 } satisfies typeof ROOM);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
@@ -335,7 +349,7 @@ export const FIRST = {
 export const HELP = { short: 100, ahead: 3, notice: 1, margins: [0.2, 0.15, 0.1, 0.05, 0.02] as const, same: 0.3, near: 0.25 };
 
 /** Announced at the right edge so many seconds before they are seen, so that there is time to decide: what needs a long hold, and whoever comes running. `sooner`: added for one that is kinder. */
-export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55 } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
+export const COMING = { notice: { crossout: 0.5, barrier: 0.5, jogger: 0.55, ducks: 0.4, sprinkler: 0.5, dog: 0.5, parrot: 0.55, ...COMING_FAR } as Partial<Record<ObstacleId, number>>, sooner: 0.3, least: 0.45 };
 
 /** Section 18. A near mistake is a gag, and he walks on. Metres, seconds. */
 export const NEARLY = {

@@ -1,13 +1,13 @@
 // Section 6, "Gaps": how much time one thing leaves, and how much the next one needs.
 import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
-import { hangs, isPit } from './things';
+import { hangs, isPit, runs } from './things';
 import { streetWidth } from './camera';
-import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, JOGGER, PIGEONS, PRAM, ROOM, SEESAW, SOFA, WASHING_KERB, type Size } from './tuning';
+import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, JOGGER, PIGEONS, PRAM, ROOM, SEESAW, SOFA, WASHING_KERB, WATCHMAN, type Size } from './tuning';
 import { KITE, LEAVES, LETTERBOX, SQUEAK } from './tuning';
 
 const WIDE = BODY.half * 2;
-const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
+const closing = (id: ObstacleId, v: number): number => (runs(id) ? v + JOGGER.speed : v);
 /** Seconds from leaving the ground to being higher than the thing. */
 const rise = (height: number, s: Size): number => airTime(height) / 2 - Math.sqrt(2 * Math.max(0, height - s.hi) / HIC.gravity);
 
@@ -60,8 +60,8 @@ export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId
   if (id === 'letterbox') return LETTERBOX.entry;
   if (id === 'washing') return GAP.washingEntry + WASHING_KERB / v;
   if (hangs(s)) return GAP.hangEntry;
-  const hold = shortestHold(id, s, v);
-  return hold + rise(hicHeight(hold), s) + (id !== 'cone' ? GAP.spare : after === 'cone' ? GAP.coneAgain : GAP.coneSpare);
+  const hold = shortestHold(id, s, v), lifts = id === 'watchman' ? WATCHMAN.lifts : 0; // whoever comes out from under something wakes him, and has to be down again and the pole up before he is there
+  return lifts + hold + rise(hicHeight(hold), s) + (id !== 'cone' ? GAP.spare : after === 'cone' ? GAP.coneAgain : GAP.coneSpare);
 }
 /** `part`: how far it is from one door to the next. The street fills up on the way. */
 export function slackAt(x: number, part = 0.25): number {

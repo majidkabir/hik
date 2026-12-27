@@ -1,4 +1,5 @@
 // Plays the game with the same two calls that a thumb has. It only knows what is on the screen.
+import { runs } from './things';
 import type { Game } from './game';
 import { camera } from './camera';
 import { Pace } from './pace';
@@ -52,7 +53,7 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
     if (run.body.bed || run.body.lying || run.body.nearly) return; // nothing to do but laugh
     if (run.body.over && !down && !(plan && run.t >= plan.press) && run.body.over.t >= who.reaction + SURPRISE) { plan = { press: run.t, release: run.t + HIC.tap }; return; } // he sees that there is no pavement, and does the only thing there is
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
-    const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (q.id === 'jogger' ? JOGGER.speed : 0)); // it is announced at the edge
+    const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (runs(q.id) ? JOGGER.speed : 0)); // it is announced at the edge
     for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q) && (q.id !== 'cyclist' || q.caught !== undefined)) sight.set(q.key, t); // a cyclist is known by her bell
     const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;

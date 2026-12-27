@@ -7,8 +7,8 @@ import { airTime, hicHeight, isLoud, ownEvery, walkSpeed } from '../src/core/phy
 import { createProgress } from '../src/core/run';
 import { Pace } from '../src/core/pace';
 import { knocksAhead } from '../src/core/live';
-import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, SOFA, STEP, TROLLEY, WATCHMAN } from '../src/core/tuning';
-import { lightAt } from '../src/core/way';
+import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, JOGGER, LEAD, LID, PHRASES, PRAM, SEESAW, SIZE, SOFA, STEP, TROLLEY, WATCHMAN } from '../src/core/tuning';
+import { leadUnder, lightAt } from '../src/core/way';
 import { isTextKey } from '../src/content/strings';
 import { createStreet } from '../src/core/street';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
@@ -360,5 +360,51 @@ describe('the removal men and their sofa', () => {
     for (const x of [1220, 1500, 3000]) expect(timeToDecide('sofa', SIZE.sofa, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
     expect(FRESH.sofa).toMatchObject({ from: 1220, first: 'sofa' });
     for (const k of ['fall.sofa.1', 'fall.sofa.2', 'fall.sofa.3', 'note.sofa', 'name.sofa']) expect(isTextKey(k), k).toBe(true);
+  });
+});
+
+describe('the jogger with a dog on a lead', () => {
+  const v = walkSpeed(1070), closing = v + JOGGER.speed;
+  /** They are on their way already, the dog's nose `ahead` metres in front of him. */
+  const scene = (ahead = 8, save = createProgress()) => { const g = emptyStreet(1070, { save }), b = g.run.body, q = put(g, 'lead', b.x + BODY.half + ahead); q.running = true; g.run.touched = true; calm(g); return { g, q, b, save }; };
+  /** He lets go a hold of so many seconds with the dog's nose `at` metres in front of him. */
+  const over = (held: number, at: number) => { const s = scene(); until(s.g, () => s.q.x - s.b.x - BODY.half <= at + held * closing, 5); hold(s.g, held); until(s.g, () => !!s.g.run.fallen || s.b.x - BODY.half > s.q.x + s.q.w + 0.5, 4); return s; };
+  it('comes towards him at her pace, the dog in front: low, then the lead going up, then she', () => {
+    const { g, q, b } = scene(), x = q.x; pass(g, 0.5); expect(x - q.x).toBeCloseTo(0.5 * JOGGER.speed, 2);
+    expect(leadUnder(-1, -0.1)).toBe(0); expect(leadUnder(-0.4, 0.1)).toBe(LEAD.dog); expect(leadUnder(0.8, 1.2)).toBeGreaterThan(LEAD.low); expect(leadUnder(0.8, 1.2)).toBeLessThan(LEAD.high); expect(leadUnder(1.2, 1.7)).toBe(SIZE.lead.hi); expect(leadUnder(2.2, 2.7)).toBe(0);
+    const events = until(g, () => q.x - b.x - BODY.half < LEAD.sees - 0.05, 3); expect(events).toContainEqual({ type: 'leadTug' }); pass(g, LEAD.pulls); expect(g.view().obstacles[0]).toMatchObject({ id: 'lead', tug: 1 });
+  });
+  it('one long hiccup goes over all of it, and the dog looks up after him', () => {
+    const { g, save } = over(0.85, 0.75); expect(g.run.fallen).toBeUndefined(); expect(save.met).toContain('lead'); expect(g.view().texts.some(t => t.key === 'note.lead')).toBe(true);
+    expect(g.view().obstacles.find(o => o.id === 'lead')!.glad).toBeGreaterThan(0);
+  });
+  it('whoever walks into the dog, or comes down on the lead, or meets her in the air, ends there', () => {
+    const into = scene(3); until(into.g, () => !!into.g.run.fallen, 3); expect(into.g.run.fallen).toMatchObject({ by: 'lead', kind: 'trip' }); expect(into.g.view().texts.some(t => /^fall\.lead\.[123]$/.test(t.key))).toBe(true);
+    const line = over(0.12, 0.9); expect(line.g.run.fallen).toMatchObject({ by: 'lead' }); expect(line.b.x + BODY.half).toBeGreaterThan(line.q.x + LEAD.collar); // over the dog, and not the bit between
+    const her = over(0.3, 0.7); expect(her.g.run.fallen).toMatchObject({ by: 'lead' }); expect(her.b.x + BODY.half).toBeGreaterThan(her.q.x + 1);
+  });
+  it('leaves 0.16 s or more in which to let go, from the slowest place where they can stand to the fastest', () => {
+    for (const speed of [walkSpeed(FRESH.lead!.from - 200), walkSpeed(5000)]) {
+      let best = 0;
+      for (let held = 0.5; held <= HIC.full; held += 0.05) {
+        const h = hicHeight(held), y = (t: number) => Math.max(0, t * (Math.sqrt(2 * HIC.gravity * h) - HIC.gravity * t / 2)); let good = 0;
+        for (let at = 0; at < 4; at += 0.005 * (speed + JOGGER.speed)) { let ok = true; for (let t = 0; t < 1.5 && ok; t += 0.005) { const front = t * (speed + JOGGER.speed) - at; if (y(t) <= leadUnder(front - 2 * BODY.half, front) && front > 0 && front < SIZE.lead.w + 2 * BODY.half) ok = false; } if (ok) good += 0.005; }
+        best = Math.max(best, good);
+      }
+      expect(best).toBeGreaterThan(0.16);
+    }
+  });
+  it('the way-finder goes over them, wherever his own hiccup stands', () => {
+    for (const ahead of [14, 15.3, 16.6]) for (const head of [0, 0.7, 1.4]) {
+      const g = emptyStreet(1070), q = put(g, 'lead', g.run.body.x + ahead), bot = createBot(g, PERFECT, 3); g.run.touched = true; g.run.body.clock = head;
+      while (!g.run.fallen && g.run.body.x < q.x + 4) { bot.play(); g.step(); g.drainEvents(); }
+      expect(g.run.fallen?.by, `${ahead} m, ${head} s`).toBeUndefined(); expect(g.run.gags).toEqual([]);
+    }
+  });
+  it('is heard and announced before it is seen, first stands at 1250 m, and has its words', () => {
+    const { g } = scene(14); expect(until(g, () => !!g.view().coming?.length, 4)).toContainEqual({ type: 'joggerHi' }); expect(g.view().coming).toMatchObject([{ id: 'lead' }]);
+    for (const x of [1250, 1500, 3000]) expect(timeToDecide('lead', SIZE.lead, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
+    expect(FRESH.lead).toMatchObject({ from: 1250, first: 'lead' });
+    for (const k of ['fall.lead.1', 'fall.lead.2', 'fall.lead.3', 'note.lead', 'name.lead']) expect(isTextKey(k), k).toBe(true);
   });
 });

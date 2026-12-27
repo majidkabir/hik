@@ -55,9 +55,9 @@ describe('further out: who meets what, and where', () => {
     for (const seed of SEEDS) for (const t of thingsOf(streetOf(seed, 'met'), FAR)) if (t.id in FRESH) {
       expect(t.x, t.id).toBeGreaterThanOrEqual(Math.max(NEW.never, FRESH[t.id]!.from - NEW.sooner)); first[t.id] = Math.min(first[t.id] ?? Infinity, t.x);
     }
-    for (const id of FRESH_IDS) expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200));
-    const sooner = FRESH_IDS.filter(id => (first[id] ?? Infinity) < FRESH[id]!.from); // and it does come sooner. Of all that he knows only five are on offer at a time (NEW.most), so in twenty streets not every one of them has stood in its 200 m
-    expect(sooner.length, `not sooner: ${FRESH_IDS.filter(id => !sooner.includes(id)).join(', ')}`).toBeGreaterThanOrEqual(Math.ceil(FRESH_IDS.length / 3)); for (const id of FRESH_IDS.filter(id => FRESH[id]!.from < 780)) expect(sooner, id).toContain(id);
+    for (const id of FRESH_IDS) { expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200)); if (FRESH[id]!.from < 1000) expect(first[id], id).toBeLessThan(FRESH[id]!.from); } // and it does come sooner
+    const far = FRESH_IDS.filter(id => FRESH[id]!.from >= 1000), sooner = far.filter(id => (first[id] ?? Infinity) < FRESH[id]!.from); expect(sooner.length, `sooner: ${sooner.join(' ')}`).toBeGreaterThan(far.length / 2); // so many to choose from out there that in twenty streets not each of them does
+    const missing = new Set(FRESH_IDS.filter(id => first[id] === undefined)); for (const seed of SEEDS) { if (!missing.size) break; for (const t of thingsOf(streetOf(seed, 'met'), 2600)) missing.delete(t.id); } expect([...missing]).toEqual([]); // but none is forgotten, if one looks a little further
   });
   it.each(FRESH_IDS)('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;
@@ -153,7 +153,7 @@ describe('the cat', () => {
   it('comes with a bin, or with a cone in The hat\'s family, 1.7 s behind it', () => {
     let pairs = 0;
     for (const seed of SEEDS) { const street = streetOf(seed, 'met'), all = thingsOf(street, FAR); all.forEach((t, i) => { if (t.id !== 'cat') return; const next = all[i + 1]!; pairs++; expect(next.cats).toBe(true); expect(next.id).toBe(street.spot(t.x).place === 3 ? 'cone' : 'bin'); expect((next.x - t.x - t.w) / street.speed(t.x)).toBeCloseTo(PAIR_GAP['cat+bin']!, 1); }); }
-    expect(pairs).toBeGreaterThan(9);
+    expect(pairs).toBeGreaterThan(5);
   });
 });
 

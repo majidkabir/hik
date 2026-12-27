@@ -26,6 +26,8 @@ export interface Zone { ids: TrickId[]; from: number; to: number }
 export interface Space { from: number; to: number }
 
 export const isPit = (t: Size): boolean => t.hi === 0;
+/** Who comes running towards him: the jogger, and (band B) the jogger with her dog. */
+export const runs = (id: ObstacleId): boolean => id === 'jogger' || id === 'lead';
 /** What is not passed but come down on: one of a row, and (band B) a seesaw. */
 export const landedOn = (t: { id: ObstacleId; row?: boolean }): boolean => !!t.row || t.id === 'seesaw' || t.id === 'sofa';
 export const hangs = (t: Size): boolean => t.lo > 0;

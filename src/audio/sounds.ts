@@ -196,6 +196,8 @@ export const KIT = {
   yay: () => { const f = between(470, 520), one = (g: number, d: number): Buf => say(d, [0, g * 0.9, 0.5, g * 1.25, 1, g * 1.4], [[0, 760, 1, 520], [0, 1800, 1, 2500], 3300], [0, 0, 0.15, 1, 0.75, 0.8, 1, 0], { oq: 0.45, tilt: 4500, br: 0.08 }); return M([one(f, 0.13), 0, 0.8], [one(f * 1.12, 0.22), 0.16, 1]); },
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // a sausage dog that has seen somebody: one small yip, and the panting it never stopped
+  yip: () => { const f = between(640, 720); return M([say(0.09, [0, f, 0.4, f * 1.5, 1, f * 1.1], [[0, 700, 0.4, 1200, 1, 800], 1900, 3200], [0, 0, 0.2, 1, 1, 0], { oq: 0.5, tilt: 3500 }), 0, 1], ...[0.17, 0.3, 0.43].map((t, i): [Buf, number, number] => [air(0.07, [0, 0, 0.4, 1, 1, 0], i % 2 ? 1500 : 2000, 1.3), t, 0.2 - i * 0.04])); },
   // somebody comes down on a sofa that two men are holding: the cushion lets its air out, the springs answer, and both of them say what they think of it, with their mouths shut
   cushion: () => { const f = between(100, 112); return M([air(0.3, [0, 0, 0.08, 1, 1, 0], [0, 900, 1, 380], 0.9), 0, 0.8], [hit(0.12, by(WOOD, 0.7, 0.6)), 0.01, 0.6], [hit(0.08, [[640, 1, 0.05], [1180, 0.6, 0.04]], 0.002), 0.07, 0.25],
     [say(0.14, [0, f * 1.2, 1, f], [[0, 400, 1, 300], 1100, 2300], [0, 0, 0.2, 1, 1, 0], { br: 0.3, oq: 0.5 }), 0.16, 0.5], [say(0.14, [0, f * 1.45, 1, f * 1.25], [[0, 430, 1, 330], 1200, 2400], [0, 0, 0.2, 1, 1, 0], { br: 0.3, oq: 0.5 }), 0.24, 0.42]); },

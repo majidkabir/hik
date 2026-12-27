@@ -1,4 +1,5 @@
 // The picture of a run that drawing and sound get. Nothing here changes anything.
+import { runs } from './things';
 import type { GameView, HikMode, HikView, HouseView, NearlyView, ObstacleView } from '../contract';
 import { hitHeight, untilOwn } from './body';
 import { camera } from './camera';
@@ -12,7 +13,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { BODY, CYCLIST, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import { CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
@@ -53,7 +54,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
 /** Things that need an early touch and are just about to come into the picture. */
 function comingUp(run: Run, x: number, right: number): GameView['coming'] {
   const v = run.street.speed(x);
-  return run.live.filter(q => noticeOf(q) && !q.away && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (q.id === 'jogger' ? JOGGER.speed : 0)), of: noticeOf(q) })).filter(c => c.in < c.of);
+  return run.live.filter(q => noticeOf(q) && !q.away && q.x > right).map(q => ({ id: q.id, in: (q.x - right) / (v + (runs(q.id) ? JOGGER.speed : 0)), of: noticeOf(q) })).filter(c => c.in < c.of);
 }
 
 function modeOf(run: Run): HikMode {
@@ -146,6 +147,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),
     ...(q.id === 'crossing' ? crossingView(q) : {}),
+    ...(q.id === 'lead' ? { tug: q.caught === undefined || q.passed ? undefined : clamp(q.caught / LEAD.pulls), glad: q.off !== undefined && q.off < LEAD.glad ? Math.sin(Math.PI * q.off / LEAD.glad) : undefined, off: undefined } : {}),
     ...(q.id === 'watchman' && q.caught !== undefined ? { wake: clamp(q.caught / WATCHMAN.wakes), lift: q.lo > 0 ? 1 : q.act } : {}),
     ...(q.id === 'flowers' ? (q.caught === undefined ? { puff: clamp(1 - (q.x + FLOWERS.at - body.x) / FLOWERS.warns) || undefined } : { blown: q.caught < FLOWERS.lies ? 1 - q.caught / FLOWERS.lies : undefined }) : {}),
     ...(q.id === 'seesaw' ? { tilt: q.off === undefined ? 1 : lerp(1, -1, smooth(q.off / SEESAW.tips)), fling: q.off === undefined ? undefined : clamp(q.off / SEESAW.flies) } : {}),

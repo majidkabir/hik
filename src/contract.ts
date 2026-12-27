@@ -6,7 +6,7 @@ export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined l
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
-  | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' // band B, from 1050 m
+  | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure'; // band B, from 1310 m: the parcel with the squeaky shoe
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -158,6 +158,8 @@ export interface ObstacleView {
   blown?: number;        // flowers: 1..0 after his sneeze: they lie back the other way, with petals in the air
   wake?: number;         // watchman: 0..1 through starting awake at a hiccup. Asleep, his pole lies across the pavement at `hi`; `lift`: 0..1 through lifting it. At 1 it is up: `lo` is its underside, and he ducks under it
   lift?: number;
+  tug?: number;          // lead: 0..1, the dog has seen him and pulls, and the lead is one straight line. The jogger runs 1.6 m behind the dog's nose; `act` is hers, as for a jogger
+  glad?: number;         // lead: 0..1..0 after he went over all of it: the dog looks up after him and jumps
   tip?: number;          // trolley: 0..1 through standing on its nose, when it has put him down. `act` is 1 while it rolls, with him in it (HikView.cart) or on by itself after a hic took him out
   // Band B, from 1310 m
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out
@@ -262,6 +264,7 @@ export type GameEvent =
   | { type: 'sneeze' } // the pollen of a flower bed: he sneezes, and is thrown half a metre back, on his feet or in the air
   | { type: 'watchman'; up?: boolean } // a hiccup has woken the night watchman; up: he has his pole in the air
   | { type: 'sofa'; on: boolean } // he has come down on the removal men's sofa and is carried; or they have put him down again (a 'bounce' comes with that: it throws him on like a lid)
+  | { type: 'leadTug' } // the dog on the lead has seen him, and pulls
   | { type: 'pramStir' } // the baby in the pram turned over at a middling hiccup. A loud one wakes it, and that is a fall by 'pram'
   | { type: 'trolley'; on: boolean; tipped?: boolean } // he has come down in a shopping trolley and it rolls; or he is out of it again: tipped out at a kerb or when its time was up, or (not tipped) a hic took him out
   /** Version 1.5: one of the further things does what it does. `what` by id. mattress: 'soft' (he came down on it), 'flop' (he walked into it), 'up' (he is on his feet again).

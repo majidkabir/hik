@@ -12,7 +12,9 @@ import * as seesaw from './further/seesaw';
 import * as flowers from './further/flowers';
 import * as watchman from './further/watchman';
 import * as sofa from './further/sofa';
-import { drawObstacle } from './things';
+import { drawObstacle, jogger } from './things';
+import * as lead from './further/lead';
+import { LEAD } from '../core/tuning';
 import type { Pose } from './hik';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
@@ -54,6 +56,7 @@ export function bandB(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'flowers': flowers.draw(p.ctx, { ...base(p, o, e), w: o.w, puff: o.puff, blown: o.blown }); return true;
     case 'watchman': watchman.draw(p.ctx, { ...base(p, o, e), w: o.w, wake: o.wake, lift: o.lift }); return true;
     case 'sofa': sofa.draw(p.ctx, { ...base(p, o, e), walk: o.x }); return true; // they stand, and wait for somebody to say where it goes
+    case 'lead': { lead.draw(p.ctx, { ...base(p, o, e), gap: LEAD.gap, tug: o.tug, glad: o.glad }); const c = p.ctx; c.save(); c.translate(LEAD.gap * 100, 0); jogger(p, { ...o, id: 'jogger', w: 0.5 }, e); c.restore(); return true; } // and she, at the other end of it
     default: return false;
   }
 }

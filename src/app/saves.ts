@@ -1,7 +1,7 @@
 // What is kept between visits. If the phone will not keep it, the game still runs.
-import type { GagId, Lang, NearlyId, ObstacleId, SightId, WishId } from '../contract';
+import type { GagId, Lang, NearlyId, ObstacleId, PhotoId, SightId, WishId } from '../contract';
 import { createProgress, MEETS, type Progress } from '../core/run';
-import { CEMENT, EVENING, GAG_ORDER, SIGHTS, SIZE } from '../core/tuning';
+import { CEMENT, EVENING, GAG_ORDER, PHOTOS, SIGHTS, SIZE } from '../core/tuning';
 import { NEARLY_IDS } from '../core/nearly';
 import { isTonight } from '../content/tonight';
 import type { Deck } from '../core/evening';
@@ -32,7 +32,7 @@ export function isSave(text: string | null): boolean {
 /** Returns what it wrote, or would have written, so that a copy can be kept elsewhere. */
 export function keep({ progress: p, settings, lost, beat, asked }: Save, store: Storage | undefined = storage()): string {
   const text = JSON.stringify({
-    version: VERSION, asked, best: p.best, last: p.last, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, beat,
+    version: VERSION, asked, best: p.best, last: p.last, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, photos: p.photos, beat,
   });
   try { store?.setItem(KEY, text); } catch { /* full, or private browsing */ }
   return text;
@@ -67,6 +67,7 @@ function read(raw: unknown): Save {
   };
   const last = count(raw.last); // from before 1.3 there is none; one that lies beyond the record is not his
   if (last && last <= save.progress.best) save.progress.last = last;
+  const photos = names(raw.photos).filter((id): id is PhotoId => (PHOTOS as readonly string[]).includes(id)); if (photos.length) save.progress.photos = photos; // from 1760 m on: a save from before has none
   refill(save.progress, !Array.isArray(raw.list)); // from before there was a list: the first three
   const s = isRecord(raw.settings) ? raw.settings : {};
   save.settings = {

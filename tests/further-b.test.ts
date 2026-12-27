@@ -410,6 +410,14 @@ describe('the jogger with a dog on a lead', () => {
 });
 
 describe('what stands behind something', () => {
+  it('hears it when a sofa or a seesaw throws him on: a cone catches that hiccup, as the way-finder reckons', () => {
+    for (const id of ['sofa', 'seesaw'] as const) {
+      const g = emptyStreet(1070), b = g.run.body, q = put(g, id, b.x + 7); g.run.touched = true; calm(g); const bot = createBot(g, PERFECT, 3);
+      const cone = put(g, 'cone', q.x + 40); let caught = false; // brought near when he is thrown
+      while (!g.run.fallen && g.run.body.x < q.x + 25 && !caught) { bot.play(); if (g.run.ride && g.run.ride.t > SOFA.carry - 0.05 || id === 'seesaw' && b.vy < 0 && b.y < 1.5 && b.x > q.x - 0.5) { cone.x = b.x + BODY.half + 2.5; cone.away = false; } g.step(); caught = g.drainEvents().some(e => e.type === 'bounce') && cone.caught !== undefined || caught; }
+      expect(caught, id).toBe(true);
+    }
+  });
   it('finds a place: a pram with its bin, and a flower bed with its bin, stand on the street for whoever knows them', () => {
     const pairs = { pram: 0, flowers: 0 };
     for (let seed = 1; seed <= 60 && !(pairs.pram && pairs.flowers); seed++) { const street = createStreet(seed, { later: true, rows: true, known: ['pram', 'flowers'] }); for (let x = 850; x < 1500; x = street.at(x).door) { const { things } = street.at(x); things.forEach((t, i) => { const next = things[i + 1]; if ((t.id === 'pram' || t.id === 'flowers') && next?.id === 'bin' && (next.x - t.x - t.w) / street.speed(t.x) < 0.55) pairs[t.id]++; }); } }

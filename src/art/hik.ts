@@ -3,6 +3,7 @@ import type { FetchId, HikView } from '../contract';
 import { drawFetched } from './wishes';
 import { bag } from './home';
 import { back, circle, clamp, hash, lerp, moved, noodle, type Pen, poly, S, seg, smooth, spline, trace } from './pen';
+import { onHisHat } from './further-d';
 import { HAT_SIZE, hatFace, type Ride, tower } from './juice';
 import { looksDown, nearlyPose } from './nearly';
 import { shoe as newShoe } from './further/squeak';
@@ -24,6 +25,7 @@ export interface Pose {
   squeak?: number; // band B: he has the new shoe on, and it is so far through a squeak (0..1)
   specs: boolean; shoes: boolean; carry: '' | FetchId; bag: boolean; sandwich: boolean; noMug: boolean; item: '' | 'key' | 'spoon'; tie: boolean;
   noArms: boolean; mugL: boolean; keyUp: boolean; keyNose: boolean; hatHand: boolean; letters: boolean; flatX: number; flatY: number; // for the visits
+  duckling?: { t: number; air: number; calm: boolean }; // band C: a lost duckling on the top of his hat, whichever hat that is
   hats: [number, number][]; join: number; lay: number; layAt: number; layStep: number; spill: number; splash: number; sweat: number; // sweat: 0..1, a drop that leaves his brow, behind him. cones on top: [air under it, turn]. join: the newest on its way up. lay: thrown ahead, and standing in a row from layAt on. spill: 0..1 the beer up and back, splash: how high
 }
 export const stand = (): Pose => ({
@@ -177,14 +179,16 @@ export function drawHik(p: Pen, o: Pose, lw: number): void {
   // hat
   if (!o.noHat) {
     const drop = o.hatOver ? 25 : 0, hx = bx(1, 69) + o.hat[0], hy = by(69 - drop) - o.hat[1] + 1;
-    drawHat(p, hx, hy, o.hat[2] + o.lean * 0.5 + o.bend * 0.5, lw, o.hatLook);
-  }
+    const turn = o.hat[2] + o.lean * 0.5 + o.bend * 0.5; if (o.duckling && !o.hats.length) { c.save(); c.translate(hx, hy); c.rotate(turn); c.translate(0, -30); onHisHat(p, o.duckling, lw, o.duckling.calm); c.restore(); } // it sits behind the crown, so that it is on it and not in front of it
+    drawHat(p, hx, hy, turn, lw, o.hatLook);
+  } else if (o.duckling && !o.hats.length) { c.save(); c.translate(bx(2, 69), by(69)); onHisHat(p, o.duckling, lw, o.duckling.calm); c.restore(); }
   if (o.hats.length) { // the ones that came along. When he takes his hat off there is another one under it
     let X = bx(1, 69) + o.hat[0], Y = by(69) - o.hat[1] + 1, R = o.hat[2] + o.lean * 0.5 + o.bend * 0.5; const n = o.hats.length, put: [number, number, number, number][] = [];
     o.hats.forEach(([gap, rot], i) => { const up = i === 0 && o.noHat ? 0 : 17.5 * (i ? HAT_SIZE[i - 1] : 1) + gap; X += Math.sin(R) * up; Y -= Math.cos(R) * up; R = rot + (i ? 0 : (o.lean + o.bend) * 0.25);
       let x = X, y = Y, r = R; if (o.join < 1 && i === n - 1) { const j = o.join, a = seg(j, 0, 0.55), b = seg(j, 0.55, 1); x = X - 38 * Math.sin(clamp(j * 1.1) * Math.PI); y = b > 0 ? Y - 26 * (1 - b * b) : lerp(-6, Y - 26, 1 - (1 - a) ** 2); r = R - (1 - j) * 6.3; } // the newest comes up behind his back
       if (o.lay > 0) { const l = smooth(clamp(o.lay * 1.5 - i * 0.22)); x = lerp(X, o.layAt + i * o.layStep, l); y = lerp(Y, -5 * HAT_SIZE[i] + i * 1.5, l * l) - Math.sin(l * Math.PI) * 34; r = lerp(R, -0.07 + 0.06 * i, l) + Math.sin(l * Math.PI) * 1.4; }
       put.push([x, y, r, HAT_SIZE[i]]); });
+    if (o.duckling && o.lay <= 0) { const [x, y, r, s] = put[n - 1]!; c.save(); c.translate(x, y); c.rotate(r); c.translate(0, -30 * s); onHisHat(p, o.duckling, lw, o.duckling.calm); c.restore(); }
     put.forEach(([x, y, r, s], i) => { if (o.join < 0.18 && i === n - 1) return; c.save(); // still flat under his feet
       c.translate(x, y); c.rotate(r); c.scale(s, s); drawHat(p, 0, 0, 0, lw / s); if (o.lay > 0.9) hatFace(p, 'shut', lw / s); else if (i === n - 1) hatFace(p, o.eyes === 'wide' || o.join < 1 ? 'o' : 'open', lw / s); c.restore(); });
   }

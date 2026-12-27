@@ -1,3 +1,4 @@
+import { runs } from '../src/core/things';
 import { describe, expect, it } from 'vitest';
 import type { ObstacleId, TrickId } from '../src/contract';
 import { createStreet } from '../src/core/street';
@@ -35,7 +36,7 @@ describe('the rules of section 6', () => {
     for (const s of all) expect(s.things.filter(t => t.gift).map(t => [t.id, t === s.things[0]])).toEqual([['kerb', true]]);
   });
   it('leaves the last 10 m before a door clear', () => {
-    for (const s of all) for (const t of s.things) if (t.id !== 'jogger') expect(t.x + t.w).toBeLessThanOrEqual(s.door - GAP.beforeDoor + 0.01);
+    for (const s of all) for (const t of s.things) if (!runs(t.id)) expect(t.x + t.w, `${t.id}, ${where(s)}`).toBeLessThanOrEqual(s.door - GAP.beforeDoor + 0.01);
   });
   it('never has the same thing twice running, except cones, and letterboxes, which stand in twos', () => {
     for (const s of all) {
@@ -83,7 +84,7 @@ describe('the tricks of section 3', () => {
     expect(all.some(s => s.zones.some(z => z.ids.length === 2))).toBe(true);
   });
   it('starts on a clear stretch', () => {
-    for (const s of all) for (const z of s.zones) for (const t of s.things) if (t.id !== 'jogger') expect(t.x + t.w <= z.from || t.x >= z.from, `${t.id} at ${t.x}, trick at ${z.from}`).toBe(true);
+    for (const s of all) for (const z of s.zones) for (const t of s.things) if (!runs(t.id)) expect(t.x + t.w <= z.from || t.x >= z.from, `${t.id} at ${t.x}, trick at ${z.from}`).toBe(true);
   });
   it('one eye shut: everything in it has a copy 1.6 m away, and is a thing that can be there twice', () => {
     for (const { s, from, to } of uses('oneEye')) for (const t of s.things) if (t.x >= from && t.x + t.w <= to && t.id !== 'jogger') {

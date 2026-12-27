@@ -20,7 +20,7 @@ export function stepPigeons(run: Run, s: Session): void {
   const b = run.body, front = b.x + BODY.half;
   for (const q of run.live) if (q.id === 'pigeons' && q.off === undefined && !q.away && front >= q.x) { // he is there, and nobody has said a word
     q.off = 0; q.harmless = true;
-    const takes = run.touched && !run.hat && !run.hats && !run.visit && run.rare?.id !== 'gust' && spot(run) < gateOf(run.street.at(b.x).door) - PIGEONS.ahead;
+    const takes = run.touched && !run.hat && !run.duckling && !run.hats && !run.visit && run.rare?.id !== 'gust' && spot(run) < gateOf(run.street.at(b.x).door) - PIGEONS.ahead;
     if (takes) { const [x, y] = head(run); run.hat = { x, y, wasX: x, wasY: y, t: 0, since: 0, from: [x, y], to: [spot(run), PIGEONS.y], n: 0 }; }
     s.emit({ type: 'pigeons', hat: takes });
   }

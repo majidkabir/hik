@@ -188,6 +188,22 @@ export const KIT = {
   // a yawn: the breath in, and then all of it out, going down, with the jaw still open at the end
   haah: () => { const f = between(150, 175); return M([air(0.42, [0, 0, 0.7, 0.7, 1, 0], [0, 900, 1, 2100], 0.8), 0, 0.35], [say(1.0, [0, f * 1.5, 0.25, f * 1.75, 1, f * 0.8], [[0, 620, 0.3, 780, 1, 520], [0, 1150, 1, 950], 2500], [0, 0, 0.12, 1, 0.6, 0.75, 1, 0], { br: 0.3, oq: 0.6, tilt: 2200 }), 0.44, 1]); },
   // a bicycle bell, thumbed twice: bright, short, and tuned to nothing on this street
+  // band C. A beach ball: thin plastic with a lot of air in it
+  bop: () => M([hit(0.16, [[143, 1, 0.09], [298, 0.6, 0.05], [521, 0.25, 0.03]], 0.004), 0, 1], [air(0.07, [0, 0, 0.2, 1, 1, 0], [0, 900, 1, 500], 1.4), 0, 0.35]),
+  // band C. The bell of a level crossing: small, flat, three times
+  dingding: () => { const one = (): Buf => hit(0.2, [[1108, 1, 0.1], [1755, 0.45, 0.06], [2960, 0.2, 0.03]], 0.002); return M([one(), 0, 1], [one(), 0.2, 0.85], [one(), 0.4, 0.7]); },
+  // band C. A trampoline: the cloth, and all its springs going up after him
+  sproing: () => M([air(0.14, [0, 0, 0.15, 1, 1, 0], [0, 420, 1, 900], 0.9), 0, 0.7], [hit(0.14, [[118, 1, 0.08], [241, 0.5, 0.05]], 0.004), 0, 0.8], [u(creak(HI, 0.42, [0, 210, 0.5, 430, 1, 760], [0, 0, 0.1, 1, 0.6, 0.45, 1, 0], [[910, 1, 0.03], [1430, 0.6, 0.02]], 0.03)), 0.03, 0.3]),
+  // band C. Balloons: a hand that finds rubber, twice
+  squeeky: () => { const one = (a: number, b: number, d: number): Buf => u(creak(HI, d, [0, a, 1, b], [0, 0, 0.2, 1, 0.7, 0.6, 1, 0], [[1250, 1, 0.02], [2100, 0.6, 0.015]], 0.02)); return M([one(520, 810, 0.11), 0, 0.8], [one(610, 900, 0.09), 0.13, 0.6]); },
+  // band C. A drop from the ceiling of an underpass, and what the walls make of it
+  dripdrop: () => { const one = (): Buf => u(creak(HI, 0.07, [0, 700, 1, 1350], [0, 0, 0.1, 1, 0.6, 0.4, 1, 0], [[1150, 1, 0.02]], 0.01)); return M([one(), 0, 1], [one(), 0.17, 0.35], [one(), 0.33, 0.14]); },
+  // band C. Two shopping bags change hands: paper, and tins that settle
+  bagful: () => M([air(0.18, [0, 0, 0.2, 1, 0.5, 0.4, 0.7, 0.7, 1, 0], [0, 2600, 1, 1900], 1.1, 420), 0, 0.8], [hit(0.05, [[640, 1, 0.025], [1490, 0.4, 0.015]], 0.002), 0.09, 0.4], [hit(0.05, [[710, 1, 0.025], [1630, 0.4, 0.015]], 0.002), 0.16, 0.3]),
+  // band C. A plank of a scaffold: it goes down, and comes back
+  clonk: () => M([hit(0.1, [[205, 1, 0.05], [436, 0.6, 0.035], [890, 0.25, 0.02]], 0.002), 0, 1], [hit(0.08, [[228, 1, 0.04], [471, 0.5, 0.03]], 0.002), 0.11, 0.5]),
+  // band C. A car alarm, small and a long way off: two tones taking turns, six times, tuned to nothing on this street
+  weeoo: () => { const one = (f: number): Buf => hit(0.16, [[f, 1, 0.11], [f * 2.01, 0.3, 0.06]], 0.006); return M(...[0, 1, 2, 3, 4, 5].map((i): [Buf, number, number] => [one(i % 2 ? 1130 : 905), i * 0.17, 0.9 - i * 0.08])); },
   brring: () => { const ding = (): Buf => hit(0.24, [[2217, 1, 0.1], [3350, 0.5, 0.07], [4630, 0.25, 0.04]], 0.001); return M([ding(), 0, 0.8], [ding(), 0.1, 1], [ding(), 0.3, 0.75], [ding(), 0.4, 0.95]); },
   // a puddle: two feet into it, the water out of it, and a long wet sole after
   splish: () => M([air(0.2, [0, 0, 0.06, 1, 0.4, 0.5, 1, 0], [0, 1400, 0.3, 3600, 1, 2600], 0.7, 300), 0, 1], [hit(0.08, [[240, 1, 0.05], [410, 0.6, 0.035]], 0.003), 0, 0.5], [air(0.3, [0, 0, 0.2, 0.6, 1, 0], [0, 2900, 1, 1700], 1.3, 500), 0.1, 0.35]),
@@ -196,6 +212,16 @@ export const KIT = {
   yay: () => { const f = between(470, 520), one = (g: number, d: number): Buf => say(d, [0, g * 0.9, 0.5, g * 1.25, 1, g * 1.4], [[0, 760, 1, 520], [0, 1800, 1, 2500], 3300], [0, 0, 0.15, 1, 0.75, 0.8, 1, 0], { oq: 0.45, tilt: 4500, br: 0.08 }); return M([one(f, 0.13), 0, 0.8], [one(f * 1.12, 0.22), 0.16, 1]); },
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // band C. A leaf blower that starts at the second pull, blows for a second and is let go: a small engine behind a lot of air
+  blow: () => M([air(1.35, [0, 0, 0.12, 0.25, 0.3, 1, 0.8, 0.9, 1, 0], [0, 500, 0.3, 1250, 0.8, 1150, 1, 500], 0.7), 0, 0.9], ...Array.from({ length: 26 }, (_, i): [Buf, number, number] => [tick(150, 420, 0.02), 0.1 + i * 0.045 + between(0, 0.006), 0.16])),
+  // band C. The one bell that three children share: smaller than hers, and rung by a thumb that has to be quick
+  tring: () => { const ding = (): Buf => hit(0.16, [[2794, 1, 0.06], [4260, 0.45, 0.045], [5900, 0.2, 0.03]], 0.001); return M([ding(), 0, 0.7], [ding(), 0.07, 1], [ding(), 0.14, 0.85]); },
+  // band C. Water in a bucket at the end of its swing: up one side, a little over the edge, and the handle
+  slosh: () => M([air(0.26, [0, 0, 0.4, 1, 1, 0], [0, 420, 0.5, 900, 1, 500], 1.1), 0, 0.8], [air(0.12, [0, 0, 0.2, 1, 1, 0], [0, 1500, 1, 2300], 1.6), 0.16, 0.35], [hit(0.05, by(IRON, 0.7, 0.08), 0.002), 0.03, 0.18]),
+  // band C. A goose: two honks through the nose, the second one higher and about him
+  honk: () => { const f = between(268, 288), one = (g: number, d: number): Buf => say(d, [0, g * 0.86, 0.25, g * 1.1, 1, g * 0.9], [[0, 820, 0.5, 1150, 1, 900], 1650, 2700], [0, 0, 0.1, 1, 0.7, 0.8, 1, 0], { oq: 0.35, tilt: 5000, br: 0.06 }); return M([one(f, 0.17), 0, 0.85], [one(f * 1.13, 0.24), 0.21, 1]); },
+  // band C. An old camera: the shutter goes, something comes back into its place, and a flash pan breathes out
+  click: () => M([tick(1900, 2600, 0.01), 0, 0.8], [hit(0.05, by(IRON, 0.9, 0.12), 0.001), 0.012, 0.35], [tick(1300, 1700, 0.012), 0.075, 0.7], [air(0.22, [0, 0, 0.05, 1, 1, 0], [0, 2600, 1, 900], 0.8), 0.02, 0.4]),
   // a sausage dog that has seen somebody: one small yip, and the panting it never stopped
   yip: () => { const f = between(640, 720); return M([say(0.09, [0, f, 0.4, f * 1.5, 1, f * 1.1], [[0, 700, 0.4, 1200, 1, 800], 1900, 3200], [0, 0, 0.2, 1, 1, 0], { oq: 0.5, tilt: 3500 }), 0, 1], ...[0.17, 0.3, 0.43].map((t, i): [Buf, number, number] => [air(0.07, [0, 0, 0.4, 1, 1, 0], i % 2 ? 1500 : 2000, 1.3), t, 0.2 - i * 0.04])); },
   // somebody comes down on a sofa that two men are holding: the cushion lets its air out, the springs answer, and both of them say what they think of it, with their mouths shut
@@ -226,6 +252,26 @@ export const KIT = {
   rustle: () => M([air(0.55, [0, 0, 0.06, 1, 0.35, 0.5, 1, 0], [0, 2600, 0.3, 4200, 1, 3000], 0.5, 240), 0, 0.7], [air(0.5, [0, 0, 0.3, 0.6, 1, 0], [0, 5200, 1, 3800], 0.8, 120), 0.3, 0.3], ...[0.52, 0.66, 0.83].map((t, i): [Buf, number, number] => [tick(2400, 3400, 0.012), t + between(0, 0.03), 0.3 - i * 0.07])),
   // a letterbox swallows a hat: one soft gulp down a tin throat. It falls, so it is no note
   gulp: () => u(through(HI, say(0.16, [0, between(300, 330), 0.5, between(170, 190), 1, between(105, 120)], [[0, 520, 1, 300], [0, 1100, 1, 700], 2400], [0, 0, 0.15, 1, 0.6, 0.7, 1, 0], { oq: 0.4, tilt: 1800, br: 0.1 }), [[310, 1, 0.03], [760, 0.6, 0.02], [1900, 0.3, 0.012]], 0.35)),
+  // out of the fog. Something that stands: a hollow bump, twice. Something that hangs: thin iron, up there, that ticks and swings. Neither rings long enough to be a note
+  foglow: () => M([hit(0.16, [[118, 1, 0.05], [205, 0.5, 0.03], [390, 0.2, 0.015]], 0.003), 0, 1], [hit(0.14, [[112, 1, 0.045], [196, 0.5, 0.03]], 0.003), 0.19, 0.6]),
+  foghigh: () => M([tick(3300, 4100, 0.016), 0, 0.9], [hit(0.1, by(IRON, 2.2, 0.1), 0.001), 0.004, 0.45], [tick(3500, 4300, 0.014), 0.13, 0.7], [tick(3300, 4000, 0.014), 0.26, 0.45]),
+  // six garden gnomes going over, one on the next: fired clay, hollow, each a little bigger than the one before. Not notes: two clacks apiece, near each other
+  topple: () => M(...Array.from({ length: 6 }, (_, i): [Buf, number, number][] => { const f = 1050 - i * 95 + between(-20, 20); return [[hit(0.06, [[f, 1, 0.012], [f * 1.63, 0.6, 0.009], [f * 2.41, 0.3, 0.006]], 0.0008), 0.08 + i * 0.1, 0.55 + i * 0.07], [tick(700, 1000, 0.01), 0.1 + i * 0.1, 0.3]]; }).flat()),
+  // a swing that lets somebody go: two dry hooks, and a long soft breath of air that goes away
+  swoosh: () => M([u(creak(HI, 0.22, [0, 210, 1, 330], [0, 0, 0.2, 1, 1, 0], [[820, 1, 0.012], [1900, 0.5, 0.008]], 0.3)), 0, 0.5], [air(0.7, [0, 0, 0.2, 1, 0.6, 0.5, 1, 0], [0, 420, 0.3, 1100, 1, 500], 0.9), 0.06, 0.75]),
+  // a manhole lid on the boil: iron on iron, small and quick; and the steam under it, let go
+  lidrattle: () => M(...Array.from({ length: 6 }, (_, i): [Buf, number, number] => [hit(0.05, by(IRON, 1.6, 0.08), 0.001), i * 0.07 + between(0, 0.012), 0.25 + i * 0.09])),
+  puff: () => M([air(0.55, [0, 0, 0.06, 1, 0.4, 0.55, 1, 0], [0, 900, 0.15, 2600, 1, 1300], 0.7), 0, 0.8], [air(0.3, [0, 0, 0.05, 1, 1, 0], [0, 180, 1, 120], 0.9), 0, 0.6]),
+  // a bundle of newspapers on the pavement: all of it at once, flat, and the string
+  bundle: () => M([hit(0.11, [[105, 1, 0.04], [190, 0.6, 0.025]], 0.003), 0, 0.9], [air(0.12, [0, 0, 0.05, 1, 0.4, 0.4, 1, 0], [0, 1500, 1, 700], 0.8, 40), 0.002, 0.7]),
+  // another Hik: the same accident in another throat, narrower and more surprised. It glides, so it is no note
+  otherhic: () => M([tick(700, 1000, 0.012), 0, 0.5], [say(0.17, [0, between(250, 270), 0.35, between(480, 520), 1, between(300, 330)], [[0, 520, 0.5, 760, 1, 430], 1500, 2700], [0, 0, 0.08, 1, 0.5, 0.8, 1, 0], { oq: 0.55, tilt: 3000 }), 0.004, 0.9]),
+  // the doors of a bus: a dry clapper three times for warning, then air let out, and rubber on rubber
+  busdoor: () => M(...[0, 0.14, 0.28].map((t): [Buf, number, number] => [tick(1500, 1900, 0.016), t, 0.7]), [air(0.32, [0, 0, 0.08, 1, 0.5, 0.5, 1, 0], [0, 3600, 1, 1900], 0.9), 0.43, 0.5], [hit(0.09, [[170, 1, 0.03], [310, 0.5, 0.02]], 0.002), 0.56, 0.9]),
+  // a drone that has found somebody: small rotors, near, and it settles over him. Air and flutter, no tone
+  hover: () => M([air(1.5, [0, 0, 0.15, 0.9, 0.35, 0.6, 0.8, 0.5, 1, 0], [0, 900, 0.2, 1250, 0.5, 1080, 1, 1300], 1.5, 88), 0, 0.6], [air(1.5, [0, 0, 0.2, 0.8, 0.8, 0.5, 1, 0], [0, 260, 0.3, 330, 1, 290], 1.2, 44), 0, 0.45]),
+  // a garage door on its way: a slow motor, and the slats going over the roll one after the other. Not a note
+  roller: () => M([u(creak(HI, 1.1, [0, 34, 0.5, 40, 1, 33], [0, 0, 0.1, 1, 0.8, 0.8, 1, 0], [[310, 1, 0.012], [760, 0.6, 0.01], [1700, 0.3, 0.006]], 0.35)), 0, 0.8], [air(1.1, [0, 0, 0.12, 1, 0.8, 0.7, 1, 0], [0, 210, 0.5, 260, 1, 200], 1.4, 34), 0, 0.4]),
   // a robot lawn-mower drives out: a small electric motor, soft and rough, with a click of its wheels at each end. Not a note: it wanders
   whirr: () => M([u(creak(HI, 0.5, [0, between(120, 135), 0.3, between(165, 180), 0.8, between(150, 165), 1, between(95, 110)], [0, 0, 0.12, 1, 0.75, 0.8, 1, 0], [[640, 1, 0.01], [1500, 0.5, 0.008], [2700, 0.25, 0.006]], 0.3)), 0, 0.8], [tick(1300, 1700, 0.01), 0.02, 0.4], [tick(1100, 1500, 0.01), 0.46, 0.3]),
   // band F, from 2500 m. A moving walkway: rubber going over rollers, for as long as it has him
@@ -247,7 +293,7 @@ export const KIT = {
   // a stone frog lets go of what it had in its cheeks
   jet: () => M([air(0.6, [0, 0, 0.08, 1, 0.7, 0.8, 1, 0], [0, 1600, 0.3, 3400, 1, 2500], 0.7, 340), 0, 0.8], [hit(0.05, [[310, 1, 0.03], [520, 0.5, 0.02]], 0.004), 0, 0.4]),
   // a shoe with a spring under it: wire that is pressed together and jumps out again. It slides all the way, so it is no note
-  sproing: () => M([u(creak(HI, 0.26, [0, between(210, 235), 0.2, between(330, 360), 1, between(150, 170)], [0, 0, 0.06, 1, 0.4, 0.5, 1, 0], [[980, 1, 0.02], [1730, 0.6, 0.015], [2900, 0.3, 0.01]], 0.18)), 0, 0.7], [tick(1500, 2000, 0.01), 0, 0.4]),
+  boink: () => M([u(creak(HI, 0.26, [0, between(210, 235), 0.2, between(330, 360), 1, between(150, 170)], [0, 0, 0.06, 1, 0.4, 0.5, 1, 0], [[980, 1, 0.02], [1730, 0.6, 0.015], [2900, 0.3, 0.01]], 0.18)), 0, 0.7], [tick(1500, 2000, 0.01), 0, 0.4]),
   // a lamp post that has been shouted at stands up straight and clears its throat
   ahem: () => { const k = between(0.95, 1.1), f = 205 * k; return M([u(creak(HI, 0.16, [0, 70, 1, 260], [0, 0, 0.3, 1, 1, 0], by(LAMP, 1.3, 0.25), 0.2)), 0, 0.7], [hit(0.3, by(LAMP, 1.6, 0.35)), 0.15, 0.25],
     [u(through(HI, M([say(0.09, [0, f * 1.1, 1, f * 0.95], mm, [0, 0.2, 0.2, 1, 1, 0], { br: 0.35, tr: [38, 0.6] }), 0, 0.8], [say(0.2, [0, f * 1.25, 0.6, f * 1.2, 1, f], [[0, 420, 1, 280], 1100, 2300], [0, 0.2, 0.15, 1, 0.7, 0.8, 1, 0], { br: 0.25, tr: [44, 0.35] }), pick([0.13, 0.17]), 1]), LAMP.map(([a, b]) => [a, b, 0.05]), 0.5)), between(0.4, 0.5), 1]); },

@@ -55,9 +55,9 @@ export function spinBack(b: Body): void {
 function door(q: Live, b: Body, tell: Told): void {
   if (q.off !== undefined) q.off += STEP;
   const within = over(q, b);
-  if (within && !b.spun && !q.harmless && !busy(b)) { empty(b); b.inside = {}; q.did = undefined; tell(q, 'in'); }
-  q.act = b.inside && within ? 1 : 0;
-  if (!b.inside || q.harmless) return;
+  if (within && !b.spun && !q.harmless && !busy(b)) { empty(b); b.inside = { key: q.key }; q.did = undefined; tell(q, 'in'); }
+  q.act = b.inside?.key === q.key && within ? 1 : 0;
+  if (b.inside?.key !== q.key || q.harmless) return;
   const at = b.x - q.x, lit = at >= REVOLVE.lit[0] && at <= REVOLVE.lit[1], out = !within;
   b.clock = 0; b.waiting = 0;
   if (b.inside.tap && lit) q.called = true; // he will come out at the far side
@@ -87,7 +87,7 @@ export function doesF(live: readonly Live[], b: Body, tell: Told): void {
       break;
     case 'castle':
       if (!q.harmless && !busy(b) && over(q, b) && (!b.flying || (b.vy <= 0 && b.y <= CASTLE.floor))) { q.harmless = q.called = true; empty(b); b.castle = { x: q.x, taps: 0, tap: 99, hits: 0 }; if (!b.flying) { b.flying = true; b.y = 0; } bounceOn(b); }
-      if (q.called && b.castle && q.sat !== b.castle.hits) { q.sat = b.castle.hits; tell(q, b.castle.out ? (b.castle.taps >= 3 ? 'high' : 'out') : 'bounce'); }
+      if (q.called && b.castle?.x === q.x && q.sat !== b.castle.hits) { q.sat = b.castle.hits; tell(q, b.castle.out ? (b.castle.taps >= 3 ? 'high' : 'out') : 'bounce'); }
       break;
     case 'feather': // it is at his nose
       if (q.caught !== undefined) { q.caught += STEP; break; }
@@ -110,7 +110,7 @@ export function doesF(live: readonly Live[], b: Body, tell: Told): void {
 export function viewF(q: Live, b: Body, t: number): FarF | undefined {
   switch (q.id) {
     case 'carpet': return { len: q.w * clamp((CARPET.starts - (q.x - b.x - BODY.half)) / (CARPET.starts - CARPET.ends)) };
-    case 'castle': { const c = q.called ? b.castle : undefined, hits = q.sat ?? 0; return { spot: Math.max(0, hits - 2) as 0 | 1 | 2, press: c && hits > 1 ? clamp(1 - b.airT / 0.18) : 0, done: Math.max(0, hits - 1) }; }
+    case 'castle': { const c = q.called && b.castle?.x === q.x ? b.castle : undefined, hits = q.sat ?? 0; return { spot: Math.max(0, hits - 2) as 0 | 1 | 2, press: c && hits > 1 ? clamp(1 - b.airT / 0.18) : 0, done: Math.max(0, hits - 1) }; }
     case 'feather': { // out of the window, down to his nose, and then it has had enough
       const s = q.caught, k = clamp((FEATHER.falls - (q.x + FEATHER.at - b.x)) / FEATHER.falls), gone = s === undefined ? 0 : Math.max(0, s - 1.1);
       if (k <= 0 || gone > 1.5) return undefined;

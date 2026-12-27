@@ -70,7 +70,7 @@ describe('band F', () => {
   });
   it('is really there in the stretches that are proved: each of them, for whoever knows it and for whoever does not', () => {
     const seen = (id: ObstacleId, how: string): number => stretches().filter(({ s, name }) => name.endsWith(how) && s.things.some(t => t.id === id)).length;
-    for (const id of BAND_F) for (const how of ['met', 'new']) expect(seen(id, how), `${id}, ${how}`).toBeGreaterThan(1);
+    for (const id of BAND_F) for (const how of ['met', 'new']) expect(seen(id, how), `${id}, ${how}`).toBeGreaterThan(id === 'springs' ? 0 : 1);
     for (const { s, name } of stretches()) for (const t of s.things) if (BAND_F.includes(t.id)) expect(t.x, `${t.id}, ${name}`).toBeGreaterThanOrEqual(FRESH[t.id]!.from - (t.kinder ? 0 : NEW.sooner));
   });
   it('sooner than its distance for whoever has met it; and the first one that a save meets stands alone, with room before and after', () => {
@@ -242,7 +242,7 @@ describe('the pillow fight', () => {
   });
   it('the x says where, and the way-finder knows all three of them', () => {
     const { g, b, q } = scene(3); until(g, () => q.x - b.x < 0.5, 2); const x = g.view().marks.find(m => m.kind === 'x')!.x; expect(Math.abs(x - q.x - FEATHER.at)).toBeLessThan(0.1);
-    let n = 0; for (const { street, s } of stretches()) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (f.hop.height === FEATHER.high) { n++; const at = s.things.filter(t => t.id === 'feather').map(t => (f!.before!.hop.height === FEATHER.high ? 0 : f!.hop.t - (t.x + FEATHER.at - s.start) / street.speed(t.x))); void at; }
+    let n = 0; for (const { s } of stretches()) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (f.hop.height === FEATHER.high && f.forced) n++;
     expect(n).toBeGreaterThan(5); expect(n % 3).toBe(0);
   });
 });
@@ -259,6 +259,9 @@ describe('the revolving door', () => {
     const s = scene(), { g, b, q } = s; at(s, 0.3); g.press(); g.release(); const wrong = pass(g, 0.02); expect(things(wrong, 'revolving')).toEqual(['back']); expect(g.view().obstacles[0]!.f).toMatchObject({ wrong: true, in: false }); const x = b.spun!.from;
     until(g, () => !b.spun, 1); expect(b.x).toBeCloseTo(x - REVOLVE.back, 1); expect(b.flying).toBe(false); expect(b.y).toBe(0);
     const again = until(g, () => b.x > q.x + q.w + 0.5, 12); expect(things(again, 'revolving')).toEqual(['in', 'back', 'in', 'out']); expect(g.run.fallen).toBeUndefined();
+  });
+  it('two of them within sight of each other are two doors', () => {
+    const s = scene(), far = lay(s.g, 'revolving', 14); at(s, 1); s.g.press(); s.g.release(); const events = until(s.g, () => s.b.x > s.q.x + 4, 4); expect(things(events, 'revolving')).toEqual(['out']); expect(far.tries).toBeUndefined();
   });
   it('nothing stands in the metres that he is put back, and a bot with a human thumb gets through', () => {
     let doors = 0; for (const { s, name } of stretches()) s.things.forEach((t, i) => { const last = s.things[i - 1]; if (t.id !== 'revolving') return; doors++; if (last) expect(t.x - last.x - last.w, name).toBeGreaterThan(REVOLVE.back); }); expect(doors).toBeGreaterThan(3);

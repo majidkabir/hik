@@ -5,6 +5,7 @@
 import { type Base, type Ctx, C, circle, clamp, eye, F, seg, shut, smooth, spline, start } from './kit';
 
 export interface BalloonsState extends Base {
+  bare?: boolean;  // somebody has them: only the railing
   held?: boolean;  // in his hand: the origin is his hand, not the pavement
   strain?: number; // 0..1 they are carrying him
   away?: number;   // 0..1 they fly off, up and to the right
@@ -14,7 +15,7 @@ export function draw(ctx: Ctx, s: BalloonsState): void {
   const k = start(ctx, s, 227), { p, w, t, c } = k, st = smooth(s.strain ?? 0), aw = clamp(s.away ?? 0), kx = s.held ? 0 : 12, ky = s.held ? 0 : -115;
   if (!s.held) { seg(p, [12, 0, 12, -60, 12, -118], w * 1.5, C.steel); F(p, '2,0! 3,-8! 21,-8! 22,0! z', C.dark, w * 0.8); p.shape(circle(12, -120, 5), C.steel, w * 0.7); }
   c.save(); c.translate(aw * aw * 150, -aw * 260);
-  [0, 1, 2].forEach((i) => {
+  if (!s.bare) [0, 1, 2].forEach((i) => {
     const sway = k.calm ? 0 : Math.sin(t * 1.7 + i * 2.1) * 5 * (1 - st), bx = kx + [-22, 4, 30][i] * (1 - st * 0.35) + sway + (s.held ? 0 : 10), by = ky - [70, 100, 74][i] - st * 12, r = 19;
     p.line(spline([[kx, ky], [(kx + bx) / 2 + (1 - st) * (i - 1) * 6, (ky + by) / 2 + 12], [bx, by + r + 4]], false), w * 0.6);
     p.shape(spline([[bx - r, by - 2], [bx - r * 0.7, by - r], [bx + r * 0.7, by - r], [bx + r, by - 2], [bx + r * 0.6, by + r * 0.85], [bx, by + r + 2], [bx - r * 0.6, by + r * 0.85]], true), COL[i], w); F(p, '0,0! -4,6! 4,6! z', COL[i], w * 0.5, bx, by + r + 1);

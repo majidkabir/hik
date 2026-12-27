@@ -54,7 +54,7 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
     if (run.body.over && !down && !(plan && run.t >= plan.press) && run.body.over.t >= who.reaction + SURPRISE) { plan = { press: run.t, release: run.t + HIC.tap }; return; } // he sees that there is no pavement, and does the only thing there is
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (runs(q.id) ? JOGGER.speed : 0)); // it is announced at the edge
-    for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q) && (q.id !== 'cyclist' || q.caught !== undefined)) sight.set(q.key, t); // a cyclist is known by her bell
+    for (const q of live) if (!sight.has(q.key) && q.x < edge + sign(q) && ((q.id !== 'cyclist' && q.id !== 'paperboy') || q.caught !== undefined)) sight.set(q.key, t); // a cyclist is known by her bell, and a bundle of papers when it is thrown
     const known = live.filter(q => !q.away && !q.harmless && !q.startled && q !== run.ride?.q && q.id !== 'pigeons' && !NOBODYS.includes(q.id) && t - (sight.get(q.key) ?? Infinity) >= who.reaction).sort((p, q) => p.x - q.x);
     if (aim && plan && !aim.harmless && aim.x > b.x) return;
     aim = undefined;

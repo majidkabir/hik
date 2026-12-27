@@ -14,6 +14,7 @@ export interface Thing extends Size {
   cats?: boolean;       // version 1.4: what stands behind a cat, and is knocked flat if the cat is sent off. A cone that is the cat's does not pass a hiccup on
   posted?: boolean;     // band B: a cone between two letterboxes. His hat is in the post, so it does not know him: it catches nothing
   gives?: boolean;      // band B: the letterbox that gives the hat back. It never eats one
+  nth?: number;         // band D: which of the paper boy's bundles it is, from 0
   phrase?: string;      // what the street is saying here, if it is a sentence
   asleep?: boolean; wet?: boolean; word?: boolean;
   ghost?: number;       // where the false copy stands, metres from the real one

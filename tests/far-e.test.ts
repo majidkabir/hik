@@ -13,7 +13,7 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { runs, type Thing } from '../src/core/things';
-import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, KINDER, NEW, OTHER, PROOF, STEP } from '../src/core/tuning';
+import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, KINDER, NEW, OTHER, PAPERS, PROOF, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -73,7 +73,7 @@ describe('band D: every street out there is proved', () => {
       const street = streetOf(seed, 'fresh'), all = thingsOf(street), i = all.findIndex(t => t.id === id);
       for (const t of thingsOf(streetOf(seed, 'known'))) if (t.id === id) first = Math.min(first, t.x);
       if (i < 0) continue;
-      const a = all[i]!, block = all.filter(t => t.id === id && t.kinder), last = block[block.length - 1]!, before = all[i - 1], after = all[all.indexOf(last) + 1], v = street.speed(a.x); n++;
+      const a = all[i]!, block = all.filter(t => t.id === id && t.kinder), last = block[block.length - 1]!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => t.id !== id), v = street.speed(a.x); n++;
       expect(a.kinder, `seed ${seed}`).toBe(true); expect(a.x).toBeGreaterThanOrEqual(FRESH[id]!.from);
       if (before && before.x > street.at(a.x).start) expect((a.x - before.x - before.w) / v, `seed ${seed}, before`).toBeGreaterThan(KINDER.room * 0.95);
       if (after && after.x < street.at(a.x).door) expect((after.x - last.x - last.w) / v, `seed ${seed}, after`).toBeGreaterThan(KINDER.room * 0.95);
@@ -169,5 +169,28 @@ describe('another Hik', () => {
     let bins = 0;
     for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who), all = thingsOf(street); all.forEach((t, i) => { if (t.id !== 'otherhik') return; const next = all[i + 1]; if (next?.id === 'bin' && next.x < t.x) { bins++; expect(t.kinder).toBeFalsy(); } }); }
     expect(bins).toBeGreaterThan(0);
+  });
+});
+
+describe('the paper boy', () => {
+  /** Three bundles, the first so many metres in front of his toes, in the beat of the street. */
+  const scene = (ahead = 12) => { const g = alone(2080), b = g.run.body, v = g.run.street.speed(2080), step = 0.4 + 0.765 * v, list = [0, 1, 2].map(i => { const q = put(g, 'paperboy', b.x + BODY.half + ahead + i * step); q.nth = i; return q; }); return { g, b, v, list, beat: step / v }; };
+  it('rings behind him, overtakes, and throws one bundle after another ahead of him', () => {
+    const { g, b, list } = scene(), boy = () => g.view().obstacles.find(o => o.boy); expect(g.view().obstacles).toEqual([]); // nobody knows about him, or about them
+    const events = until(g, () => !!g.run.boy, 3); expect(has(events, 'paperboy', 'bell')).toBe(true); expect(boy()!.x).toBeLessThan(b.x - 2);
+    const more = until(g, () => list[0]!.caught !== undefined, 3); expect(has(more, 'paperboy', 'throw')).toBe(true); expect(boy()!.x).toBeGreaterThan(b.x + 2.5); expect(list[1]!.caught).toBeUndefined(); expect(list[0]!.x - b.x - BODY.half).toBeCloseTo(PAPERS.throws, 0);
+    expect(has(pass(g, PAPERS.flies + 0.02), 'paperboy', 'down')).toBe(true); expect((list[0]!.x - b.x - BODY.half) / g.run.street.speed(b.x)).toBeGreaterThan(0.7); // down so long before he is there
+  });
+  it('is hopped in his beat: three small taps, as far apart as his throws', () => {
+    const { g, b, v, list, beat } = scene(); let last = 0; pass(g, (12 + 0.45) / v - 0.26 - 0.1); for (let i = 0; i < 3; i++) { hold(g, 0.1); if (i < 2) pass(g, beat - 0.1); }
+    pass(g, 0.9, () => { last = Math.max(last, b.y); }); expect(g.run.fallen).toBeUndefined(); expect(b.x).toBeGreaterThan(list[2]!.x + 1); expect(beat).toBeCloseTo(0.85, 1); pass(g, 1.5); expect(g.run.boy).toBeUndefined();
+  });
+  it('whoever does nothing falls over the first of them, and never over the boy', () => {
+    const { g, list } = scene(); until(g, () => !!g.run.fallen, 4); expect(g.run.fallen).toMatchObject({ by: 'paperboy', kind: 'trip' }); expect(list[0]!.nearest).toBeLessThan(9); expect(excuses(g)).toEqual([expect.stringMatching(/^fall\.paperboy\.[123]$/)]);
+  });
+  it('throws three the first time, and four once he is known', () => {
+    const many = new Set<number>();
+    for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const all = thingsOf(streetOf(seed, who)); all.forEach((t, i) => { if (t.id !== 'paperboy' || t.nth) return; let n = 1; while (all[i + n]?.nth === n) n++; if (t.kinder) expect(n).toBe(3); many.add(n); }); }
+    expect([...many].sort()).toEqual([3, 4]);
   });
 });

@@ -13,6 +13,7 @@ import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
+import { stepBoy } from './band-d';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
 import { answer, stepSights } from './sights';
@@ -88,6 +89,7 @@ export function step(run: Run, s: Session): void {
   if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
   for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
+  stepBoy(run, s);
   stepPost(run, s);
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);

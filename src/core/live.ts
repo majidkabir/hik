@@ -8,7 +8,7 @@ import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { BUS, CROSSING, CYCLIST, DOG, DRONE, FLOWERS, GARAGE, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
-import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, OTHER, NEARLY, NOD, STARTLE, STEP } from './tuning';
+import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, OTHER, PAPERS, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   t: number;              // seconds alive
@@ -224,6 +224,11 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = out ? 1 : 0;
       break;
     }
+    case 'paperboy': // a bundle: thrown when he is so near, and down a moment later
+      if (q.caught === undefined) { if (q.away || ahead > PAPERS.throws) break; q.caught = 0; emit({ type: 'thing', id: q.id, what: 'throw' }); break; }
+      if (q.caught < PAPERS.flies && q.caught + STEP >= PAPERS.flies) emit({ type: 'thing', id: q.id, what: 'down' });
+      q.caught += STEP;
+      break;
     case 'bus': // bell, shut, and open again
       if (q.caught !== undefined && (q.caught += STEP) >= BUS.warn + BUS.shut + BUS.folds) q.caught = undefined;
       break;

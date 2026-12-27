@@ -8,13 +8,14 @@ import { tidiness } from './evening';
 import { riding } from './rare';
 import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
+import { boyOf } from './band-d';
 import { doorAt, doorsAt } from './far-e';
 import { lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, OTHER, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
+import { BODY, BUS, CYCLIST, DRONE, FLOWERS, FOOTBALL, GATE, HOSE, LEAD, MATTRESS, NEWS, OTHER, PAPERS, PRAM, PUDDLE, SEESAW, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import { CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
@@ -33,7 +34,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     placeBlend: clamp((right - spot.door) / streetW, 0, 1 + TORN),
     tricks: run.tricks, camX, streetW,
     hik: hikView(run, x, part),
-    obstacles: run.live.flatMap(q => thingViews(run, q, part)),
+    obstacles: [...boyView(run, x), ...run.live.flatMap(q => thingViews(run, q, part))],
     pickups: run.snacks.map(q => ({ ...q, x: lerp(q.wasX, q.x, part), y: lerp(q.wasY, q.y, part) })),
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
@@ -127,13 +128,18 @@ function postView(run: Run, q: Live): NonNullable<ObstacleView['post']> {
   if (q.gives) return { want: 0, from, give: done ? clamp(q.caught! / LETTERBOX.gives) : undefined };
   return { want: done || p ? 0 : q.act, from, eat: done ? clamp(q.caught! / LETTERBOX.eats) : undefined, full: done && q.caught! >= LETTERBOX.eats && !!p && p.back === undefined };
 }
+/** Band D: the paper boy, beside the way, with his arm back or just empty. */
+function boyView(run: Run, x: number): ObstacleView[] {
+  const boy = boyOf(run);
+  return boy ? [{ key: 7e8 + run.boy!.xs[0]!, id: 'paperboy', x: x + boy.at, w: 1.3, lo: 0, hi: 1.3, t: run.boy!.t, act: 0, boy: { wind: boy.wind, beat: boy.beat } }] : [];
+}
 /** Band D: the drone is over his head for as long as it goes with him, and waits where he will be until then. */
 function droneView(q: Live, x: number, v: number): Partial<ObstacleView> {
   const end = q.x + q.w, at = clamp(x, q.x + 0.2, end), w = 0.8;
   return { x: at - w / 2, w, stays: Math.max(0, end - at) / v, leaves: q.off === undefined ? undefined : clamp(q.off / DRONE.away) };
 }
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
-  if (q.id === 'cyclist' && q.caught === undefined) return []; // she is not there until she rings
+  if ((q.id === 'cyclist' || q.id === 'paperboy') && q.caught === undefined) return []; // she is not there until she rings
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
     key: q.key, id: q.id, x: q.id === 'newspaper' ? (q.off === undefined ? q.x + NEWS.speed * Math.max(0, q.x - body.x - BODY.half) / run.street.speed(body.x) : q.x - NEWS.speed * q.off) : lerp(q.wasX, q.x, part), w: q.w,
@@ -167,6 +173,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
     ...(q.id === 'otherhik' ? { off: undefined, both: q.caught !== undefined && q.caught < OTHER.hops ? q.caught / OTHER.hops : undefined } : {}),
+    ...(q.id === 'paperboy' ? { bundle: Math.min(2, q.caught! / PAPERS.flies), from: (boyOf(run)?.at ?? PAPERS.ahead) + body.x - q.x } : {}),
     ...(q.id === 'bus' ? doorsAt(q.caught) : {}),
     ...(q.id === 'drone' ? { ...droneView(q, body.x, run.street.speed(body.x)), bonk: fallen?.by === 'drone' ? clamp(1 - fallen.t / DRONE.bonk) : undefined } : {}),
     ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),

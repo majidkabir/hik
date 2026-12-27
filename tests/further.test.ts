@@ -61,8 +61,9 @@ describe('further out: who meets what, and where', () => {
   });
   it.each(FRESH_IDS.filter(id => FRESH[id]!.from < 2000))('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;
-    for (const seed of SEEDS) {
-      const street = streetOf(seed, 'fresh'), all = thingsOf(street, FRESH[id]!.from < 1000 ? FAR : FRESH[id]!.from + 700), i = all.findIndex(t => t.id === id); // on one endless walk the first meetings wait for each other, so what begins far out is looked for further on
+    const late = FRESH[id]!.from >= 1760, still = FRESH_IDS.filter(q => FRESH[q]!.from >= FRESH[id]!.from); // so far out nobody meets forty things for the first time on one walk: there it is somebody who has met what comes before it
+    for (const seed of late ? SEEDS.slice(0, 6) : SEEDS) {
+      const street = late ? createStreet(seed, { later: true, rows: true, kinder: still, known: FRESH_IDS.filter(q => !still.includes(q)) }) : streetOf(seed, 'fresh'), all = thingsOf(street, FRESH[id]!.from < 1000 ? FAR : FRESH[id]!.from + 700), i = all.findIndex(t => t.id === id); // on one endless walk the first meetings wait for each other, so what begins far out is looked for further on
       if (i < 0) continue;
       const block = all.filter(t => t.kinder && Math.abs(t.x - all[i]!.x) < 9 && all.indexOf(t) >= i), last = block[block.length - 1]!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => !t.level), /* what stands on a scaffold belongs to it */ v = street.speed(all[i]!.x);
       expect(all[i]!.kinder, `seed ${seed}`).toBe(true); n++;
@@ -70,7 +71,7 @@ describe('further out: who meets what, and where', () => {
       if (after && after.x < street.at(all[i]!.x).door) expect((after.x - last.x - last.w) / v, `seed ${seed}, after`).toBeGreaterThan(KINDER.room * 0.95);
       expect(all.filter(t => t.id === id && t.kinder), `seed ${seed}`).toHaveLength(1); // the next one is like any other
     }
-    expect(n).toBeGreaterThan(FRESH[id]!.from < 1000 ? 9 : 0); // the further out, the more there is to choose from, and the less street before 1500 m
+    expect(n).toBeGreaterThan(FRESH[id]!.from < 1000 ? 9 : late ? 4 : 0); // the further out, the more there is to choose from, and the less street before 1500 m
   });
   it('getting past one, or falling over it, is remembered in the save; an old save has met none, and loads', () => {
     const old = load(store(JSON.stringify({ version: 1, best: 212, met: ['ducks'], firstDone: true }))).progress;

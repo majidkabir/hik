@@ -5,6 +5,7 @@ import { groundAt, leanAt } from './pace';
 import { spotAt, type Spot } from './physics';
 import { between, createRandom, pickOne } from './random';
 import { buildStretch, speedOn, type Stretch } from './stretch';
+import { speedAt } from './belts';
 import type { Zone } from './things';
 import { BOO, HOUSE, LATER, PLACE_ENDS, RARE, WATER } from './tuning';
 
@@ -70,7 +71,9 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
   /** One thing further. True when a stretch is finished. */
   function build(): boolean {
     const last = made[made.length - 1], from = last ? last.door : o.begins ? spot(o.begins).from : 0, starts = last || o.begins ? from + HOUSE.landing : 0;
+
     work ??= buildStretch(spot(from), starts, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(starts, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
+
     const { done, value } = work.next();
     if (!done) return false;
     made.push(value); work = undefined;
@@ -88,7 +91,7 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
     spot, at, head: o.later ? LATER.head : 0,
     prepare(x) { if (made.length && x >= made[made.length - 1]!.from) build(); },
     ready: x => made.some(s => x < s.door),
-    speed: x => speedOn(zones(x))(x),
+    speed: x => { const s = at(x), v = speedOn(s.zones)(x); return s.belts?.length ? speedAt(s.belts, x, v) : v; },
     lean: x => leanAt(zones(x), x),
     ground: x => groundAt(zones(x), x),
   };

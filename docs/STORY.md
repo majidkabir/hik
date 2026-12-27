@@ -333,6 +333,22 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **Proved like everything else.** The way-finder plans the echo of each hop, half hops with the bags, the slow fall, the landing on the trampoline and both roads of the scaffolding (a street where only one of them has a way through is not built). It is never loud where the car can hear. An underpass and the way to her door are whole: nothing drunk in them, and 4 m before the last thing at a gate they are over.
 - **Sounds** (each seldom and soft): `dripdrop`, `sproing`, `weeoo`, `dingding`, `bop`, `bagful`, `clonk`, `squeeky`.
 
+**Further out, band G, from 3000 m, for masters** (things 66 to 73). The same law as above: first alone, 200 m sooner once met, proved like everything else. Their words are in `src/content/further.*.ts`. Rules: `SNAIL`, `WEDDING`, `YESTERDAY`, `TORCH`, `CRYSTAL`, `DRAWBRIDGE`, `MOLES`, `SWEEPER` in `tuning.ts`, and `src/core/far-g.ts`; pictures `src/art/far-g.ts`; tests `tests/far-g.test.ts`, and `band G` in `tests/long/fair.test.ts`.
+
+| Id | What | From | What it does | How to play it | Ends a walk? |
+|---|---|---|---|---|---|
+| `wedding` | A wedding, one table 6.5 m long | 3000 m | He goes up a stool and runs along the table, 0.8 m up, without doing anything; up there everything is as on the pavement. At the end stands the cake, 1.1 m high | Hop the cake | yes, the cake |
+| `crystal` | A crystal shop | 3080 m | A hiccup of half a second or more, less than 10.5 m away, breaks a piece; when his feet are down the shopkeeper comes out and is as tall as the jogger, but only if there are 4.2 m left. Announced 1.5 s before | Tiptoe, or hop the shopkeeper | yes, he does |
+| `sweeper` | A street sweeper, right behind him for 30 m | 3150 m | **A kerb that he trips over is a wash:** 1.3 s in its belly, out at the back, clean, and his hat comes by post. What he gets to meanwhile steps aside. The picture shows more of the street behind him | Do not stumble | never |
+| `drawbridge` | A canal, 4.6 m, and a bridge of two halves | 3220 m | The gap goes from nothing to 2.4 m and back in 2.6 s, counted in the metres that he walks. When he is there it is closing and narrow (always the first time), wide, opening, or shut | Jump the water, or walk over | yes |
+| `snail` | A snail | 3290 m | Overtakes him | Nothing | never |
+| `torch` | A neighbour's torch | 3360 m | Its light finds him 4.2 m away and goes with him until 0.7 m. **No hiccup in it, of any kind,** and he may not be in the air when it finds him. The light can be seen for a second before | Hold while it is on him | yes |
+| `yesterday` | Himself, a day ago | 3430 m | Walks ahead and falls where the last walk ended (`Progress.last`), if that is within 12 m; otherwise 4 m on. Once met, he is also there wherever the last walk ended this far out. The street does not know where that is | Pass himself | never |
+| `moles` | Four molehills | 3500 m | Each comes up under his feet and throws him on to the next, 0.6 m up; the last throws him 2.6 m. Whoever is in the air by himself is not lifted. Once he knows them there may be 3.6 m of missing pavement behind them (`moles+undrawn`) | Stay on your feet, and ride | never by itself |
+
+- **Sounds** (each seldom and soft): `plates`, `glassgone`, `bristles`, `tolling`, `slither`, `torchclick`, `dulltumble`, `popup`.
+- **To test out there quickly** a street may begin far out (`StreetOptions.begins`); a game that starts at 2500 m or further does so by itself.
+
 **Further out, band C, from 1760 m** (things 39 to 45). The same law as above: first alone, 200 m sooner once met, never before 300 m, proved like everything else. Their words are in `src/content/further.*.ts`. Rules: `DUCKLING`, `BUCKET`, `BLOWER`, `STAIRS`, `PHOTO`, `GEESE`, `SCOOTERS` in `tuning.ts`, and `far-d.ts`; `tests/further-d.test.ts`.
 
 | id | What | First at | Size w × h (m) | What it does | How to play it | Window | The joke |
@@ -348,6 +364,24 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **Nobody is ever touched** by the geese or the children, and nothing happens to the duckling.
 - **Proved:** the way-finder knows where the bucket is at every step (`bucketAt`) and follows him under it also when he lands right in front of it; what the wind leaves of a hiccup (`Pace.part`), and asks for none where it could not be told whether it comes out in the wind; how long the stairs take (`Pace.setSlows`); and who moves by themselves, and how fast (`RUNS`; the geese less than none).
 - **Sounds** (each seldom and soft): `peep` and `quack`, `slosh`, `blow`, the bars of the stairs (the lids' stair, in the key of whoever is playing) and a shoe against a step, `click`, `honk`, `tring`.
+
+**Further out, band F, from 2500 m.** The same law as above: first alone, 200 m sooner once met, proved like everything else. Rules: `WALKWAY` to `SPRINGS` in `tuning.ts`, `src/core/far-f.ts`, and `src/core/belts.ts` for the pieces of street that have a pace of their own (the street itself knows them, so he, the way-finder, the bot, the x and the o all walk at the same one). `tests/far-f.test.ts` makes single stretches far out; `tests/long/far-f.test.ts` begins at 2350 m. Pictures: `?dist=2600&farf=<id>` (`src/app/farhand-f.ts`, `tools/far-shots-c.py --what farf`).
+
+| id | What | First at | Size w × h (m) | What it does | How to play it | Never ends a walk |
+|---|---|---|---|---|---|---|
+| `bubble` | A soap bubble as big as he is | 2500 m | 1.5 × 1.5, nothing solid | Walking through it is nothing. **A hiccup in it takes him up instead of throwing him:** 1.15 m a second, on at his own pace, for 2 s or until a finger comes down; then it pops and he falls from there. What he floats into pops it and does no harm. Once he knows it, a `bin` may stand 0.7 s behind it | Tap at the height he wants | yes |
+| `band` | A marching band, coming towards him | 2550 m | flute 0.45 × 0.8, drum 0.7 × 1.1, tuba 0.8 × 1.5 | Three in a row, each a hop of its own; the first time low, higher, high. Once he knows them also in other orders, and in twos. Announced 0.5 s before it is seen | A sentence of low and high hops | no |
+| `castle` | A bouncy castle | 2600 m | 3.6 × 0.5 | Has everybody who gets there, and throws him over three spots and out. **Every tap as he lands makes this and all bounces after it 0.5 m higher.** No hiccup comes out of him on it | Tap on each landing | yes |
+| `carpet` | A red carpet that unrolls towards him | 2650 m | 12 long | On it his own hiccups rest; the next one is a whole wait after it | A stretch of peace | yes |
+| `feather` | A pillow fight in a window | 2700 m | 0.9, over his hat | A feather finds his nose: three small hiccups (0.5 m) running, each as soon as he is on his feet. Whoever holds it in at that moment has none; a touch in between swallows the rest | Three little hops, or hold | yes |
+| `plank` | A trench, and one plank over it | 2750 m | 4 long | **Any hiccup on it is the end:** his own, one let go, one that slips | Hold all the way across, or have none due | no |
+| `revolving` | A revolving door that was delivered to the wrong address | 2800 m | 1.7 × 2.4 | Takes 1.6 s. **One tap while the arrow is lit (0.9 s) and he is out at the far side.** A tap at any other time, or none, puts him 5 m back; the third time it lets him through | Tap when the arrow is lit | yes |
+| `fountain` | Three stone frogs that spit in turn | 2850 m | 3.2 long; a jet 0.3 × 1.0 | One every 0.9 s, each for 0.55 s, after filling its cheeks for 0.75 s. A jet is in the way only while it stands. Announced 0.4 s before it is seen | Walk or land between the jets | no |
+| `springs` | Shoes with springs under them | 2900 m | 0.66 × 0.4 | They jump on to his feet, also in the air. **For 5 s every landing bounces once more by itself (0.45 m).** Only things of the first evenings stand there meanwhile | Each jump is two | yes |
+| `walkway` | A moving walkway | 2950 m | 8 × 0.12 | He is half as fast again on it, on his feet and in the air. Once he knows it, a `bin` may stand 0.6 s behind it | Everything comes sooner | yes |
+
+- **Changed from the design:** the band is hopped one after another as it marches at him, with the flute first the first time. The castle throws him whether he taps or not, always in the same time, so that every street behind it can be proved. The door gives up after two mistakes, or a walk could end in it without ending. The jets are 1 m high and not 1.7, or a hop over one would need everything he has. The shoes last 5 s and not 10: they want 30 m of street to themselves between two doors.
+- **Sounds:** `blop`, `pah`, `bouncy`, `unroll`, `tehee`, `twang`, `revolve`, `jet`, `boink`, `belt`: soft, seldom, and none of them a note.
 
 **What each place is made of**
 

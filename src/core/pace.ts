@@ -2,6 +2,7 @@
 import { smooth } from './physics';
 import { ALARM, BAGS, HIC, LEAN, STEP, UNDERPASS } from './tuning';
 import type { Zone } from './things';
+import type { Belt } from './belts';
 
 /** Band B, the flower bed: at x he is thrown back so many metres, once. i: the step in which that happens, once it is known. */
 export interface Knock { x: number; back: number; i?: number }
@@ -10,6 +11,8 @@ export class Pace {
   loud = 0;
   private readonly xs: number[];
   private knocks: Knock[] = [];
+  springs: { x?: number; left?: number }[] = []; // where he will put on spring shoes, or for how many seconds yet he has them on
+  belts: readonly Belt[] = []; // band F: where his own hiccups rest (belts.ts). The speed knows the others by itself
   constructor(from: number, private readonly speedAt: (x: number) => number, knocks: readonly Knock[] = []) { this.xs = [from]; this.knocks = knocks.map(k => ({ x: k.x, back: k.back })); }
 
   private reach(steps: number): void {

@@ -36,7 +36,7 @@ describe('the rules of section 6', () => {
     for (const s of all) expect(s.things.filter(t => t.gift).map(t => [t.id, t === s.things[0]])).toEqual([['kerb', true]]);
   });
   it('leaves the last 10 m before a door clear', () => {
-    for (const s of all) for (const t of s.things) if (t.id !== 'jogger') expect(t.x + t.w, `${t.id}, ${where(s)}`).toBeLessThanOrEqual(s.door - GAP.beforeDoor + 0.01);
+    for (const s of all) for (const t of s.things) if (!runs(t.id)) expect(t.x + t.w, `${t.id}, ${where(s)}`).toBeLessThanOrEqual(s.door - GAP.beforeDoor + 0.01);
   });
   it('never has the same thing twice running, except cones, and letterboxes, which stand in twos', () => {
     for (const s of all) {

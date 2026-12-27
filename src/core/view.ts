@@ -12,12 +12,15 @@ import { doorAt, doorsAt, rampY, steamAt } from './far-e';
 import { carViews, cutView, trainView, viewH, wheelsView, windViews } from './far-h';
 import { bucketAt, lightAt } from './way';
 import { marksOf } from './marks';
+import { calmAt } from './belts';
+import { viewF } from './far-f';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { lift } from './far-c';
+import { beamAt, bridgeAt, hillsOf, paleOf, raise, shopOf, sweepOf } from './far-g';
 import { stairsUnder } from './far-d';
-import { STAIRS, BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, BUS, DRONE, GNOMES, OTHER, PAPERS, SWING } from './tuning';
+import { STAIRS, BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, DUCKLING, ALARM, BAGS, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, RUNS, SCAFFOLD, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, CURE, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, BUS, DRONE, GNOMES, OTHER, PAPERS, SWING, WEDDING } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -37,7 +40,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     obstacles: [...boyView(run, x), ...run.live.flatMap(q => thingViews(run, q, part))],
     pickups: run.snacks.map(q => ({ ...q, x: lerp(q.wasX, q.x, part), y: lerp(q.wasY, q.y, part) })),
     house: houseView(run, x, camX, streetW),
-    marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
+    marks: marksOf(run).map(m => (m.kind !== 'coneX' && !run.fallen && raise(run.live, m.x) ? { ...m, y: (m.y ?? 0) + raise(run.live, m.x) } : m)).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
     texts: run.texts.filter(t => t.from === undefined && (!run.thumb || t.style !== 'place')).map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
     fog: fogView(run, x), cut: cutView(run),
     leaves: run.leaves ? 1 - run.leaves / LEAVES.blind : undefined,
@@ -74,7 +77,7 @@ const upTheGnomes = (run: Run, x: number): number => { const q = run.live.find(q
 function hikView(run: Run, x: number, part: number): HikView {
   const { body: b, fallen } = run;
   return {
-    x, y: Math.max(lerp(run.wasY, b.y, part), upTheGnomes(run, x)) + lift(b, x), road: b.road?.at, vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
+    x, y: Math.max(lerp(run.wasY, b.y, part), upTheGnomes(run, x)) + lift(b, x) + raise(run.live, x), floor: lift(b, x) + raise(run.live, x) || undefined, road: b.road?.at, vy: b.vy, speed: run.street.speed(x), mode: modeOf(run),
     holding: b.holding, hold: b.holding ? b.hold : 0, holdLimit: b.limit,
     strain: b.holding ? clamp((b.hold - HIC.full) / (b.limit - HIC.full)) : 0,
     hitH: hitHeight(b), stride: lerp(run.wasStride, run.stride, part),
@@ -88,10 +91,11 @@ function hikView(run: Run, x: number, part: number): HikView {
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
     paper: run.paper && { ...run.paper }, lift: stairsUnder(run.live, x, b.flying) || undefined, skip: run.stairs && run.stairs.t < STAIRS.skips ? run.stairs.t / STAIRS.skips : undefined, yawn: run.stairs ? undefined : b.yawn, loud: b.loud, laden: b.laden === undefined ? undefined : clamp(1 - b.sinceHic / BAGS.heavy), bunch: run.bunch && { ...run.bunch, strain: b.floats && b.vy <= 0 ? clamp(-b.vy / 1.5) : 0 }, slides: b.slide,
-    lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
+    washed: b.lying?.washes && clamp(b.lying.t / b.lying.washes),
+    lies: b.lying && !b.lying.washes ? { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft } : undefined,
     bus: run.live.find(q => q.id === 'bus' && !q.away && x > q.x + BUS.inside[0] && x < q.x + BUS.inside[1])?.key,
     sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
-    wheels: wheelsView(run, x), train: trainView(run), sprinkles: run.sprinkles, duckling: run.duckling?.t, wind: (b.wind ?? 1) < 1 || undefined, tail: (b.wind ?? 1) > 1 || undefined, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
+    wheels: wheelsView(run, x), train: trainView(run), sprinkles: run.sprinkles, duckling: run.duckling?.t, wind: (b.wind ?? 1) < 1 || undefined, tail: (b.wind ?? 1) > 1 || undefined, springs: b.springs ? { left: b.springs, bounce: b.sprung ? clamp(b.airT / b.airFor) : undefined } : undefined, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
     cart: run.ride && inTrolley(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
   };
 }
@@ -103,14 +107,14 @@ function hikView(run: Run, x: number, part: number): HikView {
  */
 function dueOf(run: Run, part: number): number | undefined {
   const { body: b, visit, street } = run;
-  if (run.fallen || run.home || rests(run.ride) || b.yawn || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
+  if (run.fallen || run.home || rests(run.ride) || b.yawn || b.ticks || b.inside || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
   if (untilOwn(b) - b.clock > HIC.feels + STEP) return undefined; // not for a long while
   const gate = visit ? Infinity : gateOf(street.at(b.x).door), every = b.afters > 0 ? (): number => HIC.afterEvery : ownEvery;
   for (let x = b.x, clock = b.clock, over = b.over, steps = 1; (steps - 1) * STEP < HIC.feels; steps++) {
     if (over && x >= over.to) over = undefined;
     x += street.speed(x) * STEP * (over ? NEARLY.look.slow : 1); clock += STEP;
     if (clock >= every(x)) return (steps - part) * STEP;
-    if (x >= gate || run.live.some(q => q.id === 'stairs' && !q.away && x >= q.x && x < q.x + q.w)) return undefined; // nor on the stairs
+    if (x >= gate || run.live.some(q => q.id === 'stairs' && !q.away && x >= q.x && x < q.x + q.w) || calmAt(street.at(x).belts, x)) return undefined; // nor on the stairs // or he will be on a red carpet
   }
   return undefined;
 }
@@ -150,7 +154,7 @@ function droneView(q: Live, x: number, v: number): Partial<ObstacleView> {
 }
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
   const x = lerp(run.wasX, run.body.x, part);
-  if ((q.id === 'cyclist' || q.id === 'paperboy') && q.caught === undefined) return []; // she is not there until she rings
+  if (((q.id === 'cyclist' || q.id === 'paperboy') && q.caught === undefined) || (q.id === 'snail' && q.off === undefined) || (q.id === 'sweeper' && q.lay === undefined)) return []; // she is not there until she rings
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
     key: q.key, id: q.id, x: q.id === 'newspaper' ? (q.off === undefined ? q.x + NEWS.speed * Math.max(0, q.x - body.x - BODY.half) / run.street.speed(body.x) : q.x - NEWS.speed * q.off) : lerp(q.wasX, q.x, part), w: q.w,
@@ -189,6 +193,14 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
+    ...(q.id === 'wedding' ? { at: !q.away && body.x > q.x && body.x < q.x + q.w ? body.x - q.x : undefined, off: fallen?.by === 'wedding' ? clamp(fallen.t / WEDDING.falls) : undefined } : {}),
+    ...(q.id === 'yesterday' ? { pale: paleOf(q, body.x), sat: undefined, off: undefined } : {}),
+    ...(q.id === 'torch' ? { beam: beamAt(q, q.x - body.x, fallen?.by === 'torch' ? fallen.t : undefined) } : {}),
+    ...(q.id === 'crystal' ? { shop: shopOf(q, body) } : {}),
+    ...(q.id === 'drawbridge' ? { bridge: bridgeAt(q.beat ?? 0, body.x - q.x) } : {}),
+    ...(q.id === 'moles' ? { hills: hillsOf(q, body.x), act: 0 } : {}),
+    ...(q.id === 'sweeper' ? { sweep: sweepOf(q), at: undefined, flat: undefined, off: undefined } : {}),
+    ...(q.id === 'snail' ? { squash: q.shy ? clamp(q.shy / 0.15) : undefined } : {}), // band G
     ...(q.id === 'duckling' && q.mother ? { home: clamp((q.caught ?? 0) / DUCKLING.home) } : {}),
     ...(q.id === 'stairs' && run.stairs?.q === q ? { lit: clamp(Math.floor((body.x - q.x) / STAIRS.tread), 0, 11), since: clamp(run.stairs.t / STAIRS.lit) } : {}),
     ...(q.id === 'blower' ? { blow: { rev: q.caught === undefined || q.act ? 0 : 1, on: !q.act ? 0 : q.off === undefined ? 1 : clamp(1 - q.off / BLOWER.stops) } } : {}),
@@ -204,6 +216,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'bus' ? doorsAt(q.caught) : {}),
     ...(q.id === 'drone' ? { ...droneView(q, body.x, run.street.speed(body.x)), bonk: fallen?.by === 'drone' ? clamp(1 - fallen.t / DRONE.bonk) : undefined } : {}),
     ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),
+    f: viewF(q, body, run.t),
     ...viewH(q, body.x), // band H
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };

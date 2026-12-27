@@ -4,6 +4,7 @@ import { type Cam, holeDepth, sx } from './ground';
 import { clamp, smooth } from './pen';
 import { RUNS } from '../core/tuning';
 import { wordHeight } from './things';
+import { WEDDING } from '../core/tuning';
 
 /** What he fell over: the nearest of its kind; or that very one, where several come running one after another (band C, the scooters). */
 export function culpritOf(v: GameView): ObstacleView | undefined {
@@ -13,8 +14,10 @@ export function culpritOf(v: GameView): ObstacleView | undefined {
 }
 /** Round all of it, with air. hx: where he sits, in pixels. */
 export function ringOf(best: ObstacleView, cam: Cam, hx: number): { x: number; y: number; rx: number; ry: number } {
-  const { ppm, ground, w: W } = cam, u = W / 390, out = best.id === 'crossout' ? [11, 10] : best.id === 'barrier' ? [0, 6] : best.id === 'bin' ? [0, 4] : [0, 0], x0 = sx(cam, best.x) - (out[0]! / 100) * ppm, w = Math.min(best.w * ppm + (out[0]! / 100) * ppm, W * 0.5), lift = (best.y ?? 0) * ppm, hangs = best.lo > 0.05;
-  const lo = best.id === 'undrawn' ? -holeDepth(cam) * 0.6 + 18 * u : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : (best.id === 'boom' ? 26 : 58) * u) : lift + (best.hi + out[1]! / 100) * ppm, wide = best.w * ppm > W * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
+  if (best.id === 'drawbridge' && best.bridge) best = { ...best, id: 'undrawn', x: best.x + (best.w - best.bridge.gap) / 2, w: best.bridge.gap }; // band G: it is the water
+  if (best.id === 'wedding') best = { ...best, x: best.x + WEDDING.cake.at, w: WEDDING.cake.w, y: WEDDING.table, hi: WEDDING.cake.hi }; // band G: it is the cake
+  const { ppm, ground, w: W } = cam, u = W / 390, out = best.id === 'crossout' ? [11, 10] : best.id === 'barrier' ? [0, 6] : best.id === 'bin' ? [0, 4] : [0, 0], x0 = sx(cam, best.x) - (out[0]! / 100) * ppm, w = Math.min(best.w * ppm + (out[0]! / 100) * ppm, W * (best.id === 'bus' ? 0.34 : 0.5)) /* of a bus the door that he walked into: the button stands beside it */, lift = (best.y ?? 0) * ppm, hangs = best.lo > 0.05;
+  const lo = best.id === 'undrawn' || best.id === 'plank' ? -holeDepth(cam) * 0.6 + 18 * u : lift + (hangs ? best.lo * ppm - 4 : 0), hi = best.id === 'undrawn' || best.id === 'plank' ? 4 : hangs ? lo + (best.word ? wordHeight(best) * ppm : (best.id === 'boom' ? 26 : 58) * u) : lift + (best.hi + out[1]! / 100) * ppm, wide = best.w * ppm > W * 0.5, cx = wide ? clamp(hx, x0 + w / 2, sx(cam, best.x + best.w) - w / 2) : x0 + w / 2;
   return { x: cx, y: ground - (lo + hi) / 2, rx: w / 2 + 18 * u, ry: (hi - lo) / 2 + 18 * u };
 }
 

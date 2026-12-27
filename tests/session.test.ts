@@ -133,3 +133,15 @@ describe('a door', () => {
     expect(doors).toBe(1); expect(walks).toBe(0); expect(game.run.fallen).toBeUndefined();
   });
 });
+
+describe('the sound comes back with him', () => {
+  it('a touch after a fall wakes the sound, also when the phone told of the leaving and never of the coming back', () => {
+    const game = emptyStreet(150), loop = createLoop(() => game.step()); let clock = 1000, asleep = false; loop.start(clock);
+    const audio = { unlock() {}, setOn() {}, suspend() { asleep = true; }, resume() { asleep = false; }, events() {}, frame() {} } satisfies GameAudio;
+    const screens = { show() {}, back() {}, top() {}, tell() {}, open: false, deep: false, pausing: false };
+    const session = createSession({ game, audio, loop, screens, feel() {}, keep() {}, between() {}, words: () => '' });
+    game.run.fallen = { t: 5 } as never;                       // he lies there
+    session.away(clock); expect(asleep).toBe(true);           // a notification, the share sheet, another app
+    session.down(clock += 16); expect(asleep).toBe(false);
+  });
+});

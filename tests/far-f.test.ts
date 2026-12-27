@@ -13,7 +13,7 @@ import type { Street } from '../src/core/street';
 import { buildStretch, type Stretch } from '../src/core/stretch';
 import { speedAt } from '../src/core/belts';
 import { runs } from '../src/core/things';
-import { BAND_F, BODY, FRESH, FRESH_IDS, HARMLESS, HOUSE, LATER, NEW, PROOF, STEP, WALKWAY } from '../src/core/tuning';
+import { BAND_F, BODY, BUBBLE, FRESH, FRESH_IDS, HARMLESS, HOUSE, LATER, NEW, PROOF, STEP, WALKWAY } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -112,6 +112,51 @@ describe('the red carpet', () => {
     const g = empty(2690), b = g.run.body; lay(g, 'carpet', 1); b.clock = ownEvery(2690) - 0.5; expect(g.view().marks).toEqual([]); expect(g.view().hik.due).toBeUndefined();
     pass(g, 1); expect(g.view().marks).toEqual([]); expect(hics(hold(g, 0.3))).toMatchObject([{ how: 'let' }]); expect(b.flying).toBe(true);
     const far = empty(2690), x = far.run.body; lay(far, 'carpet', 4); x.clock = ownEvery(2690) - 0.5; expect(far.view().marks.filter(m => m.kind === 'x')).toHaveLength(1); expect(far.view().hik.due).toBeGreaterThan(0.4); // before it, it does come
+  });
+});
+
+describe('the plank over the trench', () => {
+  const scene = (ahead = 3, dist = 2700) => { const save = createProgress(), g = empty(dist, save); return { g, b: g.run.body, q: lay(g, 'plank', ahead), save }; };
+  it('is walked across by whoever has no hiccup in him, or holds it in', () => {
+    const { g, b, q } = scene(); until(g, () => b.x > q.x + 2, 3); expect(g.view().obstacles[0]).toMatchObject({ id: 'plank', act: 1 }); expect(g.view().obstacles[0]!.f!.hikX).toBeCloseTo(2, 0);
+    until(g, () => b.x > q.x + q.w + 0.6, 3); expect(g.run.fallen).toBeUndefined(); expect(g.run.nears).toEqual([]); expect(texts(g)).toContain('note.plank');
+    const held = scene(2); held.b.clock = 1.7; held.g.press(); until(held.g, () => held.b.x > held.q.x + held.q.w, 1.34); held.g.release(); pass(held.g, 0.1); expect(held.g.run.fallen).toBeUndefined(); expect(held.b.flying).toBe(true);
+  });
+  it('and any hiccup on it is the end: his own, one that he lets go, and one that slips; a sandwich helps', () => {
+    for (const how of ['own', 'let', 'slip'] as const) {
+      const { g, b, q, save } = scene(); if (how === 'slip') { pass(g, 0.05); g.press(); } until(g, () => b.x > q.x + 1.5, 3); if (how === 'own') b.clock = 9; if (how === 'let') hold(g, 0.1); if (how === 'slip') b.hold = 1.34;
+      const events = pass(g, 0.05); expect(g.run.fallen, how).toMatchObject({ by: 'plank', kind: 'out' }); expect(b.x).toBeLessThan(q.x + q.w); if (how !== 'let') { expect(hics(events)).toMatchObject([{ how }]); expect(things(events, 'plank')).toEqual(['swings']); }
+      expect(texts(g).filter(k => k.startsWith('fall.')), how).toEqual([expect.stringMatching(/^fall\.plank\.[123]$/)]); expect(save.met).toContain('plank'); expect(g.view().obstacles[0]!.f!.wobble).toBeGreaterThan(0.8);
+    }
+    const lucky = scene(); lucky.g.run.sandwich = true; until(lucky.g, () => lucky.b.x > lucky.q.x + 1, 3); lucky.b.clock = 9; pass(lucky.g, 0.05); expect(lucky.g.run.fallen).toBeUndefined(); expect(lucky.b.flying).toBe(true); until(lucky.g, () => lucky.b.x > lucky.q.x + 6, 3); expect(lucky.g.run.fallen).toBeUndefined();
+  });
+  it('nothing happens to whoever comes down on it, and a perfect player holds it in, whenever his own is due', () => {
+    const { g, b, q } = scene(1.4); hold(g, 0.1); until(g, () => !b.flying, 2); expect(b.x).toBeGreaterThan(q.x); expect(b.x).toBeLessThan(q.x + q.w); pass(g, 0.3); expect(g.run.fallen).toBeUndefined();
+    let touched = 0; for (let k = 0; k < 12; k++) { const { g, b, q } = scene(8), bot = createBot(g, PERFECT, 3); let held = false; b.clock = k * ownEvery(2700) / 12; until(g, () => { bot.play(); held ||= b.holding; return !!g.run.fallen || b.x > q.x + q.w + 2; }, 6); expect(g.run.fallen, `${k}`).toBeUndefined(); if (held) touched++; }
+    expect(touched).toBeGreaterThan(2);
+  });
+});
+
+describe('the soap bubble', () => {
+  const scene = (ahead = 3) => { const save = createProgress(), g = empty(2520, save); return { g, b: g.run.body, q: lay(g, 'bubble', ahead), save }; };
+  const inIt = (s: ReturnType<typeof scene>) => { until(s.g, () => s.b.x > s.q.x + 0.5, 3); s.b.clock = 9; const events = pass(s.g, 0.05); expect(things(events, 'bubble')).toEqual(['up']); return s; };
+  it('is nothing to walk through', () => { const { g, b, q } = scene(), events = until(g, () => b.x > q.x + q.w + 1, 3); expect(things(events, 'bubble')).toEqual([]); expect(b.float).toBeUndefined(); expect(g.run.fallen).toBeUndefined(); expect(g.view().obstacles[0]!.f).toBeUndefined(); });
+  it('takes him up when he hiccups in it, slowly, and pops after two seconds by itself', () => {
+    const { g, b, q, save } = inIt(scene()); expect(save.met).toContain('bubble'); expect(b.flying).toBe(true); const x = b.x, y = b.y; pass(g, 1);
+    expect(b.x - x).toBeCloseTo(walkSpeed(2520), 1); expect(b.y - y).toBeCloseTo(BUBBLE.rises, 2); expect(g.view().obstacles[0]!.f!.y).toBeCloseTo(b.y - BUBBLE.under, 1); expect(q.x + q.w / 2).toBeCloseTo(b.x, 2);
+    const events = until(g, () => b.float === undefined, 2); expect(b.y).toBeCloseTo(BUBBLE.lasts * BUBBLE.rises, 1); expect(things([...events, ...pass(g, 0.02)], 'bubble')).toEqual(['pop']); expect(g.view().obstacles[0]!.f!.pop).toBeLessThan(0.2);
+    until(g, () => !b.flying, 1); expect(b.y).toBe(0); expect(hics(pass(g, 1))).toEqual([]); expect(g.run.fallen).toBeUndefined(); expect(texts(g)).toContain('note.bubble');
+  });
+  it('pops at a touch, at the height that he wants, and the touch is no hiccup', () => {
+    const { g, b } = inIt(scene()); pass(g, 0.8); const y = b.y; g.press(); expect(b.float).toBeUndefined(); expect(b.holding).toBe(false); pass(g, 0.05); g.release(); expect(b.y).toBeLessThan(y);
+    const events = until(g, () => !b.flying, 1); expect(hics([...events, ...pass(g, 0.3)])).toEqual([]);
+  });
+  it('takes the knock for him, and he floats over what is lower than he is', () => {
+    const { g, b } = inIt(scene()), bin = lay(g, 'bin', 0.4); until(g, () => b.float === undefined, 1); pass(g, 1.2); expect(bin.harmless).toBe(true); expect(g.run.fallen).toBeUndefined();
+    const high = inIt(scene()), low = lay(high.g, 'bin', 6); until(high.g, () => high.b.x > low.x + low.w + 0.3, 3); expect(high.b.float).toBeGreaterThan(1); expect(low.harmless).toBe(false); expect(high.g.run.fallen).toBeUndefined();
+  });
+  it('nobody has to go up in it: a perfect player holds it in, or walks through', () => {
+    for (let k = 0; k < 12; k++) { const { g, b, q } = scene(7), bot = createBot(g, PERFECT, 3); b.clock = k * ownEvery(2520) / 12; let up = false; until(g, () => { bot.play(); up ||= b.float !== undefined; return b.x > q.x + q.w + 2; }, 6); expect(up, `${k}`).toBe(false); expect(g.run.fallen).toBeUndefined(); }
   });
 });
 void airTime;

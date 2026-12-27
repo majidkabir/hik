@@ -1,5 +1,6 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
+import { floatOn, pop } from './far-f';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
 import { BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, WATER } from './tuning';
 
@@ -19,6 +20,7 @@ export interface Body {
   lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
+  float?: number;         // band F: he is in a soap bubble, and has been going up for so many seconds
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
@@ -36,6 +38,7 @@ export const hitHeight = (b: Body): number => BODY.stand - (BODY.stand - BODY.he
 
 /** A finger comes down. A hic that was waiting to land, or an aftershock, is swallowed again. */
 export function press(b: Body): boolean {
+  if (b.float !== undefined) { pop(b); return false; }
   if (b.holding || b.cured > 0) return false;
   b.holding = true; b.hold = 0; b.waiting = 0;
   b.limit = b.water > 0 ? HIC.limitWater : HIC.limit;
@@ -157,6 +160,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
   if (b.bed) { stepInBed(b); return undefined; }
   if (b.lying) return stepLying(b);
+  if (b.float !== undefined) { floatOn(b); return undefined; }
   if (b.flying) {
     b.airT += STEP;
     if (b.nearly) { [b.x, b.y] = rideAt(b.nearly, b.airT); if (b.airT < b.airFor - 1e-9) return undefined; b.nearly = undefined; }

@@ -12,7 +12,7 @@ import { hatThief, onBoard } from './further';
 import { inCart, onTheSofa, withHim } from './further-b';
 import { bellSign, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { leavesOver, shoeOn } from './further-c';
-import { liftF, poseF } from './far-f';
+import { liftF, poseF, skin } from './far-f';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
@@ -208,7 +208,7 @@ export function createArt(): Art {
       if (h.strain > 0.05 && h.holding && !h.big) steam(p, cam, hx, hg - 1.0 * ppm, h.strain, step);
     };
     const fallOut = (t: number): void => { // off the bottom of the paper; a hand comes up and puts the hat on the pavement
-      const pit = v.obstacles.find((q) => q.id === 'undrawn' && h.x > q.x - 0.6 && h.x < q.x + q.w + 0.6), cx = pit ? clamp(h.x, pit.x + 0.32, pit.x + pit.w - 0.32) : h.x, drop = -h.y;
+      const pit = v.obstacles.find((q) => (q.id === 'undrawn' || q.id === 'plank') && h.x > q.x - 0.6 && h.x < q.x + q.w + 0.6), cx = pit ? clamp(h.x, pit.x + 0.32, pit.x + pit.w - 0.32) : h.x, drop = -h.y;
       if (drop < 3.4) { ctx.save(); if (drop > 0.15) { ctx.beginPath(); ctx.rect(pit ? sx(cam, pit.x) : 0, 0, pit ? pit.w * ppm : o.w, cam.ground + holeDepth(cam)); ctx.clip(); } atM(cx, -drop, () => twice(hl, true, 501, () => self())); ctx.restore(); }
       t -= LOOKS; const k = smooth((t - 1.0) / 0.35), side = pit ? pit.x - 0.34 : cx - 0.7;
       if (k > 0) { const put = smooth((t - 1.4) / 0.35), gx = pit ? pit.x + 0.22 : cx; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, o.w, cam.ground + holeDepth(cam) * 0.94); ctx.clip(); ctx.translate(sx(cam, gx), cam.ground); ctx.scale(ppm / 100, ppm / 100); const gone = h.mode === 'asleep'; twice(hl, true, 77, () => { const ax = (side - gx) * 100 * put, ay = -34 * k + 34 * put * 0.45; if (gone) { p.ctx.save(); p.ctx.translate(ax, ay); hatOn(p, lw, h.hats); p.ctx.restore(); return; } p.tube({ closed: false, p: [6, 170, 10, 100, 8 + ax * 0.2, 40 + (1 - k) * 90, ax * 0.6, ay * 0.6 + (1 - k) * 120, ax, ay + (1 - k) * 150] }, 7, HC.pink, lw * 0.8); p.ctx.save(); p.ctx.translate(ax, ay + (1 - k) * 150); hatOn(p, lw, h.hats); p.ctx.restore(); }); if (gone) for (const i of [0, 1, 2]) { const f = still ? 0.3 + i * 0.3 : (v.t * 0.35 + i * 0.33) % 1; ctx.globalAlpha = Math.min(1, 3 * (1 - f)); drawText(ctx, 'z', 22 + i * 7 + f * 16, 30 - f * 95, 20 + f * 26, { weight: 0.17, color: hl === 3 && f > 0.3 ? '#fff8ea' : f < 0.3 ? '#fff' : INK, seed: i }); } ctx.globalAlpha = 1; ctx.restore(); }
@@ -222,6 +222,7 @@ export function createArt(): Art {
     if (v.nextDoor !== undefined && v.nextDoor > 1.5 && v.house && o.tr('nextDoor') !== 'nextDoor') say(ctx, o.tr('nextDoor'), sx(cam, v.house.x + 0.5), cam.ground - 1.55 * ppm, 23 * (o.w / 390), o.w);
     if (h.paper && !h.fall) { const pa = h.paper; atM(h.x + hikDx, hikY, () => twice(lookAt(sx(cam, h.x)), true, 87 + step * 3, () => paperOn(p, pa, lw, v.t, still))); } // version 1.5: yesterday's paper, on his face
     if (v.blind && !h.fall) blindfold(ctx, sx(cam, h.x + 0.75), o.w, o.h, v.blind);
+    for (const q of v.obstacles) if (q.id === 'bubble' && q.f?.y !== undefined) atM(q.x, 0, () => twice(lookAt(sx(cam, q.x)), false, 93 + step * 13, () => skin(p, q, env(hl, q)))); // band F: the bubble is all round him
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture

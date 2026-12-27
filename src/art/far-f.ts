@@ -5,7 +5,9 @@ import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Pose } from './hik';
 import type { Base } from './further/kit';
+import * as bubble from './further/bubble';
 import * as carpet from './further/carpet';
+import * as plank from './further/plank';
 import * as walkway from './further/walkway';
 import { WALKWAY } from '../core/tuning';
 import { clamp, poly } from './pen';
@@ -18,9 +20,13 @@ export function bandF(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'walkway': walkway.draw(p.ctx, { ...base(p, o, e), len: o.w, speed: 2.6, on: o.act }); return true;
     case 'carpet': { const c = p.ctx; c.save(); c.translate(o.w * 100, 0); underCarpet(p, (o.f?.len ?? o.w) * 100, e); carpet.draw(c, { ...base(p, o, e), lw: e.lw * 0.5, full: o.w, len: o.f?.len, on: o.act }); c.restore(); return true; } // it is fixed at its far end
+    case 'plank': plank.draw(p.ctx, { ...base(p, o, e), len: o.w, hikX: o.f?.hikX, wobble: o.f?.wobble }); return true;
+    case 'bubble': { const c = p.ctx, up = o.f?.y !== undefined; c.save(); c.translate(o.w * 50 + (o.f?.from ?? 0) * 100, 0); bubble.draw(c, { ...base(p, o, e), pot: true, pop: up ? 1 : 0 }); c.restore(); return true; } // once it is up, only its pot is left here
     default: return false;
   }
 }
+/** The bubble that he is in, or that was round him a moment ago. Origin: the pavement under its front edge. */
+export function skin(p: Pen, o: ObstacleView, e: Env): void { const c = p.ctx; c.save(); c.translate(o.w * 50, 0); bubble.draw(c, { ...base(p, o, e), y: o.f!.y, pop: o.f!.pop }); c.restore(); }
 /** The carpet seen a little from above: the drawing has only its edge, and that is not red enough for anybody. */
 function underCarpet(p: Pen, len: number, e: Env): void {
   if (len < 4) return;
@@ -31,6 +37,9 @@ export function poseF(pose: Pose, v: GameView, calm: boolean): void {
   const h = v.hik, on = (id: ObstacleView['id']): ObstacleView | undefined => v.obstacles.find((o) => o.id === id && h.x >= o.x && h.x < o.x + o.w);
   if (h.mode === 'walk' && !h.holding && on('carpet')) { // proud: chest out, one hand for the crowd that is not there, and his feet lifted higher than they need to be
     pose.eyes = 'proud'; pose.mouth = 'smug'; pose.lean = -0.09; pose.lookX = 0.2; pose.lookY = -0.4; pose.body = 73; pose.legs += calm ? 0 : 1.5 * Math.abs(Math.sin(h.stride)); pose.handL = [-20, 58 + (calm ? 0 : 5 * Math.sin(v.t * 5))];
+  }
+  if (v.obstacles.some((o) => o.id === 'bubble' && o.f?.y !== undefined && o.f.pop === undefined)) { // in the bubble: nothing under his feet, and nobody has told them
+    const s = calm ? 0 : Math.sin(v.t * 4); pose.eyes = 'wide'; pose.mouth = 'dots'; pose.lookY = 0.7; pose.lean = s * 0.06; pose.footL = [-11, 4 + s * 3, 0.2]; pose.footR = [11, 4 - s * 3, -0.2]; pose.handL = [-26, 44 + s * 5]; pose.handR = [25, 42 - s * 5];
   }
 }
 /** Metres that he stands higher than the pavement, because of what he stands on. Its ends are ramps. */

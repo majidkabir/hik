@@ -120,6 +120,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     const tight = (m.heardAt ?? pace.timeAt(thing.x - HOSE.from - BODY.half)) + HOSE.tell, a = Math.max(from, tight) - 2 * STEP, b = Math.min(to, tight + HOSE.tight) + 2 * STEP;
     return a >= b || (y(a) > thing.hi && y(b) > thing.hi);
   }
+  if (thing.id === 'plank' || thing.id === 'bubble') return !hop || hop.t < from || hop.t > to; // no hiccup leaves the ground there. Whoever tries one tries it early and late as well
   if (thing.id === 'cyclist') return !hop || hop.t + airTime(hop.height) < from || hop.t > to; // on his feet for as long as she is beside him
   if (thing.id === 'puddle') { const land = hop ? hop.t + airTime(hop.height) : -Infinity; return land < from - OWN || land > to + OWN; } // walk through it, hop over it, but never come down in it: the slide is nobody's plan
   if (thing.id === 'pram') return !hics.some(t => t > from - PROOF.margin && t < to + PROOF.margin && isLoud(heights(t, hop)[1])); // nothing loud while it can hear him, also when a thumb is a moment late
@@ -262,7 +263,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
     const next: Foothold = { land, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from, ownAt: started ? land + HIC.afterEvery : undefined };
     if (land > now.from || walksPast(next, next.ownAt ?? ownHicAt(pace, land))) out.push(next);
   };
-  if (hangs(now.thing) || now.thing.id === 'cyclist' || now.thing.id === 'watchman') { // held in until it is behind him; or under his pole, once it is up
+  if (hangs(now.thing) || now.thing.id === 'plank' || now.thing.id === 'bubble' || now.thing.id === 'cyclist' || now.thing.id === 'watchman') { // held in until it is behind him; or under his pole, once it is up
     for (let t = now.to + margin + STEP; t < now.to + 0.4; t += 0.08)
       if (from.pressed !== undefined) tryHop(t - from.pressed, t);
       else for (let press = now.from - BODY.duckTime - margin - STEP; press > t - HIC.limit; press -= 0.12) tryHop(t - press, t);

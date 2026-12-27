@@ -11,6 +11,10 @@ import { BODY } from '../core/tuning';
 /** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: seconds after that at which his own hiccup is due. set: what else they need. */
 interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: number; set?(list: Live[], game: Game): void }
 const SCENES: Record<string, Scene> = {
+  bubble: { things: [['bubble', 5]], own: 1.2 }, // his own hiccup comes in it, and he goes up until it pops
+  'bubble.bin': { things: [['bubble', 5], ['bin', 9.5]], touches: [[0.95, 0.3], [2.2, 0.05]] }, // up in it, over a bin, and a touch
+  plank: { things: [['plank', 5]], touches: [[0.9, 1.15]] }, // held in all the way across
+  'plank.off': { things: [['plank', 5]], own: 1.6 }, // and not
   carpet: { things: [['carpet', 8]], own: 0.5 },
   walkway: { things: [['walkway', 5]] },
   'walkway.bin': { things: [['walkway', 5], ['bin', 15.8]], touches: [[2.02, 0.4]] },

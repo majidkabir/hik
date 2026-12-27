@@ -20,7 +20,7 @@ import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
 import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LEAVES, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, SQUEAK, STEP, TEXT, WORDED, BAND_B, BAND_F } from './tuning';
-import { doesF } from './far-f';
+import { doesF, onPlank, pop, takenUp } from './far-f';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -29,7 +29,9 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
   run.hicX = body.x; run.hicY = undefined;
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
+  const plank = visit && !visit.landed ? undefined : onPlank(run.live, body); if (plank) { offIt(run, s, hic, plank); return; }
   letOut(body, hic);
+  const bubble = visit && !visit.landed ? undefined : takenUp(run.live, body); if (bubble) did(run, s, bubble, 'up');
   tell(run, s, hic);
 }
 /** It is heard. */
@@ -210,6 +212,7 @@ function meetThings(run: Run, s: Session): void {
     const at = touch(q, b);
     if (at === 'hat' && !run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
+    if (b.float !== undefined) { pop(b); q.harmless = true; continue; } // band F: the bubble took it
     if (q.id === 'skateboard') continue; // he is over it, or under way
     if (q.id === 'cyclist') q.flat = STEP; // she wobbles, whatever becomes of him
     if (q.id === 'leaves') { rustle(run, s, q); continue; } // band B: it never ends a walk
@@ -274,6 +277,12 @@ function kicked(run: Run, s: Session, q: Live): void {
   if (what === 'kick') { s.known.add(q.id); getToKnow(s, q.id); }
   if (what === 'header') { did(run, s, q, what); note(run, q.id); }
   if (what === 'miss') s.emit({ type: 'thing', id: q.id, what });
+}
+/** He has hiccuped on the plank over the trench. It swings, he looks down, and then he goes; unless he has a sandwich. */
+function offIt(run: Run, s: Session, hic: Hic, q: Live): void {
+  const b = run.body; b.holding = false; b.waiting = 0; b.clock = 0; b.sinceHic = 0; b.slipped = false; q.off = 0;
+  s.emit({ type: 'hic', how: hic.how, power: hicPower(hic.height) }); did(run, s, q, 'swings');
+  if (run.sandwich) saveWithSandwich(run, s, q); else if (forgiving(run)) q.harmless = true; else { b.over = { t: 0, to: q.x + q.w }; fall(run, s, q); }
 }
 /** What they do before he is there. It is no meeting yet, and nothing to blame. */
 const BEFORE = ['unrolls'];

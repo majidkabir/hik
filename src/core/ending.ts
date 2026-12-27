@@ -1,5 +1,5 @@
 // Section 8: how a walk ends, and what he writes home about it.
-import type { TrickId } from '../contract';
+import type { ObstacleId, TrickId } from '../contract';
 import { fly } from './body';
 import { comparison, sitDown } from './chalk';
 import { fallKind, type Live } from './live';
@@ -32,7 +32,7 @@ export function fall(run: Run, s: Session, q: Live): void {
   s.emit({ type: 'fall', kind, by: q.id });
   run.texts = run.texts.filter(t => t.still === undefined);
   const chosen = chooseExcuse(run, s, q); // always drawn, so that night 3 changes nothing but the words
-  const excuse = wrongWay(run, progress.excuses) ?? chosen, x = body.x;
+  const excuse = wrongWay(run, progress.excuses, chosen) ?? chosen, x = body.x;
   if (!progress.excuses.includes(excuse)) progress.excuses.push(excuse);
   say(run, 'excuse', 'sorry', x); say(run, 'excuse', `fall.${excuse}`, x);
   say(run, 'score', 'score', x, { n });
@@ -61,9 +61,9 @@ function still(run: Run): Live['id'] | undefined {
   if (run.posted && run.posted.back === undefined) return 'letterbox'; // his hat is in the post
   return undefined;
 }
-/** Night 3 goes the other way, and the first time that ends a walk it was that. Later now and then. */
-function wrongWay(run: Run, seen: readonly string[]): string | undefined {
-  if (nightAt(run.body.x) !== OTHERWAY.night) return undefined;
+/** Night 3 goes the other way, and the first time that ends a walk it was that. Later now and then. Not where he has something newer to say: a thing from further out has words of its own. */
+function wrongWay(run: Run, seen: readonly string[], chosen: string): string | undefined {
+  if (nightAt(run.body.x) !== OTHERWAY.night || WORDED.includes(chosen.split('.')[0] as ObstacleId)) return undefined;
   const lines = ['otherway.1', 'otherway.2', 'otherway.3'], fresh = lines.filter(id => !seen.includes(id));
   return fresh.length === lines.length || run.seed % 4 === 0 ? (fresh.length ? fresh : lines)[run.seed % (fresh.length || lines.length)] : undefined;
 }

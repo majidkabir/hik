@@ -81,6 +81,7 @@ describe('its words', () => {
   it('he blames it the first time that the night stops him, and after that the thing again', () => {
     const save = createProgress(), fall = (dist: number): string => { const g = emptyStreet(dist, { save }); put(g, 'barrier', g.run.body.x + 3); g.run.body.clock = -9; until(g, () => !!g.run.fallen, 6); return g.run.texts.find(t => t.key.startsWith('fall.'))!.key; };
     expect(fall(560)).toMatch(/^fall\.barrier/); expect(fall(1100)).toMatch(/^fall\.otherway\.[123]$/); expect(fall(1100)).not.toMatch(/otherway/);
+    const g = emptyStreet(1100); put(g, 'gate', g.run.body.x + 3); g.run.body.clock = -9; until(g, () => !!g.run.fallen, 6); expect(g.run.texts.find(t => t.key.startsWith('fall.'))!.key).toMatch(/^fall\.gate/); // what is new out here has words of its own
     for (const lang of ['en', 'da', 'fa'] as const) for (const i of [1, 2, 3]) expect(translate(lang, `fall.otherway.${i}`)).not.toMatch(/otherway/);
   });
 });

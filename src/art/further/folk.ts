@@ -27,13 +27,15 @@ export function person(k: Kit, x: number, o: Who): Got {
   const { p, c } = k, z = (o.h ?? 170) / 170, w = k.w / Math.max(z, 0.62), d = o.face ?? 1, a = o.walk, skin = o.skin ?? C.pale, fat = o.fat ?? 1, run = !!o.run;
   const up = a === undefined ? 0 : Math.abs(Math.cos(a)) * (run ? 4 : 2.5), hip = -78 - up, sh = hip - 50, hy = sh - 16 + (o.nod ?? 0), W = 15 * fat, legs = o.legs ?? C.dark;
   const F0 = o.armF ?? [4, 84 + up], B0 = o.armB ?? [-2, 84 + up];
-  c.save(); c.translate(x, 0); c.scale(z * d, z); if (o.lean) { c.translate(0, hip); c.rotate(o.lean); c.translate(0, -hip); }
+  c.save(); c.translate(x, 0); c.scale(z * d, z);
+  const tip = (): void => { c.save(); if (o.lean) { c.translate(0, hip); c.rotate(o.lean); c.translate(0, -hip); } }; // only what is above the hips leans
   const arm = (h: [number, number], sx: number, bend: number): void => { limb(p, sx, sh + 7, h[0], -h[1], bend, 6.5, o.body, w); p.shape(circle(h[0], -h[1], 4.8), skin, w * 0.7); };
-  arm(B0, 9, -6);
+  tip(); arm(B0, 9, -6); c.restore();
   if (!o.bust) for (const q of [Math.PI, 0]) {
-    const ph = (a ?? 0) + q, f = a === undefined ? (q ? -0.45 : 0.45) : Math.sin(ph), l = a === undefined ? 0 : Math.max(0, Math.cos(ph)), fx = f * (run ? 24 : 16), fy = -7 - l * (run ? 20 : 9);
-    limb(p, f * 3, hip + 2, fx, fy, run ? 10 + l * 8 : 6, 8, legs, w); F(p, '-8,-6! 4,-7 11,-1 12,3! -8,3! z', o.shoe ?? '#3a3550', w * 0.8, fx, fy + 4, -l * (run ? 0.6 : 0.3));
+    const ph = (a ?? 0) + q, f = a === undefined ? (q ? -0.45 : 0.45) : Math.sin(ph), l = a === undefined ? 0 : Math.max(0, Math.cos(ph)), fx = f * (run ? 34 : 16), fy = -7 - l * (run ? 26 : 9);
+    limb(p, f * 3, hip + 2, fx, fy, run ? 12 + l * 10 : 6, 8, legs, w); F(p, '-8,-6! 4,-7 11,-1 12,3! -8,3! z', o.shoe ?? '#3a3550', w * 0.8, fx, fy + 4, -l * (run ? 0.6 : 0.3));
   }
+  tip();
   if (o.long) p.shape(spline([[-W + 1, sh, 1], [W - 1, sh, 1], [W + 2, hip], [W + 7, -26, 1], [-W - 7, -26, 1], [-W - 2, hip]], true), o.body, w);
   else p.shape(spline([[-W + 1, sh, 1], [W - 1, sh, 1], [W + 1, hip - 20], [W, hip + 6, 1], [-W, hip + 6, 1], [-W - 1, hip - 20]], true), o.body, w);
   // the head
@@ -51,6 +53,6 @@ export function person(k: Kit, x: number, o: Who): Got {
   const m = o.mouth ?? 'flat';
   if (m === 'o') p.shape(circle(7, hy + 8, 2.6, 3.2), '#5c0a2c', w * 0.5); else if (k.ink && m !== 'none') seg(p, m === 'smile' ? [3, hy + 7, 7, hy + 9.5, 11, hy + 7] : m === 'frown' ? [3, hy + 9, 7, hy + 7.5, 11, hy + 9] : [4, hy + 8, 10, hy + 8.4], w * 0.7);
   arm(F0, -8, 6);
-  c.restore();
+  c.restore(); c.restore();
   return { hx: x + d * z, hy: hy * z, fx: x + d * F0[0] * z, fy: -F0[1] * z, bx: x + d * B0[0] * z, by: -B0[1] * z, z };
 }

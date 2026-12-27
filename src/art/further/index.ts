@@ -73,6 +73,11 @@ import * as followers from './followers';
 import * as icecream from './icecream';
 import * as skates from './skates';
 import * as film from './film';
+import * as marathon from './marathon';
+import * as arcade from './arcade';
+import * as zebra from './zebra';
+import * as neon from './neon';
+import * as musician from './musician';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -155,6 +160,11 @@ export const THINGS: Record<string, Thing> = {
   icecream: thing(icecream.draw, [{ name: 'tell: four notes', s: { t: 0.7 }, w: 3.7, up: 3.3, key: true }, { name: 'the second sounds, first was hit', s: { t: 0.75, note: 1, beat: 0.3, hit: 1 }, w: 3.7, up: 3.3, key: true }, { name: 'the last, hit now', s: { t: 0.8, note: 3, beat: 0.3, hit: 13 }, w: 3.7, up: 3.3 }, { name: 'on his hat: 2', s: { t: 0.7, mode: 'hat', count: 2 }, w: 0.4, x: 0.4, up: 1 }, { name: 'on his hat: 4', s: { t: 0.7, mode: 'hat', count: 4 }, w: 0.4, x: 0.4, up: 1 }]),
   skates: thing(skates.draw, [{ name: 'the pair', s: { t: 0.7 }, w: 0.9, key: true }, { name: 'a beat on', s: { t: 1 }, w: 0.9 }, { name: 'worn', s: { t: 0.7, mode: 'worn' }, w: 0.5, x: 0.6 }, { name: 'worn, landing', s: { t: 0.7, mode: 'worn', land: 0.4 }, w: 0.5, x: 0.6, key: true }, { name: 'rolls off', s: { t: 0.7, mode: 'worn', off: 0.6 }, w: 1.4, x: 0.6 }]),
   film: thing(film.draw, [{ name: 'take 1', s: { t: 0.7 }, w: 4.4, x: 0.3, up: 3, key: true }, { name: 'tell: clap, quiet', s: { t: 0.75, clap: 0.8, quiet: 1 }, w: 4.4, x: 0.3, up: 3, key: true }, { name: 'too loud', s: { t: 0.7, clap: 1, loud: 0.5 }, w: 4.4, x: 0.3, up: 3.2 }, { name: 'take 2', s: { t: 0.9, take: 2 }, w: 4.4, x: 0.3, up: 3, key: true }]),
+  marathon: thing(marathon.draw, [{ name: 'number 1', s: { t: 0.7, n: 1 }, w: 0.7, x: 0.5, key: true }, { name: '2, his watch', s: { t: 0.8, n: 2 }, w: 0.7, x: 0.5 }, { name: '5: small', s: { t: 0.9, n: 5 }, w: 0.7, x: 0.5 }, { name: '13: as a bin', s: { t: 0.7, n: 13 }, w: 0.7, x: 0.5, key: true }, { name: '24, tired', s: { t: 0.75, n: 24, tired: 1 }, w: 0.7, x: 0.5 }, { name: '8, he went over', s: { t: 0.7, n: 8, awe: 1 }, w: 0.7, x: 0.5 }, { name: '30: the last', s: { t: 0.7, n: 30, tired: 0.6 }, w: 0.8, x: 0.5, up: 2.3, key: true }]),
+  arcade: thing(arcade.draw, [{ name: 'the ribbon up, the ceiling', s: { t: 0.7, len: 7.6, hikX: 3.4 }, w: 7.7, x: 0.1, up: 3.6, key: true }]),
+  zebra: thing(zebra.draw, [{ name: 'waits for green', s: { t: 0.7 }, w: 2.9, x: 0.6, key: true }, { name: 'tell: wary', s: { t: 0.7, wary: 1 }, w: 2.9, x: 0.9, key: true }, { name: 'kick 0.3', s: { t: 0.7, wary: 1, kick: 0.3 }, w: 2.9, x: 1.2, key: true }, { name: 'afterwards', s: { t: 0.7, kick: 0.9 }, w: 2.9, x: 0.6 }]),
+  neon: thing(neon.draw, [{ name: 'hums', s: { t: 0.7 }, w: 3.7, up: 3.7, key: true }, { name: 'tell: the H flickers', s: { t: 0.72, flick: [0.6, 0, 0] }, w: 3.7, up: 3.7 }, { name: 'H down, I falls, K flickers', s: { t: 0.7, drop: [1, 0.6, 0], flick: [0, 0, 0.5] }, w: 3.7, up: 3.7, key: true }, { name: 'all down', s: { t: 0.78, drop: [1, 1, 1] }, w: 3.7, up: 3.7, key: true }]),
+  musician: thing(musician.draw, [{ name: 'waits on his case', s: { t: 0.7, wait: true }, w: 1.6, x: 0.4, up: 2.3, key: true }, { name: 'tell: ready', s: { t: 0.7, wait: true, ready: 1 }, w: 1.6, x: 0.4, up: 2.3 }, { name: 'walks, the beat', s: { t: 0.7, beat: 4.05 }, w: 1.4, x: 0.6, up: 2.3, key: true }, { name: 'between beats, glad', s: { t: 0.7, beat: 4.5, glad: 1 }, w: 1.4, x: 0.6, up: 2.3 }, { name: 'he fell', s: { t: 0.7, beat: 4.5, stop: 1 }, w: 1.4, x: 0.6, up: 2.3, key: true }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

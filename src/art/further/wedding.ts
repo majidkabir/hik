@@ -30,8 +30,10 @@ export function draw(ctx: Ctx, s: WeddingState): void {
       person(k, x, { ...g, bust: true, face: i % 2 ? -1 : 1, eyes: near ? 'wide' : asleep ? 'shut' : 'glad', mouth: near ? 'o' : asleep ? 'flat' : 'smile', look: [0, -0.8], lean: near ? -0.16 : 0, nod: asleep ? 3 : 0, armF: throws ? [16, 168 + Math.sin(t * 16) * 5] : near ? [20, 150] : [10, 112], armB: near ? [-16, 150] : [-6, 112] });
       if (asleep) zzz(k, x + 12, -172, 0.7, 1); }
     c.restore();
+    c.save(); c.beginPath(); c.rect(L - 300, -420, 320, 342); c.clip(); // the couple stand: the table hides them from the waist down
     { const b = person(k, L - 172, { body: '#fff', long: true, bust: true, skin: C.tan, top: 'veil', hair: '#3a3550', eyes: ck > 0.2 ? 'wide' : 'glad', mouth: ck > 0.2 ? 'o' : 'smile', armF: [30, 128], armB: [-4, 100] }); if (k.ink && ck < 0.1) ticks(k, b.fx + 8, b.fy, 3, 7, 3, -0.5, 0.5, undefined, 0.7); }
     person(k, L - 212, { body: C.dark, bust: true, skin: C.pale, top: 'tall', topCol: C.dark, eyes: ck > 0.2 ? 'wide' : 'open', look: [0.8, ck > 0.2 ? 0 : -0.2], mouth: ck > 0.2 ? 'o' : 'smile', armF: [10, 100], armB: [16, 102] });
+    c.restore();
     // stool, table and cloth
     F(p, '5,-42! 55,-42! 55,-35! 5,-35! z', C.wood, w); seg(p, [12, -35, 9, 0], w * 1.3, C.wood); seg(p, [48, -35, 51, 0], w * 1.3, C.wood);
     for (const x of [84, L - 14]) seg(p, [x, -34, x, 0], w * 1.7, C.wood);

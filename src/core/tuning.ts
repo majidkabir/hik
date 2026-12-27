@@ -242,6 +242,7 @@ COMING_FAR.beachball = 0.5;
 Object.assign(ROOM, {
   alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears
   beachball: { entry: 0.75, exit: 0.5 },
+  boom: { entry: 0.3, exit: 0.5 }, // no single hop is asked for
   trampoline: { entry: 0.7, exit: 1.35 }, // behind it: until he is down again
 } satisfies typeof ROOM);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];

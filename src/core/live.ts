@@ -179,8 +179,8 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       break;
     }
     case 'boom': { // band C: it goes its round from when he is so near
-      if (q.caught === undefined) { if (ahead > BOOM.wakes) { q.act = boomAt(q.beat ?? 0, 0).up; break; } q.caught = 0; } else q.caught += STEP;
-      const { up, warn } = boomAt(q.beat ?? 0, q.caught);
+      if (q.caught === undefined) { if (ahead > BOOM.wakes) { q.act = boomAt(q.beat ?? BOOM.beats.down, 0).up; break; } q.caught = 0; } else q.caught += STEP;
+      const { up, warn } = boomAt(q.beat ?? BOOM.beats.down, q.caught);
       if (warn && !q.off) emit({ type: 'thing', id: q.id, what: 'bell' });
       q.act = up; q.off = warn || undefined;
       break;

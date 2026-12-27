@@ -179,7 +179,7 @@ function meetThings(run: Run, s: Session): void {
   const b = run.body;
   if (b.nearly) return; // enough has happened to him
   const lid = lidUnder(run.live, b);
-  if (lid?.id === 'trampoline') { throwHigh(b, lid.hi); lid.harmless = true; lid.passed = true; lid.squash = STEP; lid.at = b.x - lid.x; run.dropping = false; did(run, s, lid, 'throw'); say(run, 'note', 'note.trampoline', b.x + airTime(TRAMPOLINE.throws) * run.street.speed(b.x) + TEXT.ahead); } // band C
+  if (lid?.id === 'trampoline') { throwHigh(b, lid.hi); lid.harmless = true; lid.nearest = 9; lid.squash = STEP; lid.at = b.x - lid.x; run.dropping = false; did(run, s, lid, 'throw'); say(run, 'note', 'note.trampoline', b.x + airTime(TRAMPOLINE.throws) * run.street.speed(b.x) + TEXT.ahead); } // band C
   else if (lid) bounce(run, s, lid);
   if (run.safe > 0) { run.safe = Math.max(0, run.safe - STEP); return; }
   for (const q of run.live) {

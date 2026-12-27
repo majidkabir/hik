@@ -4,7 +4,9 @@ import { CLUMSY, createBot, PERFECT } from '../../src/core/bot';
 import { createGame, type Game } from '../../src/core/game';
 import { createStreet, type Street } from '../../src/core/street';
 import { airTime, ownEvery } from '../../src/core/physics';
-import { BODY, HIC, LID, PROOF, SIZE, STEP } from '../../src/core/tuning';
+import { createProgress, MEETS } from '../../src/core/run';
+import type { ObstacleId } from '../../src/contract';
+import { BODY, FRESH_IDS, HIC, LID, PROOF, SIZE, STEP } from '../../src/core/tuning';
 import type { Stretch } from '../../src/core/stretch';
 import type { Foothold } from '../../src/core/way';
 import { emptyStreet, metAll, pass, play, put } from '../play';
@@ -65,6 +67,35 @@ describe('there is always a way through', () => {
       }
     }
   });
+});
+
+describe('band G, from 3000 to 3800 m', () => {
+  const G: ObstacleId[] = ['wedding', 'crystal', 'sweeper', 'drawbridge', 'snail', 'torch', 'yesterday', 'moles'];
+  /** Half of them for a save that has met everything, half for one to whom all of band G is new. The street begins just before it. */
+  const far = (seed: number): Street => createStreet(seed, { later: true, rows: true, begin: 2850, known: seed % 2 ? FRESH_IDS : FRESH_IDS.filter(id => !G.includes(id)), kinder: seed % 2 ? [] : [...G] });
+  it('eighty streets: the way that was found is walked on the real game, and every release may be 0.04 s early or late', () => {
+    const seen = new Map<string, number>();
+    for (let seed = 1; seed <= 80; seed++) {
+      const street = far(seed);
+      for (let x = 2850; x < 3800; x = street.at(x).door) {
+        const s = street.at(x), fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`);
+        for (const t of s.things) seen.set(t.id, (seen.get(t.id) ?? 0) + 1);
+        for (let f: Foothold | undefined = s.ways[0], ride = 0; f?.before; f = f.before) {
+          if (f.lid !== undefined) ride ||= f.land;
+          if (!f.own) for (const off of [-OFF, OFF]) { const late = replay(street, s, f, off, ride || undefined); if (late) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${late}`); }
+          if (!f.own) ride = 0;
+        }
+      }
+    }
+    for (const id of G) expect(seen.get(id) ?? 0, id).toBeGreaterThan(5);
+  }, 900_000);
+  it('a perfect player who begins at 2900 m is not stopped before 4000 m, and needs no gag: 24 walks', () => {
+    for (let seed = 1; seed <= 24; seed++) {
+      const g = createGame({ seed, later: true, rows: true, dist: 2900, save: { ...createProgress(), met: [...MEETS] } }), bot = createBot(g, PERFECT, seed); g.run.touched = true;
+      while (!g.run.fallen && g.run.body.x < 4000) { bot.play(); g.step(); g.drainEvents(); }
+      expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); expect(g.run.gags, `seed ${seed}`).toEqual([]);
+    }
+  }, 900_000);
 });
 
 it('a perfect player is never stopped by the street: 60 streets, four minutes in each', () => {

@@ -298,6 +298,22 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 - **Proved like everything else.** The way-finder plans the echo of each hop, half hops with the bags, the slow fall, the landing on the trampoline and both roads of the scaffolding (a street where only one of them has a way through is not built). It is never loud where the car can hear. An underpass and the way to her door are whole: nothing drunk in them, and 4 m before the last thing at a gate they are over.
 - **Sounds** (each seldom and soft): `dripdrop`, `sproing`, `weeoo`, `dingding`, `bop`, `bagful`, `clonk`, `squeeky`.
 
+**Further out, band G, from 3000 m, for masters** (things 66 to 73). The same law as above: first alone, 200 m sooner once met, proved like everything else. Their words are in `src/content/further.*.ts`. Rules: `SNAIL`, `WEDDING`, `YESTERDAY`, `TORCH`, `CRYSTAL`, `DRAWBRIDGE`, `MOLES`, `SWEEPER` in `tuning.ts`, and `src/core/far-g.ts`; pictures `src/art/far-g.ts`; tests `tests/far-g.test.ts`, and `band G` in `tests/long/fair.test.ts`.
+
+| Id | What | From | What it does | How to play it | Ends a walk? |
+|---|---|---|---|---|---|
+| `wedding` | A wedding, one table 6.5 m long | 3000 m | He goes up a stool and runs along the table, 0.8 m up, without doing anything; up there everything is as on the pavement. At the end stands the cake, 1.1 m high | Hop the cake | yes, the cake |
+| `crystal` | A crystal shop | 3080 m | A hiccup of half a second or more, less than 10.5 m away, breaks a piece; when his feet are down the shopkeeper comes out and is as tall as the jogger, but only if there are 4.2 m left. Announced 1.5 s before | Tiptoe, or hop the shopkeeper | yes, he does |
+| `sweeper` | A street sweeper, right behind him for 30 m | 3150 m | **A kerb that he trips over is a wash:** 1.3 s in its belly, out at the back, clean, and his hat comes by post. What he gets to meanwhile steps aside. The picture shows more of the street behind him | Do not stumble | never |
+| `drawbridge` | A canal, 4.6 m, and a bridge of two halves | 3220 m | The gap goes from nothing to 2.4 m and back in 2.6 s, counted in the metres that he walks. When he is there it is closing and narrow (always the first time), wide, opening, or shut | Jump the water, or walk over | yes |
+| `snail` | A snail | 3290 m | Overtakes him | Nothing | never |
+| `torch` | A neighbour's torch | 3360 m | Its light finds him 4.2 m away and goes with him until 0.7 m. **No hiccup in it, of any kind,** and he may not be in the air when it finds him. The light can be seen for a second before | Hold while it is on him | yes |
+| `yesterday` | Himself, a day ago | 3430 m | Walks ahead and falls where the last walk ended (`Progress.last`), if that is within 12 m; otherwise 4 m on. Once met, he is also there wherever the last walk ended this far out. The street does not know where that is | Pass himself | never |
+| `moles` | Four molehills | 3500 m | Each comes up under his feet and throws him on to the next, 0.6 m up; the last throws him 2.6 m. Whoever is in the air by himself is not lifted. Once he knows them there may be 3.6 m of missing pavement behind them (`moles+undrawn`) | Stay on your feet, and ride | never by itself |
+
+- **Sounds** (each seldom and soft): `plates`, `glassgone`, `bristles`, `tolling`, `slither`, `torchclick`, `dulltumble`, `popup`.
+- **To test out there quickly** a street may begin far out (`StreetOptions.begin`); a game that starts at 2500 m or further does so by itself.
+
 **What each place is made of**
 
 | Place | Drawn from |

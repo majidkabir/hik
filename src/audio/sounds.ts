@@ -252,6 +252,8 @@ export const KIT = {
   rustle: () => M([air(0.55, [0, 0, 0.06, 1, 0.35, 0.5, 1, 0], [0, 2600, 0.3, 4200, 1, 3000], 0.5, 240), 0, 0.7], [air(0.5, [0, 0, 0.3, 0.6, 1, 0], [0, 5200, 1, 3800], 0.8, 120), 0.3, 0.3], ...[0.52, 0.66, 0.83].map((t, i): [Buf, number, number] => [tick(2400, 3400, 0.012), t + between(0, 0.03), 0.3 - i * 0.07])),
   // a letterbox swallows a hat: one soft gulp down a tin throat. It falls, so it is no note
   gulp: () => u(through(HI, say(0.16, [0, between(300, 330), 0.5, between(170, 190), 1, between(105, 120)], [[0, 520, 1, 300], [0, 1100, 1, 700], 2400], [0, 0, 0.15, 1, 0.6, 0.7, 1, 0], { oq: 0.4, tilt: 1800, br: 0.1 }), [[310, 1, 0.03], [760, 0.6, 0.02], [1900, 0.3, 0.012]], 0.35)),
+  // wind that gets up in a street: a long breath between houses, no pitch in it
+  gust: () => M([air(1.3, [0, 0, 0.35, 1, 0.6, 0.6, 1, 0], [0, 320, 0.4, 760, 1, 380], 0.8), 0, 0.9], [air(0.9, [0, 0, 0.5, 1, 1, 0], [0, 1500, 0.5, 2300, 1, 1400], 0.7, 40), 0.15, 0.2]),
   // sprinkles on a felt hat: five small dry grains, close together
   jimmies: () => M(...[0, 0.03, 0.055, 0.09, 0.14].map((t, i): [Buf, number, number] => [tick(3000 + i * 260, 3700 + i * 260, 0.012), t + between(0, 0.012), 0.8 - i * 0.12])),
   // a cat that has made up its mind to come along: one small rising question, in the throat

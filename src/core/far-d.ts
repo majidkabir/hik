@@ -7,11 +7,12 @@ import { did, note } from './step';
 import { untilOwn, type Body } from './body';
 import { ASIDE, BLOWER, BODY, DUCKLING, HIC, LAMP, PHOTO, SIZE, STAIRS, STEP } from './tuning';
 import { gateOf } from './visit';
+import { gusts, type Blow, type Stood } from './band-h';
 
 /** The wind of a leaf blower: what is left of a hiccup that comes out at x. */
-export const windAt = (live: readonly Live[], x: number): number | undefined => (live.some(q => q.id === 'blower' && !q.away && x >= q.x && x < q.x + BLOWER.reach) ? BLOWER.part : undefined);
+export const windAt = (live: readonly Live[], x: number): number | undefined => live.flatMap(q => (q.id === 'wind' && !q.away ? gusts(q) : [])).find(([a, b]) => x >= a && x < b)?.[2] ?? (live.some(q => q.id === 'blower' && !q.away && x >= q.x && x < q.x + BLOWER.reach) ? BLOWER.part : undefined);
 /** Where there is wind, for whoever reckons ahead. */
-export const windsOf = (things: readonly { id: string; x: number; away?: boolean }[]): [number, number][] => things.filter(q => q.id === 'blower' && !q.away).map(q => [q.x, q.x + BLOWER.reach]);
+export const windsOf = (things: readonly Stood[]): Blow[] => things.filter(q => !q.away).flatMap(q => (q.id === 'blower' ? [[q.x, q.x + BLOWER.reach, BLOWER.part]] : q.id === 'wind' ? gusts(q) : []));
 /** The leaf blower: he is in its wind, or out of it again. */
 export function stepWind(run: Run, s: Session): void {
   const b = run.body;

@@ -54,6 +54,8 @@ const SCENES: Record<string, Scene> = {
   // band H, from 3570 m: ?dist=3680&farc=followers
   followers: { things: [['followers', 5], ['bin', 9], ['bin', 14.5], ['bin', 20]], touches: [[1.42, 0.3], [2.6, 0.3], [3.78, 0.3]] }, // three quiet passes, and it walks behind him
   'followers.all': { things: [['pigeons', 9], ['undrawn', 17]], touches: [[3.45, 0.4]], set: (_, game) => { game.run.train = { who: 3, quiet: 0, loud: false, joined: [9, 9, 0], helped: [9, 9, 9] }; } }, // and what they are good for
+  wind: { things: [['wind', 4], ['undrawn', 10], ['bin', 23]], touches: [[1.38, 0.62], [4.2, 0.3]] }, // short jumps, and then long ones
+  'wind.tail': { things: [['wind', 4], ['bin', 10]], touches: [[1.6, 0.25]], set: ([q]) => { q!.tail = true; } },
   icecream: { things: [['icecream', 7]], touches: [0, 1, 2, 3].map(i => [0.385 + 1 + i * 0.82 - 0.14, 0.14] as [number, number]) }, // four taps on the beat
   'icecream.walk': { things: [['icecream', 7]] },
   // band D, from 2050 m: ?dist=2175&farc=garage (two places meet at 2280 m, and it wants 30 m)

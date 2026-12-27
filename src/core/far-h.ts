@@ -1,11 +1,12 @@
 // Band H of the further things (3570 to 3990 m, things-100.md 74 to 80, for masters): what each of them does. The numbers are at the end of tuning.ts.
 import type { Follower, GameView, ObstacleView } from '../contract';
+import { gusts } from './band-h';
 import type { Live } from './live';
 import { clamp, isLoud, ownEvery } from './physics';
 import type { Run, Session } from './run';
 import { did, note } from './step';
 import { isPit } from './things';
-import { BODY, FOLLOWERS, ICE, SOFT, STEP } from './tuning';
+import { BODY, FOLLOWERS, ICE, WIND, SOFT, STEP } from './tuning';
 
 export const TRAIN: readonly Follower[] = ['cat', 'duckling', 'snail'];
 /** Who walks behind him, and how many he has got past without waking anybody. */
@@ -46,6 +47,22 @@ export function noteAt(since: number): { note?: 0 | 1 | 2 | 3; beat: number; ove
   const u = (since - ICE.first) / ICE.beat, i = Math.floor(u);
   return { note: u >= 0 && i < ICE.notes ? i as 0 | 1 | 2 | 3 : undefined, beat: u >= 0 ? u - i : 0, over: since >= ICE.first + (ICE.notes - 1) * ICE.beat + ICE.ends };
 }
+/** The wind: he is in it, it turns, and he is out of it. Whatever stops him in there, it was the wind. */
+function stepGusts(run: Run, s: Session): void {
+  const b = run.body;
+  for (const q of run.live) if (q.id === 'wind' && !q.away && q.off === undefined) {
+    const [one, two] = gusts(q), at = b.x < one![0] ? 0 : b.x < one![1] ? 1 : b.x < two![0] ? 2 : b.x < two![1] ? 3 : 4;
+    if (at && run.blame?.id === q.id) run.blame.t = run.t;
+    if (at === (q.act ?? 0)) continue;
+    q.act = at;
+    if (at === 1) did(run, s, q, 'blows'); if (at === 3) { s.emit({ type: 'thing', id: q.id, what: 'turns' }); run.blame = { id: q.id, t: run.t }; }
+    if (at === 4) { q.off = 0; note(run, q.id); }
+  }
+}
+/** Two poles, and what the wind carries along. `q` as it is drawn, for each of them. */
+export function windViews(real: ObstacleView, q: Live, x: number): ObstacleView[] {
+  return gusts(q).flatMap(([a, b, part], i) => { const blows = part > 1 ? 1 : -1; return [{ ...real, key: q.key + i * 0.25, x: a, act: 0, gale: { blows, turn: i && x < a ? clamp(1 - (a - x) / WIND.dead) : 0 } }, { ...real, key: q.key + 0.1 + i * 0.25, x: a, w: b - a, act: 0, gale: { blows, len: b - a } }]; });
+}
 /** They walk, and they help. Nothing that they do can spoil a way that was proved without them. */
 function stepTrain(run: Run, s: Session): void {
   const t = run.train, b = run.body;
@@ -63,7 +80,7 @@ export function trainView(run: Run): GameView['hik']['train'] {
 
 /** Once a step, for all of them. */
 export function stepH(run: Run, s: Session): void {
-  stepTrain(run, s); stepVan(run, s);
+  stepTrain(run, s); stepVan(run, s); stepGusts(run, s);
 }
 /** What there is to see of one of them. */
 export function viewH(q: Live): Partial<ObstacleView> {

@@ -171,6 +171,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   gnomes: { w: 3, lo: 0, hi: 0.95 }, // a row of six garden gnomes, each taller than the one before. Standing they are in the way; lying down they are a ramp (GNOMES)
   fog: { w: 21, lo: 0, hi: 0.05 }, // fog, so many metres of it. It is nothing: what stands in it is the thing (FOG)
   // band H, from 3570 m
+  wind: { w: 0.4, lo: 0, hi: 2.9 }, // a pole with flags on it, beside the way. Where it blows: WIND
   icecream: { w: 3.4, lo: 0, hi: 2.95 }, // the ice-cream van. It rolls along on the houses' side: nothing of it is in the way (ICE)
   followers: { w: 0.65, lo: 0, hi: 0.7 }, // a cat that sits beside the way and looks at him. Nothing of it is in the way: FOLLOWERS
 };
@@ -372,6 +373,7 @@ Object.assign(FRESH, {
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 /** Band H, 3570 to 3990 m (things 74 to 80), for masters. The rest of their numbers are at the end of this file. */
 export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
+  wind: { from: 3640, first: 'wind' },
   followers: { from: 3780, first: 'followers' },
   icecream: { from: 3850, first: 'icecream' },
 };
@@ -755,8 +757,9 @@ export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls:
 /** Band H, from 3570 m (far-h.ts). Each is added to the lists above here, so that the bands do not write in each other's lines. */
 export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];
 WORDED.push(...BAND_H_IDS);
-HARMLESS.push('followers', 'icecream'); SOFT.push('followers', 'icecream'); NOBODYS.push('followers', 'icecream');
+HARMLESS.push('followers', 'icecream', 'wind'); SOFT.push('followers', 'icecream', 'wind'); NOBODYS.push('followers', 'icecream', 'wind');
 Object.assign(ROOM, {
+  wind: { entry: 0.5, exit: 0.3 },
   followers: { entry: 0.3, exit: 0.3 },
   icecream: { entry: 0.3, exit: 0.2, lead: 3, trail: 10 }, // for as long as it plays
 } satisfies typeof ROOM);
@@ -771,3 +774,9 @@ export const FOLLOWERS = { quiet: 3, sees: 6.5, warns: 1.1, joins: 0.5, helps: 0
  * Any hiccup of his that comes out less than `near` seconds from a note, his own too, puts sprinkles on his hat, and they stay there until he falls. All four, and there is a cherry on it, and his next own hiccup is skipped. The street is empty for as long as it plays, and doing nothing costs nothing.
  */
 export const ICE = { from: 4.4, first: 1, beat: 0.82, notes: 4, near: 0.16, ends: 0.5, rolls: 0.68 };
+/**
+ * 75, from 3640 m. Wind in the street, and two poles with flags. From the first pole on it blows for `half` metres, then there is none for `dead` metres, and from the second pole on it blows the other way for as long.
+ * Against him (`head`) a hiccup that comes out there is only so high, and so shorter; from behind (`tail`) it is higher and longer. It is as loud as ever. The first one that he ever meets begins against him; after that it may be either: read the flags.
+ * What stands in it is only `made` of what everybody knows, one thing at a time, and it is all behind him `end` metres before a gate. The way-finder knows where it blows and how (gusts in band-h.ts).
+ */
+export const WIND = { half: 12, dead: 2, head: 0.7, tail: 1.3, end: 4, made: ['kerb', 'bin', 'lamp', 'cone', 'undrawn', 'barrier'] as ObstacleId[] };

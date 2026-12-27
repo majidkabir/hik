@@ -6,6 +6,7 @@ import type { Env } from './things';
 import type { Base } from './further/kit';
 import * as followers from './further/followers';
 import * as icecream from './further/icecream';
+import * as wind from './further/wind';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -21,6 +22,7 @@ export function bandH(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'followers': followers.draw(p.ctx, { ...base(p, o, e), who: 'cat', leave: 1 }); return true; // it sits, and looks at him
     case 'icecream': icecream.draw(p.ctx, { ...base(p, o, e), ...o.tune }); return true;
+    case 'wind': wind.draw(p.ctx, { ...base(p, o, e), mode: o.gale?.len ? 'gust' : 'flag', wind: o.gale?.blows ?? -1, turn: o.gale?.turn, len: o.gale?.len }); return true;
     default: return false;
   }
 }

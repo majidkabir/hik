@@ -8,9 +8,11 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BAND_H_IDS, FOLLOWERS, FRESH, FRESH_IDS, ICE, KINDER, NEW, PROOF, STEP } from '../src/core/tuning';
+import { BAND_H_IDS, FOLLOWERS, FRESH, FRESH_IDS, HIC, ICE, KINDER, NEW, PROOF, STEP, WIND } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
-import { emptyStreet, hold, pass, put, replay, until } from './play';
+import { WIND_LONG } from '../src/core/band-h';
+import { topOf } from '../src/core/body';
+import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
 const BAND = BAND_H_IDS, FROM = 3400, TO = 4300, OFF = PROOF.margin - STEP, OTHERS = FRESH_IDS.filter(id => !BAND.includes(id));
 const has = (events: GameEvent[], id: ObstacleId, what: string): boolean => events.some(e => e.type === 'thing' && e.id === id && e.what === what);
@@ -92,4 +94,28 @@ describe('the ice-cream van', () => {
   });
   it('is beside him from the first note to the last', () => { const g = alone(3680), b = g.run.body, q = put(g, 'icecream', b.x + 8); until(g, () => q.caught !== undefined, 3); pass(g, ICE.first); expect(q.x - b.x).toBeLessThan(5); pass(g, 3 * ICE.beat); expect(q.x + q.w - b.x).toBeGreaterThan(2); expect(q.x).toBeGreaterThan(b.x - 1.5); });
   it('has the street to itself for as long as it plays', () => { for (const [street, who, seed] of every()) { const all = thingsOf(street); all.forEach((t, i) => { const next = all[i + 1]; if (t.id === 'icecream' && next && next.x < street.at(t.x).door) expect(next.x - t.x, `${who} ${seed}`).toBeGreaterThan((ICE.first + 3 * ICE.beat) * street.speed(t.x) - ICE.from); }); } });
+});
+
+describe('wind', () => {
+  const scene = (tail = false) => { const g = alone(3680), b = g.run.body, q = put(g, 'wind', b.x + 2); q.tail = tail; return { g, b, q, v: g.run.street.speed(3680) }; };
+  /** How far a hold of 0.5 s takes him, x metres behind the first pole. */
+  const jump = (x: number, tail = false): number => { const { g, b, q } = scene(tail); until(g, () => b.x > q.x + x, 9); hold(g, 0.5); const from = b.x; b.head = -9; until(g, () => !b.flying, 3); return b.x - from; };
+  it('against him it makes his jumps shorter, from behind longer, and between the two there is none', () => {
+    const plain = jump(WIND.half - 2 + 0.05); // let go in the dead piece between the two
+    expect(jump(2) / plain).toBeCloseTo(Math.sqrt(WIND.head), 1); expect(jump(16) / plain).toBeCloseTo(Math.sqrt(WIND.tail), 1); expect(jump(2, true) / plain).toBeCloseTo(Math.sqrt(WIND.tail), 1); expect(jump(16, true) / plain).toBeCloseTo(Math.sqrt(WIND.head), 1);
+  });
+  it('is as loud as ever, blows on his own hiccup too, and the o on the pavement knows', () => {
+    const { g, b, q } = scene(); until(g, () => b.x > q.x + 2, 3); g.press(); pass(g, 0.5); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); const [hic] = hics(g.drainEvents()); expect(hic!.power).toBeCloseTo(0.5, 1); b.head = -9; until(g, () => !b.flying, 2); expect(b.x).toBeCloseTo(o.x, 1);
+    b.clock = 1.98; until(g, () => b.flying, 1); expect(topOf(b)).toBeCloseTo(HIC.low * WIND.head, 2);
+  });
+  it('is shown by two flags, one for each way, and never ends a walk by itself', () => {
+    const { g, b, q } = scene(); pass(g, 0.1); const flags = g.view().obstacles.filter(o => o.gale && !o.gale.len); expect(flags.map(o => o.gale!.blows)).toEqual([-1, 1]); expect(flags[1]!.x - flags[0]!.x).toBe(WIND.half + WIND.dead);
+    const events = until(g, () => b.x > q.x + WIND_LONG + 1, 9); expect(has(events, 'wind', 'blows')).toBe(true); expect(has(events, 'wind', 'turns')).toBe(true); expect(g.run.fallen).toBeUndefined(); expect(g.progress.met).toContain('wind'); expect(notes(g)).toContain('note.wind'); expect(g.run.body.wind).toBeUndefined();
+  });
+  it('whatever he falls over in there, it was the wind', () => { const { g, b, q } = scene(); put(g, 'bin', q.x + 6); until(g, () => !!g.run.fallen, 4); expect(b.x).toBeLessThan(q.x + 7); expect(notes(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.wind\.[123]$/)]); });
+  it('begins against him the first time, later from either side; and only old acquaintances stand in it', () => {
+    const ways = new Set<boolean>(), inside = new Set<string>();
+    for (const [street] of every()) { const all = thingsOf(street); for (const t of all) if (t.id === 'wind') { if (t.kinder) expect(t.tail).toBe(false); ways.add(!!t.tail); for (const o of all) if (o !== t && o.x > t.x && o.x < t.x + WIND_LONG) inside.add(o.id); expect(street.at(t.x).door).toBeGreaterThan(t.x + WIND_LONG + 8); } }
+    expect(ways.size).toBe(2); expect(inside.size).toBeGreaterThan(1); for (const id of inside) expect(WIND.made).toContain(id);
+  });
 });

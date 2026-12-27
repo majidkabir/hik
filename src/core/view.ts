@@ -9,7 +9,7 @@ import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf, fogView } from './band-d';
 import { doorAt, doorsAt, rampY, steamAt } from './far-e';
-import { trainView, viewH } from './far-h';
+import { trainView, viewH, windViews } from './far-h';
 import { bucketAt, lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
@@ -91,7 +91,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
     bus: run.live.find(q => q.id === 'bus' && !q.away && x > q.x + BUS.inside[0] && x < q.x + BUS.inside[1])?.key,
     sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
-    train: trainView(run), sprinkles: run.sprinkles, duckling: run.duckling?.t, wind: b.wind !== undefined || undefined, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
+    train: trainView(run), sprinkles: run.sprinkles, duckling: run.duckling?.t, wind: (b.wind ?? 1) < 1 || undefined, tail: (b.wind ?? 1) > 1 || undefined, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
     cart: run.ride && inTrolley(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
   };
 }
@@ -206,6 +206,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...viewH(q), // band H
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
+  if (q.id === 'wind') return windViews(real, q, body.x);
   if (q.id === 'bags' && q.harmless) return [real, { ...real, key: q.key + 0.25, x: q.x + BAGS.far, act: 1, off: clamp((q.off ?? 0) / BAGS.thanks) }]; // band C: and there she is again, at her door
   if (q.ghost === undefined) return [real];
   // holding shuts one eye, and the copy goes

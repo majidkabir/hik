@@ -17,7 +17,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'bags'
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' | 'followers' | 'icecream'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' | 'followers' | 'icecream' | 'wind'; // band D, from 2050 m
 export type Follower = 'cat' | 'duckling' | 'snail'; // band H
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -120,6 +120,7 @@ export interface HikView {
   skip?: number;
   wind?: boolean;        // band C: he is in a leaf blower's wind, and leans into it. A hiccup in there throws him only 0.7 as high
   duckling?: number;     // band C: a lost duckling sits on his hat, for so many seconds
+  tail?: boolean;        // band H: the wind is behind him, and a hiccup throws him 1.3 times as high
   sprinkles?: number;    // band H: 0..4 lots of sprinkles on his hat; with all four a cherry
   train?: { who: Follower; behind: number; up: number; join: number; help: number }[]; // band H: who walks behind him, so many metres, and how high (the snail rides on the cat). join 0..1: it falls in. help 0..1..0: it does its bit (the cat clears pigeons, the duckling peeps at a hole)
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
@@ -204,6 +205,7 @@ export interface ObstacleView {
   wary?: number;         // geese: 0..1, she keeps an eye on him; `act` 0..1: she has turned on him, neck flat, and the children run on. They walk to the right, away from him, so x moves
   shot?: { count: 0 | 1 | 2 | 3; flash?: number; got?: number }; // photo: fingers in the air (3, 2, 1), 0..1 through the flash, 0..1 through holding the picture up
   home?: number;         // duckling, its mother: 0..1, it runs the last metre to her and is under her wing. Not there: it is the lost one
+  gale?: { blows: number; turn?: number; len?: number }; // wind: -1 against him, 1 from behind. A pole with flags, or (`len`) so many metres of the wind itself. turn: 0..1 it is about to turn
   tune?: { note?: 0 | 1 | 2 | 3; beat: number; hit: number; roll: number }; // icecream: the note that sounds, 0..1 through its beat, a bit (1, 2, 4, 8) for each that he was on, and how far its wheels have turned, radians
   // Band B, from 1310 m
   both?: number;         // otherhik: 0..1 through the hiccup that they share. act: 0..1 he has seen him. y: off the ground

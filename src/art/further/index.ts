@@ -63,6 +63,11 @@ import * as crystal from './crystal';
 import * as sweeper from './sweeper';
 import * as drawbridge from './drawbridge';
 import * as snail from './snail';
+import * as torch from './torch';
+import * as yesterday from './yesterday';
+import * as moles from './moles';
+import * as drum from './drum';
+import * as wind from './wind';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -135,6 +140,11 @@ export const THINGS: Record<string, Thing> = {
   sweeper: thing(sweeper.draw, [{ name: 'comes from behind', s: { t: 0.7 }, w: 4, x: 0.2, up: 2.7, key: true }, { name: 'tell: near', s: { t: 0.78, near: 1 }, w: 4.6, x: 0.2, up: 2.7, key: true }, { name: 'gulp 0.4', s: { t: 0.7, gulp: 0.4 }, w: 4, x: 0.6, up: 2.9 }, { name: 'gulp 0.85: the hat', s: { t: 0.7, gulp: 0.85 }, w: 4, x: 0.9, up: 3.3, key: true }]),
   drawbridge: thing(drawbridge.draw, [{ name: 'shut', s: { t: 0.7 }, w: 5.5, x: 0.9, up: 3, key: true }, { name: 'tell: warn', s: { t: 0.7, warn: 1 }, w: 5.5, x: 0.9, up: 3 }, { name: 'gap 0.8, boat comes', s: { t: 0.7, gap: 0.8, boat: 0.2 }, w: 5.5, x: 0.9, up: 3, key: true }, { name: 'gap 2.4, boat through', s: { t: 0.9, gap: 2.4, boat: 0.6 }, w: 5.5, x: 0.9, up: 3, key: true }]),
   snail: thing(snail.draw, [{ name: 'comes up', s: { t: 0.7 }, w: 0.7, key: true }, { name: 'level: looks', s: { t: 0.9, pass: 0.35 }, w: 0.7, x: 0.7, key: true }, { name: 'past', s: { t: 1.1, pass: 1 }, w: 0.7, x: 0.7 }, { name: 'shy', s: { t: 0.7, shy: 1 }, w: 0.7 }]),
+  torch: thing(torch.draw, [{ name: 'sweeps: far', s: { t: 0.7, spot: -4.2 }, w: 1, x: 5.2, key: true }, { name: 'tell: comes nearer', s: { t: 0.9, spot: -2.2 }, w: 1, x: 5.2 }, { name: 'on him', s: { t: 0.7, spot: -1.4, on: 1 }, w: 1, x: 2.6, key: true }, { name: 'sober: a nod', s: { t: 0.72, spot: -1.4, ok: 1 }, w: 1, x: 2.6 }, { name: 'a hiccup in the light', s: { t: 0.74, spot: -1.4, on: 1, not: 1 }, w: 1, x: 2.6, key: true }]),
+  yesterday: thing(yesterday.draw, [{ name: 'walks ahead', s: { t: 0.7 }, w: 0.8, x: 0.8, key: true }, { name: 'tell: the same stumble', s: { t: 0.7, trip: 0.5 }, w: 0.9, x: 0.8 }, { name: 'sits where it ended', s: { t: 0.7, fall: 1 }, w: 0.9, x: 0.8, key: true }, { name: 'lifts his hat', s: { t: 0.7, fall: 1, seen: 1 }, w: 0.9, x: 0.8, key: true }, { name: 'fade 0.5', s: { t: 0.7, fall: 1, seen: 1, fade: 0.5 }, w: 0.9, x: 0.8 }]),
+  moles: thing(moles.draw, [{ name: 'tell: crack', s: { t: 0.7, crack: 0.8 }, w: 1, x: 0.6, key: true }, { name: 'pop 0.4', s: { t: 0.7, pop: 0.4 }, w: 1, x: 0.6 }, { name: 'out', s: { t: 0.75, pop: 1 }, w: 1, x: 0.6, key: true }, { name: 'carries him', s: { t: 0.7, pop: 1, load: 1 }, w: 1, x: 0.6, key: true }, { name: 'the heap stays', s: { t: 0.7, pop: 0.3 }, w: 1, x: 0.6 }]),
+  drum: thing(drum.draw, [{ name: 'the beater up', s: { t: 0.7, beat: 0.4 }, w: 3.5, x: 0.7, key: true }, { name: 'the blow', s: { t: 0.7, beat: 0.04 }, w: 3.5, x: 0.7 }, { name: 'first landing', s: { t: 0.7, beat: 0.1, spot: 0, hit: 0.25 }, w: 3.5, x: 0.7 }, { name: 'third, all on the beat', s: { t: 0.7, beat: 0.2, spot: 2, hit: 0.5, level: 3, done: 2 }, w: 3.5, x: 0.7, up: 2.4, key: true }]),
+  wind: thing(wind.draw, [{ name: 'against him', s: { t: 0.7, wind: -1 }, w: 1.9, x: 1.9, up: 3.3, key: true }, { name: 'weak, with him', s: { t: 0.8, wind: 0.4 }, w: 1.9, x: 1.9, up: 3.3 }, { name: 'tell: turns', s: { t: 0.7, wind: -1, turn: 0.5 }, w: 1.9, x: 1.9, up: 3.3, key: true }, { name: 'gust, with him', s: { t: 0.7, mode: 'gust', wind: 1, len: 6 }, w: 6, x: 0.2, up: 2.6, key: true }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

@@ -86,6 +86,7 @@ export interface Run {
   hat?: Flown;                      // and the hat that a pigeon has
   skated?: boolean;                 // and he has had his say about one in this walk
   barked?: boolean;                 // the same for a dog
+  sneezed?: number;                 // band B: when a flower bed last made him sneeze
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may

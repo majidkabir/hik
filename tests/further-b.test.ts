@@ -5,7 +5,9 @@ import { createBot, PERFECT } from '../src/core/bot';
 import { entryTime, timeToDecide } from '../src/core/gaps';
 import { airTime, hicHeight, isLoud, ownEvery, walkSpeed } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
-import { BODY, COMING, CROSSING, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, STEP, TROLLEY } from '../src/core/tuning';
+import { Pace } from '../src/core/pace';
+import { knocksAhead } from '../src/core/live';
+import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, STEP, TROLLEY } from '../src/core/tuning';
 import { lightAt } from '../src/core/way';
 import { TEXT_KEYS } from '../src/content/strings';
 import { createStreet } from '../src/core/street';
@@ -238,5 +240,40 @@ describe('the seesaw', () => {
   it('first stands at 1160 m, a whole foot on its edge counts, and it has its words', () => {
     expect(FRESH.seesaw).toMatchObject({ from: 1160, first: 'seesaw' }); expect(LID.row).toBeGreaterThan(LID.grace);
     for (const k of ['fall.seesaw.1', 'fall.seesaw.2', 'fall.seesaw.3', 'twice.seesaw', 'name.seesaw']) expect(TEXT_KEYS).toContain(k);
+  });
+});
+
+describe('the flower bed', () => {
+  const v = walkSpeed(1070);
+  const scene = (ahead = 4, save = createProgress()) => { const g = emptyStreet(1070, { save }), b = g.run.body, q = put(g, 'flowers', b.x + BODY.half + ahead); g.run.touched = true; calm(g); return { g, q, b, save }; };
+  it('is in nobody\'s way; when the middle of his feet is a metre along it he sneezes, and the sneeze throws him half a metre back, once', () => {
+    const { g, q, b, save } = scene(), pace = new Pace(b.x, g.run.street.speed, knocksAhead(g.run.live, b.x)), t0 = g.run.t;
+    upTo(g, q.x, 1); expect(g.view().obstacles[0]!.puff).toBeGreaterThan(0.1); expect(q.caught).toBeUndefined();
+    const events = until(g, () => q.caught !== undefined, 2), at = b.x; expect(events).toContainEqual({ type: 'sneeze' });
+    expect(at).toBeGreaterThan(q.x + FLOWERS.at - FLOWERS.back - 0.01); expect(at).toBeLessThan(q.x + FLOWERS.at - FLOWERS.back + 0.05); expect(g.view().hik.stumble).toBeGreaterThan(0);
+    const more = pass(g, 0.6); expect(has(more, 'sneeze')).toBe(false); expect(g.run.fallen).toBeUndefined(); expect(g.view().obstacles[0]!.blown).toBeCloseTo(1 - 0.6 / FLOWERS.lies, 1);
+    expect(b.x).toBeCloseTo(pace.xAt(g.run.t - t0), 6); expect(pace.timeAt(q.x + 3)).toBeCloseTo((q.x + 3 - (b.x - 0)) / v + (g.run.t - t0), 2); // whoever reckons ahead knows where he will be, to the hair
+    expect(save.met).toContain('flowers'); expect(g.view().texts.some(t => t.key === 'name.flowers')).toBe(true);
+  });
+  it('throws him back in the air too: a hop that is in the air there comes down half a metre shorter, and the o on the pavement knew', () => {
+    const lands = (bed: boolean): { x: number; o: number } => { const g = emptyStreet(1070), b = g.run.body, x0 = b.x; if (bed) put(g, 'flowers', x0 + 3); calm(g); pass(g, 0.2); g.press(); pass(g, 0.5); const o = g.view().marks.find(m => m.kind === 'o')!.x; g.release(); until(g, () => b.flying); until(g, () => !b.flying); return { x: b.x - x0, o: o - x0 }; };
+    const plain = lands(false), bed = lands(true);
+    expect(plain.x - bed.x).toBeCloseTo(FLOWERS.back, 1); expect(bed.o).toBeCloseTo(bed.x, 1); expect(plain.o).toBeCloseTo(plain.x, 1);
+  });
+  it('is blamed for whatever stops him within 1.5 s of the sneeze', () => {
+    const { g, q } = scene(); put(g, 'bin', q.x + FLOWERS.at + 2.5); until(g, () => !!g.run.fallen, 4);
+    expect(g.run.fallen).toMatchObject({ by: 'bin' }); expect(g.view().texts.some(t => /^fall\.flowers\.[123]$/.test(t.key))).toBe(true);
+  });
+  it('the way-finder knows where he is thrown back: a perfect player gets past a bed with a bin right behind it, and a barrier before it, wherever they stand', () => {
+    for (const [fence, bin] of [[0, 0.3], [0, 1.1], [3, 0.6], [2.2, 0], [0, 2], [4, 1.5]] as const) for (const ahead of [9, 10.3, 11.6]) for (const head of [0, 1]) {
+      const g = emptyStreet(1070), x = g.run.body.x + ahead, q = put(g, 'flowers', x), bot = createBot(g, PERFECT, 3); g.run.touched = true; g.run.body.clock = head;
+      if (fence) put(g, 'barrier', x - fence); if (bin) put(g, 'bin', x + q.w + bin);
+      while (!g.run.fallen && g.run.body.x < x + 7) { bot.play(); g.step(); g.drainEvents(); }
+      expect(g.run.fallen?.by, `barrier ${fence} m before, bin ${bin} m behind, ${ahead} m, ${head} s`).toBeUndefined(); expect(g.run.gags).toEqual([]);
+    }
+  });
+  it('first stands at 1190 m, and has its words', () => {
+    expect(FRESH.flowers).toMatchObject({ from: 1190, first: 'flowers', then: ['flowers+bin'] });
+    for (const k of ['fall.flowers.1', 'fall.flowers.2', 'fall.flowers.3', 'twice.flowers', 'name.flowers']) expect(TEXT_KEYS).toContain(k);
   });
 });

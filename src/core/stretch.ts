@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { CROSSING, SPRINKLER } from './tuning';
+import { CROSSING, FLOWERS, SPRINKLER } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
@@ -86,11 +86,13 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   /** Puts things down if there is a way past them. */
   function* put(list: Thing[]): Work<boolean> {
     let ways = s.ways, n = near;
+    const beds = list.some(t => t.id === 'flowers'), knocks = (things: Thing[]) => things.filter(t => t.id === 'flowers').map(t => ({ x: t.x + FLOWERS.at, back: FLOWERS.back }));
+    if (beds) pace.setKnocks(knocks([...s.things, ...list])); // band B: where a flower bed throws him back, the pace has to know before anything behind it is timed
     for (const t of list) {
       n = [...n.slice(-3), meet(pace, t)];
       ways = spread(ways.flatMap(f => past(pace, n, f, PROOF.margin, !!t.phrase && !t.row && t !== list[0]))); // inside a sentence he may hold the next one while he flies
       yield;
-      if (!ways.length) return false;
+      if (!ways.length) { if (beds) pace.setKnocks(knocks(s.things)); return false; }
     }
     s.ways = ways; near = n; s.things.push(...list);
     return true;

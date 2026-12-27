@@ -122,6 +122,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   gate: { w: 1.2, lo: 0, hi: HANG }, // shut, and taller than he can go. Open, nothing of it is solid
   pram: { w: 1.05, lo: 0, hi: 1.05 }, // it stands at the edge of the pavement and he walks past it: nothing of it is solid
   trolley: { w: 0.95, lo: 0, hi: 0.8 }, // the rim of its basket. Whoever comes down in it rides
+  flowers: { w: 1.6, lo: 0, hi: 0.78 }, // a bed at the edge of the pavement: nothing of it is solid
   seesaw: { w: 2.6, lo: 0, hi: 0.84 }, // the whole plank. Its near end is up, so high; only that end can be landed on (SEESAW)
   crossing: { w: 2.05, lo: 0, hi: 0.8 }, // from its post to the far side of the bonnet. Only the bonnet is solid, and only while the car is out (CROSSING)
 };
@@ -144,7 +145,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'pram+bin';
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'pram+bin' | 'flowers+bin';
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
@@ -152,7 +153,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
   4: ['undrawn', 'crossout', 'bin', 'washing', 'hammock', 'lamp'],
   5: ['ducks', 'jogger', 'bikes', 'washing', 'kerb', 'hammock+ducks'],
 };
-export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'pram+bin': 0.2 }; // behind a cat: time for a small hop over it and a real one after
+export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'pram+bin': 0.2, 'flowers+bin': 0.25 }; // behind a flower bed: the hop over it is thrown half a metre back in the air, or begins after the sneeze // behind a cat: time for a small hop over it and a real one after
 
 /**
  * Version 1.4, further out: things that nobody meets on the first night. `from`: the first metre at which each may stand. Once a save has met one (Progress.met), it may stand `sooner` metres
@@ -172,6 +173,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   trolley: { from: 1100, first: 'trolley', excuses: 3 },
   crossing: { from: 1130, first: 'crossing', excuses: 3 },
   seesaw: { from: 1160, first: 'seesaw', excuses: 3 },
+  flowers: { from: 1190, first: 'flowers', then: ['flowers+bin'], excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -217,8 +219,14 @@ export const CROSSING = { wakes: 8, green: 2.1, warns: 1, red: 1.6, comes: 0.4, 
  * and the plank throws him on like any lid, over the rest of itself. `entry`, `exit`: seconds of street that it needs before and after.
  */
 export const SEESAW = { near: 0.9, tips: 0.15, flies: 1, entry: 0.8, exit: 0.35 };
+/**
+ * A flower bed at the edge of the pavement: nothing of it is in his way. When the middle of his feet is `at` metres along it, the pollen has him: he sneezes, and the sneeze throws him `back` metres backwards, at once,
+ * on his feet or in the air (a hop that is in the air there comes down so much shorter). Once for each bed. From `warns` metres before that place the flowers lean his way and let go a yellow cloud; `lies` seconds they lie flat afterwards.
+ * Whatever stops him within `blamed` seconds of a sneeze, he blames the flowers. The way-finder knows where he is thrown back (Pace), so every street with them is proved; once he knows them, a bin may stand right behind the bed.
+ */
+export const FLOWERS = { at: 1, back: 0.5, warns: 2.6, lies: 0.8, blamed: 1.5, entry: 0.3, exit: 0.1 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw'];
+export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind

@@ -179,6 +179,9 @@ export const KIT = {
   prrt: () => say(0.2, [0, between(410, 440), 1, between(610, 670)], [[0, 500, 1, 900], 1700, 2900], [0, 0, 0.2, 1, 0.8, 0.8, 1, 0], { tr: [27, 0.7], oq: 0.5, tilt: 4000 }),
   // band B. The gate that listens: an iron latch lifted and let fall, twice, and nothing that rings on
   bolt: () => M([hit(0.07, by(IRON, 1.37, 0.16), 0.001), 0, 0.8], [tick(900, 1300, 0.012), 0.004, 0.5], [hit(0.06, by(IRON, 1.12, 0.14), 0.001), between(0.085, 0.1), 0.55]),
+  // a sneeze: the breath in, in two steps, and then all of it at once
+  atchoo: () => { const f = between(230, 260); return M([say(0.12, [0, f, 1, f * 1.25], [[0, 650, 1, 800], 1300, 2600], [0, 0, 0.3, 0.7, 1, 0], { br: 0.4 }), 0, 0.5], [say(0.12, [0, f * 1.2, 1, f * 1.5], [[0, 700, 1, 850], 1400, 2700], [0, 0, 0.3, 0.9, 1, 0], { br: 0.4 }), 0.14, 0.6],
+    [air(0.16, [0, 0, 0.1, 1, 1, 0], [0, 3400, 1, 2100], 0.8), 0.31, 0.9], [say(0.2, [0, f * 1.7, 1, f * 0.9], [[0, 420, 1, 330], [0, 900, 1, 750], 2500], [0, 0, 0.1, 1, 1, 0], { br: 0.2, oq: 0.5 }), 0.36, 0.8]); },
   // a seesaw goes over: the plank on its post, and something that was sitting on the other end going up and away, smaller and smaller
   fling: () => M([knock(0.8), 0, 1], [u(creak(HI, 0.16, [0, 60, 1, 150], [0, 0, 0.3, 1, 1, 0], by(WOOD, 1.2, 0.5))), 0.01, 0.5], [air(0.7, [0, 0, 0.15, 1, 1, 0], [0, 500, 1, 2600], 2.4), 0.06, 0.45], [hit(0.05, [[1700, 1, 0.02], [2900, 0.5, 0.012]], 0.001), 0.74, 0.2]),
   // a pedestrian light that is about to turn: its ticking, quicker and quicker for as long as the green man flashes, and then a small engine coming down the drive and standing there

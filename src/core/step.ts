@@ -5,7 +5,7 @@ import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
 import { fall, saveWithSandwich, stepFallen } from './ending';
 import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
-import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, scare, stepThing, stepThings, touch, wake, type Live } from './live';
+import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, getsIn, inTrolley, rests, rollsOver, sitDown, under } from './skate';
 import { hangs } from './things';
@@ -58,6 +58,7 @@ export function step(run: Run, s: Session): void {
   }
   if (stepRare(run, s)) return;
   walk(run, s);
+  for (const q of run.live) if (sneezes(q, run.body)) { run.sneezed = run.t; if (!run.visit) run.stumble = STEP; s.known.add(q.id); meets(run, s, q); s.emit({ type: 'sneeze' }); } // band B: the pollen of a flower bed throws him back
   stepSights(run, s);
   const front = run.body.x + BODY.half;
   comeAlive(run);

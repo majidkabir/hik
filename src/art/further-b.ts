@@ -9,6 +9,7 @@ import * as pram from './further/pram';
 import * as trolley from './further/trolley';
 import * as crossing from './further/crossing';
 import * as seesaw from './further/seesaw';
+import * as flowers from './further/flowers';
 import { drawObstacle } from './things';
 import type { Pose } from './hik';
 
@@ -44,6 +45,7 @@ export function bandB(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'trolley': trolley.draw(p.ctx, { ...base(p, o, e), ride: o.act > 0, roll: o.x, tip: o.tip }); return true;
     case 'crossing': crossing.draw(p.ctx, { ...base(p, o, e), light: o.light, change: o.change, car: o.car }); return true;
     case 'seesaw': seesawWithBin(p, o, e); return true;
+    case 'flowers': flowers.draw(p.ctx, { ...base(p, o, e), w: o.w, puff: o.puff, blown: o.blown }); return true;
     default: return false;
   }
 }

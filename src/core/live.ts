@@ -4,7 +4,8 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { lightAt, sitting, spraying } from './way';
-import { CROSSING, DOG, GATE, PIGEONS, PRAM, SEESAW, SKATE, SPRINKLER, TROLLEY } from './tuning';
+import { CROSSING, DOG, FLOWERS, GATE, PIGEONS, PRAM, SEESAW, SKATE, SPRINKLER, TROLLEY } from './tuning';
+import type { Knock } from './pace';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -65,6 +66,14 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
+/** Band B, a flower bed: is this the step in which the pollen has him? Then he is thrown back, there and then. The walk and the copy of him that looks ahead both ask here. */
+export function sneezes(q: Live, b: Body): boolean {
+  if (q.id !== 'flowers' || q.caught !== undefined || q.away || b.bed || b.nearly || b.x < q.x + FLOWERS.at) return false;
+  q.caught = 0; q.harmless = true; b.x -= FLOWERS.back;
+  return true;
+}
+/** Where he will be thrown back, for whoever reckons ahead from where he is now. */
+export const knocksAhead = (live: readonly Live[], x: number): Knock[] => live.filter(q => q.id === 'flowers' && q.caught === undefined && !q.away && q.x + FLOWERS.at > x).map(q => ({ x: q.x + FLOWERS.at, back: FLOWERS.back }));
 /** The cat is off: a loud hic, or somebody coming down on it. Nothing of it is in his way from now on. */
 export function scare(q: Live, emit: Emit): void { q.off = 0; q.lay = q.x; q.harmless = true; emit({ type: 'catOff' }); }
 export const bikeFlat = (q: Live, i: number): number => clamp(((q.caught ?? 0) - i * BIKES.apart) / BIKES.fall);
@@ -144,6 +153,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
     }
     case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
     case 'seesaw': if (q.off !== undefined) q.off += STEP; break; // since it went over
+    case 'flowers': if (q.caught !== undefined) q.caught += STEP; break; // since his sneeze
     case 'crossing': { // its round begins when he is so near, and from then on it keeps its own time. act: 0 green, 0.25 flashing, 0.5 red, 1 the car is across the pavement
       if (q.caught === undefined) { if (ahead > CROSSING.wakes) break; q.caught = 0; } else q.caught += STEP;
       const { red, warn, solid } = lightAt(q.beat ?? 0, q.caught), act = solid ? 1 : red ? 0.5 : warn !== undefined ? 0.25 : 0;
@@ -203,7 +213,7 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
 
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
-  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'pram') return undefined;
+  if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'pram' || q.id === 'flowers') return undefined;
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
   if (q.id === 'crossing') return q.act >= 1 && b.y < q.hi && b.x + BODY.half > q.x + CROSSING.at && b.x - BODY.half < q.x + CROSSING.at + CROSSING.wide ? 'body' : undefined; // only the bonnet, and only while it is there
@@ -227,7 +237,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

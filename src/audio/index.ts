@@ -37,7 +37,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
   gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
   crossing: [[0, 'bin', -1, 0.72], [0.1, 'tock', -5, 0.9]], // a bonnet
-  seesaw: [[0, 'plank', 0, 0.8], [0.12, 'tock', -5]],
+  seesaw: [[0, 'plank', 0, 0.8], [0.12, 'tock', -5]], flowers: [[0, 'flutter', -2]],
   trolley: [[0, 'bolt', 0, 1.4], [0.09, 'bolt', -5, 1.7], [0.2, 'tock', -6, 1.3]],
   pram: [[0.04, 'coo', 3, 1.45], [0.3, 'pane', -3], [0.43, 'pane', -6, 1.15], [0.58, 'pane', -8, 0.9]], // it is awake, and one window after the other goes up
 };
@@ -63,7 +63,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
-  gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'],
+  gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'], flowers: ['atchoo', 'flutter'],
 };
 const SNACKS: Record<PickupId, Name[]> = {
   water: ['glug'], boo: ['cloth', 'boo', 'proper', 'cshoe', 'gasp'], sandwich: ['sash', 'paper', 'splat', 'mmYes', 'mmHm', 'pop'],
@@ -314,6 +314,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       // The pedestrian light: when the green man begins to flash it ticks, quicker and quicker, and then an engine comes down the drive. One sound for the whole of it, so once a round
       case 'crossing': if (e.light === 'warn' && budget.fair('signal', 2.5)) hit('signal', T - 8, { pan: 0.35 }); break;
       case 'seesaw': hit('fling', T - 4, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); break; // the plank comes down, and a bin goes up and away
+      case 'sneeze': hit('atchoo', MIX.talk, { rate: 0.95 + 0.1 * rnd() }); break; // his own, once for each bed
       case 'pramStir': if (budget.fair('coo', 6)) hit('coo', T - 9, { pan: 0.3, rate: 0.96 + 0.08 * rnd() }); break; // the baby turns over: once, and small
       case 'catOff': if (budget.fair('mrow', 6)) hit('mrow', T - 3, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); break;
       case 'catKnock': hit(e.id === 'cone' ? 'tock' : 'bin', T - 7, { pan: 0.55, rate: e.id === 'cone' ? 0.8 : 0.9 }); if (budget.fair('prrt', 40)) hit('prrt', T - 8, a(0.6, { pan: 0.5 })); break;

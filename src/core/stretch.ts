@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { SPRINKLER, AGAIN, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
+import { DRAWBRIDGE, SPRINKLER, AGAIN, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -74,6 +74,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       const mover = RUNS[id]; if (mover) t.x += mover.startsAt / (walkSpeed(x) + mover.speed) * mover.speed;
       if (id === 'scaffold') { out.push(t, make('kerb', x + SCAFFOLD.low, { level: 'low' }), make('bin', x + SCAFFOLD.up, { level: 'up' })); x += t.w; continue; } // a road each, with something of its own on it
       if (id === 'boom') t.beat = look.kinder || Math.round(x) % 2 ? BOOM.beats.down : BOOM.beats.up; // the first is down
+      if (id === 'drawbridge') t.beat = DRAWBRIDGE.beats[look.kinder ? 0 : Math.round(x) % DRAWBRIDGE.beats.length]; // band G: the first is closing, and narrow when he is there
       if (id === 'beachball') t.tall = !look.kinder && Math.round(x) % 2 === 0; // the first is a low one
       out.push(t);
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));

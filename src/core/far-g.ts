@@ -3,7 +3,7 @@ import type { Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
 import type { GameEvent, ObstacleView } from '../contract';
-import { BODY, CRYSTAL, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
+import { BODY, CRYSTAL, DRAWBRIDGE, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
 
 type Emit = (e: GameEvent) => void;
 
@@ -24,7 +24,7 @@ export function tableAt(d: number): number {
 }
 /** How high over the street the ground is that he walks on, at x: for the eye, and for whatever is drawn where he is. The rules count from there. */
 export function raise(live: readonly Live[], x: number): number {
-  for (const q of live) if (q.id === 'wedding' && !q.away) { const y = tableAt(x - q.x); if (y) return y; }
+  for (const q of live) if (!q.away) { const y = q.id === 'wedding' ? tableAt(x - q.x) : q.id === 'drawbridge' && x > q.x - 1.3 && x < q.x + q.w + 1.3 ? halfAt(q.beat ?? 0, x - q.x) : 0; if (y) return y; }
   return 0;
 }
 /** Is he in the cake? */
@@ -70,4 +70,18 @@ export function comesOut(q: Live, b: Body): 'out' | 'door' | undefined {
 export function shopOf(q: Live, b: Body): NonNullable<ObstacleView['shop']> {
   const ahead = q.x - b.x - BODY.half, near = ahead < CRYSTAL.hears && ahead > 0;
   return { ring: near && b.holding && q.caught === undefined ? clamp(b.hold / CRYSTAL.trembles) : 0, broken: q.caught === undefined ? 0 : 1, out: q.off === undefined ? 0 : clamp(q.off / CRYSTAL.comes) * (q.stands ? 1 : 0.34) };
+}
+
+/** A drawbridge, when he is u metres along it (from its left bank; before it, less than 0): metres of water between the halves, its bell, and the boat. */
+export function bridgeAt(beat: number, u: number): NonNullable<ObstacleView['bridge']> {
+  const { wakes, pace, shut, moves, wide, warns, most } = DRAWBRIDGE, round = shut + 2 * moves + wide, p = (beat + Math.max(0, u + wakes) / pace) % round, open = shut + moves;
+  const gap = most * (p < shut ? 0 : p < open ? smooth((p - shut) / moves) : p < open + wide ? 1 : 1 - smooth((p - open - wide) / moves));
+  return { gap, warn: p < shut ? clamp((p - shut + warns) / warns) : 0, boat: p < shut ? undefined : (p - shut) / (round - shut) };
+}
+/** Is there water under his feet there? */
+export function overWater(beat: number, u: number): boolean { const { gap } = bridgeAt(beat, u); return Math.abs(u - DRAWBRIDGE.middle) < gap / 2 - 0.02; }
+/** How high the halves are, where he is: only for the eye. */
+function halfAt(beat: number, u: number): number {
+  const { gap } = bridgeAt(beat, u), { rise, half, middle } = DRAWBRIDGE;
+  return gap * rise * Math.max(0, 1 - Math.max(0, Math.abs(u - middle) - gap / 2) / half);
 }

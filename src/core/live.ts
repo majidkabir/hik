@@ -5,7 +5,7 @@ import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics'
 import { hangs, isPit, landedOn, type Thing } from './things';
 import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { ballY, boomAt, boomHits, elsewhere, shedHits } from './far-c';
-import { inTheCake, startled, stepSnail } from './far-g';
+import { bridgeAt, inTheCake, overWater, startled, stepSnail } from './far-g';
 import type { Knock } from './pace';
 import { ALARM, BAGS, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK, CRYSTAL, WEDDING } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
@@ -264,6 +264,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       break;
     }
     case 'alarm': if (q.caught !== undefined) { q.caught += STEP; q.act = clamp((ALARM.lasts - q.caught) / 0.3); } break; // band C: for as long as it goes on, and then it is sorry
+    case 'drawbridge': { const { warn } = bridgeAt(q.beat ?? 0, -ahead - BODY.half); if (warn && !q.act) emit({ type: 'thing', id: q.id, what: 'bell' }); q.act = warn; break; } // band G
     case 'crystal': if (q.caught !== undefined) q.caught += STEP; break; // band G: since the glass
     case 'wedding': q.act = clamp((WEDDING.rice - ahead) / 1.5) * clamp(1 + (ahead + 2.5) / 1.5); if (q.squash) q.squash = 0; break; // band G: rice, while he is on his way in
     case 'snail': stepSnail(q, front, emit); break; // band G
@@ -307,6 +308,7 @@ export function touch(q: Live, b: Body): Touch {
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
   if (q.id === 'trampoline' && shedHits(q, b)) return 'body';
   if (q.id === 'crystal' && !q.stands) return undefined; // band G: he is in his shop
+  if (q.id === 'drawbridge') return b.y <= 0 && !b.flying && overWater(q.beat ?? 0, b.x - q.x) ? 'body' : undefined;
   if (q.id === 'wedding') return inTheCake(q, b) ? 'body' : undefined; // band G: the rest of it he runs along
   if (b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w) return undefined;
   if (q.id === 'boom') return boomHits(q, b) ? 'body' : undefined;
@@ -329,13 +331,13 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
   if (elsewhere(q, b) || hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'lead' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
-  if (q.id === 'crystal' && !q.stands) return Infinity;
+  if (q.id === 'drawbridge' || (q.id === 'crystal' && !q.stands)) return Infinity;
   if (q.id === 'wedding') return b.x + BODY.half <= q.x + WEDDING.cake.at || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - WEDDING.cake.hi); // band G
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 
 export function fallKind(q: Live): FallKind {
-  if (isPit(q)) return 'out';
+  if (isPit(q) || q.id === 'drawbridge') return 'out';
   if (q.id === 'hammock') return 'woken';
   if (q.id === 'pram') return 'bonk'; // the baby is awake, and what it has to say knocks him over
   return hangs(q) || q.y > 0.05 || q.struck ? 'bonk' : 'trip';

@@ -148,6 +148,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   yesterday: { w: 0.5, lo: 0, hi: 1.2 }, // himself, a day ago. Nothing of him is in anybody's way
   torch: { w: 0.7, lo: 0, hi: 1.85 }, // the neighbour with his torch, at his gate. He stands beside the way; what matters is the light, in front of him (TORCH)
   crystal: { w: 0.6, lo: 0, hi: 1.25 }, // the shopkeeper, where he stands when he has come out. His shop is beside the way, and he is in it until something breaks (CRYSTAL)
+  drawbridge: { w: 4.6, lo: 0, hi: 0.05 }, // a canal, and a bridge of two halves over it. Only the open water between them is a hole (DRAWBRIDGE)
   snail: { w: 0.42, lo: 0, hi: 0.32 }, // it overtakes him. Nothing of it is in his way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -351,15 +352,23 @@ export const TORCH = { from: 4.2, to: 0.7, edge: 0.1, sweeps: 1.7, turns: 1.1 };
  * is not loud either. It is announced at the edge before anybody can be too loud for it (COMING_FAR). `trembles`: seconds of holding after which every piece in the window rings: that is the moment to let go.
  */
 export const CRYSTAL = { hears: 10.5, spare: 0.3, room: 4.2, comes: 0.5, trembles: 0.5, stands: 2.21 };
+/**
+ * A drawbridge: two halves over a canal, drawn back on their chains when a boat comes, so that there is open water in the middle, up to `most` metres of it. It goes its round by the metres that he walks, `pace` of them to a second (so that it is the same for everybody), from when he is
+ * `wakes` metres from the bank: `shut` seconds shut, `moves` seconds opening, `wide` seconds open, `moves` seconds closing. Its bell rings for the last `warns` seconds of being shut. `beats`: where in that it begins, so that when he is at the middle of it it is closing and narrow, wide open,
+ * opening, or shut. The middle of his feet counts, as for any hole. The halves tip up a little as they go, `rise` metres for a metre of water: only for the eye.
+ */
+export const DRAWBRIDGE = { wakes: 9, pace: 4.7, shut: 0.9, moves: 0.6, wide: 0.5, warns: 0.45, most: 2.4, middle: 2.3, half: 2.36, rise: 0.12, beats: [2.55, 1.95, 1.4, 0.65] as const };
 Object.assign(FRESH, {
   wedding: { from: 3000, first: 'wedding' },
   crystal: { from: 3080, first: 'crystal' },
+  drawbridge: { from: 3220, first: 'drawbridge' },
   snail: { from: 3290, first: 'snail' },
   torch: { from: 3360, first: 'torch' },
   yesterday: { from: 3430, first: 'yesterday' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 Object.assign(ROOM, {
   snail: { entry: 0.2, exit: 0.4 },
+  drawbridge: { entry: 0.5, exit: 0.4, trail: 0.6 },
   crystal: { entry: 0.5, exit: 0.5, lead: 2.4 },
   torch: { entry: 0.35, exit: 0.3, lead: 4.2 },
   yesterday: { entry: 0.3, exit: 0.3, trail: 4.5 },
@@ -367,7 +376,7 @@ Object.assign(ROOM, {
 } satisfies typeof ROOM);
 /** Band G: what never ends a walk, what he never bumps into, what is in nobody's way. */
 for (const id of ['yesterday', 'snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
-SOFT.push('torch'); COMING_FAR.torch = 0.9; COMING_FAR.crystal = 1.5; WORDED.push('crystal', 'torch', 'yesterday', 'wedding', 'snail');
+SOFT.push('torch'); COMING_FAR.torch = 0.9; COMING_FAR.crystal = 1.5; WORDED.push('drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail');
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */

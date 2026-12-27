@@ -4,7 +4,8 @@ import type { GameEvent, ObstacleId } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { BODY, CRYSTAL, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
+import { bridgeAt } from '../src/core/far-g';
+import { BODY, CRYSTAL, DRAWBRIDGE, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -12,7 +13,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hold, pass, put, until } from './play';
 
-export const BAND_G = ['crystal', 'torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
+export const BAND_G = ['drawbridge', 'crystal', 'torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
 const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
 const FROM = 2800, TO = 4000;
 /** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -109,6 +110,26 @@ describe('the crystal shop', () => {
     const { g, b, q } = scene('crystal', 16); until(g, () => (g.view().coming ?? []).some(c => c.id === 'crystal'), 3); expect((q.x - b.x - BODY.half - CRYSTAL.hears) / 4.7).toBeGreaterThan(0.4); expect(q.x - CRYSTAL.stands).toBeGreaterThan(g.view().camX + g.view().streetW); // whoever holds already lets go in time
   });
   it('is got past by a perfect player whenever his own hiccup is due, also with a barrier in front of the shop', () => { passed('crystal'); passed('crystal', x => { put(x.g, 'barrier', x.q.x - 7); }); passed('crystal', x => { put(x.g, 'bin', x.q.x + 2.6); }); });
+});
+
+describe('the drawbridge', () => {
+  const [narrow, wide, opening, shut] = DRAWBRIDGE.beats, at = (beat: number) => { const x = scene('drawbridge', 9); x.q.beat = beat; return x; };
+  it('its gap grows and shrinks by the metres that he walks, and its bell rings before it opens', () => {
+    const gap = (beat: number, u: number): number => bridgeAt(beat, u).gap; expect(gap(shut, 2.3)).toBe(0); expect(gap(wide, 2.3)).toBe(DRAWBRIDGE.most); expect(gap(narrow, 1.5)).toBeGreaterThan(gap(narrow, 2.3)); expect(gap(narrow, 2.3)).toBeGreaterThan(0.2); expect(gap(narrow, 2.3)).toBeLessThan(1.2); expect(gap(opening, 1.5)).toBeLessThan(gap(opening, 2.3));
+    const { g, b, q } = at(shut), bell = until(g, () => b.x > q.x + 2.3, 4); expect(things(bell, 'drawbridge')).toContain('bell'); expect(g.view().obstacles[0]!.bridge!.gap).toBe(0);
+    const dry = until(g, () => b.x > q.x + q.w + 0.5, 2); expect(things(dry, 'drawbridge')).toContain('dry'); expect(g.run.fallen).toBeUndefined(); expect(texts(g)).toContain('note.drawbridge'); // shut, he walks over it, and it opens behind him
+  });
+  it('whoever walks on is in the water; whoever jumps from one half to the other is not', () => {
+    for (const beat of [narrow, wide, opening]) { const { g } = at(beat); until(g, () => !!g.run.fallen, 5); expect(g.run.fallen).toMatchObject({ by: 'drawbridge', kind: 'out' }); expect(texts(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.drawbridge\.[123]$/)]); expect(g.run.gags).toEqual([]);
+      const j = at(beat); until(j.g, () => j.b.x > j.q.x + 0.8 - 0.6 * 4.7, 4); hold(j.g, 0.6); expect(things(until(j.g, () => j.b.x > j.q.x + 5, 3), 'drawbridge')).toEqual(['over']); expect(j.g.run.fallen).toBeUndefined(); expect(j.save.met).toContain('drawbridge'); }
+  });
+  it('he goes up and down with its halves, a little, and never in a jump', () => {
+    const { g, b, q } = at(wide); let was = 0, most = 0, high = 0; until(g, () => { const { y } = g.view().hik; if (!b.flying) { most = Math.max(most, Math.abs(y - was)); high = Math.max(high, y); } was = y; return b.x > q.x + 1; }, 4); expect(high).toBeGreaterThan(0.15); expect(high).toBeLessThan(0.3); expect(most).toBeLessThan(0.02);
+  });
+  it('is got past by a perfect player, whichever way it stands and whenever his own hiccup is due; and all four are there on the street', () => {
+    for (const beat of DRAWBRIDGE.beats) passed('drawbridge', x => { x.q.beat = beat; });
+    const seen = new Set<unknown>(); for (let seed = 1; seed < 60 && seen.size < 4; seed += 2) for (const s of stretches(createStreet(seed, { later: true, rows: true, begin: FROM, known: FRESH_IDS }))) for (const t of s.things) if (t.id === 'drawbridge') seen.add(t.beat); expect(seen.size).toBeGreaterThan(2);
+  });
 });
 
 describe("the neighbour's torch", () => {

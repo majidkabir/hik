@@ -11,7 +11,7 @@ import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLef
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { comesOut, inTheLight, raise, stepYesterday } from './far-g';
+import { bridgeAt, comesOut, inTheLight, raise, stepYesterday } from './far-g';
 import { freshFrom } from './stretch';
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
@@ -22,7 +22,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, SIZE, TORCH, WEDDING, YESTERDAY } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, DRAWBRIDGE, SIZE, TORCH, WEDDING, YESTERDAY } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -323,6 +323,10 @@ function beyond(run: Run, s: Session): void {
       const comes = comesOut(q, b); if (q.caught !== undefined && !q.called) { q.called = true; s.known.add(q.id); getToKnow(s, q.id); run.blame = { id: q.id, t: run.t }; }
       if (comes) s.emit({ type: 'thing', id: q.id, what: comes });
       if (q.passed) note(run, q.id);
+    }
+    if (q.id === 'drawbridge' && !q.away) { // was it in the air that he crossed the water?
+      const u = b.x - q.x; if (b.flying && !q.called && bridgeAt(q.beat ?? 0, u).gap > 0.2 && Math.abs(u - DRAWBRIDGE.middle) < 0.2) { q.called = true; did(run, s, q, 'over'); }
+      if (u > q.w && !q.caught) { q.caught = 1; if (!q.called) did(run, s, q, 'dry'); note(run, q.id); }
     }
     if (q.id === 'yesterday') { const what = stepYesterday(q, b, run.street.speed(b.x), run.lastWas); if (what === 'falls') did(run, s, q, what); else if (what) s.emit({ type: 'thing', id: q.id, what }); if (what === 'past') note(run, q.id); }
     if (q.id === 'wedding' && !q.away) { // along the table

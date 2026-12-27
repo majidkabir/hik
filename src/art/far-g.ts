@@ -1,5 +1,5 @@
 // Band G (3000 to 3500 m): the drawings of src/art/further/, given what the rules say (ObstacleView, HikView). Local units are centimetres, the origin is on the pavement at the front edge.
-import type { BandG, ObstacleView } from '../contract';
+import type { BandG, GameView, ObstacleView } from '../contract';
 import { canvas, type Pen, Shelf } from './pen';
 import type { Env } from './things';
 import { CRYSTAL } from '../core/tuning';
@@ -8,11 +8,13 @@ import { draw as wedding } from './further/wedding';
 import { draw as yesterday } from './further/yesterday';
 import { draw as torch } from './further/torch';
 import { draw as crystal } from './further/crystal';
+import { draw as drawbridge } from './further/drawbridge';
 import { draw as snail } from './further/snail';
 
 /** Width, underside and top, for the gallery and the stickers; and there: the middle and the width of the picture, in centimetres. */
 export const SIZE_G: Record<BandG, [number, number, number]> = {
   snail: [0.42, 0, 0.32],
+  drawbridge: [4.6, 0, 0.05],
   crystal: [0.6, 0, 1.25],
   torch: [0.7, 0, 1.85],
   yesterday: [0.5, 0, 1.2],
@@ -20,6 +22,7 @@ export const SIZE_G: Record<BandG, [number, number, number]> = {
 };
 export const STICKER_G: Record<BandG, [number, number]> = {
   snail: [21, 80],
+  drawbridge: [230, 640],
   crystal: [-100, 380],
   torch: [10, 330],
   yesterday: [25, 190],
@@ -47,7 +50,14 @@ export function bandG(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'yesterday': c.save(); c.translate(25, 0); yesterday(c, { ...b, ...o.pale }); c.restore(); return true;
     case 'torch': torch(c, { ...b, ...o.beam }); return true;
     case 'crystal': c.save(); c.translate(-CRYSTAL.stands * 100, 0); crystal(c, { ...b, ...o.shop }); c.restore(); return true;
+    case 'drawbridge': drawbridge(c, { ...b, ...o.bridge }); return true;
     case 'snail': snail(c, { ...b, pass: o.off ?? 0, shy: o.squash ?? 0 }); return true;
     default: return false;
   }
+}
+
+/** The hole that he fell into, if it was the water between the halves of a drawbridge. */
+export function waterOf(v: GameView): { x: number; w: number } | undefined {
+  const q = v.hik.fall?.by === 'drawbridge' ? v.obstacles.find((o) => o.id === 'drawbridge' && o.bridge && v.hik.x > o.x && v.hik.x < o.x + o.w) : undefined;
+  return q && { x: q.x + (q.w - q.bridge!.gap) / 2, w: q.bridge!.gap };
 }

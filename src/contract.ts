@@ -20,6 +20,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   ; // band C: 1500 to 1730 m
 /** Band G, 3000 to 3500 m (things-100.md, 66 to 73), a line each. */
 export type BandG =
+  | 'drawbridge'
   | 'crystal'
   | 'torch'
   | 'yesterday'
@@ -176,6 +177,8 @@ export interface ObstacleView {
   // torch: `beam`: where the light falls (metres from the front edge, minus is towards him), on 0..1 it is on him, ok 0..1 he looked as if nothing was the matter, not 0..1 he did not
   shop?: { ring: number; broken: number; out: number };
   // crystal: `shop`: ring 0..1 the pieces hear him holding, broken 0 or more pieces gone, out 0..1 the shopkeeper comes out (about 0.35: he stays in the door)
+  bridge?: { gap: number; warn: number; boat?: number };
+  // drawbridge: `bridge`: gap = metres of open water between its halves (in the middle), warn 0..1 it is about to move, boat 0..1 a tug on its way through
   // snail: `off` 0..1 it is level with him, and then past; `squash` 1..0 it is in its shell, because he hiccuped beside it
   // scaffold: `squash` 1..0 the planks give, `at` where. What stands on its deck has `y`
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
@@ -324,6 +327,7 @@ export type GameEvent =
    *  yesterday: 'walks', 'falls' (where the last walk ended), 'past'.
    *  torch: 'light' (it is on him), 'ok', 'not' (he hiccuped in it).
    *  crystal: 'glass' (a loud hic broke one), 'out' (the shopkeeper is on his way), 'door' (there was no time for that: he shouts from the door).
+   *  drawbridge: 'bell' (it is about to open), 'over' (he has jumped the water), 'dry' (he has walked across).
    *  snail: 'level' (it is beside him, and going past).
    *  scaffold: 'up', 'low' (which road he took), 'knock' (his hat on the planks), 'end'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.

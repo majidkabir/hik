@@ -10,7 +10,7 @@ const TALL: ReadonlySet<ObstacleId> = new Set(['bin', 'barrier', 'crossout', 'du
 const LOW: ReadonlySet<ObstacleId> = new Set(['lamp', 'hammock']);
 /** What the thing that gets out of his way is made of. */
 const MADE_OF: Record<ObstacleId, Name> = {
-  snail: 'paper', crystal: 'mmHm', torch: 'mmHm', yesterday: 'paper', wedding: 'cloth', // band G
+  snail: 'paper', drawbridge: 'sorryWood', crystal: 'mmHm', torch: 'mmHm', yesterday: 'paper', wedding: 'cloth', // band G
   kerb: 'sorryWood', bin: 'sorryBin', lamp: 'sorryLamp', washing: 'sorryWood', bikes: 'sorryIron', hammock: 'sorryWood',
   undrawn: 'paper', cone: 'sorryBin', barrier: 'sorryWood', crossout: 'stroke', ducks: 'quack', jogger: 'morning', cat: 'prrt', sprinkler: 'paper', skateboard: 'sorryWood', pigeons: 'flutter', dog: 'sorryWood', mattress: 'cloth', football: 'sorryWood', puddle: 'paper', cyclist: 'sorryIron', yawn: 'mmHm', hose: 'paper', parrot: 'flutter', cement: 'paper', newspaper: 'paper', squeak: 'paper', mower: 'sorryIron', letterbox: 'sorryIron', leaves: 'paper', kite: 'paper', cure: 'sorryWood', gate: 'sorryIron', pram: 'sorryWood', trolley: 'sorryIron', crossing: 'sorryIron', seesaw: 'sorryWood', flowers: 'flutter', watchman: 'sorryWood', sofa: 'sorryWood', lead: 'morning', alarm: 'sorryIron', beachball: 'cloth', boom: 'sorryIron', trampoline: 'cloth', balloons: 'cloth', underpass: 'paper', bags: 'mmHm', scaffold: 'sorryWood',
 };

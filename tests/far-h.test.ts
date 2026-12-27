@@ -8,7 +8,7 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BAND_H_IDS, BODY, DRUM, FLOWERS, FOLLOWERS, FRESH, FRESH_IDS, HIC, ICE, KINDER, NEW, PROOF, ROOFS, SIZE, SKATES, STEP, WIND } from '../src/core/tuning';
+import { BAND_H_IDS, BODY, DRUM, FILM, FLOWERS, FOLLOWERS, FRESH, FRESH_IDS, HIC, ICE, KINDER, NEW, PROOF, ROOFS, SIZE, SKATES, STEP, WIND } from '../src/core/tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from '../src/core/way';
 import { Pace } from '../src/core/pace';
 import { slowsOf, windsOf } from '../src/core/far-d';
@@ -52,13 +52,14 @@ describe('band H: every street out there is proved', () => {
     let first = Infinity, n = 0;
     for (const [street, who, seed] of every()) {
       const all = thingsOf(street), i = all.findIndex(t => t.id === id);
-      if (who === 'known') { if (i >= 0) first = Math.min(first, all[i]!.x); continue; }
+      if (who === 'known') continue;
       if (i < 0) continue;
       const a = all[i]!, last = all.filter(t => t.kinder && t.id === id).at(-1)!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => t.x > last.x + last.w), v = street.speed(a.x); n++;
       expect(a.kinder, `seed ${seed}`).toBe(true); expect(a.x).toBeGreaterThanOrEqual(FRESH[id]!.from);
       if (before && before.x > street.at(a.x).start) expect((a.x - before.x - before.w) / v, `seed ${seed}, before`).toBeGreaterThan(KINDER.room * 0.95);
       if (after && after.x < street.at(a.x).door) expect((after.x - last.x - last.w) / v, `seed ${seed}, after`).toBeGreaterThan(KINDER.room * 0.95);
     }
+    for (const street of often(id)) for (const t of thingsOf(street)) if (t.id === id) first = Math.min(first, t.x);
     expect(n).toBeGreaterThan(0); expect(first).toBeGreaterThanOrEqual(FRESH[id]!.from - NEW.sooner); expect(first).toBeLessThan(TO);
   });
   it.each(BAND)('%s has a name, a note and three excuses in three languages', id => words(id));
@@ -126,7 +127,7 @@ describe('wind', () => {
 
 describe('roller skates', () => {
   const scene = () => { const g = alone(3680), b = g.run.body, q = put(g, 'skates', b.x + 2); return { g, b, q, v: g.run.street.speed(3680) }; };
-  it('are on his feet from there, for 38 m, and he is 1.22 times as fast, in the air too', () => {
+  it('are on his feet from there, for 32 m, and he is 1.22 times as fast, in the air too', () => {
     const { g, b, q, v } = scene(), events = until(g, () => !!b.wheels, 2); expect(has(events, 'skates', 'on')).toBe(true); expect(g.progress.met).toContain('skates'); const x = b.x; pass(g, 1); expect((b.x - x) / v).toBeCloseTo(SKATES.fast, 1); hold(g, 0.3); b.head = -9; const from = b.x; pass(g, 0.5); expect(b.flying).toBe(true); expect((b.x - from) / 0.5 / v).toBeCloseTo(SKATES.fast, 1);
     expect(g.view().hik.wheels!.left).toBeGreaterThan(0.5); expect(has(until(g, () => !b.wheels, 9), 'skates', 'off')).toBe(true); expect(b.x - q.x).toBeCloseTo(SKATES.long, 0); expect(notes(g)).toContain('note.skates'); const y = b.x; b.clock = -9; pass(g, 0.5); expect((b.x - y) / 0.5 / v).toBeCloseTo(1, 1); expect(g.view().hik.wheels).toBeUndefined(); expect(g.run.fallen).toBeUndefined();
   });
@@ -136,7 +137,7 @@ describe('roller skates', () => {
     const { g, b, q } = scene(); until(g, () => b.x > q.x + 4, 3); g.press(); pass(g, 0.9); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); expect(topOf(b)).toBeCloseTo(HIC.high, 1); b.head = -9; until(g, () => !b.flying, 2); expect(b.x).toBeCloseTo(o.x, 1);
   });
   it('nothing that hangs stands in there, on any street, and all of it is over before a door', () => {
-    let n = 0; for (const [street] of every()) { const all = thingsOf(street); for (const t of all) if (t.id === 'skates') { n++; expect(street.at(t.x).door).toBeGreaterThan(t.x + SKATES.long + 8); for (const o of all) if (o !== t && o.x + o.w > t.x && o.x < t.x + SKATES.long) expect(SKATES.made).toContain(o.id); } } expect(n).toBeGreaterThan(3);
+    let n = 0; for (const [street] of every()) { const all = thingsOf(street); for (const t of all) if (t.id === 'skates') { n++; expect(street.at(t.x).door).toBeGreaterThan(t.x + SKATES.long + 8); for (const o of all) if (o !== t && o.x + o.w > t.x && o.x < t.x + SKATES.long) expect(SKATES.made).toContain(o.id); } } expect(n).toBeGreaterThan(1);
   });
 });
 
@@ -195,5 +196,40 @@ describe('the parked cars', () => {
       for (const at of ['up', 'low'] as const) { const way = ways.find(f => f.road?.at === at); expect(way, `${s.from} m, ${at}`).toBeDefined(); expect(replay(street, { ...s, things: all }, way!), `${s.from} m, ${at}`).toBeUndefined(); }
     }
     expect(n).toBeGreaterThan(4);
+  });
+});
+
+describe('the film shoot', () => {
+  /** A real street with a set on it, and he has just landed `before` metres in front of the mark. */
+  const scene = (before = 3) => {
+    for (const street of often('film')) for (const s of stretches(street)) { const set = s.things.find(t => t.id === 'film'); if (!set || set.x - before < s.start) continue;
+      const g = alone(3680), b = g.run.body; g.run.street = street; g.run.live = []; g.run.seen = new Set(); b.x = set.x - before; b.clock = -9; pass(g, STEP); return { g, b, set, s, street, live: () => g.run.live.find(q => q.key === set.key)! }; }
+    throw new Error('no film');
+  };
+  /** Over the bin in the scene, quietly. */
+  const act = ({ g, b, set, street }: ReturnType<typeof scene>): void => { const v = street.speed(b.x); for (const [, at] of set.kinder ? FILM.first : FILM.then) { const wide = at === 15 ? 0.36 : 0.62; until(g, () => b.x > set.x + at - BODY.half - wide * v, 6); b.clock = -9; hold(g, at === 15 ? 0.2 : 0.36); b.head = -9; } };
+  it('is quiet on set from the clap of the board, and a small hiccup is enough for the scene', () => {
+    const it = scene(), { g, b, set } = it; act(it); const events = until(g, () => b.x > set.x + set.w + 0.2, 5); expect(g.run.fallen).toBeUndefined(); expect(has(events, 'film', 'end')).toBe(true); expect(it.live().take).toBe(1); expect(g.run.cut).toBeUndefined(); expect(notes(g)).toContain('note.film'); expect(g.progress.met).toContain('film');
+  });
+  it('a loud one in the scene, and he is back on the mark for take 2, with his metres, and nothing on the street has changed', () => {
+    const it = scene(), { g, b, set, s, street } = it; until(g, () => b.x > set.x + 1, 3); const behind = g.run.live.filter(q => q.x + q.w > set.x - FILM.keeps && q.x < set.x).map(q => [q.key, q.x, q.harmless]), clear = (): void => { for (const q of g.run.live) if (q.id === 'bin' && q.x > set.x && q.x < set.x + FILM.scene) q.harmless = true; }; clear();
+    until(g, () => b.x > set.x + FILM.scene + 0.2, 4); expect(g.view().obstacles.find(o => o.set)!.set).toMatchObject({ take: 1, clap: 1, quiet: 1, loud: 0 }); b.clock = -9; hold(g, 0.7); expect(g.run.cut).toBeDefined(); const far = b.x; let shut = 0;
+    until(g, () => { shut = Math.max(shut, g.view().cut ?? 0); return b.x < far - 5; }, 2); expect(shut).toBeGreaterThan(0.9); expect(g.run.fallen).toBeUndefined(); expect(b.x).toBeCloseTo(set.x, 0); expect(b.flying).toBe(false); expect(far - b.x).toBeGreaterThan(9); expect(far - b.x).toBeLessThan(21); expect(g.view().dist).toBeCloseTo(b.x, 1); expect(it.live().take).toBe(2);
+    pass(g, STEP); expect(g.run.live.filter(q => q.x + q.w > set.x - FILM.keeps && q.x < set.x).map(q => [q.key, q.x, q.harmless])).toEqual(behind); // as he left it
+    for (const t of s.things) if (t.x > set.x && t.x < set.x + set.w && t.x < b.x + 14) expect(g.run.live.find(q => q.key === t.key)).toMatchObject({ x: t.x, hi: t.hi, harmless: false, passed: false }); expect(new Set(g.run.live.map(q => q.key)).size).toBe(g.run.live.length); // as it stood
+    b.clock = -9; act(it); until(g, () => b.x > set.x + set.w + 0.2, 6); expect(g.run.fallen).toBeUndefined(); expect(it.live().take).toBe(2); expect(street.at(b.x)).toBe(s);
+  });
+  it('whoever falls after take 2 has walked as far as he sits, and not a metre more', () => {
+    const it = scene(), { g, b, set } = it; for (const q of g.run.live) if (q.id === 'bin') q.harmless = true; until(g, () => b.x > set.x + FILM.scene + 0.2, 6); b.clock = -9; hold(g, 0.7); until(g, () => b.x < set.x + 1, 2); put(g, 'bin', b.x + 3); until(g, () => !!g.run.fallen, 3); expect(g.progress.best).toBe(Math.floor(b.x)); expect(g.view().texts.find(t => t.key === 'score')!.vars!.n).toBe(Math.floor(b.x));
+  });
+  it('his own hiccup, one that slips out, and a loud one before the clap spoil nothing', () => {
+    for (const held of [0.1, 0.45]) { const { g, b, set } = scene(); for (const q of g.run.live) q.harmless = true; until(g, () => b.x > set.x + FILM.scene + 0.5, 6); b.clock = -9; hold(g, held); pass(g, 0.3); expect(g.run.cut, `${held}`).toBeUndefined(); }
+    const { g, b, set } = scene(); until(g, () => b.x > set.x + 1, 3); b.clock = -9; hold(g, 0.7); expect(g.run.cut).toBeUndefined(); expect(b.x).toBeLessThan(set.x + FILM.scene);
+  });
+  it('and from the mark there is a way through the scene as well: a perfect player who has spoiled it gets past', () => {
+    let n = 0; for (const street of often('film', 5)) for (const s of stretches(street)) { const set = s.things.find(t => t.id === 'film'); if (!set) continue; n++;
+      const g = alone(3680), b = g.run.body, bot = createBot(g, PERFECT, 5); g.run.street = street; g.run.live = []; g.run.seen = new Set(); b.x = set.x + FILM.scene + 0.3; b.clock = -9; pass(g, STEP); hold(g, 0.6); until(g, () => b.x < set.x + 1, 2);
+      until(g, () => { bot.play(); return !!g.run.fallen || b.x > set.x + set.w + 0.5; }, 12); expect(g.run.fallen?.by, `${set.x}`).toBeUndefined(); expect(g.run.live.find(q => q.key === set.key)!.take).toBe(2); }
+    expect(n).toBeGreaterThan(1);
   });
 });

@@ -14,7 +14,7 @@ import { hatThief, onBoard } from './further';
 import { alarmSign, bellSign, bunchOf, floating, laden, shopping, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { inCart, onTheSofa, withHim } from './further-b';
 import { fogOver, inTheBus } from './further-e';
-import { onWheels, skatesOn, train } from './further-h';
+import { clapper, onWheels, skatesOn, train } from './further-h';
 import { leavesOver, shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
@@ -165,6 +165,7 @@ export function createArt(): Art {
         ctx.globalAlpha = 1;
       });
       if (ob.nearly?.id === 'duckling' && (ob.nearly.after ?? ob.nearly.p - 1) > -0.6 && (ob.nearly.after ?? 0) < 0.8) say(ctx, o.tr('duckSays'), Math.min(x + 0.35 * ppm, sx(cam, h.x) - 0.92 * ppm), gy(ob.x) - 0.86 * ppm, 23 * (o.w / 390), o.w);
+      if (ob.set && ob.set.clap > 0 && !ob.set.loud && v.boo < 0.5) say(ctx, o.tr('filmQuiet'), x + 0.9 * ppm, gy(ob.x) - 1.75 * ppm, 21 * (o.w / 390), o.w); // band H
       if ((ob.id === 'jogger' || ob.id === 'lead') && ob.ghost === undefined && !(ob.nearly && ob.nearly.p < 1) && Math.abs(ob.x - h.x) < 3.4 && v.boo < 0.5) say(ctx, o.tr('joggerSays'), ob.id === 'lead' ? x + w * 0.88 : x + w / 2, gy(ob.x) - 1.62 * ppm, 21 * (o.w / 390), o.w);
     };
     if (v.rare?.id === 'friend' && !(v.house && (v.house.phase === 'tag' || v.house.phase === 'done'))) atM(v.rare.x, 0, () => { const f = (): void => sleepwalker(p, v, lw, still); twice(lookAt(sx(cam, v.rare!.x)), true, 61 + step, f); });
@@ -276,6 +277,7 @@ export function createArt(): Art {
     }
     if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));
     if (v.slip) carried(ctx, p, cam, v, o.safeTop, o.tr, lookAt); // the excuse that nobody had time to read (slip.ts)
+    if (v.cut && !h.fall) clapper(ctx, o.w, o.h, v.cut); // band H: take 2
     if (v.leaves !== undefined && !h.fall) leavesOver(ctx, o.w, o.h, v.leaves, v.t, still); // band B: he is in the wheelbarrow, and for a second so are we
     ctx.restore();
   }

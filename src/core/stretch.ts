@@ -11,9 +11,9 @@ import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
 import { BUCKET, FOG, SWING, THROWS } from './tuning';
 import { steamBeat } from './far-e';
-import { STEAM, DOG, LONG, LONG_ROOM, SPRINKLER, DRONE, ROOFS, AGAIN, GARAGE, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
+import { STEAM, DOG, LONG, LONG_ROOM, SPRINKLER, DRONE, FILM, ROOFS, AGAIN, GARAGE, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
 import { slowsOf, windsOf } from './far-d';
-import { longOf, madeAt, paceAt } from './band-h';
+import { longOf, madeAt, oftener, paceAt } from './band-h';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -87,6 +87,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       if (id === 'beachball') t.tall = !look.kinder && Math.round(x) % 2 === 0; // the first is a low one
       out.push(t);
       if (id === 'drone' && !look.kinder) for (const part of DRONE.kerbs) out.push(make('kerb', x + part * t.w)); // band D: under its parcel, for whoever knows it
+      if (id === 'film') for (const [what, at] of look.kinder ? FILM.first : FILM.then) out.push(make(what, x + at, what === 'undrawn' ? { w: SIZE.undrawn.w } : {})); // band H: what he has to get over, quietly
       if (id === 'fog') for (const [what, at] of look.kinder ? FOG.first : FOG.then) out.push(make(what, x + at, { misty: true })); // band D: what is in it
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
       x += t.w + (b.gaps[i] ?? 0) * speed;
@@ -114,6 +115,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       if (!ways.length) { if (beds) pace.setKnocks(knocks(s.things)); if (list.some(t => t.id === 'underpass')) pace.tunnels.pop(); if (list.some(t => t.id === 'bags')) pace.loads.pop(); if (blows) pace.winds = windsOf(s.things); if (climbs) pace.setSlows(slowsOf(s.things)); return false; }
     }
     if (list.some(t => t.id === 'scaffold' || t.id === 'roofs') && !(['up', 'low'] as const).every(at => ways.some(f => f.road?.at === at))) return false; // band C: both roads, or none
+    const set = list.find(t => t.id === 'film'); // band H: and once more from the mark, for whoever is sent back to it
+    if (set) { const again = new Pace(set.x, speedOn(zones)); let two = [startFoothold(0)], m: Meeting[] = []; for (const t of list) { m = [...m.slice(-3), meet(again, t)]; two = spread(two.flatMap(f => past(again, m, f, PROOF.margin))); yield; } if (!two.length) return false; }
     s.ways = ways; near = n; s.things.push(...list);
     return true;
   }
@@ -127,7 +130,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const fresh = (): Pick[] => {
     const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = Math.floor(back * 7);
     const often = (id: ObstacleId): number => o.stood?.filter(q => q === id).length ?? 0, inTurn = old.map((_, i) => old[(turn + i) % old.length]!), shown = inTurn.sort((a, b) => often(a) - often(b)).slice(0, NEW.most); // version 1.5: of those that he knows, so many are on offer at a time: those that have stood least on this street, and among equals in turn, by where he is, so that those at the end of the list come as often as those at the beginning
-    return here.filter(id => unmet.includes(id) || shown.includes(id)).flatMap(id => [firstOf(id), ...(unmet.includes(id) ? [] : FRESH[id]!.then ?? [])]).filter(p => !(p.startsWith('letterbox') && p.includes('cone')) || spot.place === NEW.cones); // band B: cones stand where the street is made of them
+    return here.filter(id => unmet.includes(id) || shown.includes(id)).flatMap(id => [...Array<Pick>(oftener(id)).fill(firstOf(id)), ...(unmet.includes(id) ? [] : FRESH[id]!.then ?? [])]).filter(p => !(p.startsWith('letterbox') && p.includes('cone')) || spot.place === NEW.cones); // band B: cones stand where the street is made of them
   };
   const below = (x = back): boolean => pace.tunnels.some(m => x > m - 1 && x < m + UNDERPASS.long + v()); // in there, or where an echo may still come
   /** Band H: a piece of street with a law of its own, and what may stand in it. */

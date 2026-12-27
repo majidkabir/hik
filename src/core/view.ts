@@ -9,7 +9,7 @@ import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf, fogView } from './band-d';
 import { doorAt, doorsAt, rampY, steamAt } from './far-e';
-import { carViews, trainView, viewH, wheelsView, windViews } from './far-h';
+import { carViews, cutView, trainView, viewH, wheelsView, windViews } from './far-h';
 import { bucketAt, lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
@@ -39,7 +39,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
     texts: run.texts.filter(t => t.from === undefined && (!run.thumb || t.style !== 'place')).map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
-    fog: fogView(run, x),
+    fog: fogView(run, x), cut: cutView(run),
     leaves: run.leaves ? 1 - run.leaves / LEAVES.blind : undefined,
     boo: lifted, hitStop: run.fallen ? (run.fallen.kind === 'out' ? Math.max(0, run.fallen.t - NEARLY.looks) : run.fallen.t) : 0, // the pencil waits until he has understood
     slopeAt: street.ground,
@@ -204,7 +204,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'bus' ? doorsAt(q.caught) : {}),
     ...(q.id === 'drone' ? { ...droneView(q, body.x, run.street.speed(body.x)), bonk: fallen?.by === 'drone' ? clamp(1 - fallen.t / DRONE.bonk) : undefined } : {}),
     ...(q.id === 'garage' ? { roll: doorAt(q.beat ?? 0, q.caught ?? 0) } : {}),
-    ...viewH(q), // band H
+    ...viewH(q, body.x), // band H
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.id === 'roofs') return carViews(real, q, run, x);

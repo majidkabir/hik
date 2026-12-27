@@ -13,6 +13,8 @@ export const WIND_LONG = 2 * WIND.half + WIND.dead;
 /** A thing of this band that is a piece of street: how much of it, and what may stand in there. */
 const STREETS: Partial<Record<ObstacleId, { long: number; made: ObstacleId[] }>> = { wind: { long: WIND_LONG, made: WIND.made }, skates: { long: SKATES.long, made: SKATES.made } };
 export const longOf = (id: ObstacleId): number => STREETS[id]?.long ?? 0;
+/** How many lots it has in the draw. What needs so much room has it only seldom, and would hardly ever come otherwise. */
+export const oftener = (id: ObstacleId): number => (id in STREETS || id === 'film' ? 3 : 1);
 /** What may stand at x, if that is in one of them, or a moment behind it. */
 export function madeAt(things: readonly Stood[], x: number, after: number): ObstacleId[] | undefined {
   const q = things.find(t => t.id in STREETS && x > t.x - 1 && x < t.x + STREETS[t.id]!.long + after);

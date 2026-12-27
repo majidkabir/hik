@@ -15,7 +15,7 @@ import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepBoy, stepFog } from './band-d';
-import { heardH, passedH, stepH } from './far-h';
+import { heardH, onSet, passedH, stepH } from './far-h';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
 import { hushed, snaps, stepDuckling, stepStairs, stepWind } from './far-d';
@@ -159,7 +159,7 @@ function comeAlive(run: Run): void {
     for (const t of stretch.things) if (t.x < edge && !seen.has(t.key)) { seen.add(t.key); run.live.push(wake(t)); }
     for (const t of stretch.treats) if (t.x < edge && !seen.has(t.key)) { seen.add(t.key); run.snacks.push({ ...t, wasX: t.x, wasY: t.y, t: 0, taken: 0 }); }
   }
-  run.live = run.live.filter(q => !gone(q, left));
+  run.live = run.live.filter(q => !gone(q, left) || onSet(run, q));
   run.snacks = run.snacks.filter(q => q.x > left - ALIVE.behind && q.taken < 1);
   run.texts = run.texts.filter(t => (t.still === undefined ? t.x > left - TEXT.stays : t.still < 1));
   for (const t of run.texts) {
@@ -206,7 +206,7 @@ function takeSnacks(run: Run, s: Session): void {
 
 function meetThings(run: Run, s: Session): void {
   const b = run.body;
-  if (b.nearly) return; // enough has happened to him
+  if (b.nearly || run.cut) return; // enough has happened to him
   const lid = lidUnder(run.live, b);
   if (lid?.id === 'trampoline') { throwHigh(b, lid.hi); lid.harmless = true; lid.nearest = 9; lid.squash = STEP; lid.at = b.x - lid.x; run.dropping = false; did(run, s, lid, 'throw'); say(run, 'note', 'note.trampoline', b.x + airTime(TRAMPOLINE.throws) * run.street.speed(b.x) + TEXT.ahead); } // band C
   else if (lid) bounce(run, s, lid);

@@ -174,6 +174,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   drum: { w: 3.2, lo: 0, hi: 0.52 }, // a big drum, skin up. He comes down on it from above; its side is in the way (DRUM)
   wind: { w: 0.4, lo: 0, hi: 2.9 }, // a pole with flags on it, beside the way. Where it blows: WIND
   roofs: { w: 12, lo: 0, hi: 1.35 }, // three parked cars, nose to tail, beside the way: a second road over their tops. Nothing of them is in the way (ROOFS)
+  film: { w: 20, lo: 0, hi: 0.05 }, // a film set, from the mark where a take begins to the end of the scene. Nothing of it is solid: the crew stand beside the way (FILM)
   skates: { w: 0.8, lo: 0, hi: 0.3 }, // a pair of roller skates that cannot stand still. Nothing of them is in the way: he has them on (SKATES)
   icecream: { w: 3.4, lo: 0, hi: 2.95 }, // the ice-cream van. It rolls along on the houses' side: nothing of it is in the way (ICE)
   followers: { w: 0.65, lo: 0, hi: 0.7 }, // a cat that sits beside the way and looks at him. Nothing of it is in the way: FOLLOWERS
@@ -382,6 +383,7 @@ export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
   followers: { from: 3780, first: 'followers' },
   icecream: { from: 3850, first: 'icecream' },
   skates: { from: 3920, first: 'skates' },
+  film: { from: 3990, first: 'film' },
 };
 Object.assign(FRESH, BAND_H);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -763,12 +765,13 @@ export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls:
 /** Band H, from 3570 m (far-h.ts). Each is added to the lists above here, so that the bands do not write in each other's lines. */
 export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];
 WORDED.push(...BAND_H_IDS);
-HARMLESS.push('followers', 'icecream', 'wind', 'skates', 'roofs'); SOFT.push('followers', 'icecream', 'wind', 'skates', 'roofs'); NOBODYS.push('followers', 'icecream', 'wind', 'skates');
+HARMLESS.push('followers', 'icecream', 'wind', 'skates', 'roofs', 'film'); SOFT.push('followers', 'icecream', 'wind', 'skates', 'roofs', 'film'); NOBODYS.push('followers', 'icecream', 'wind', 'skates');
 Object.assign(ROOM, {
   drum: { entry: 0.6, exit: 1.2 }, // behind it: the highest that it throws him
   wind: { entry: 0.5, exit: 0.3 },
   skates: { entry: 0.4, exit: 0.4 },
   roofs: { entry: 0.8, exit: 0.5 },
+  film: { entry: 0.4, exit: 0.5 },
   followers: { entry: 0.3, exit: 0.3 },
   icecream: { entry: 0.3, exit: 0.2, lead: 3, trail: 10 }, // for as long as it plays
 } satisfies typeof ROOM);
@@ -790,11 +793,11 @@ export const ICE = { from: 4.4, first: 1, beat: 0.82, notes: 4, near: 0.16, ends
  */
 export const WIND = { half: 12, dead: 2, head: 0.7, tail: 1.3, end: 4, made: ['kerb', 'bin', 'lamp', 'cone', 'undrawn', 'barrier'] as ObstacleId[] };
 /**
- * 79, from 3920 m. A pair of roller skates on the pavement. He has them on from there, on his feet or in the air (they come after him, and are under him when he lands), for `long` metres of street, 6.6 seconds: `fast` times as fast, and he cannot bend his knees.
+ * 79, from 3920 m. A pair of roller skates on the pavement. He has them on from there, on his feet or in the air (they come after him, and are under him when he lands), for `long` metres of street, 5.6 seconds: `fast` times as fast, and he cannot bend his knees.
  * A finger loads as ever; it only does not make him any smaller. So nothing that hangs stands in there, only `made`, one thing at a time, all of it behind him well before a gate. Then they roll off by themselves (`rolls` seconds of that).
  * How fast he is depends on where he is and on nothing else, so the way-finder knows it (slowsOf). `h`: how high he stands on them, for the eye.
  */
-export const SKATES = { long: 38, fast: 1.22, h: 0.09, rolls: 0.7, made: ['kerb', 'bin', 'cone', 'undrawn', 'barrier', 'crossout'] as ObstacleId[] };
+export const SKATES = { long: 32, fast: 1.22, h: 0.09, rolls: 0.7, made: ['kerb', 'bin', 'cone', 'undrawn', 'barrier', 'crossout'] as ObstacleId[] };
 /**
  * 74, from 3570 m. A big drum, skin up. Its side is as solid as a kerbstone of 0.52 m; whoever comes down on it from above (a whole foot on the edge counts) is on it, and it carries him from star to star (`stars`, metres from its front edge) at `pace` of his own,
  * in the air over it too: half a second from each to the next. Each landing on a star is a beat. A finger that comes down at most `early` seconds before a beat, or `late` seconds after it, is on it, and every bounce after that is higher; one at any other moment spoils that beat, so hammering does not help.
@@ -808,3 +811,10 @@ OWN_RULE.push('drum'); THROWS.push('drum'); BAND_B.push('drum');
  * Below there is a bin to hop and a kerb (`low`). What stands on the one road is in nobody's way on the other. The way-finder proves both, and wants `sure` metres of air over the bonnet. `press`: seconds that a car dips under him, for the eye.
  */
 export const ROOFS = { long: 4, cars: 3, bonnet: 0.75, roof: 1.35, grace: 0.45, sure: 0.12, lamps: [5.3, 6.4] as const, low: [['bin', 4.6], ['kerb', 9]] as [ObstacleId, number][], press: 0.4 };
+/**
+ * 80, from 3990 m. A film is being shot in the street. The set is SIZE.film.w metres long: first the mark where a take begins, then a piece of ordinary street, and from `scene` metres on the scene, up to the end, with the crew at `crew`. The board shuts as he comes to it (`claps` metres), and then it is quiet on set.
+ * A hiccup as loud as startles a lamp post anywhere in the scene spoils the take: nothing can stop him any more, and `cut` seconds later he is back on the mark, 9 to 20 m back, on his feet and with his hiccup before him, and the board says take 2 (and 3). His metres go back with him: what he has walked is where he is.
+ * What stands on the set stands there again as it stood, and what is behind the mark is as he left it. In the scene there is a small hole in the pavement (1.2 m), that any hiccup is enough for: `first`; and `then`, once he knows it, a bin on the way there, before it is quiet. (A bin in the scene itself would want a hiccup that is loud when a thumb is 0.05 s late.) The way-finder proves both: the way there, and the same again from the mark. `wipes`: seconds of the cut, for the eye.
+ */
+export const FILM = { scene: 9, crew: 11, claps: 1.6, cut: 0.8, wipes: 0.16, keeps: 3, first: [['undrawn', 15]] as [ObstacleId, number][], then: [['bin', 4], ['undrawn', 15]] as [ObstacleId, number][] };
+LONG.push('film');

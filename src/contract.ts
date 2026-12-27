@@ -17,7 +17,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'bags'
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' | 'followers' | 'icecream' | 'wind' | 'skates' | 'drum' | 'roofs'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' | 'followers' | 'icecream' | 'wind' | 'skates' | 'drum' | 'roofs' | 'film'; // band D, from 2050 m
 export type Follower = 'cat' | 'duckling' | 'snail'; // band H
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
@@ -209,6 +209,7 @@ export interface ObstacleView {
   gale?: { blows: number; turn?: number; len?: number }; // wind: -1 against him, 1 from behind. A pole with flags, or (`len`) so many metres of the wind itself. turn: 0..1 it is about to turn
   rolls?: number;        // skates: 0..1 through rolling on without him. Not there: they stand there and wait for somebody
   skin?: { spot: 0 | 1 | 2; hit: number; level: number; done: number }; // drum: the star that he was on last, 0..1 through that landing, 0..3 beats that he was on, 0..3 stars behind him
+  set?: { take: number; clap: number; quiet: number; loud: number }; // film: the number on the board; 0..1 it shuts; 0..1 the scene runs; 0..1 he has spoiled it
   deck?: number;         // a lamp post beside the parked cars: how high the road is that it bends down over. `lo` is its underside, from the pavement
   parked?: { kind: 0 | 1 | 2; awake: number; press: number; at: number }; // roofs: one of three parked cars. awake 0..1: he is on it; press 0..1: it dips under him, `at` metres along it
   tune?: { note?: 0 | 1 | 2 | 3; beat: number; hit: number; roll: number }; // icecream: the note that sounds, 0..1 through its beat, a bit (1, 2, 4, 8) for each that he was on, and how far its wheels have turned, radians
@@ -259,6 +260,7 @@ export interface PavementText { key: string; vars?: Record<string, string | numb
 }
 
 export interface GameView {
+  cut?: number;            // band H: 0..1..0, the page shuts like a clapperboard while he is put back to the beginning of a film scene
   leaves?: number;         // band B: 0..1 through the second in which leaves lie over the whole picture (0: all of them, 1: the last have slid off)
   told?: Told;             // from the fall on
   beat?: { n: number; since?: number }; // somebody else got so many metres (?beat=397, src/app/beat.ts): a flag stands there. since: seconds since he passed it, once

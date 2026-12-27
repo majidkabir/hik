@@ -83,6 +83,11 @@ import * as owl from './owl';
 import * as cold from './cold';
 import * as scarecrow from './scarecrow';
 import * as queue from './queue';
+import * as statue from './statue';
+import * as lampsabed from './lampsabed';
+import * as moon from './moon';
+import * as hand from './hand';
+import * as eraser from './eraser';
 import { cone, jogger } from '../things';
 import type { ObstacleView } from '../../contract';
 import { start } from './kit';
@@ -175,6 +180,11 @@ export const THINGS: Record<string, Thing> = {
   cold: thing(cold.draw, [{ name: 'the corner', s: { t: 0.7 }, w: 1.6, x: 1.2, up: 3, key: true }, { name: 'it has him', s: { t: 0.9, reach: 1 }, w: 1.6, x: 2.2, up: 3 }, { name: 'breath 1', s: { t: 0.7, mode: 'breath', n: 1, k: 0.4 }, w: 0.9, x: 0.4, up: 1.2 }, { name: 'breath 2', s: { t: 0.7, mode: 'breath', n: 2, k: 0.5 }, w: 0.9, x: 0.4, up: 1.2 }, { name: 'breath 3: two in it', s: { t: 0.7, mode: 'breath', n: 3, k: 0.6 }, w: 0.9, x: 0.4, up: 1.2, key: true }, { name: 'burst', s: { t: 0.7, mode: 'breath', n: 3, k: 0.7, burst: 1 }, w: 1.1, x: 0.4, up: 1.4 }]),
   scarecrow: thing(scarecrow.draw, [{ name: 'in the garden', s: { t: 0.7 }, w: 0.9, x: 1.4, up: 2.7, key: true }, { name: 'a neighbour greets it', s: { t: 0.9, greet: 1, says: 'Evening, Hik!' }, w: 0.9, x: 3.2, up: 2.9, key: true }]),
   queue: thing(queue.draw, [{ name: '0: the paper', s: { t: 0.7, n: 0 }, w: 0.6, x: 0.3, key: true }, { name: '1', s: { t: 0.7, n: 1 }, w: 0.6, x: 0.2 }, { name: '2', s: { t: 0.7, n: 2 }, w: 0.6, x: 0.2, key: true }, { name: '3', s: { t: 0.7, n: 3 }, w: 0.6, x: 0.2 }, { name: '4', s: { t: 0.7, n: 4 }, w: 0.6, x: 0.2 }, { name: '5', s: { t: 0.7, n: 5 }, w: 0.6, x: 0.2 }, { name: 'the door', s: { t: 0.7, n: 'door', open: 1 }, w: 1.4, x: 0.6, up: 2.7, key: true }, { name: '0 he joined', s: { t: 0.7, n: 0, join: 1 }, w: 0.6, x: 0.5 }, { name: '1 tut', s: { t: 0.7, n: 1, tut: 1 }, w: 0.6, x: 0.5 }, { name: '4 tut', s: { t: 0.7, n: 4, tut: 1 }, w: 0.6, x: 0.5, key: true }, { name: '3 steps up', s: { t: 0.7, n: 3, step: 0.5 }, w: 0.6, x: 0.3 }]),
+  statue: thing(statue.draw, [{ name: 'at 5000 m: 1 m', s: { t: 0.7, h: 1 }, w: 0.9, x: 0.5, key: true }, { name: 'he hops it', s: { t: 0.72, h: 1, scare: 0.8 }, w: 0.9, x: 0.5, up: 2.2 }, { name: 'record 9000: 1.4 m', s: { t: 1.4, h: 1.4, stars: 5, proud: 1 }, w: 0.9, x: 0.5, key: true }]),
+  lampsabed: thing(lampsabed.draw, [{ name: 'asleep', s: { t: 0.7 }, w: 2.6, x: 0.6, key: true }, { name: 'breathes out', s: { t: 2.6 }, w: 2.6, x: 0.6 }, { name: 'he goes over: one eye', s: { t: 0.7, stir: 1 }, w: 2.6, x: 0.6, key: true }]),
+  moon: thing(moon.draw, [{ name: 'looks', s: { t: 0.7 }, w: 1.6, x: 0.9, up: 2.9, key: true }, { name: 'he ducks under', s: { t: 0.9, duck: 1, hikDx: -0.2 }, w: 1.6, x: 0.9, up: 2.9, key: true }, { name: 'bonk 0.3', s: { t: 0.7, bonk: 0.3 }, w: 1.6, x: 0.9, up: 2.9 }]),
+  hand: thing(hand.draw, [{ name: 'sets out a bin', s: { t: 0.7, what: 'bin', done: 0.02 }, w: 2.6, x: 0.5, up: 2.6, key: true }, { name: 'half a bin', s: { t: 0.75, what: 'bin', done: 0.5 }, w: 2.6, x: 0.5, up: 2.8, key: true }, { name: 'a barrier, 0.4', s: { t: 0.7, what: 'barrier', done: 0.4 }, w: 2.6, x: 0.5, up: 3 }, { name: 'a lamp, 0.7', s: { t: 0.7, what: 'lamp', done: 0.7 }, w: 3.2, x: 0.5, up: 3.6 }, { name: 'a hole', s: { t: 0.7, what: 'hole', done: 0.6 }, w: 3, x: 0.5, up: 2 }, { name: 'a cone, done: away', s: { t: 0.7, what: 'cone', done: 1, away: 0.7 }, w: 2.6, x: 0.5, up: 2.8, key: true }]),
+  eraser: thing(eraser.draw, [{ name: 'rubs', s: { t: 0.7, gone: 2.2, h: 2.9 }, w: 0.8, x: 2.4, up: 2.9, key: true }, { name: 'near', s: { t: 0.78, gone: 2.2, h: 2.9, near: 1 }, w: 0.8, x: 2.4, up: 2.9, key: true }, { name: 'got 0.6', s: { t: 0.7, gone: 2.2, h: 2.9, got: 0.6 }, w: 2, x: 2.4, up: 2.9 }]),
 };
 // for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
 function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {

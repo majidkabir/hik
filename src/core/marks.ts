@@ -5,8 +5,9 @@ import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
 import { boards, type Ride } from './skate';
+import { bedDown, beds, splashes, yawns } from './far';
 import { hangs } from './things';
-import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, STEP } from './tuning';
+import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEP } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
 type Speed = (x: number) => number;
@@ -17,7 +18,7 @@ class Copy {
   private readonly near: Live[];
   private ride?: { left: number; back: boolean }; // version 1.4: the skateboard under him, or the one he is about to get on
   constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed, ride?: Ride) {
-    this.b = { ...b, bed: b.bed && { ...b.bed }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || hangs(q))).map(q => ({ ...q }));
+    this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'dog' || SOFT.includes(q.id) || hangs(q))).map(q => ({ ...q }));
     if (ride) { this.ride = { left: SKATE.ride - ride.t, back: ride.back }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
   private comeOut(hic: Hic): void { this.ride = undefined; letOut(this.b, hic); this.heard(hic); }
@@ -35,6 +36,7 @@ class Copy {
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
+    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
     const kerb = near.find(q => q.id === 'kerb' && touch(q, b) === 'body');

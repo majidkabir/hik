@@ -85,6 +85,10 @@ export interface Run {
   ride?: Ride;                      // version 1.4: the skateboard he is on
   hat?: Flown;                      // and the hat that a pigeon has
   skated?: boolean;                 // and he has had his say about one in this walk
+  lain?: Live;                      // version 1.5: the mattress he lies on
+  yawning?: boolean;                // he has caught a yawn, and it is not over
+  blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that
+  noted: ObstacleId[];              // those of which the note has been written in this walk
   barked?: boolean;                 // the same for a dog
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin

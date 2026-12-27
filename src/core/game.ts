@@ -160,7 +160,7 @@ function begin(s: Session, seed: number, o: Start): Run {
     t: 0, seed, street, body: createBody(x), wasX: x, wasY: DROP.high, wasLeft: 0, wasWidth: 0, wasStride: 0, live: [], seen: new Set(), snacks: [], texts: [],
     finger: false, stride: 0, full: false, still: false, sandwich: false, safe: 0, clear: 0, hatOff: 0, stumble: 0, tripped: -9, chain: 0, bestChain: 0, lids: [], hats: tonightOf(tonight)?.hats ?? 0, gags: [], waits: 0, tonight, dealt, fate, woken: 0, sights: [], sightAt: between(s.random, ...SIGHTS.first),
     first, touched: true, rounds: 0, mercy: first ? FIRST.mistakes : s.short >= KIND.goes ? 1 : 0, help: helpFor(s.progress.memory),
-    gag: nextGag(s), lastGag: s.progress.notes[s.progress.notes.length - 1] ?? 'overRoof', nears: [], eager: false, dropping: false, bestWas: best, lastWas: first ? 0 : s.progress.last ?? 0, sittingWas: first ? 0 : s.sitting, passedBest: best <= start, place, night, tricks: [],
+    gag: nextGag(s), lastGag: s.progress.notes[s.progress.notes.length - 1] ?? 'overRoof', nears: [], noted: [], eager: false, dropping: false, bestWas: best, lastWas: first ? 0 : s.progress.last ?? 0, sittingWas: first ? 0 : s.sitting, passedBest: best <= start, place, night, tricks: [],
     from: Math.max(0, start), doors: 0, lastCm: Infinity, errand: createErrand(s.progress, x), ready: readyFor(s.progress), justYou: isJustYou(s.progress), shoes: s.progress.home > 0, remembers: remembered(s.progress), told: createTold(seed),
   };
   s.began = [place, street.spot(door).place];

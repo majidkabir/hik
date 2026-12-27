@@ -1,6 +1,9 @@
 // Every word in the game: English, Danish, Persian. English and Danish are the tables of docs/STORY.md section 11; tests/app.test.ts compares them. Persian is written for itself: docs/PERSIAN.md says why it is what it is.
 import type { Lang } from '../contract';
 import { WISH_TEXT } from './wishes';
+import { FURTHER as FAR_EN } from './further.en';
+import { FURTHER as FAR_DA } from './further.da';
+import { FURTHER as FAR_FA } from './further.fa';
 
 const TEXT = {
   // Screens
@@ -226,7 +229,20 @@ const TEXT = {
 export type TextKey = keyof typeof TEXT;
 export type Vars = Record<string, string | number>;
 export const TEXT_KEYS = Object.keys(TEXT) as TextKey[];
-export const isTextKey = (key: string): key is TextKey => key in TEXT;
+/**
+ * Version 1.5: the words of the hundred further things (further.en.ts, further.da.ts, further.fa.ts; docs/FURTHER-WORDS.md), by key:
+ * `fall.<id>.1` to `.3` his excuses, `note.<id>` what the house or the artist says about it, `name.<id>` what it is called, `seen.<id>` what is written on the pavement at a landmark.
+ * They are no part of TEXT_KEYS: tests/further-words.test.ts holds them to rules of their own.
+ */
+const FAR: Record<string, readonly [en: string, da: string, fa: string]> = {};
+for (const id of Object.keys(FAR_EN)) {
+  const t = [FAR_EN[id]!, FAR_DA[id]!, FAR_FA[id]!] as const, each = (f: (w: typeof t[0]) => string | undefined): readonly [string, string, string] => [f(t[0]) ?? '', f(t[1]) ?? '', f(t[2]) ?? ''];
+  t[0].excuses.forEach((_, i) => { FAR[`fall.${id}.${i + 1}`] = each(w => w.excuses[i]); });
+  FAR[`note.${id}`] = each(w => w.note); FAR[`name.${id}`] = each(w => w.name);
+  if (t[0].seen) FAR[`seen.${id}`] = each(w => w.seen);
+}
+/** Is there a sentence with this key? Also those of the further things, which translate() knows and TEXT_KEYS does not list. */
+export const isTextKey = (key: string): key is TextKey => key in TEXT || (Object.hasOwn(FAR, key) && !(key in TEXT));
 
 const COLUMN: Record<Lang, 0 | 1 | 2> = { en: 0, da: 1, fa: 2 };
 /** 212 as ۲۱۲, 0.8 as ۰٫۸. Whatever already is Persian stays as it is. */
@@ -235,7 +251,7 @@ export const persianDigits = (text: string): string => text.replace(/\d/g, d => 
 /** Fills in {n} and the like. A key that does not exist comes back as it is, so a mistake shows. */
 export function translate(lang: Lang, key: string, vars: Vars = {}): string {
   if (!isTextKey(key)) return key;
-  return TEXT[key][COLUMN[lang]].replace(/\{(\w+)\}/g, (whole, name: string) => {
+  return (TEXT[key] ?? FAR[key]!)[COLUMN[lang]].replace(/\{(\w+)\}/g, (whole, name: string) => {
     const value = String(vars[name] ?? whole);
     return lang === 'fa' ? persianDigits(value) : value;
   });

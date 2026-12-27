@@ -1,0 +1,47 @@
+// The further things, by id: how to draw each, and states to look at (further.html shows them all).
+import type { Base, Ctx } from './kit';
+import * as mattress from './mattress';
+import * as football from './football';
+import * as puddle from './puddle';
+import * as cyclist from './cyclist';
+import * as yawn from './yawn';
+import * as hose from './hose';
+import * as parrot from './parrot';
+import * as cement from './cement';
+import * as newspaper from './newspaper';
+import * as gate from './gate';
+import * as pram from './pram';
+import * as trolley from './trolley';
+import * as crossing from './crossing';
+import * as seesaw from './seesaw';
+import * as flowers from './flowers';
+import { cone } from '../things';
+import { start } from './kit';
+
+export interface Demo<S extends Base> { name: string; s: S; w?: number; x?: number; up?: number; key?: boolean } // key: one of the two or three states shown at phone size. up: metres of air it needs above the pavement (2.2). w: metres of street it needs to the right of its origin (2.4), x: metres of room to the left (0.5)
+export interface Thing { draw: (ctx: Ctx, s: Base) => void; demos: Demo<Base>[] }
+const thing = <S extends Base>(draw: (ctx: Ctx, s: S) => void, demos: Demo<S>[]): Thing => ({ draw: draw as (ctx: Ctx, s: Base) => void, demos });
+
+export const THINGS: Record<string, Thing> = {
+  mattress: thing(mattress.draw, [{ name: 'asleep', s: { t: 0.7 }, key: true }, { name: 'he lies in it', s: { t: 0.7, dent: 1, dentX: 0.9 } }, { name: 'squash 0.95', s: { t: 0.7, squash: 0.95 }, key: true }, { name: 'squash 0.7', s: { t: 0.7, squash: 0.7 } }, { name: 'squash 0.3', s: { t: 0.7, squash: 0.3 } }]),
+  football: thing(football.draw, [{ name: 'rolls it', s: { t: 0.7 }, w: 1.2 }, { name: 'tell: wind 1', s: { t: 0.7, wind: 1 }, w: 1.2, key: true }, { name: 'kicked', s: { t: 0.7, wind: -1, ball: { x: -1.2, y: 1.35 }, spin: 1 }, x: 1.9, w: 1.2, key: true }, { name: 'headed: cheer', s: { t: 0.74, wind: 0, mood: 'cheer', ball: { x: -0.5, y: 1.9 }, back: true, spin: 2 }, x: 1.5, w: 1.2 }, { name: 'past: aw', s: { t: 0.7, mood: 'aw', ball: { x: -1.6, y: 0.4 }, spin: 3 }, x: 2.1, w: 1.2 }]),
+  puddle: thing(puddle.draw, [{ name: 'idle', s: { t: 0.7 }, w: 1.7, key: true }, { name: 'wink', s: { t: 0.55 }, w: 1.7 }, { name: 'splash 0.8', s: { t: 0.7, splash: 0.8 }, w: 1.7 }, { name: 'splash 0.4, slide', s: { t: 0.7, splash: 0.4, slide: 0.6 }, w: 3.1, key: true }, { name: 'slid', s: { t: 0.7, slide: 1 }, w: 3.1 }]),
+  cyclist: thing(cyclist.draw, [{ name: 'rides', s: { t: 0.7 } }, { name: 'tell: bell', s: { t: 0.72, bell: 1 }, key: true }, { name: 'passes, waves', s: { t: 0.8, wave: 1 } }, { name: 'he jumped: wobble', s: { t: 0.77, wobble: 1 }, key: true }, { name: 'night lamp', s: { t: 0.9, lamp: true, bell: 0.6 }, w: 2.6 }]),
+  yawn: thing(yawn.draw, [{ name: 'sleepy', s: { t: 0.2 }, w: 1 }, { name: 'nods off', s: { t: 1.7 }, w: 1 }, { name: 'tell: breath in', s: { t: 0.7, yawn: 0.25 }, w: 1, key: true }, { name: 'the yawn', s: { t: 0.7, yawn: 0.6, caught: 0.5, reach: 1.6 }, x: 2, w: 1, key: true }, { name: 'shuts', s: { t: 0.7, yawn: 0.95, caught: 1, reach: 1.6 }, x: 2, w: 1 }]),
+  hose: thing(hose.draw, [{ name: 'flat', s: { t: 0.7 }, w: 3, key: true }, { name: 'tell: twitch', s: { t: 0.7, twitch: 1 }, w: 3, key: true }, { name: 'tight 0.5', s: { t: 0.7, twitch: 1, tight: 0.5 }, w: 3 }, { name: 'tight', s: { t: 0.72, tight: 1 }, w: 3, key: true }]),
+  parrot: thing(parrot.draw, [{ name: 'quiet', s: { t: 0.7 }, w: 1.4, up: 3.1 }, { name: 'says it', s: { t: 0.72, says: 'Morning!', speak: 0.4 }, x: 2.4, w: 1.4, up: 3.1, key: true }, { name: 'pleased', s: { t: 0.7, says: 'Morning!', speak: 0.9 }, w: 1.4, up: 3.1 }]),
+  cement: thing(cement.draw, [{ name: 'fresh', s: { t: 0.7 }, w: 2.3, key: true }, { name: 'blup', s: { t: 1.5 }, w: 2.3 }, { name: 'he wades', s: { t: 0.7, prints: [0.5, 0.85], wade: 1.2 }, w: 2.3 }, { name: 'next walk: prints', s: { t: 0.7, prints: [0.5, 0.85, 1.2, 1.55, 0.3, 1.05] }, w: 2.3, key: true }]),
+  newspaper: thing(newspaper.draw, [{ name: 'fly', s: { t: 0.7 }, x: 0.6, w: 1.4, key: true }, { name: 'fly, wings down', s: { t: 0.84 }, x: 0.6, w: 1.4 }, { name: 'on his face', s: { t: 0.7, mode: 'face' }, x: 0.6, w: 0.7, key: true }, { name: 'blow 1', s: { t: 0.7, mode: 'face', blow: 1 }, x: 0.6, w: 0.7 }, { name: 'off 0.4', s: { t: 0.7, mode: 'off', off: 0.4 }, x: 1.8, w: 0.5 }]),
+  gate: thing(gate.draw, [{ name: 'shut, listening', s: { t: 0.7 }, x: 0.9, w: 1.5, up: 2.9, key: true }, { name: 'hears', s: { t: 0.7, hear: 0.5 }, x: 1.5, w: 1.5, up: 2.9, key: true }, { name: 'too small', s: { t: 0.7, deaf: 1 }, x: 0.9, w: 1.5, up: 2.9 }, { name: 'open 0.5', s: { t: 0.7, open: 0.5 }, x: 0.9, w: 1.5, up: 2.9 }, { name: 'open', s: { t: 0.7, open: 1 }, x: 0.9, w: 1.5, up: 2.9, key: true }]),
+  pram: thing(pram.draw, [{ name: 'asleep', s: { t: 0.7 }, w: 1.4, key: true }, { name: 'stirs', s: { t: 0.7, stir: 1 }, w: 1.4 }, { name: 'awake 0.5', s: { t: 0.7, awake: 0.5 }, x: 0.8, w: 1.4 }, { name: 'awake', s: { t: 0.72, awake: 1 }, x: 0.8, w: 1.4, key: true }]),
+  trolley: thing(trolley.draw, [{ name: 'left there', s: { t: 0.7 }, w: 1.3, key: true }, { name: 'bad wheel', s: { t: 1.35 }, w: 1.3 }, { name: 'rolls', s: { t: 0.7, ride: true, roll: 2 }, x: 1, w: 1.3, key: true }, { name: 'tip 0.6', s: { t: 0.7, tip: 0.6 }, w: 1.6 }, { name: 'tip 1', s: { t: 0.7, tip: 1 }, w: 1.6 }]),
+  crossing: thing(crossing.draw, [{ name: 'green', s: { t: 0.7 }, w: 2.4, up: 2.8, key: true }, { name: 'tell: flashes', s: { t: 0.74, change: 0.5 }, w: 2.4, up: 2.8 }, { name: 'red, lamps', s: { t: 0.7, light: 'red', car: 0.2 }, w: 2.4, up: 2.8, key: true }, { name: 'red, car out', s: { t: 0.7, light: 'red', car: 1 }, w: 2.4, up: 2.8, key: true }]),
+  seesaw: thing(withLoad, [{ name: 'waits, a cone on it', s: { t: 0.7, tilt: 1 }, w: 2.8, key: true }, { name: 'going over', s: { t: 0.7, tilt: 0, fling: 0.3 }, w: 2.8 }, { name: 'landed: flung', s: { t: 0.7, tilt: -1, fling: 0.6 }, w: 2.8, key: true }]),
+  flowers: thing(flowers.draw, [{ name: 'sway', s: { t: 0.7 }, w: 1.9, key: true }, { name: 'tell: lean and shake', s: { t: 0.72, puff: 0.25 }, x: 1.9, w: 1.9, key: true }, { name: 'the cloud', s: { t: 0.7, puff: 0.7 }, x: 1.9, w: 1.9 }, { name: 'blown 0.8', s: { t: 0.7, blown: 0.8 }, w: 2.6, key: true }]),
+};
+// for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
+function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {
+  seesaw.draw(ctx, s); if ((s.fling ?? 0) > 0.5) return;
+  const at = seesaw.seatOf(s, 'far'), k = start(ctx, s, 5), fl = s.fling ?? 0; ctx.translate(at.x * 100, -at.y * 100 - fl * 90); ctx.rotate(at.rot); ctx.translate(-25, 0);
+  cone(k.p, { act: fl ? 1 : 0, t: s.t, y: fl ? 1 : 0 }, { lw: k.w, t: s.t, step: 0, calm: k.calm, night: 1, hikDx: 1, tr: (x) => x, ink: k.p.ink, biro: false }, false); k.end();
+}

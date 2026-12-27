@@ -161,7 +161,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'leaves' && q.caught !== undefined ? { burst: 1 - clamp(q.caught / LEAVES.settles) } : {}),
     ...(q.id === 'kite' ? { string: { w: KITE.w, lo: KITE.lo, hi: KITE.hi } } : {}),
     ...(q.id === 'cure' ? { cure: { talk: q.caught !== undefined ? 1 : 0.9 * clamp((CURE.tells - (q.x - run.body.x - BODY.half)) / CURE.talks), verdict: q.caught === undefined ? undefined : q.did ? 'did' as const : 'didnt' as const } } : {}),
-    f: viewF(q, body),
+    f: viewF(q, body, run.t),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];

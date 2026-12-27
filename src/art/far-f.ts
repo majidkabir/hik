@@ -5,8 +5,10 @@ import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Pose } from './hik';
 import type { Base } from './further/kit';
+import * as band from './further/band';
 import * as bubble from './further/bubble';
 import * as carpet from './further/carpet';
+import * as fountain from './further/fountain';
 import * as plank from './further/plank';
 import * as walkway from './further/walkway';
 import { WALKWAY } from '../core/tuning';
@@ -20,6 +22,8 @@ export function bandF(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'walkway': walkway.draw(p.ctx, { ...base(p, o, e), len: o.w, speed: 2.6, on: o.act }); return true;
     case 'carpet': { const c = p.ctx; c.save(); c.translate(o.w * 100, 0); underCarpet(p, (o.f?.len ?? o.w) * 100, e); carpet.draw(c, { ...base(p, o, e), lw: e.lw * 0.5, full: o.w, len: o.f?.len, on: o.act }); c.restore(); return true; } // it is fixed at its far end
+    case 'band': band.draw(p.ctx, { ...base(p, o, e), t: o.f?.beat ?? o.t, who: o.f?.who, awe: o.f?.awe }); return true;
+    case 'fountain': fountain.draw(p.ctx, { ...base(p, o, e), jets: o.f?.jets }); return true;
     case 'plank': plank.draw(p.ctx, { ...base(p, o, e), len: o.w, hikX: o.f?.hikX, wobble: o.f?.wobble }); return true;
     case 'bubble': { const c = p.ctx, up = o.f?.y !== undefined; c.save(); c.translate(o.w * 50 + (o.f?.from ?? 0) * 100, 0); bubble.draw(c, { ...base(p, o, e), pot: true, pop: up ? 1 : 0 }); c.restore(); return true; } // once it is up, only its pot is left here
     default: return false;

@@ -1,16 +1,19 @@
 // For testing, and for the pictures of band F, from 2500 m: ?dist=2600&farf=walkway, or walkway.bin for another way of meeting it (the names are in SCENES).
 // Puts the things in front of him, alone, touches as the scene says, and does it again. tools/far-shots-c.py films it (--what farf).
 import type { ObstacleId } from '../contract';
+import { createBot, PERFECT } from '../core/bot';
 import { beltOf } from '../core/belts';
 import type { Game } from '../core/game';
 import { wake, type Live } from '../core/live';
 import { spotAt } from '../core/physics';
 import { sizeOf } from '../core/sizes';
-import { BODY } from '../core/tuning';
+import { BAND, BODY } from '../core/tuning';
 
-/** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: seconds after that at which his own hiccup is due. set: what else they need. */
-interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: number; set?(list: Live[], game: Game): void }
+/** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: seconds after that at which his own hiccup is due. bot: a perfect player does the rest. set: what else they need. */
+interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: number; bot?: boolean; set?(list: Live[], game: Game): void }
 const SCENES: Record<string, Scene> = {
+  band: { things: [['band', 9.5], ['band', 16], ['band', 24.3]], bot: true, set: list => list.forEach((q, i) => { q.who = (['flute', 'drum', 'tuba'] as const)[i]!; ({ w: q.w, hi: q.hi } = BAND[q.who]); }) },
+  fountain: { things: [['fountain', 8]], bot: true, set: ([q]) => { q!.beat = 0.2; } }, 'fountain.wet': { things: [['fountain', 8]], set: ([q]) => { q!.beat = 0.2; } },
   bubble: { things: [['bubble', 5]], own: 1.2 }, // his own hiccup comes in it, and he goes up until it pops
   'bubble.bin': { things: [['bubble', 5], ['bin', 9.5]], touches: [[0.95, 0.3], [2.2, 0.05]] }, // up in it, over a bin, and a touch
   plank: { things: [['plank', 5]], touches: [[0.9, 1.15]] }, // held in all the way across
@@ -24,6 +27,7 @@ const REST = 3.4, ROOM = 34;
 export function createFarhand(game: Game, what: string): { play(): void } {
   const scene = SCENES[what] ?? SCENES[what.split('.')[0]!] ?? SCENES.walkway!;
   let run = game.run, plan: [number, number][] = [], free = 1.2, key = 4e6, down = false, own = Infinity;
+  const bot = createBot(game, PERFECT, 3);
   return {
     play() {
       if (game.run !== run) { run = game.run; plan = []; free = 1.2; down = false; }
@@ -37,6 +41,7 @@ export function createFarhand(game: Game, what: string): { play(): void } {
         scene.set?.(list, game); run.live.push(...list); s.belts = list.flatMap(q => beltOf(q) ?? []); run.touched = true; document.documentElement.dataset.far = String(key); // the pictures wait for this
         plan = (scene.touches ?? []).map(([at, hold]) => [run.t + at, run.t + at + hold]); own = scene.own === undefined ? Infinity : run.t + scene.own; free = run.t + REST + 6;
       }
+      if (scene.bot) { bot.play(); return; }
       const next = plan[0];
       if (next && !down && run.t >= next[0]) { game.press(); down = true; }
       if (next && down && run.t >= next[1]) { game.release(); down = false; plan.shift(); }

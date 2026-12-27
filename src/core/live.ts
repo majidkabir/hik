@@ -6,6 +6,7 @@ import { hangs, isPit, type Thing } from './things';
 import { leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { CROSSING, CYCLIST, DOG, FLOWERS, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
+import { wets } from './far-f';
 import { KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
@@ -158,7 +159,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = Math.max(q.act, look);
       break;
     }
-    case 'lead': case 'jogger':
+    case 'lead': case 'jogger': case 'band':
       if (ahead <= JOGGER.startsAt) q.running = true;
       if (q.running && !waits) q.x -= JOGGER.speed * STEP;
       if (ahead <= JOGGER.hiAt) q.act = Math.min(1, q.act + STEP / JOGGER.hiTime);
@@ -274,6 +275,7 @@ export function touch(q: Live, b: Body): Touch {
   if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
   if (q.id === 'kite' && b.x + BODY.half <= q.x + KITE.duck[0]) return undefined; // by the peg it is too low to walk into: it is stepped over there, or not (kite.ts)
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
+  if (q.id === 'fountain') return wets(q, b) ? 'body' : undefined; // one of its jets, while it is there
   if (q.id === 'hose' && q.act < 1) return undefined; // flat
   if (q.id === 'cyclist') return q.caught !== undefined && b.flying && b.y > CYCLIST.low && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w ? 'body' : undefined; // beside him, unless he is in the air
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
@@ -299,7 +301,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'plank' || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'lead' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'plank' || q.id === 'fountain' || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'lead' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

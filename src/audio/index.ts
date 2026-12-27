@@ -31,7 +31,7 @@ const WALKING: ReadonlySet<HikMode> = new Set(['walk', 'air', 'visit']);
 /** What it sounds like to walk into each thing. */
 const INTO: Record<ObstacleId, Rung[]> = {
   // band F, from 2500 m
-  walkway: [[0, 'belt']], carpet: [[0, 'unroll']], plank: [[0, 'twang'], [0.3, 'curb', -4]], bubble: [[0, 'pop']], /*Fi*/
+  walkway: [[0, 'belt']], carpet: [[0, 'unroll']], plank: [[0, 'twang'], [0.3, 'curb', -4]], bubble: [[0, 'pop']], band: [[0, 'pah'], [0.12, 'tomp', -4]], fountain: [[0, 'jet'], [0.1, 'splish', -3]], /*Fi*/
   kerb: [[0, 'curb'], [0.02, 'scuff', -3]], bin: [[0, 'bin', 2]], lamp: [[0, 'gong', 2]], washing: [[0, 'cloth', 2], [0.12, 'cloth']],
   bikes: [[0, 'clatter', 1], [0.11, 'clatter', -1], [0.2, 'clatter', -3, 1.2]], hammock: [[0, 'cloth']], undrawn: [[0.8, 'tear', 1]],
   cone: [[0, 'tock', 1], [0.09, 'tock', -3, 1.2]], barrier: [[0, 'plank', 1], [0.1, 'plank', -3, 0.85], [0.2, 'relay', -6]],
@@ -64,7 +64,7 @@ const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 2.4 };
 /** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
 const THINGS: Record<ObstacleId, Name[]> = {
   // band F, from 2500 m
-  walkway: ['belt'], carpet: ['unroll'], plank: ['twang', 'tock'], bubble: ['blop', 'pop'], /*Ft*/
+  walkway: ['belt'], carpet: ['unroll'], plank: ['twang', 'tock'], bubble: ['blop', 'pop'], band: ['pah', 'tomp'], fountain: ['jet', 'splish'], /*Ft*/
   kerb: ['curb', 'scuff', 'stagger', 'whoa', 'sorryWood'], bin: ['bin', 'lidBin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'ahem', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
   washing: ['cloth', 'pop', 'inhat', 'sorryWood'], bikes: ['clatter', 'sorryIron'], hammock: ['cloth', 'presleep', 'preben', 'shake', 'mmYes'],
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
@@ -306,6 +306,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
       // Band F, from 2500 m. Each once for each time it does it, and as far away as it is
       case 'carpet': if (what === 'unrolls') hit('unroll', T - 7, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break;
+      case 'band': if (what === 'plays' && budget.fair('pah', 6)) hit('pah', T - 5, { pan: 0.4, rate: 0.97 + 0.06 * rnd() }); break;
+      case 'fountain': if (what === 'jet' && budget.fair('jet', 1.6)) hit('jet', T - 9, { pan: 0.3, rate: 0.93 + 0.14 * rnd() }); break;
       case 'plank': if (what === 'swings') hit('twang', T - 1, { t: 0.1 }); break;
       case 'bubble': if (what === 'up') hit('blop', T - 4, { t: 0.05, rate: 0.95 + 0.1 * rnd() }); if (what === 'pop') hit('pop', T - 4, { rate: 1.3 }); break;
       case 'walkway': if (what === 'on') hit('belt', T - 8, { rate: 0.96 + 0.08 * rnd() }); break;

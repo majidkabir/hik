@@ -162,7 +162,7 @@ function comeAlive(run: Run): void {
 function goodMorning(run: Run, s: Session): void {
   const { left, width } = camera(run);
   for (const q of run.live) if (q.id === 'parrot' && !q.called && !q.away && q.x - left - width < noticeOf(q) * run.street.speed(run.body.x)) { q.called = true; q.caught = 0; did(run, s, q, 'morning'); } // version 1.5: so is the parrot, and it sounds just like her
-  for (const q of run.live) if (runs(q.id) && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
+  for (const q of run.live) if (runs(q.id) && q.id !== 'band' && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
 }
 
 /** While he is cured, and for a moment after, nothing is in his way. */
@@ -285,7 +285,7 @@ function offIt(run: Run, s: Session, hic: Hic, q: Live): void {
   if (run.sandwich) saveWithSandwich(run, s, q); else if (forgiving(run)) q.harmless = true; else { b.over = { t: 0, to: q.x + q.w }; fall(run, s, q); }
 }
 /** What they do before he is there. It is no meeting yet, and nothing to blame. */
-const BEFORE = ['unrolls'];
+const BEFORE = ['unrolls', 'plays', 'jet'];
 /** Band F, from 2500 m: the things there do what they do (far-f.ts). */
 function farF(run: Run, s: Session): void {
   if (run.visit && !run.visit.landed) return;

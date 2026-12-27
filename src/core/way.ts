@@ -2,8 +2,9 @@
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
+import { spits } from './far-f';
 import { hangs, isPit, landedOn, type Thing, runs } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt, UNDERFOOT } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, JOGGER, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt, UNDERFOOT, FOUNTAIN } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -26,6 +27,7 @@ export function ownHicAt(pace: Pace, land: number, head = 0): number {
 
 const holds = [0.1, 0.18, 0.26, 0.34, 0.42, 0.5, 0.58, 0.66, 0.74, 0.82, 0.9];
 const KEEP = 14;
+const JETS = BODY.half + FOUNTAIN.half; // band F: so near the middle of a jet he is in it
 const CONE_LOOKS = 12; // both move; how often to look while they pass
 const OWN = 0.02; // his own hic is exact, up to a step or two
 const CLOSE = 0.04; // landing this short before a thing is not a plan
@@ -36,6 +38,7 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
   if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement' || UNDERFOOT.includes(thing.id)) return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   if (runs(thing.id)) return meetJogger(pace, thing);
+  if (thing.id === 'fountain') return { thing, from: pace.timeAt(thing.x + FOUNTAIN.at[0] - JETS), to: pace.timeAt(thing.x + FOUNTAIN.at[2] + JETS) }; // from the first jet to the last
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
   if (thing.id === 'flowers') { const t = pace.timeAt(thing.x + FLOWERS.at - 2 * STEP); return { thing, from: t, to: t }; } // the moment of the sneeze. What it does to him the pace knows
   if (thing.id === 'seesaw') return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + SEESAW.near + BODY.half) }; // its near end, where he comes down
@@ -119,6 +122,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   if (thing.id === 'hose') { // over it for as long as it is tight and he is at it
     const tight = (m.heardAt ?? pace.timeAt(thing.x - HOSE.from - BODY.half)) + HOSE.tell, a = Math.max(from, tight) - 2 * STEP, b = Math.min(to, tight + HOSE.tight) + 2 * STEP;
     return a >= b || (y(a) > thing.hi && y(b) > thing.hi);
+  }
+  if (thing.id === 'fountain') { // in none of its jets while it is there, a little before and after too: walking cannot be early or late, but a step is a step
+    const began = m.heardAt ?? pace.timeAt(thing.x - FOUNTAIN.wakes - BODY.half), beat = thing.beat ?? 0;
+    for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if (y(t) <= thing.hi) { const x = pace.xAt(t) - thing.x; if (FOUNTAIN.at.some((at, i) => Math.abs(x - at) < JETS + 0.03 && (spits(i, beat, t - began + PROOF.margin) || spits(i, beat, t - began - PROOF.margin)))) return false; }
+    return true;
   }
   if (thing.id === 'plank' || thing.id === 'bubble') return !hop || hop.t < from || hop.t > to; // no hiccup leaves the ground there. Whoever tries one tries it early and late as well
   if (thing.id === 'cyclist') return !hop || hop.t + airTime(hop.height) < from || hop.t > to; // on his feet for as long as she is beside him

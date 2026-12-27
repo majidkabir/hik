@@ -45,13 +45,14 @@ function storage(): Storage | undefined {
 function read(raw: unknown): Save {
   const save = fresh();
   if (!isRecord(raw) || raw.version !== VERSION) return save;
-  const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+  const count = (v: unknown): number => (typeof v === 'number' && v > 0 && v <= Number.MAX_SAFE_INTEGER ? Math.floor(v) : 0); // 1e308 is a number too, but nobody has counted that far: beyond what can be counted one by one, it is not believed
   const names = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
   const deck = (d: Record<string, unknown>): Deck => ({ left: names(d.left).filter(isTonight), recent: names(d.recent).filter(isTonight).slice(-EVENING.apart), onceAt: count(d.onceAt), onces: count(d.onces) });
   const list = (v: unknown): List => (Array.isArray(v) ? v.filter((q, i): q is [unknown, unknown] => Array.isArray(q) && isWish(q[0]) && v.findIndex(o => Array.isArray(o) && o[0] === q[0]) === i).map(([id, n]): List[number] => [id as WishId, count(n)]) : []);
   const memory = (m: Record<string, unknown>): Memory => {
-    const falls = isRecord(m.falls) && typeof m.falls.by === 'string' && Object.hasOwn(SIZE, m.falls.by) && count(m.falls.n) ? { by: m.falls.by as ObstacleId, n: count(m.falls.n) } : undefined;
-    return { woken: count(m.woken), startled: count(m.startled), metres: count(m.metres), threeHats: m.threeHats === true, ...(falls && { falls }) };
+    const running = (f: unknown): Memory['falls'] => (isRecord(f) && typeof f.by === 'string' && Object.hasOwn(SIZE, f.by) && count(f.n) ? { by: f.by as ObstacleId, n: count(f.n) } : undefined);
+    const falls = running(m.falls), stuck = running(m.stuck); // stuck: from 1.3 on. A save from before has none, and the thumb waits for two more
+    return { woken: count(m.woken), startled: count(m.startled), metres: count(m.metres), threeHats: m.threeHats === true, ...(falls && { falls }), ...(stuck && { stuck }) };
   };
   save.progress = {
     best: count(raw.best), closest: count(raw.closest) || undefined, missed: count(raw.missed), firstDone: raw.firstDone === true, chain: count(raw.chain), lids: count(raw.lids),

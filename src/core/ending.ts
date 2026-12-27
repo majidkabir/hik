@@ -3,10 +3,10 @@ import type { TrickId } from '../contract';
 import { fly } from './body';
 import { comparison, sitDown } from './chalk';
 import { fallKind, type Live } from './live';
-import { upSpeed } from './physics';
+import { clamp, upSpeed } from './physics';
 import { pickOne } from './random';
 import { getToKnow, say, type Progress, type Run, type Session } from './run';
-import { FALL, GAP, HIC, KIND, NEARLY, SANDWICH, STEP, TEXT } from './tuning';
+import { FALL, GAP, HIC, KIND, NEARLY, SANDWICH, SLIP, STEP, TEXT } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -68,5 +68,17 @@ export function stepFallen(run: Run, s: Session): void {
   if (f.t < stays || b.y <= floor) return;
   f.vy -= HIC.gravity * STEP;
   b.y = Math.max(floor, b.y + f.vy * STEP); b.vy = f.vy;
+}
+/** Seconds that a person needs for a sentence of so many letters, from the moment the pencil begins it. */
+export const readingTime = (letters: number): number => clamp(SLIP.finds + letters / SLIP.letters, SLIP.least, SLIP.most);
+/**
+ * The next walk begins. If the excuse has not been there for as long as reading it takes, it comes along on a slip of paper: the thumb that was a moment too late for the jump
+ * is the same thumb that starts again at once, and the excuse is why falling is worth it. Read or not, the walk begins when the thumb says so.
+ */
+export function carried(run: Run, { letters }: Session): Run['slip'] {
+  const excuse = run.fallen && run.texts.find(t => t.style === 'excuse' && t.key.startsWith('fall.'));
+  if (!excuse) return undefined;
+  const need = readingTime(letters?.(excuse.key) ?? SLIP.plain);
+  return excuse.t < need ? { key: excuse.key, stays: clamp(need, ...SLIP.stays) } : undefined; // t: seconds since he began to write it. Over nothing he writes when he has landed
 }
 export const asleep = (run: Run): number => (run.fallen ? Math.max(0, run.fallen.t - FALL.lock - FALL.sleep) : 0);

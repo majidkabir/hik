@@ -4,7 +4,7 @@ import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
 import { fall, saveWithSandwich, stepFallen } from './ending';
-import { apologise, forgiving, goRound, teach } from './first';
+import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first';
 import { catches, clearance, fallKind, gone, hear, lidUnder, middleOf, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
 import { answer, stepSights } from './sights';
@@ -213,7 +213,7 @@ function loseHat(run: Run, s: Session, q: Live): void {
 
 function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
-  q.passed = true; s.known.add(q.id); getToKnow(s, q.id);
+  q.passed = true; s.known.add(q.id); getToKnow(s, q.id); gotPast(run, s, q);
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };
@@ -227,7 +227,7 @@ function notice(run: Run, s: Session): void {
   if (run.hatOff) { run.hatOff += STEP / HAT.spin; if (run.hatOff >= 1) run.hatOff = 0; }
   if (run.stumble) { run.stumble += STEP; if (run.stumble > GAP.stumble) run.stumble = 0; }
   if (run.thumb && x > run.thumb.xEnd + TEXT.ahead) run.thumb = undefined;
-  teach(run, s);
+  comeBack(run); teach(run, s);
   if (place !== run.place) {
     run.place = place; s.emit({ type: 'place', place });
     const at = from + HOUSE.landing + TEXT.place;

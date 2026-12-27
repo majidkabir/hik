@@ -45,6 +45,8 @@ export interface Snack { fetch?: FetchId; key: number; id: PickupId; x: number; 
 /** `stay`: seconds that it waits at the left edge before it scrolls away, so that it is always read whole. */
 /** `from`: not written yet. As soon as he is there, the pencil writes it at the left edge, whole, instead of letting it slide in cut in half. */
 export interface Written extends PavementText { stay: number; from?: number }
+/** id: the kind of thing. key: the one it is for, once it is there. plan: where to press and let go, as last reckoned. thumb: what the pencil has drawn of it. sig: what he was doing when it was reckoned. held: he was holding a moment ago. over: it has been said. */
+export interface Help { id: ObstacleId; key?: number; plan?: { x: number; xEnd: number }; thumb?: { x: number; xEnd: number }; sig?: string; held?: boolean; over?: boolean }
 export interface Fallen { kind: FallKind; by: ObstacleId; t: number; vy: number }
 
 export interface Run {
@@ -68,6 +70,7 @@ export interface Run {
   woken: number;                    // windows, tonight
   touched: boolean; rounds: number; // has anybody touched since the game was opened; how often he has gone round without
   mercy: number; thumb?: { x: number; xEnd: number };
+  help?: Help;                      // the thumb comes back in this go, once, for the first one of what he is stuck on (first.ts)
   stumble: number;                  // seconds since he tripped over a kerb, 0 = not
   tripped: number;                  // when he last tripped over one that was not a present
   chain: number; bestChain: number; // lids since his feet last touched the pavement; most in this go
@@ -80,6 +83,7 @@ export interface Run {
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may
+  slip?: { key: string; vars?: PavementText['vars']; stays: number }; // the excuse of the fall before this walk, which nobody had the time to read: it comes along for so many seconds. When the game is opened: his record (game.ts, launch). Only the picture knows about it
   dropping: boolean;                // the finger that started this go is still down, or just was
   bestWas: number;                  // the record when this go began
   lastWas: number; sittingWas: number; // where the walk before this one ended, and the furthest of this sitting, when this go began. 0: there is none, or he is somebody new
@@ -101,6 +105,7 @@ export interface Session {
   ways: Partial<Record<NearlyId, number>>; lines: Partial<Record<NearlyId, number>>; // how it looked the last time, and what was written about it
   goes: number;                     // how often he has started again since the game was opened
   sitting: number;                  // the furthest that somebody has walked since the game was opened, in whole metres. 0: nothing yet
+  letters?: (key: string) => number; // how long the sentence with this key is, in the language on the screen (GameOptions.letters)
 }
 /** The first of the hard ones is behind him, or he is in it. The next need not stand alone. */
 export function getToKnow({ progress: { met } }: Session, id: ObstacleId): void {

@@ -2,7 +2,7 @@
 import type { ObstacleId, Remembered } from '../contract';
 import type { Progress, Run, Session } from './run';
 import { tally } from './wishes';
-import { NOTICED } from './tuning';
+import { HELP, NOTICED } from './tuning';
 
 export interface Memory {
   woken: number;                    // times that Preben was woken
@@ -10,6 +10,7 @@ export interface Memory {
   metres: number;                   // in all
   threeHats: boolean;               // at once
   falls?: { by: ObstacleId; n: number }; // the same thing, so many goes running
+  stuck?: { by: ObstacleId; n: number }; // version 1.3: the same thing, so many short goes running, and he has not got past the one that the thumb came back for (first.ts). Apart from `falls`, which the street goes by
 }
 export const createMemory = (): Memory => ({ woken: 0, startled: 0, metres: 0, threeHats: false });
 
@@ -34,5 +35,6 @@ export function endOfGo(run: Run, s: Session): void {
   m.metres += Math.max(0, Math.floor(run.body.x - run.from));
   if (run.fallen?.kind === 'woken') m.woken++;
   if (by) m.falls = { by, n: m.falls?.by === by ? m.falls.n + 1 : 1 };
+  m.stuck = by && run.body.x - run.from < HELP.short ? { by, n: m.stuck?.by === by ? m.stuck.n + 1 : 1 } : undefined; // whoever walks far, or home, is not stuck on anything
   tally(run, s);
 }

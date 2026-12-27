@@ -519,7 +519,7 @@ export const SOFA = { carry: 2, entry: 1, exit: 2.9 };
  * `low` high) up to her hand (`hand`, `high`), and she from `gap` on, as high as SIZE.lead. The lead is as solid as they are, so there is no standing between them: one long hiccup over all of it.
  * `sees`: so many metres in front of him the dog begins to pull, in `pulls` seconds. `glad`: seconds that it looks up after whoever went over.
  */
-export const LEAD = { spare: 0.04, long: 0.75, dog: 0.42, collar: 0.2, low: 0.3, hand: 1.7, high: 0.72, gap: 1.6, sees: 4.5, pulls: 0.25, glad: 1 };
+export const LEAD = { long: 0.75, dog: 0.42, collar: 0.2, low: 0.3, hand: 1.7, high: 0.72, gap: 1.6, sees: 4.5, pulls: 0.25, glad: 1 };
 /** Whoever has met one of these sees nothing for a second. The street behind it is never drawn closer together, as it is behind anything else towards a door: what comes next is seen 0.45 s before it asks for anything. */
 export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
 /** Band D: and these throw him so far that the street behind them is not drawn closer together either. */

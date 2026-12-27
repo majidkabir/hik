@@ -29,7 +29,7 @@ import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visit
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
   const { body, visit } = run;
-  run.hicX = body.x; run.hicY = lift(body, body.x) || undefined; if (body.road?.at === 'low' && !(visit && visit.since === undefined)) { run.planks = { t: 0, x: body.x }; s.emit({ type: 'thing', id: 'scaffold', what: 'knock' }); } // band C: he has hit the deck with his hat
+  run.hicX = body.x; run.hicY = lift(body, body.x) || undefined; if (body.road?.at === 'low' && !body.road.cars && !(visit && visit.since === undefined)) { run.planks = { t: 0, x: body.x }; s.emit({ type: 'thing', id: 'scaffold', what: 'knock' }); } // band C: he has hit the deck with his hat
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
   hic = weighed(body, hic); const vent = steamed(run.live, body) ? run.live.find(q => q.id === 'steam' && q.act >= 1) : undefined; // band D: over a lid that puffs
@@ -305,7 +305,7 @@ function climbs(run: Run, s: Session): void {
   if (b.road?.at === 'up' && b.sinceLand === 0 && !b.flying) run.planks = { t: 0, x: b.x };
   for (const q of run.live) {
     const at = takesRoad(q, b); if (at) { q.caught = 0; did(run, s, q, at); }
-    if (q.id !== 'scaffold' || q.caught === undefined || q.off !== undefined) continue;
+    if ((q.id !== 'scaffold' && q.id !== 'roofs') || q.caught === undefined || q.off !== undefined) continue;
     if (run.blame?.id === q.id && b.road) run.blame.t = run.t;
     if (!b.road) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'end' }); note(run, q.id); }
   }

@@ -8,9 +8,11 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BAND_H_IDS, BODY, DRUM, FOLLOWERS, FRESH, FRESH_IDS, HIC, ICE, KINDER, NEW, PROOF, SIZE, SKATES, STEP, WIND } from '../src/core/tuning';
-import type { Foothold } from '../src/core/way';
-import { WIND_LONG } from '../src/core/band-h';
+import { BAND_H_IDS, BODY, DRUM, FLOWERS, FOLLOWERS, FRESH, FRESH_IDS, HIC, ICE, KINDER, NEW, PROOF, ROOFS, SIZE, SKATES, STEP, WIND } from '../src/core/tuning';
+import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from '../src/core/way';
+import { Pace } from '../src/core/pace';
+import { slowsOf, windsOf } from '../src/core/far-d';
+import { carsAt, WIND_LONG } from '../src/core/band-h';
 import { hitHeight, topOf } from '../src/core/body';
 import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
@@ -159,5 +161,39 @@ describe('the big drum', () => {
   it('the o on the pavement is on its skin, and the street behind it is empty as far as the highest throws him', () => {
     const g = alone(3680), b = g.run.body, v = g.run.street.speed(3680), q = put(g, 'drum', b.x + BODY.half + 5); pass(g, 5 / v - 0.34); g.press(); pass(g, 0.22); const o = g.view().marks.find(m => m.kind === 'o')!; expect(o.y).toBeCloseTo(q.hi, 1); expect(o.x).toBeGreaterThan(q.x - BODY.half);
     const best = scene([-0.05, -0.05, -0.05]); for (const [street, who, seed] of every()) { const all = thingsOf(street); all.forEach((t, i) => { const next = all[i + 1]; if (t.id === 'drum' && next && next.x < street.at(t.x).door) expect(next.x - BODY.half, `${who} ${seed}`).toBeGreaterThan(t.x + DRUM.stars[2] + best.far + 0.1 * v); }); }
+  });
+});
+
+describe('the parked cars', () => {
+  /** Three cars with everything that belongs to them. touch: when he lets go, seconds before he is at the first bonnet, and how long he held; undefined: he walks. */
+  const scene = (touch?: [before: number, held: number], ahead = 6) => {
+    const g = alone(3680), b = g.run.body, v = g.run.street.speed(3680), q = put(g, 'roofs', b.x + ahead); for (const at of ROOFS.lamps) { const l = put(g, 'lamp', q.x + at); l.level = 'up'; l.deck = ROOFS.roof; } for (const [id, at] of ROOFS.low) put(g, id, q.x + at).level = 'low';
+    if (touch) { pass(g, ahead / v - touch[0] - touch[1]); hold(g, touch[1]); } const events = until(g, () => !!b.road, 3); b.head = -9; b.clock = Math.min(b.clock, -9); return { g, b, q, v, events };
+  };
+  it('a hop on to the first bonnet and he is on the roofs; on his feet he goes past them; and he has met them either way', () => {
+    const up = scene([0.3, 0.4]); expect(has(up.events, 'roofs', 'up')).toBe(true); expect(up.b.road!.at).toBe('up'); until(up.g, () => !up.b.flying, 2); expect(up.b.x - up.q.x).toBeLessThan(2.5); expect(up.b.y).toBe(0); expect(up.g.view().hik.y).toBeCloseTo(carsAt(up.b.x - up.q.x), 1); expect(up.g.view().hik.y).toBeGreaterThan(0.7); expect(up.g.progress.met).toContain('roofs');
+    const low = scene(); expect(has(low.events, 'roofs', 'low')).toBe(true); expect(low.g.view().hik.y).toBe(0); expect(low.g.run.fallen).toBeUndefined();
+    const small = scene([0.5, 0.1]); expect(small.b.road!.at).toBe('low'); // too low by then
+  });
+  it('his way up there is one line: nowhere does he jump', () => {
+    for (const touch of [[0.3, 0.4], [0.1, 0.5], [0.6, 0.9]] as [number, number][]) { const g = alone(3680), b = g.run.body, v = g.run.street.speed(3680), q = put(g, 'roofs', b.x + 6); pass(g, 6 / v - touch[0] - touch[1]); hold(g, touch[1]); b.head = -9; let was = g.view().hik.y, most = 0; until(g, () => { const { y } = g.view().hik; most = Math.max(most, Math.abs(y - was)); was = y; return b.x > q.x + 13; }, 6); expect(b.road, `${touch}`).toBeUndefined(); expect(most, `${touch}`).toBeLessThan(0.14); }
+    const g = alone(3680), b = g.run.body, q = put(g, 'roofs', b.x + 2.4); hold(g, 0.3); until(g, () => b.x > q.x + 9.5 && !b.flying, 5); expect(b.road!.at).toBe('up'); b.head = -9; hold(g, 0.4); let was = g.view().hik.y, most = 0; until(g, () => { const { y } = g.view().hik; most = Math.max(most, Math.abs(y - was)); was = y; return !b.flying; }, 3); expect(b.x).toBeGreaterThan(q.x + 12); expect(most).toBeLessThan(0.12); // and off them again, in the air
+  });
+  it('up there the lamp posts are at the height of his head: knees bent from the first to the last, or it was the cars', () => {
+    const duck = scene([0.3, 0.4]); until(duck.g, () => !duck.b.flying, 2); until(duck.g, () => duck.b.x > duck.q.x + 4.4, 2); duck.g.press(); until(duck.g, () => duck.b.x > duck.q.x + ROOFS.lamps[1] + 0.95, 2); duck.g.release(); duck.b.head = -9; until(duck.g, () => duck.b.x > duck.q.x + 14, 3); expect(duck.g.run.fallen).toBeUndefined(); expect(notes(duck.g)).toContain('note.roofs');
+    const tall = scene([0.3, 0.4]); until(tall.g, () => !!tall.g.run.fallen, 3); expect(tall.g.run.fallen).toMatchObject({ by: 'lamp', kind: 'bonk' }); expect(tall.b.x).toBeLessThan(tall.q.x + 5.5); expect(notes(tall.g).some(k => k.startsWith('fall.roofs.'))).toBe(true); expect(tall.g.view().obstacles.find(o => o.id === 'lamp')!.lo).toBeCloseTo(ROOFS.roof + 0.7, 1);
+  });
+  it('below there is a bin to hop, and no lamp post reaches down to him', () => {
+    const { g, b, q, v } = scene(); pass(g, (4.6 - 0.25) / v - 0.75); hold(g, 0.45); b.head = -9; until(g, () => b.x > q.x + 10 || !!g.run.fallen, 4); expect(g.run.fallen).toBeUndefined();
+    const into = scene(); until(into.g, () => !!into.g.run.fallen, 3); expect(into.g.run.fallen!.by).toBe('bin');
+  });
+  it('both roads are proved: wherever they stand, the way-finder knows one over them and one past them, and each is walked on the real game', () => {
+    let n = 0;
+    for (const street of [...every(6)].map(([s]) => s).concat(often('roofs', 4))) for (const s of stretches(street)) { const i = s.things.findIndex(t => t.id === 'roofs'); if (i < 0) continue; n++;
+      const q = s.things[i]!, all = s.things.filter(t => t.x < q.x + q.w + 0.01), pace = new Pace(s.start, street.speed); pace.setKnocks(all.filter(t => t.id === 'flowers').map(t => ({ x: t.x + FLOWERS.at, back: FLOWERS.back }))); pace.winds = windsOf(all); pace.setSlows(slowsOf(all)); if (all.some(t => t.id === 'underpass' || t.id === 'bags')) continue;
+      let ways = [startFoothold(0, ownHicAt(pace, 0, street.head))], near: Meeting[] = []; for (const t of all) { near = [...near.slice(-3), meet(pace, t)]; ways = spread(ways.flatMap(f => past(pace, near, f, PROOF.margin))); }
+      for (const at of ['up', 'low'] as const) { const way = ways.find(f => f.road?.at === at); expect(way, `${s.from} m, ${at}`).toBeDefined(); expect(replay(street, { ...s, things: all }, way!), `${s.from} m, ${at}`).toBeUndefined(); }
+    }
+    expect(n).toBeGreaterThan(4);
   });
 });

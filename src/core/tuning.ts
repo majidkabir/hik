@@ -173,6 +173,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   // band H, from 3570 m
   drum: { w: 3.2, lo: 0, hi: 0.52 }, // a big drum, skin up. He comes down on it from above; its side is in the way (DRUM)
   wind: { w: 0.4, lo: 0, hi: 2.9 }, // a pole with flags on it, beside the way. Where it blows: WIND
+  roofs: { w: 12, lo: 0, hi: 1.35 }, // three parked cars, nose to tail, beside the way: a second road over their tops. Nothing of them is in the way (ROOFS)
   skates: { w: 0.8, lo: 0, hi: 0.3 }, // a pair of roller skates that cannot stand still. Nothing of them is in the way: he has them on (SKATES)
   icecream: { w: 3.4, lo: 0, hi: 2.95 }, // the ice-cream van. It rolls along on the houses' side: nothing of it is in the way (ICE)
   followers: { w: 0.65, lo: 0, hi: 0.7 }, // a cat that sits beside the way and looks at him. Nothing of it is in the way: FOLLOWERS
@@ -377,6 +378,7 @@ Object.assign(FRESH, {
 export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
   drum: { from: 3570, first: 'drum' },
   wind: { from: 3640, first: 'wind' },
+  roofs: { from: 3710, first: 'roofs' },
   followers: { from: 3780, first: 'followers' },
   icecream: { from: 3850, first: 'icecream' },
   skates: { from: 3920, first: 'skates' },
@@ -761,11 +763,12 @@ export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls:
 /** Band H, from 3570 m (far-h.ts). Each is added to the lists above here, so that the bands do not write in each other's lines. */
 export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];
 WORDED.push(...BAND_H_IDS);
-HARMLESS.push('followers', 'icecream', 'wind', 'skates'); SOFT.push('followers', 'icecream', 'wind', 'skates'); NOBODYS.push('followers', 'icecream', 'wind', 'skates');
+HARMLESS.push('followers', 'icecream', 'wind', 'skates', 'roofs'); SOFT.push('followers', 'icecream', 'wind', 'skates', 'roofs'); NOBODYS.push('followers', 'icecream', 'wind', 'skates');
 Object.assign(ROOM, {
   drum: { entry: 0.6, exit: 1.2 }, // behind it: the highest that it throws him
   wind: { entry: 0.5, exit: 0.3 },
   skates: { entry: 0.4, exit: 0.4 },
+  roofs: { entry: 0.8, exit: 0.5 },
   followers: { entry: 0.3, exit: 0.3 },
   icecream: { entry: 0.3, exit: 0.2, lead: 3, trail: 10 }, // for as long as it plays
 } satisfies typeof ROOM);
@@ -799,3 +802,9 @@ export const SKATES = { long: 38, fast: 1.22, h: 0.09, rolls: 0.7, made: ['kerb'
  */
 export const DRUM = { stars: [0.8, 1.6, 2.4] as const, pace: 0.34, early: 0.2, late: 0.08, throws: [0.8, 1.3, 1.9, 2.6] as const, low: 0.16, more: 0.17, hit: 0.35 };
 OWN_RULE.push('drum'); THROWS.push('drum'); BAND_B.push('drum');
+/**
+ * 76, from 3710 m. Three parked cars, nose to tail: 12 m, and two roads. Which it is, is decided at one moment, when the middle of his feet is at the first bonnet: whoever is in the air there and will be over it (`bonnet` metres up; a foot that is `grace` lower on its way down still counts)
+ * comes down on the cars and walks on over their roofs (`roof`); whoever is on his feet, or too low, walks past them on the pavement. Up there everything is as on the street, only higher, and the lamp posts are at the height of his head: `lamps`, metres along, so near each other that he keeps his knees bent from the first to the last.
+ * Below there is a bin to hop and a kerb (`low`). What stands on the one road is in nobody's way on the other. The way-finder proves both, and wants `sure` metres of air over the bonnet. `press`: seconds that a car dips under him, for the eye.
+ */
+export const ROOFS = { long: 4, cars: 3, bonnet: 0.75, roof: 1.35, grace: 0.45, sure: 0.12, lamps: [5.3, 6.4] as const, low: [['bin', 4.6], ['kerb', 9]] as [ObstacleId, number][], press: 0.4 };

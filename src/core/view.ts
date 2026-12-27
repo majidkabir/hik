@@ -9,7 +9,7 @@ import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf, fogView } from './band-d';
 import { doorAt, doorsAt, rampY, steamAt } from './far-e';
-import { trainView, viewH, wheelsView, windViews } from './far-h';
+import { carViews, trainView, viewH, wheelsView, windViews } from './far-h';
 import { bucketAt, lightAt } from './way';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
@@ -149,12 +149,13 @@ function droneView(q: Live, x: number, v: number): Partial<ObstacleView> {
   return { x: at - w / 2, w, stays: Math.max(0, end - at) / v, leaves: q.off === undefined ? undefined : clamp(q.off / DRONE.away) };
 }
 function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
+  const x = lerp(run.wasX, run.body.x, part);
   if ((q.id === 'cyclist' || q.id === 'paperboy') && q.caught === undefined) return []; // she is not there until she rings
   const { fallen, body } = run, y = lerp(q.wasY, q.y, part), woken = q.id === 'hammock' && fallen?.kind === 'woken' && Math.abs(q.x + q.w / 2 - body.x) < q.w;
   const real: ObstacleView = {
     key: q.key, id: q.id, x: q.id === 'newspaper' ? (q.off === undefined ? q.x + NEWS.speed * Math.max(0, q.x - body.x - BODY.half) / run.street.speed(body.x) : q.x - NEWS.speed * q.off) : lerp(q.wasX, q.x, part), w: q.w,
-    lo: q.id !== 'lamp' ? q.lo : lerp(LAMP.straight, q.lo, shy(q) ? 0 : smooth(q.act)), hi: q.hi, t: q.t,
-    y: y + (q.level === 'up' ? SCAFFOLD.h : 0) || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
+    lo: q.id !== 'lamp' ? q.lo : lerp(LAMP.straight, q.lo + (q.deck ?? 0), shy(q) ? 0 : smooth(q.act)), deck: q.deck, hi: q.hi, t: q.t,
+    y: y + (q.level === 'up' && !q.deck ? SCAFFOLD.h : 0) || undefined, act: woken ? clamp(fallen.t / FALL.wakes) : q.act,
     fallen: q.id === 'bikes' && q.caught !== undefined ? Array.from({ length: BIKES.n }, (_, i) => bikeFlat(q, i)) : undefined,
     asleep: q.asleep, wet: q.wet, word: q.word, aside: q.aside || undefined, plank: q.plank || undefined,
     squash: q.squash ? 1 - q.squash / LID.squash : undefined, startled: shy(q) || undefined, guest: q === run.bed && body.bed ? body.bed.t / HAMMOCK.time : undefined, gone: q.gone || undefined,
@@ -206,6 +207,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...viewH(q), // band H
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
+  if (q.id === 'roofs') return carViews(real, q, run, x);
   if (q.id === 'wind') return windViews(real, q, body.x);
   if (q.id === 'bags' && q.harmless) return [real, { ...real, key: q.key + 0.25, x: q.x + BAGS.far, act: 1, off: clamp((q.off ?? 0) / BAGS.thanks) }]; // band C: and there she is again, at her door
   if (q.ghost === undefined) return [real];

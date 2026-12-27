@@ -252,6 +252,8 @@ export const KIT = {
   rustle: () => M([air(0.55, [0, 0, 0.06, 1, 0.35, 0.5, 1, 0], [0, 2600, 0.3, 4200, 1, 3000], 0.5, 240), 0, 0.7], [air(0.5, [0, 0, 0.3, 0.6, 1, 0], [0, 5200, 1, 3800], 0.8, 120), 0.3, 0.3], ...[0.52, 0.66, 0.83].map((t, i): [Buf, number, number] => [tick(2400, 3400, 0.012), t + between(0, 0.03), 0.3 - i * 0.07])),
   // a letterbox swallows a hat: one soft gulp down a tin throat. It falls, so it is no note
   gulp: () => u(through(HI, say(0.16, [0, between(300, 330), 0.5, between(170, 190), 1, between(105, 120)], [[0, 520, 1, 300], [0, 1100, 1, 700], 2400], [0, 0, 0.15, 1, 0.6, 0.7, 1, 0], { oq: 0.4, tilt: 1800, br: 0.1 }), [[310, 1, 0.03], [760, 0.6, 0.02], [1900, 0.3, 0.012]], 0.35)),
+  // somebody on the bonnet of a parked car: thin sheet metal that gives, and comes back
+  tinroof: () => M([hit(0.13, [[196, 1, 0.045], [331, 0.7, 0.035], [612, 0.4, 0.02], [1080, 0.2, 0.01]], 0.003), 0, 1], [hit(0.06, [[287, 1, 0.025], [540, 0.5, 0.015]], 0.002), 0.12, 0.45]),
   // a big drum with a slack skin: a soft push of air that sinks as it goes, so it is no note
   thump: () => M([say(0.24, [0, 96, 0.3, 74, 1, 52], [[0, 190, 1, 120], 420], [0, 0, 0.04, 1, 0.4, 0.5, 1, 0], { oq: 0.8, br: 0.02, tilt: 700 }), 0, 1], [hit(0.09, [[148, 1, 0.04], [231, 0.6, 0.03], [310, 0.3, 0.02]], 0.004), 0, 0.7], [air(0.05, [0, 1, 1, 0], 700, 0.9), 0, 0.25]),
   // eight small wheels on paving stones: a rattle that runs away, dry, too quick for a note

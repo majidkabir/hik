@@ -57,6 +57,8 @@ const SCENES: Record<string, Scene> = {
   drum: { things: [['drum', 7]], touches: [[1.0, 0.24], [1.98, 0.08], [2.47, 0.08], [2.96, 0.08]] }, // down on it, and a tap on each beat
   'drum.none': { things: [['drum', 7]], touches: [[1.0, 0.24]] },
   'drum.into': { things: [['drum', 7]] },
+  roofs: { things: [['roofs', 6], ['lamp', 11.3], ['lamp', 12.4], ['bin', 10.6]], touches: [[0.62, 0.4], [1.95, 0.95]], set: ([, a, b, c]) => { a!.level = b!.level = 'up'; a!.deck = b!.deck = 1.35; c!.level = 'low'; } }, // up on the bonnet, and duck along the roofs
+  'roofs.low': { things: [['roofs', 6], ['lamp', 11.3], ['lamp', 12.4], ['bin', 10.6]], touches: [[1.75, 0.35]], set: ([, a, b, c]) => { a!.level = b!.level = 'up'; a!.deck = b!.deck = 1.35; c!.level = 'low'; } }, // or past them
   wind: { things: [['wind', 4], ['undrawn', 10], ['bin', 23]], touches: [[1.38, 0.62], [4.2, 0.3]] }, // short jumps, and then long ones
   'wind.tail': { things: [['wind', 4], ['bin', 10]], touches: [[1.6, 0.25]], set: ([q]) => { q!.tail = true; } },
   skates: { things: [['skates', 4], ['bin', 13], ['undrawn', 24]], touches: [[1.75, 0.35], [3.55, 0.6]] }, // on, and jump everything

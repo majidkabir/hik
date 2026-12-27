@@ -60,6 +60,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   wind: [[0, 'gust']],
   skates: [[0, 'clatter', -5]],
   drum: [[0, 'thump']],
+  roofs: [[0, 'bin', -3, 0.75]],
   gnomes: [[0, 'tock', 1, 0.7], [0.07, 'tock', -2, 0.62]],
   swing: [[0, 'tock', 0, 0.8], [0.08, 'swoosh', -5]],
   steam: [[0, 'puff']],
@@ -120,6 +121,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   wind: ['gust', 'flutter'],
   skates: ['casters', 'clatter'],
   drum: ['thump'],
+  roofs: ['tinroof', 'bin'],
   gnomes: ['topple', 'tock'],
   swing: ['swoosh', 'tock'],
   steam: ['puff', 'lidrattle'],
@@ -412,6 +414,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'skates': if (what === 'on') hit('casters', T - 6, { rate: 0.95 + 0.1 * rnd() }); if (what === 'land' && budget.fair('casters', 1.4)) hit('casters', T - 11, { rate: 1.1 }); if (what === 'off') hit('casters', T - 10, { pan: 0.5, rate: 1.25 }); break;
       // The big drum: a beat for every landing, and one step brighter for each that he was on
       case 'drum': { const n = Number(what.at(-1)); if (what === 'on') hit('thump', T - 6, { rate: 0.9 }); if (what.startsWith('beat') || what.startsWith('throw')) hit('thump', T - 3 + n * 0.5, { rate: 0.94 + n * 0.11, pan: 0.05 }); break; }
+      // The parked cars: he is up on the first bonnet, or walks by
+      case 'roofs': if (what === 'up') hit('tinroof', T - 4, { t: 0.2, rate: 0.95 + 0.1 * rnd() }); if (what === 'end') hit('tinroof', T - 12, { pan: -0.3, rate: 1.1 }); break;
       // Fog: whatever is in it, once: low for what stands, high for what hangs, from where it is
       case 'fog': if (what === 'low') hit('foglow', T, { pan: 0.35 }); if (what === 'high') hit('foghigh', T, { pan: 0.35 }); break;
       // The night bus: its bell, and 0.45 s later both doors

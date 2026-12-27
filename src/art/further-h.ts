@@ -7,6 +7,7 @@ import type { Base } from './further/kit';
 import * as drum from './further/drum';
 import * as followers from './further/followers';
 import * as icecream from './further/icecream';
+import * as roofs from './further/roofs';
 import * as skates from './further/skates';
 import * as wind from './further/wind';
 import type { Pose } from './hik';
@@ -39,6 +40,7 @@ export function bandH(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'wind': wind.draw(p.ctx, { ...base(p, o, e), mode: o.gale?.len ? 'gust' : 'flag', wind: o.gale?.blows ?? -1, turn: o.gale?.turn, len: o.gale?.len }); return true;
     case 'skates': if (o.rolls === undefined) { skates.draw(p.ctx, { ...base(p, o, e), mode: 'pair' }); return true; } if (o.rolls < 1) for (const dx of [-14, 14]) { p.ctx.save(); p.ctx.translate(dx, 0); skates.draw(p.ctx, { ...base(p, o, e), mode: 'worn', off: o.rolls, roll: o.rolls * 3 }); p.ctx.restore(); } return true;
     case 'drum': drum.draw(p.ctx, { ...base(p, o, e), ...o.skin }); return true;
+    case 'roofs': roofs.draw(p.ctx, { ...base(p, o, e), ...o.parked, at: undefined, pressX: o.parked?.at }); return true;
     default: return false;
   }
 }

@@ -169,7 +169,7 @@ export function createArt(): Art {
     };
     if (v.rare?.id === 'friend' && !(v.house && (v.house.phase === 'tag' || v.house.phase === 'done'))) atM(v.rare.x, 0, () => { const f = (): void => sleepwalker(p, v, lw, still); twice(lookAt(sx(cam, v.rare!.x)), true, 61 + step, f); });
     if (v.rare?.id === 'hand' && v.rare.phase !== 'rub') artist(ctx, p, cam, v, lookAt(o.w * 0.5));
-    const order = [...v.obstacles].sort((a, b) => (a.id === 'washing' || a.id === 'hammock' ? 0 : 1) - (b.id === 'washing' || b.id === 'hammock' ? 0 : 1));
+    const order = [...v.obstacles].sort((a, b) => (a.deck ? -2 : a.id === 'roofs' ? -1 : a.id === 'washing' || a.id === 'hammock' ? 0 : 1) - (b.deck ? -2 : b.id === 'roofs' ? -1 : b.id === 'washing' || b.id === 'hammock' ? 0 : 1));
     const around = (ob: ObstacleView): boolean => ob.id === 'underpass' || ob.id === 'scaffold'; // band C: behind everything that stands in it, or on it
     for (const ob of order) if (around(ob)) obstacle(ob);
     for (const ob of order) if (!around(ob)) obstacle(ob);
@@ -290,7 +290,8 @@ function stillLife(o: ObstacleView, e: Env): string {
   if (o.word) return `${o.id}${f}${o.w}`;
   switch (o.id) {
     case 'kerb': case 'crossout': return o.id + f; case 'bin': return a === 0 ? 'bin' + f : ''; case 'barrier': return 'barrier' + (Math.floor(o.t) % 2);
-    case 'lamp': return a === 0 || a === 1 ? 'lamp' + a + f : ''; case 'cone': return o.y ? '' : a === 0 ? 'cone' + f : a === 1 ? `cone${f}c${Math.round(e.hikDx * 2)}` : '';
+    case 'lamp': return a === 0 || a === 1 ? 'lamp' + a + f + (o.deck ?? '') : ''; case 'cone': return o.y ? '' : a === 0 ? 'cone' + f : a === 1 ? `cone${f}c${Math.round(e.hikDx * 2)}` : '';
+    case 'roofs': return o.parked && !o.parked.awake ? `roofs${o.parked.kind}` : ''; // asleep each is one picture
     case 'bikes': return !o.fallen || o.fallen.every((q) => q === 0) ? 'bikes0' : ''; default: return '';
   }
 }

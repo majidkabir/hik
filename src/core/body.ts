@@ -23,7 +23,7 @@ export interface Body {
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   taps?: number;          // band C: how often he has let go where no hiccup can come out. On the stairs that is a small one, and a note
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
-  road?: { at: 'up' | 'low'; from: number; to: number }; // band C: he is on a scaffold, or under it. His height is counted from whatever he walks on
+  road?: { at: 'up' | 'low'; from: number; to: number; cars?: { h0?: number; t0: number } }; // band C: he is on a scaffold, or under it. His height is counted from whatever he walks on. cars: band H, it is the parked cars; h0, t0: for the flight that brought him up there, what his height was counted from when it became theirs, and when that was
   laden?: number;         // band C: he carries a neighbour's shopping as far as this, and his hiccups are half as high
   echo?: number;          // band C: seconds until his last hic comes back
   floats?: boolean;       // band C: he has balloons in his hand, and comes down so much slower
@@ -77,11 +77,12 @@ export function launch(b: Body, height: number): void {
   fly(b, 0, upSpeed(height), HIC.gravity, airTime(height));
 }
 export function fly(b: Body, y0: number, v0: number, g: number, time: number): void {
+  if (b.road?.cars) b.road = { ...b.road, cars: { t0: 0 } };
   b.floats = undefined; b.flying = true; b.airT = 0; b.airFor = time; b.y0 = y0; b.v0 = v0; b.g = g; b.y = y0; b.vy = v0;
 }
 /** Band C: what is left of a hiccup with a bag in each hand, or with a deck right over his hat. */
 export function weighed(b: Body, hic: Hic): Hic {
-  const height = Math.min(hic.height * (b.laden === undefined ? 1 : BAGS.part), b.road?.at === 'low' ? SCAFFOLD.under : Infinity);
+  const height = Math.min(hic.height * (b.laden === undefined ? 1 : BAGS.part), b.road?.at === 'low' && !b.road.cars ? SCAFFOLD.under : Infinity);
   return height === hic.height ? hic : { ...hic, height };
 }
 export function letOut(b: Body, hic: Hic): void {
@@ -210,7 +211,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   b.duck = Math.min(1, Math.max(0, b.duck + (b.holding && !b.wheels ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
   if (b.yawn) b.yawn = b.yawn > STEP * 1.5 ? b.yawn - STEP : undefined;
-  if (b.road && b.x >= b.road.to) b.road = undefined;
+  if (b.road && b.x >= b.road.to && !(b.road.cars && b.road.at === 'up' && b.flying)) b.road = undefined; // from the cars he comes down first
   if (b.laden !== undefined && b.x >= b.laden) b.laden = undefined;
   if (b.echo) b.echo = Math.max(1e-6, b.echo - STEP);
   if (b.loud) b.loud = b.loud > STEP * 1.5 ? b.loud - STEP : undefined;

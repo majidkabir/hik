@@ -6,7 +6,7 @@ import { clamp, isLoud, ownEvery, upSpeed } from './physics';
 import type { Run, Session } from './run';
 import { did, note } from './step';
 import { isPit } from './things';
-import { BODY, DRUM, FOLLOWERS, ICE, WIND, SKATES, SOFT, STEP } from './tuning';
+import { BODY, DRUM, FOLLOWERS, ICE, ROOFS, WIND, SKATES, SOFT, STEP } from './tuning';
 
 export const TRAIN: readonly Follower[] = ['cat', 'duckling', 'snail'];
 /** Who walks behind him, and how many he has got past without waking anybody. */
@@ -91,6 +91,11 @@ function stepBeats(run: Run, s: Session): void {
     const most = Math.max(0, DRUM.throws.findIndex(h => Math.abs(upSpeed(h) - b.v0) < 0.01)); q.off = 0; q.sat = 0; q.act = 3; q.hits = most; s.emit({ type: 'thing', id: q.id, what: `throw${most}` }); note(run, q.id);
   }
   for (const q of run.live) if (q.id === 'drum' && q.off !== undefined) { q.off += STEP; q.sat! += STEP; }
+}
+/** Three parked cars, each by itself; the one that he is on is awake, and dips under his feet. */
+export function carViews(real: ObstacleView, q: Live, run: Run, x: number): ObstacleView[] {
+  const b = run.body, up = b.road?.at === 'up' && !!b.road.cars && b.road.from === q.x, press = run.planks ? Math.sin(Math.PI * clamp(run.planks.t / ROOFS.press)) : 0;
+  return Array.from({ length: ROOFS.cars }, (_, i) => { const from = q.x + i * ROOFS.long, on = up && x > from - 0.3 && x < from + ROOFS.long; return { ...real, key: q.key + i * 0.25, x: from, w: 3.9, act: 0, off: undefined, parked: { kind: i as 0 | 1 | 2, awake: on ? clamp((x - from + 0.3) / 0.6) : 0, press: on && !b.flying ? press : 0, at: x - from } }; });
 }
 /** They walk, and they help. Nothing that they do can spoil a way that was proved without them. */
 function stepTrain(run: Run, s: Session): void {

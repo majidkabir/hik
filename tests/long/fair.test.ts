@@ -4,7 +4,8 @@ import { CLUMSY, createBot, PERFECT } from '../../src/core/bot';
 import { createGame, type Game } from '../../src/core/game';
 import { createStreet, type Street } from '../../src/core/street';
 import { airTime, ownEvery } from '../../src/core/physics';
-import { BODY, HIC, LID, PROOF, SIZE, STEP } from '../../src/core/tuning';
+import { MEETS } from '../../src/core/run';
+import { BODY, FRESH, FRESH_IDS, HIC, LID, PROOF, SIZE, STEP } from '../../src/core/tuning';
 import type { Stretch } from '../../src/core/stretch';
 import type { Foothold } from '../../src/core/way';
 import { emptyStreet, metAll, pass, play, put } from '../play';
@@ -63,6 +64,28 @@ describe('there is always a way through', () => {
         if (!f.own) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off, ride || undefined); if (fell) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); }
         if (!f.own) ride = 0;
       }
+    }
+  });
+});
+
+describe('and far out, from 1950 to 3000 m, where the things of band D stand', () => { // made from there on: the way there would take an hour
+  const far = FRESH_IDS.filter(id => FRESH[id]!.from >= 2000), others = FRESH_IDS.filter(id => !far.includes(id));
+  /** One in three for a save that has met none of them, one that knows them and gets them often, and one like any other. */
+  const farStreet = (seed: number): Street => createStreet(seed, { begins: 1950, later: true, rows: true, known: seed % 3 ? FRESH_IDS : others, kinder: seed % 3 ? [] : far, stood: seed % 3 === 1 ? [...others, ...others, ...others] : [] });
+  const there = function* (street: Street): Generator<Stretch> { for (let x = 1950; x < 3000; x = street.at(x).door) yield street.at(x); };
+  it('sixty streets: the way that was found is walked, and all of them really stand there', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) { const street = farStreet(seed); for (const s of there(street)) { for (const t of s.things) seen.add(t.id); const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`seed ${seed}, ${s.from} m: ${fell}`); } }
+    for (const id of far) expect(seen, id).toContain(id);
+  });
+  it('and every single release may be 0.04 s early or late', () => {
+    for (let seed = 1; seed <= 9; seed++) { const street = farStreet(seed); for (const s of there(street)) for (let f: Foothold | undefined = s.ways[0], ride = 0; f?.before; f = f.before) { if (f.lid !== undefined) ride ||= f.land; if (!f.own) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off, ride || undefined); if (fell) expect.fail(`seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); } if (!f.own) ride = 0; } }
+  });
+  it('a perfect player is not stopped there: 60 streets', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const g = createGame({ seed, dist: 1950, begins: 1950, later: true, rows: true, save: seed % 2 ? { ...metAll(), met: [...MEETS] } : metAll() }), bot = createBot(g, PERFECT, seed); g.run.touched = true;
+      while (!g.run.fallen && g.run.body.x < 3000) { bot.play(); g.step(); g.drainEvents(); }
+      expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); expect(g.run.gags, `seed ${seed}`).toEqual([]);
     }
   });
 });

@@ -5,6 +5,7 @@ import type { GameEvent, ObstacleId } from '../src/contract';
 import { translate } from '../src/content/strings';
 import { createBot, PERFECT } from '../src/core/bot';
 import { doorAt, doorsAt, rampY, steamAt, steamBeat } from '../src/core/far-e';
+import { shortestHold } from '../src/core/gaps';
 import { createGame } from '../src/core/game';
 import { wake } from '../src/core/live';
 import { topOf } from '../src/core/body';
@@ -13,7 +14,7 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { runs, type Thing } from '../src/core/things';
-import { BODY, BUS, FRESH, FRESH_IDS, GARAGE, GNOMES, HIC, LID, KINDER, NEW, OTHER, PAPERS, STEAM, SWING, PROOF, STEP } from '../src/core/tuning';
+import { BODY, BUS, FOG, FRESH, FRESH_IDS, GARAGE, GNOMES, HIC, LID, KINDER, NEW, OTHER, PAPERS, SIZE, STEAM, SWING, PROOF, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -73,7 +74,7 @@ describe('band D: every street out there is proved', () => {
       const street = streetOf(seed, 'fresh'), all = thingsOf(street), i = all.findIndex(t => t.id === id);
       for (const t of thingsOf(streetOf(seed, 'known'))) if (t.id === id) first = Math.min(first, t.x);
       if (i < 0) continue;
-      const a = all[i]!, block = all.filter(t => t.id === id && t.kinder), last = block[block.length - 1]!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => t.id !== id), v = street.speed(a.x); n++;
+      const a = all[i]!, block = all.filter(t => t.id === id && t.kinder), last = block[block.length - 1]!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => t.id !== id && !t.misty), v = street.speed(a.x); n++;
       expect(a.kinder, `seed ${seed}`).toBe(true); expect(a.x).toBeGreaterThanOrEqual(FRESH[id]!.from);
       if (before && before.x > street.at(a.x).start) expect((a.x - before.x - before.w) / v, `seed ${seed}, before`).toBeGreaterThan(KINDER.room * 0.95);
       if (after && after.x < street.at(a.x).door) expect((after.x - last.x - last.w) / v, `seed ${seed}, after`).toBeGreaterThan(KINDER.room * 0.95);
@@ -108,10 +109,10 @@ describe('the garage door', () => {
 
 describe('the drone with a parcel', () => {
   const scene = (ahead = 3) => { const g = alone(2500), b = g.run.body, q = put(g, 'drone', b.x + BODY.half + ahead); return { g, q, b, v: g.run.street.speed(2500) }; };
-  it('goes with him for 22 m, nearly 5 s, over his head, and leaves', () => {
+  it('goes with him for 20 m, more than 4 s, over his head, and leaves', () => {
     const { g, q, b, v } = scene(), drone = () => g.view().obstacles.find(o => o.id === 'drone')!; expect(drone().x).toBeGreaterThan(b.x + 2);
     const events = until(g, () => b.x > q.x + 5, 3); expect(has(events, 'drone', 'comes')).toBe(true); expect(drone().x + drone().w / 2).toBeCloseTo(b.x, 1); expect(drone().stays).toBeCloseTo((q.w - 5) / v, 1);
-    b.clock = -9; until(g, () => q.off !== undefined, 6); expect(b.x - BODY.half).toBeGreaterThan(q.x + q.w - 0.3); pass(g, 1); expect(drone().leaves).toBe(1); expect(g.run.fallen).toBeUndefined(); expect(q.w / v).toBeGreaterThan(4.5);
+    b.clock = -9; until(g, () => q.off !== undefined, 6); expect(b.x - BODY.half).toBeGreaterThan(q.x + q.w - 0.3); pass(g, 1); expect(drone().leaves).toBe(1); expect(g.run.fallen).toBeUndefined(); expect(q.w / v).toBeGreaterThan(4);
   });
   it('lets his own hiccup and a small tap pass under its parcel, and is bonked by anything bigger', () => {
     const own = scene(); until(own.g, () => own.b.x > own.q.x + 2, 3); own.b.clock = 1.9; expect(hics(pass(own.g, 0.8))).toMatchObject([{ how: 'own' }]); hold(own.g, 0.2); pass(own.g, 0.7); expect(own.g.run.fallen).toBeUndefined();
@@ -260,4 +261,19 @@ describe('the garden gnomes', () => {
   it('the way-finder tips them in time, whenever his own is due', () => {
     for (const clock of [0, 0.4, 0.8, 1.2, 1.6, 1.9]) { const { g, q, b } = scene(9), bot = createBot(g, PERFECT, 3); b.clock = clock; until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + q.w + 3; }, 6); expect(g.run.fallen, `${clock}`).toBeUndefined(); }
   });
+});
+
+describe('the fog', () => {
+  /** Fog from 2 m in front of his toes, with a bin and a lamp post in it. */
+  const scene = () => { const g = alone(2405), b = g.run.body, f = put(g, 'fog', b.x + BODY.half + 2), bin = put(g, 'bin', f.x + 8), lamp = put(g, 'lamp', f.x + 15.5); bin.misty = lamp.misty = true; return { g, b, f, bin, lamp, v: g.run.street.speed(2405) }; };
+  it('lets him see 3 m, and goes again after 21', () => {
+    const { g, b, f, bin, lamp } = scene(); expect(g.view().fog).toBeUndefined(); until(g, () => b.x > f.x + 4, 3); expect(g.view().fog).toMatchObject({ thick: 1, sees: FOG.sees }); bin.harmless = lamp.harmless = true; b.clock = -9; until(g, () => b.x > f.x + f.w, 5); expect(g.view().fog).toBeUndefined(); expect(g.run.fallen).toBeUndefined();
+  });
+  it('what stands in it is heard 1.2 s before he is there, low or high, with a ring where it came from', () => {
+    const { g, b, bin, lamp, v } = scene(), low = until(g, () => bin.heard !== undefined, 3); expect(has(low, 'fog', 'low')).toBe(true); expect((bin.x - b.x - BODY.half) / v).toBeGreaterThan(1.1); expect(g.view().fog!.pings).toMatchObject([{ x: bin.x + bin.w / 2, y: 0.5 }]);
+    bin.harmless = true; const high = until(g, () => lamp.heard !== undefined, 4); expect(has(high, 'fog', 'high')).toBe(true); expect(has(high, 'fog', 'low')).toBe(false); expect(g.view().fog!.pings).toMatchObject([{ y: 1.3 }]);
+  });
+  it('the last moment to act is 0.45 s or more after the sound', () => { const v = 4.7; for (const id of ['bin', 'lamp'] as const) { const s = SIZE[id], need = id === 'lamp' ? BODY.duckTime : shortestHold(id, s, v) + 0.2; expect(FOG.pings / v - need, id).toBeGreaterThan(0.45); } });
+  it('is his excuse for whatever he walks into in there', () => { const { g } = scene(); until(g, () => !!g.run.fallen, 5); expect(g.run.fallen!.by).toBe('bin'); expect(excuses(g)).toEqual([expect.stringMatching(/^fall\.fog\.[123]$/)]); });
+  it('a perfect player who goes by ear gets through', () => { for (const clock of [0, 0.7, 1.4]) { const { g, b, f } = scene(), bot = createBot(g, PERFECT, 3); b.clock = clock; until(g, () => { bot.play(); return !!g.run.fallen || b.x > f.x + f.w; }, 9); expect(g.run.fallen, `${clock}`).toBeUndefined(); } });
 });

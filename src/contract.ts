@@ -8,7 +8,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog'; // band D, from 2050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -251,6 +251,7 @@ export interface GameView {
   /** Version 1.4: a pigeon has his hat. x, y: where the hat is, in the street and above the pavement (it waits ahead of him, at the height of a glass of water; a jump gets it). t: seconds since they took it. back: seconds since it started back to his head, which takes 0.3 s. While this is here he wears none. */
   hat?: { x: number; y: number; t: number; back?: number };
   /** Version 1.5: 0..1, a newspaper is on his face and the street ahead of him cannot be seen. */
+  fog?: { thick: number; sees: number; pings: { x: number; y: number; k: number }[] }; // band D: he is in the fog and sees so many metres. pings: where a sound came from, metres, and 0..1 through its ring
   blind?: number;
 }
 

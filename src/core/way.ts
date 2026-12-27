@@ -249,6 +249,7 @@ function plainWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, 
   const early = (f: Foothold): number[] => (f.own && f.lid === undefined && !f.forced ? [-OWN, 0, OWN] : [-margin, 0, margin]);
   const still = (): boolean => false;
   if (now.thing.id === 'dog') return pastDog(pace, near, from, margin, airHold);
+  if (now.thing.id === 'fog') return [from]; // it is nothing. What stands in it comes next
   if (now.thing.id === 'otherhik') return pastOther(pace, near, from, margin, airHold);
   if (now.thing.id === 'yawn') return pastYawn(pace, near, from, margin);
   const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well

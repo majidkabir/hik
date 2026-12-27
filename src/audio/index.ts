@@ -37,6 +37,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   jogger: [[0, 'tomp'], [0.32, 'morning']],
   mattress: [[0, 'pomf']], football: [[0, 'pok']], puddle: [[0, 'splish']], cyclist: [[0, 'brring', -3], [0.08, 'clatter', -4]], yawn: [[0, 'haah']], hose: [[0, 'thwap']], parrot: [[0, 'morning']], cement: [[0, 'squelch']], newspaper: [[0, 'newsflap']], // version 1.5
   squeak: [[0, 'eek']], mower: [[0, 'tock', 1], [0.08, 'whirr', -3]], letterbox: [[0, 'gulp']], leaves: [[0, 'rustle']], cure: [[0, 'tut']], kite: [[0, 'thrum'], [0.12, 'flutter', -4]],
+  fog: [[0, 'foglow', -2]],
   gnomes: [[0, 'tock', 1, 0.7], [0.07, 'tock', -2, 0.62]],
   swing: [[0, 'tock', 0, 0.8], [0.08, 'swoosh', -5]],
   steam: [[0, 'puff']],
@@ -75,6 +76,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
   mattress: ['pomf'], football: ['pok', 'yay'], puddle: ['splish'], cyclist: ['brring', 'clatter'], yawn: ['haah'], hose: ['thwap', 'fsst'], parrot: ['morning', 'flutter'], cement: ['squelch'], newspaper: ['newsflap', 'paper'], // version 1.5
   squeak: ['eek', 'paper'], mower: ['whirr', 'tock'], letterbox: ['gulp', 'flutter', 'hat1'], leaves: ['rustle'], cure: ['ahem', 'tut', 'mmHm'], kite: ['thrum', 'flutter'],
+  fog: ['foglow', 'foghigh'],
   gnomes: ['topple', 'tock'],
   swing: ['swoosh', 'tock'],
   steam: ['puff', 'lidrattle'],
@@ -326,6 +328,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'swing': if (what === 'throw') hit('swoosh', T - 2, { pan: 0.1, rate: 0.95 + 0.1 * rnd() }); break;
       // The gnomes: one on the next, as fast as he walks
       case 'gnomes': if (what === 'tip') hit('topple', T - 3, { pan: 0.3, rate: 0.96 + 0.08 * rnd() }); break;
+      // Fog: whatever is in it, once: low for what stands, high for what hangs, from where it is
+      case 'fog': if (what === 'low') hit('foglow', T, { pan: 0.35 }); if (what === 'high') hit('foghigh', T, { pan: 0.35 }); break;
       // The night bus: its bell, and 0.45 s later both doors
       case 'bus': if (what === 'bell') hit('busdoor', T - 5, { pan: 0.25, rate: 0.97 + 0.06 * rnd() }); break;
       // A drone: its four rotors, once, when it has found him

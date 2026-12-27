@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone, runs } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { SWING, THROWS } from './tuning';
+import { FOG, SWING, THROWS } from './tuning';
 import { steamBeat } from './far-e';
 import { STEAM, DOG, LONG, LONG_ROOM, CROSSING, DRONE, FLOWERS, GARAGE, MOWER, SPRINKLER } from './tuning';
 import { BLINDS, BLOCK_GAPS } from './tuning';
@@ -48,7 +48,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   if (o.evening?.id === 'none' && spot.door === WRONG.door) return { ...spot, start, things: [], treats: [], zones: [], ways: [startFoothold(0)] }; // he only walks up to a door
   const more = o.evening?.more, easy = !!o.later && (start === 0 || spot.from === WRONG.door);
   let horse = !!o.horse && spot.place === 4 && start > 0 && spot.door - start > RARE.horse.metres + 2 * GAP.beforeDoor; // it was a horse: it stands alone, and early
-  const zones = (easy || horse) && !o.trick ? [] : planZones(spot, start + walkSpeed(start) * (ownEvery(start) + GAP.giftRoom), r, o.trick ?? o.evening?.trick, o.later, more), scripted = o.firstRun && spot.night === 1 && spot.place <= 2;
+  const long = LONG.some(id => o.kinder?.includes(id) && start >= freshFrom(id, o.known)); // band D: where something so long is still to be met for the first time, nothing is drunk about this part of the street, so that there is room for it
+  const zones = (easy || horse || long) && !o.trick ? [] : planZones(spot, start + walkSpeed(start) * (ownEvery(start) + GAP.giftRoom), r, o.trick ?? o.evening?.trick, o.later, more), scripted = o.firstRun && spot.night === 1 && spot.place <= 2;
   if (scripted && spot.place === 2) { zones[0] = { ids: ['oneEye'], from: FIRST.eye.from, to: FIRST.eye.to }; zones[1]!.from = FIRST.preben + FIRST.afterPreben; }
   const s: Stretch = { ...spot, start, things: [], treats: [], zones, ways: [] };
   const pace = new Pace(start, speedOn(zones)), ownFirst = ownHicAt(pace, 0, head), end = spot.door - GAP.beforeDoor - (o.fetch?.last ? FETCH.last : 0);
@@ -80,6 +81,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       if (runs(id)) t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
       out.push(t);
       if (id === 'drone' && !look.kinder) for (const part of DRONE.kerbs) out.push(make('kerb', x + part * t.w)); // band D: under its parcel, for whoever knows it
+      if (id === 'fog') for (const [what, at] of look.kinder ? FOG.first : FOG.then) out.push(make(what, x + at, { misty: true })); // band D: what is in it
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
       x += t.w + (b.gaps[i] ?? 0) * speed;
     }

@@ -51,14 +51,15 @@ describe('further out: who meets what, and where', () => {
     expect(Math.min(...FRESH_IDS.map(id => FRESH[id]!.from))).toBeGreaterThan(500);
   });
   it('once met, it may come 200 m sooner, and never before 300 m', () => {
-    const first: Partial<Record<ObstacleId, number>> = {};
-    const sooner = (): boolean => FRESH_IDS.every(id => (first[id] ?? Infinity) < FRESH[id]!.from); // each of them does so on one street in six or fewer: as many streets as it takes, and all of them hold to the limits
-    for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), seed <= SEEDS.length ? FAR : Math.max(...FRESH_IDS.map(id => FRESH[id]!.from)))) if (t.id in FRESH) {
+    const first: Partial<Record<ObstacleId, number>> = {}, near = FRESH_IDS.filter(id => FRESH[id]!.from < 2000); // what begins beyond 2000 m is looked at in tests/far-e.test.ts, on streets that are made from there on
+    const sooner = (): boolean => near.every(id => (first[id] ?? Infinity) < FRESH[id]!.from); // each of them does so on one street in six or fewer: as many streets as it takes, and all of them hold to the limits
+    for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), seed <= SEEDS.length ? FAR : Math.max(...near.map(id => FRESH[id]!.from)))) if (t.id in FRESH) {
       expect(t.x, t.id).toBeGreaterThanOrEqual(Math.max(NEW.never, FRESH[t.id]!.from - NEW.sooner)); first[t.id] = Math.min(first[t.id] ?? Infinity, t.x);
     }
-    for (const id of FRESH_IDS) { expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200)); expect(first[id], id).toBeLessThan(FRESH[id]!.from); } // and it does come sooner
+    for (const id of FRESH_IDS) expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200));
+    for (const id of near) expect(first[id], id).toBeLessThan(FRESH[id]!.from); // and it does come sooner
   });
-  it.each(FRESH_IDS)('the first %s that a save meets stands alone, with room before and after', id => {
+  it.each(FRESH_IDS.filter(id => FRESH[id]!.from < 2000))('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;
     for (const seed of SEEDS) {
       const street = streetOf(seed, 'fresh'), all = thingsOf(street, FRESH[id]!.from < 1000 ? FAR : FRESH[id]!.from + 700), i = all.findIndex(t => t.id === id); // on one endless walk the first meetings wait for each other, so what begins far out is looked for further on

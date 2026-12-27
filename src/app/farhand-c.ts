@@ -29,6 +29,7 @@ const SCENES: Record<string, Scene> = {
   swing: { things: [['swing', 7], ['undrawn', 10.8]], touches: [[0.75, 0.3]] }, // down on its seat, and over the hole
   gnomes: { things: [['gnomes', 7]], touches: [[0.62, 0.1]] }, // he tips them, and runs up
   'gnomes.stand': { things: [['gnomes', 7]] },
+  fog: { things: [['fog', 3], ['bin', 11], ['lamp', 19.5]], touches: [[1.69, 0.42], [3.9, 0.62]], set: ([, a, b]) => { a!.misty = b!.misty = true; } }, // by ear: over the low one, under the high one
   otherhik: { things: [['otherhik', 7]] },
   'otherhik.bin': { things: [['otherhik', 7.5], ['bin', 5.9]], touches: [[0.45, 1.2]] }, // they cross over a bin
   bus: { things: [['bus', 8]], touches: [[1.75, 1.15]] }, // quiet, all the way through

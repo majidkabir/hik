@@ -8,7 +8,7 @@ import { tidiness } from './evening';
 import { riding } from './rare';
 import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
-import { boyOf } from './band-d';
+import { boyOf, fogView } from './band-d';
 import { doorAt, doorsAt, rampY, steamAt } from './far-e';
 import { lightAt } from './way';
 import { marksOf } from './marks';
@@ -39,6 +39,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     house: houseView(run, x, camX, streetW),
     marks: marksOf(run).map(m => (m.kind === 'x' && m.x > right - TEXT.margin ? { ...m, x: right - TEXT.margin, edge: true } : m)),
     texts: run.texts.filter(t => t.from === undefined && (!run.thumb || t.style !== 'place')).map(t => (t.still !== undefined || (t.stay > 0 && t.x < camX + TEXT.margin) ? { ...t, x: camX + TEXT.margin } : t)),
+    fog: fogView(run, x),
     leaves: run.leaves ? 1 - run.leaves / LEAVES.blind : undefined,
     boo: lifted, hitStop: run.fallen ? (run.fallen.kind === 'out' ? Math.max(0, run.fallen.t - NEARLY.looks) : run.fallen.t) : 0, // the pencil waits until he has understood
     slopeAt: street.ground,

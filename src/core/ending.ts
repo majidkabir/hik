@@ -6,6 +6,7 @@ import { fallKind, type Live } from './live';
 import { clamp, upSpeed } from './physics';
 import { pickOne } from './random';
 import { getToKnow, say, type Progress, type Run, type Session } from './run';
+import { fogOf } from './band-d';
 import { CURE } from './tuning';
 import { FALL, GAP, HARMLESS, HIC, KIND, NEARLY, NEW, SANDWICH, SLIP, STEP, TEXT, WORDED } from './tuning';
 
@@ -57,6 +58,7 @@ function still(run: Run): Live['id'] | undefined {
   if (run.cure && !run.cure.did && run.cure.t < CURE.blames) return 'cure'; // he was given advice, and took it badly
   if ((run.leaves ?? 0) > 0) return 'leaves'; // there were leaves in his eyes
   if (run.posted && run.posted.back === undefined) return 'letterbox'; // his hat is in the post
+  if (fogOf(run)) return 'fog'; // band D: he could not see it
   return undefined;
 }
 function chooseExcuse(run: Run, s: Session, q: Live): string {

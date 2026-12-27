@@ -378,9 +378,9 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `newBest` | Further than ever | Længere væk end nogensinde |
 | `closest` | Closest: {n} cm | Tættest på: {n} cm |
 | `newClosest` | Closer than ever | Tættere på end nogensinde |
-| `homeWas` | Home was {n} m away | Der var {n} m hjem |
-| `noPavement` | {n} without the pavement | {n} uden at røre fortovet |
-| `bestChain` | Without the pavement: {n} | Uden at røre fortovet: {n} |
+| `homeWas` | Home was due again in {n} m | Huset kom forbi igen om {n} m |
+| `noPavement` | {n} lids, no pavement | {n} låg uden at røre fortovet |
+| `bestChain` | Lids in a row: {n} | Låg i træk: {n} |
 | `missedCount` | Missed home {n} times | Næsten hjemme {n} gange |
 | `missedCountOne` | Missed home once | Næsten hjemme én gang |
 | `night` | Night {n} | Nat {n} |
@@ -404,7 +404,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `lost` | LOST | SAVNET |
 | `send` | Send it | Send den |
 | `otherWords` | Another one | En anden |
-| `whoseName` | Whose name? | Hvis navn? |
+| `whoseName` | Whose name? | Hvem er væk? |
 | `makePoster` (screen reader only) | Make a LOST poster | Lav et opslag: SAVNET |
 | `showOff` | Show off | Pral lidt |
 | `bestWord` | Best | Rekord |
@@ -445,7 +445,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `tonight.dark` | Power cut. The lamp posts are sorry. | Strømmen er gået. Lygtepælene beklager. |
 | `tonight.family` | Preben has family staying. | Preben har familien på besøg. |
 | `tonight.ducks` | The ducks are moving house. | Ænderne flytter. |
-| `tonight.birthday` | The hat has a birthday. | Hatten har fødselsdag. |
+| `tonight.birthday` | It's the hat's birthday. | Hatten har fødselsdag. |
 | `tonight.hush` | They've only just gone to sleep. | De er lige faldet i søvn. |
 | `tonight.bed` | The artist has gone to bed. | Tegneren er gået i seng. |
 | `tonight.glasses` | He has found some glasses. Not his. | Han har fundet et par briller. De er ikke hans. |
@@ -462,7 +462,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `tonight.swapped` | Tonight the house is walking home. | I aften går huset hjem. |
 | `tonight.none` | No hiccups tonight. | Ingen hikke i aften. |
 | `nextDoor` | Next door. | Inde ved siden af. |
-| `woke` | You woke {n}. | Du vækkede {n}. |
+| `woke` | You woke {n} of them. | Du vækkede {n} af dem. |
 | `wokeNone` | Nobody woke up. | Ingen vågnede. |
 | `horse` | It was a horse. | Det var en hest. |
 
@@ -506,15 +506,15 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `wish.near` | You needn't jump that high. 10 cm over is plenty. | Du behøver ikke hoppe så højt. 10 cm over er rigeligt. |
 | `wish.postcard` | A picture of the hat's family. | Et billede af hattens familie. |
 | `wish.wave` | Give the whole cone family the hiccups. | Giv hele keglefamilien hikke. |
-| `wish.two` | Two sandwiches in a row. Don't waste them. | To madder i træk. Spild dem ikke. |
+| `wish.two` | 30 cm, twice running. I've made two. | 30 cm to gange i træk. Jeg har smurt to. |
 | `wish.quiet` | Eight seconds without a hiccup. Just to hear it. | Otte sekunder uden hik. Bare for at høre det. |
 | `wish.pencil` | A new red pencil. The artist keeps borrowing mine. | En ny rød blyant. Tegneren låner altid min. |
-| `wish.hats3` | We are four for breakfast. All with hats. | Vi bliver fire til morgenmad. Alle med hat. |
+| `wish.hats3` | We'll be four for breakfast. All with hats. | Vi bliver fire til morgenmad. Alle med hat. |
 | `wish.hammock` | See if there is room next to Preben. | Se, om der er plads ved siden af Preben. |
 | `wish.nothing` | Walk across nothing. Just don't look down. | Gå hen over ingenting. Du må bare ikke kigge ned. |
 | `wish.far` | Bread. From the good baker. She is quite far away. | Brød. Fra den gode bager. Det er et stykke vej. |
 | `wish.bikes` | Ring all the bicycle bells. From far away. | Få alle cykelklokkerne til at ringe. På afstand. |
-| `wish.alone` | Leave him alone for once. He can do it himself. | Lad ham nu være. Han kan godt selv. |
+| `wish.alone` | 20 m without the thumb. You can walk by yourself. | 20 m uden tommelfingeren. Du kan godt selv. |
 | `wish.five` | Five in a row. Show-off. | Fem i træk. Pralhals. |
 | `wish.eleven` | 11 cm. I will hold the door. | 11 cm. Jeg holder døren. |
 | `wish.light` | A bulb. For the light outside. | En pære. Til lampen udenfor. |
@@ -522,7 +522,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `wish.neverMind` | Never mind. | Glem det bare. |
 | `thereYouAre` | There you are. | Der er du jo. |
 | `binOut` | Someone has to put the bin out. | Skraldet skal jo ud. |
-| `home` | Home: {n} | Hjemme: {n} |
+| `home` | Made it home: {n} | Nået helt hjem: {n} |
 
 **Notes from the house** (key `miss.<gag id>`)
 
@@ -568,7 +568,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `belly` | I hear you go over things on your stomach now. Mind the buttons. | Jeg hører, du går over ting på maven nu. Pas på knapperne. |
 | `waltz` | You have been dancing. The whole street has been round to tell me. | Du har danset. Hele vejen har været forbi for at fortælle det. |
 | `look` | There was no pavement there. I didn't like to say. | Der var ikke noget fortov der. Jeg nænnede ikke at sige det. |
-| `duckling` | The duck has been here. She would like a word. | Anden har været her. Hun vil gerne tale med dig. |
+| `duckling` | The duck has been here. She would like a word. | Andemor har været her. Hun vil gerne tale med dig. |
 | `ear` | The lamp post says you could just have waved. | Lygtepælen siger, at du bare kunne have vinket. |
 
 **Twice** by the same thing: she has had a word with it (key `twice.<thing>`)
@@ -600,7 +600,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `washing.1` | I have found my trousers. | Jeg har fundet mine bukser. |
 | `washing.2` | I am in somebody's sheets. Not like that. | Jeg ligger i fremmede lagner. Altså dem på tørresnoren. |
 | `bikes.1` | I only touched one bicycle. | Jeg rørte kun ved den ene cykel. |
-| `bikes.2` | The bicycles say I should have coughed. | Cyklerne siger, at jeg skulle have hostet. |
+| `bikes.2` | The bicycles say I should have rung first. | Cyklerne siger, at jeg skulle have ringet først. |
 | `hammock.1` | I woke Preben. He sends his love. | Jeg kom til at vække Preben. Jeg skulle hilse. |
 | `hammock.2` | Preben is up now. It's quite cosy. | Nu er Preben også oppe. Det er meget hyggeligt. |
 | `undrawn.1` | The pavement isn't finished. I am. | Fortovet er ikke færdigt. Det er jeg. |

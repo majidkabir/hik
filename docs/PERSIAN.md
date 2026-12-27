@@ -122,3 +122,69 @@ Lettering is not a 9 because فقط still has three dots in one row, as in much 
 Majid read the button as «یز بده». The word was right, but the torn edge of the button cut off the third dot of پ. Every piece of paper with Persian on it needs about half a letter of room below the line; look at پ, چ and ی in a picture of the real button, not only in the text.
 
 The caption used to be «متر از در خونه‌ش رد شده». Majid stumbled over it: it can also mean that he went in through the door. «از خونه‌ش دور شده» is clear but loses the joke, that he was on his way home and overshot. **جلو زده** keeps both: he has overtaken his own house.
+
+## Words (version 1.3)
+
+After the third strict review (26 December 2026). Every Persian line was read once more for a second meaning, for written words in a spoken mouth, and for one word in two spellings. Where an older section above names a line that is changed here, this section is the one that holds.
+
+**The sheet is an آگهی, never an اعلامیه.** On a wall, with a name and a picture, اعلامیه is a death notice. آگهی is what one puts up (آگهی زدن, as in دیوار): «آگهی گم‌شده», «آخرین بار رو همین آگهی دیده شده», «این آگهی رو یواش نوشتم», «این آگهی چهار ثانیه طول کشید», «یه آگهی نو زدم». The word still stands in the shop texts, the privacy page and the iPhone permission text (`store/listing.fa.md`, `store/site/privacy.html`, `docs/PRIVACY.md`, `ios/.../fa.lproj/InfoPlist.strings`); they were not this writer's to change.
+
+**Nothing on the poster may sound like a death.** The name on it is a real friend. «دیگه نیست» became «خوابش پرید»; «آخرین حرفش:» became «آخرین خبرش:» (the last we heard, not last words).
+
+**Under the score.** «{n} متر زیادی» stays. The line under it was «تا خونه {n} متر مونده بود», and the two contradicted each other: too far, and not there yet? Now **«خونه {n} متر دیگه باز می‌رسید»**: the house arrives again, as a bus does (اتوبوس پنج دقیقه دیگه می‌رسه). باز and not دوباره, because with دوباره and a number of three figures it no longer fits on one row. If the owner stumbles: «{n} متر دیگه باز می‌رسید خونه».
+
+**Spelling, decided**
+- **وایسادن.** The stem is one word and has no ت: وایسا، وایسم، وایسه، وایسین، وایساده (not وایستاده). When می comes into it, the half space goes before می: **وای‌میسم، وای‌میسن**. Joined, it is a row of five teeth that nobody can read in this hand.
+- **خانوم**, as it is said: خانوم اردکه, اون خانومه.
+- **از رو** with what follows, and **از روم / از رومون** with a person. Not از روی.
+- **هوشنگ‌خان never takes the short «ه» of "is".** «هوشنگ‌خانه» reads as a house, like کتاب‌خانه. Turn the sentence round: «هوشنگ‌خان اونه که ریش داره», «این یکی صاحب داره. هوشنگ‌خان.»
+- **دست زدن** is to clap and to touch. For clapping, always with براش.
+- **در** at the start of a sentence, before a noun, reads as "in": «در سطل بود» is "he was in the bin". The lid joke stays where مال سطل carries it.
+
+**Lines changed**
+
+| Where | Was | Is | Why |
+|---|---|---|---|
+| `homeWas` | تا خونه {n} متر مونده بود | خونه {n} متر دیگه باز می‌رسید | See above |
+| `bestChain` | رو هوا: {n} تا | پشت هم رو هوا: {n} تا | On the fridge nobody knew what was in the air. In the street «{n} تا رو هوا» stays: he has just done it |
+| `missedCount`, `missedCountOne` | {n} بار تا دم در | {n} بار تا دم در اومده | A verb, like «{n} بار رسیده خونه» beside it |
+| `makePoster` | اعلامیه‌ی گم‌شده | آگهی گم‌شده | |
+| `shoved` | وایمیسم | وای‌میسم | |
+| `curedEnd` | نه. نیومد. | نه. بند نیومد. | Alone it said "no, he did not come" |
+| `miss.overRoof` | از روی من رد شدی. | از روم رد شدی. | As it is said |
+| `fall.bikes.2` | باید در می‌زدم | باید زنگ می‌زدم | Bicycles have a bell. It also means: should have rung first |
+| `nearly.duckling` | خانم اردکه | خانوم اردکه | |
+| `wish.two` | دو تا لقمه پشت هم. دور سرت نچرخونشون. | ۳۰ سانت، دو بار پشت هم. لقمه رو دور سرت نچرخون. | It did not say what to do. The saying is kept, in the form people know |
+| `wish.alone` | یه بار ولش کن. خودش بلده. | ۲۰ متر بدون اون انگشته بیا. خودت بلدی. | On a list with هوشنگ‌خان, ولش کن was about him; and it sat beside «هیچی، ولش کن». Now she talks to him, as everywhere on the list, about that finger |
+| record, 1000 | کی وایستاده شمرده؟ | کی وایساده شمرده؟ | |
+| record, 50 to 149 | گفت سر کوچه‌م. ته کوچه بود. | گفت تو ترافیکم. پیاده بود. | Told twice. The poster keeps «نگفت کدوم کوچه» |
+| record, 101 to 149 | وایمیسن | وای‌میسن | |
+| record, 150 to 299 | گفت یه دوری می‌زنم. هنوز داره می‌زنه. | کوچه‌ی خودمون تموم شد. رفت تو کوچه‌ی مردم. | Told twice; the poster keeps «زد». کوچه‌ی خودمون is the name of the first place |
+| record, 150 to 299 | از اونم رد شد. | از بغل اونم رد شد. | "Went through it too", the kind the owner caught |
+| record, 436 to 999 | وایستاده | وایساده | |
+| record, four digits | خودشون هم خسته شدن. | رقم‌ها هم پادرد گرفتن. | Who? And the digits in the picture have feet |
+| poster, share | همین اعلامیه | همین آگهی | |
+| poster, shopping | به راهش ادامه داد | راهش رو کشید رفت | Written Persian |
+| poster, said | آخرین حرفش: | آخرین خبرش: | Last words |
+| poster, bin | بالاخره یه در پیدا کرد. / مال سطل بود. | به یه سطل تکیه داد. / سطل چرخ داشت. | Told twice; his own excuse keeps the door. It answers «اونی که چرخ نداره مال ماست» |
+| poster, lamp | کمک نشد. | کمکی نکرد. | Not Persian |
+| poster, hammock | دیگه نیست. | خوابش پرید. | "He is no more" |
+| poster, ducklings | اردک‌ها جاخالی دادن. | جوجه‌ها هنوز دارن تعریف می‌کنن. | Told twice; «جاخالی دادن. خانوادگی این‌کاره‌ن.» is his |
+| poster, jogger | کسی هم دنبالش نبود. | منتظرن افسر بیاد کروکی بکشه. | Told twice; his excuse keeps it. And in this street everything is drawn |
+| poster, bed | این مال هوشنگ‌خانه. | این یکی صاحب داره. هوشنگ‌خان. | خانه |
+| poster, friend | اون که ریش داره هوشنگ‌خانه. | هوشنگ‌خان اونه که ریش داره. | خانه |
+| poster, record | باید دست بزنم یا نه | باید براش دست بزنم یا نه | Clap, not touch |
+| poster, the house is out | خونه نیست. | خونه سر جاش نیست. | After «خودش خونه‌ست» it said he was not at home |
+| poster, hush; hurry; second night | اعلامیه | آگهی | |
+| poster, horse | روش خط خورده بود، … / روش به ما بود | خط خورده بود، … / روش به ما بود | Two different روش running. The second is the joke |
+
+**Looked at and left.** «{n} تا رو هوا» in the street. «شام گرم بود که رد شد» (nobody reads the dinner as failing). «سکسکه‌ش رو داد به من و رفت» (it has its object). من and ما on one poster: that is how a household talks. «اون هم» beside «اونم»: both are said.
+
+**Unsure, for the owner**
+1. «خونه {n} متر دیگه باز می‌رسید»: clear the first time?
+2. «منتظرن افسر بیاد کروکی بکشه»: does somebody who has been away for years still laugh at کروکی?
+3. «۲۰ متر بدون اون انگشته بیا»: is «اون انگشته» his own thumb to him at once?
+4. «آخرین خبرش:» or simply «گفت خونه رو دارم می‌بینم.»
+5. «گفت تو ترافیکم. پیاده بود.»
+
+**Still to do, not words.** «یه لحظه» is also what a screen reader calls the pause button; it should say «مکث», and that needs a key of its own in `src/app/screens.ts`.

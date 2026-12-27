@@ -10,10 +10,12 @@ import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rollsOver, sitDown, sitsOn, under } from './skate';
 import { hangs } from './things';
 import { stepPigeons } from './pigeons';
+import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
 import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
+import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, FRESH, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, SKATE, SNACK_TIME, STEP, TEXT } from './tuning';
+import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, WORDED, BAND_B } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -34,6 +36,7 @@ function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): vo
   const lamp = run.live.find(q => q.ear);
   if (lamp) { lamp.ear = undefined; s.emit({ type: 'startle' }); inItsEar(run, s, lamp); }
   wakes(run, height); answer(run, s);
+  if (run.paper && run.paper.off === undefined) { run.paper.off = 0; s.emit({ type: 'thing', id: 'newspaper', what: 'off' }); } // version 1.5: it blows the newspaper off his face
 }
 /** On the evening when they have only just gone to sleep. */
 function wakes(run: Run, height: number): void {
@@ -52,16 +55,18 @@ export function step(run: Run, s: Session): void {
     for (const q of run.sights) { q.t += STEP; if (q.hic !== undefined) q.hic += STEP; }
     for (const q of run.live) {
       q.wasX = q.x; q.wasY = q.y;
-      if (q.id === 'jogger') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
+      if (q.id === 'jogger' || q.id === 'cyclist') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
     }
     return;
   }
   if (stepRare(run, s)) return;
   walk(run, s);
-  for (const q of run.live) if (sneezes(q, run.body)) { run.sneezed = run.t; if (!run.visit) run.stumble = STEP; s.known.add(q.id); meets(run, s, q); s.emit({ type: 'sneeze' }); } // band B: the pollen of a flower bed throws him back
+  for (const q of run.live) if (sneezes(q, run.body)) { run.blame = { id: q.id, t: run.t }; if (!run.visit) run.stumble = STEP; s.known.add(q.id); meets(run, s, q); s.emit({ type: 'sneeze' }); } // band B: the pollen of a flower bed throws him back
   stepSights(run, s);
   const front = run.body.x + BODY.half;
   comeAlive(run);
+  for (const q of run.live) if (q.t === 0 && q.kinder && run.touched && WORDED.includes(q.id) && !s.progress.met.includes(q.id)) say(run, 'note', `name.${q.id}`, q.x + q.w + NEW.named);
+  for (const q of run.live) if (q.t === 0 && q.id === 'cement') q.prints = [...s.progress.memory.cement ?? []]; // and what he left in wet cement on other walks is in this piece too // version 1.5: the first one that he ever meets has its name written behind it
   if (Math.round(run.t / STEP) % PREPARE_EVERY === 0) run.street.prepare(run.body.x);
   stepThings(run.live, front, s.emit, !!run.body.nearly);
   for (const q of run.live) if (liftsPole(q, run.body)) s.emit({ type: 'watchman', up: true }); // band B: the watchman has his pole in the air
@@ -70,6 +75,13 @@ export function step(run: Run, s: Session): void {
   stepAside(run, front);
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
   stepPigeons(run, s);
+  for (const q of run.live) if (q.id === 'football') kicked(run, s, q);
+  for (const q of run.live) if (q.id === 'cement') waded(run, s, q);
+  papers(run, s);
+  for (const q of run.live) if (yawns(q, run.body)) { did(run, s, q, 'caught'); note(run, q.id); run.yawning = true; }
+  if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
+  for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
+  for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -77,7 +89,7 @@ export function step(run: Run, s: Session): void {
 }
 
 function walk(run: Run, s: Session): void {
-  const { body: b, street, visit } = run, wasCured = b.cured > 0, fell = b.flying ? topOf(b) : 0, walking = street.speed(b.x);
+  const { body: b, street, visit } = run, wasCured = b.cured > 0, fell = b.flying ? topOf(b) : 0, walking = street.speed(b.x) * paceIn(run.live, b);
   const speed = visit ? visitSpeed(visit, b.x, walking) : walking;
   const wants = stepBody(b, speed, (!visit || !!visit.landed) && !rests(run.ride)), hic = (visit && stepVisit(run, s)) ?? wants;
   if (fell && !b.flying) {
@@ -93,6 +105,7 @@ function walk(run: Run, s: Session): void {
   if (back && !run.sat) { s.emit({ type: 'cureEnd' }); say(run, 'note', 'curedEnd', b.x + TEXT.ahead); }
   if (back) run.sat = false;
   if (run.bed && !b.bed) { run.bed.squash = STEP; run.bed = undefined; } // it has thrown him
+  if (run.lain && !b.lying) { const q = run.lain; run.lain = undefined; s.emit({ type: 'thing', id: q.id, what: 'up' }); note(run, q.id); }
   if (hic) comeOut(run, s, hic);
   if (back && run.finger) press(b);
   if (!visit && b.x >= gateOf(street.at(b.x).door)) {
@@ -135,6 +148,7 @@ function comeAlive(run: Run): void {
 /** She is heard before she can be seen. */
 function goodMorning(run: Run, s: Session): void {
   const { left, width } = camera(run);
+  for (const q of run.live) if (q.id === 'parrot' && !q.called && !q.away && q.x - left - width < noticeOf(q) * run.street.speed(run.body.x)) { q.called = true; q.caught = 0; did(run, s, q, 'morning'); } // version 1.5: so is the parrot, and it sounds just like her
   for (const q of run.live) if (q.id === 'jogger' && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
 }
 
@@ -180,10 +194,13 @@ function meetThings(run: Run, s: Session): void {
     if (getsIn(q, b) || sitsOn(q, b)) { if (!run.ride) sitIn(run, s, q); continue; } // band B: he comes down in a trolley, or on a sofa
     if (run.ride?.q === q) continue; // what carries him is not in his way
     if (inTrolley(run.ride) && hangs(q)) continue; // and in a trolley he sits too low for anything that hangs
+    if (splashes(q, b)) { did(run, s, q, 'slide'); note(run, q.id); continue; }
+    const bed = beds(q, b); if (bed) { bedDown(q, b, bed); run.lain = q; q.squash = STEP; did(run, s, q, bed); continue; }
     const at = touch(q, b);
     if (at === 'hat' && !run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); }
     if (at !== 'body') continue;
     if (q.id === 'skateboard') continue; // he is over it, or under way
+    if (q.id === 'cyclist') q.flat = STEP; // she wobbles, whatever becomes of him
     if (q.id === 'cat' && b.flying) { scare(q, s.emit); continue; } // he comes down on it: it is off from under his feet. Only whoever walks into it falls over it
     if (rollsOver(run.ride, q)) bowl(run, s, q);
     else if (q.id === 'kerb') stumble(run, s, q);
@@ -204,6 +221,47 @@ function barked(run: Run, s: Session): void {
   if (hic) comeOut(run, s, hic);
   if (!can || run.barked || !run.touched) return;
   run.barked = true; say(run, 'note', hic || later ? 'dog.small' : 'dog.held', b.x + TEXT.ahead + (hic ? airTime(HIC.low) * run.street.speed(b.x) : 0));
+}
+/** Version 1.5: one of the further things has done what it does to him. He has met it now, and if he falls in a moment, that is why. */
+function did(run: Run, s: Session, q: Live, what: string): void {
+  s.known.add(q.id); getToKnow(s, q.id); run.blame = { id: q.id, t: run.t };
+  s.emit({ type: 'thing', id: q.id, what });
+}
+/** Wet cement: he is in it, slower, and leaves a footprint at every stride. The last ones are kept for every walk after this. */
+function waded(run: Run, s: Session, q: Live): void {
+  const b = run.body;
+  if (!wades(q, b)) { if (q.act) { q.act = 0; q.at = undefined; s.emit({ type: 'thing', id: q.id, what: 'out' }); note(run, q.id); } return; }
+  if (!q.act) { q.act = 1; did(run, s, q, 'wade'); }
+  q.at = b.x - q.x;
+  if (q.lay !== undefined && Math.abs(q.at - q.lay) < CEMENT.stride) return;
+  q.lay = q.at; q.prints = [...q.prints ?? [], Math.round(q.at * 100) / 100].slice(-CEMENT.most);
+  if (run.touched) s.progress.memory.cement = q.prints;
+}
+/** A newspaper in the wind. Where it meets him it lands on his face, unless his knees are bent: then it goes over him. On his face it stays for a second, or until a hic blows it off (tell()). */
+function papers(run: Run, s: Session): void {
+  const b = run.body, p = run.paper;
+  for (const q of run.live) if (q.id === 'newspaper' && !q.harmless && !q.away && b.x + BODY.half >= q.x) {
+    q.harmless = true;
+    if (b.duck >= 1 || b.cured > 0 || b.bed || b.lying || run.paper || (run.visit && !run.visit.landed)) { q.off = 0; s.emit({ type: 'thing', id: q.id, what: 'over' }); continue; }
+    q.gone = true; run.paper = { t: 0 }; did(run, s, q, 'face');
+  }
+  if (!p) return;
+  p.t += STEP;
+  if (p.off === undefined) { if (p.t >= NEWS.blind) { p.off = 0; s.emit({ type: 'thing', id: 'newspaper', what: 'off' }); } return; }
+  p.off += STEP / NEWS.off;
+  if (p.off >= 1) { run.paper = undefined; note(run, 'newspaper'); }
+}
+/** A football: he has met it when it is kicked. A header is worth a word; a miss is worth nothing, and costs nothing. */
+function kicked(run: Run, s: Session, q: Live): void {
+  const what = playBall(q, run.body, s.emit);
+  if (what === 'kick') { s.known.add(q.id); getToKnow(s, q.id); }
+  if (what === 'header') { did(run, s, q, what); note(run, q.id); }
+  if (what === 'miss') s.emit({ type: 'thing', id: q.id, what });
+}
+/** What the house, or the artist, has to say about it: once in a walk, on the pavement in front of him. */
+function note(run: Run, id: ObstacleId): void {
+  if (run.fallen || !run.touched || run.noted.includes(id)) return;
+  run.noted.push(id); say(run, 'note', `note.${id}`, run.body.x + TEXT.ahead);
 }
 /** He is on a skateboard. He has met it now, whichever way round. */
 function stepOn(run: Run, s: Session, q: Live): void {
@@ -284,11 +342,10 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
   s.emit({ type: 'near', ...near });
 }
 
-/** He has met it: the save knows from now on. Band B: the first one that he has got past, or into, tells him what it is called. */
+/** He has met it: the save knows from now on. Band B: when he has got past one, or on to it, the house or the artist has a word about it, once in a walk. */
 function meets(run: Run, s: Session, q: Live): void {
-  const first = !!FRESH[q.id]?.excuses && run.touched && !q.away && !s.progress.met.includes(q.id);
   getToKnow(s, q.id);
-  if (first) say(run, 'note', `name.${q.id}`, run.body.x + TEXT.ahead);
+  if (BAND_B.includes(q.id) && !q.away) note(run, q.id);
 }
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {

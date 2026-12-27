@@ -6,7 +6,7 @@ import { fallKind, type Live } from './live';
 import { clamp, upSpeed } from './physics';
 import { pickOne } from './random';
 import { getToKnow, say, type Progress, type Run, type Session } from './run';
-import { FALL, FLOWERS, FRESH, GAP, HIC, KIND, NEARLY, SANDWICH, SLIP, STEP, TEXT } from './tuning';
+import { FALL, GAP, HARMLESS, HIC, KIND, NEARLY, NEW, SANDWICH, SLIP, STEP, TEXT, WORDED } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -55,8 +55,9 @@ function chooseExcuse(run: Run, s: Session, q: Live): string {
   const trick = run.street.at(x).zones.filter(z => x >= z.from && x <= z.to).flatMap(z => z.ids).find(id => EXCUSED.includes(id));
   const special = run.body.slipped ? 'slipped' : trick;
   if (special && (!seen.includes(special) || s.random() < FALL.excuseAgain)) return special;
-  const id = run.t - run.tripped < GAP.stumbled ? 'kerb' : run.t - (run.sneezed ?? -9) < FLOWERS.blamed ? 'flowers' : q.id; // it was really the kerb, or the flowers
-  const lines = Array.from({ length: FRESH[id]?.excuses ?? 2 }, (_, i) => `${id}.${i + 1}`), fresh = lines.filter(id => !seen.includes(id));
+  const blamed = run.blame && run.t - run.blame.t < NEW.blames && HARMLESS.includes(q.id) === false ? run.blame.id : undefined; // one of the further things had just done something to him: it was that
+  const id = run.t - run.tripped < GAP.stumbled ? 'kerb' : blamed ?? q.id; // it was really the kerb
+  const lines = WORDED.includes(id) ? [`${id}.1`, `${id}.2`, `${id}.3`] : [`${id}.1`, `${id}.2`], fresh = lines.filter(id => !seen.includes(id));
   return pickOne(s.random, fresh.length ? fresh : lines);
 }
 

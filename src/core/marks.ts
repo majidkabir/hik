@@ -5,8 +5,9 @@ import { clamp } from './physics';
 import { catches, hear, lidUnder, middleOf, sneezes, stepThings, touch, type Live } from './live';
 import type { Run } from './run';
 import { boards, getsIn, inTrolley, onSofa, rideLeft, sitDown, sitsOn, under, type Ride } from './skate';
+import { bedDown, beds, paceIn, splashes, yawns } from './far';
 import { hangs } from './things';
-import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFA, STEP, TROLLEY } from './tuning';
+import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFA, SOFT, STEP, TROLLEY } from './tuning';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
 type Speed = (x: number) => number;
@@ -15,10 +16,10 @@ export interface Ahead { x: number; y?: number; after: number } // y: on a lid
 /** A copy of him and of everything he could come down on or bump into. It goes on with the same code as the real ones, in the same order. */
 class Copy {
   private readonly near: Live[];
-  private readonly beds: Live[] = []; // band B: flower beds that will throw him back
+  private readonly pollen: Live[] = []; // band B: flower beds that will throw him back
   private ride?: { left: number; back: boolean; cart?: boolean; sofa?: Live }; // version 1.4: the skateboard under him, or the one he is about to get on. cart: it is a shopping trolley, and he sits in it
   constructor(readonly b: Body, live: readonly Live[], private readonly speed: Speed, ride?: Ride) {
-    this.b = { ...b, bed: b.bed && { ...b.bed }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'trolley' || q.id === 'seesaw' || q.id === 'sofa' || q.id === 'dog' || hangs(q))).map(q => ({ ...q })); this.beds = live.filter(q => q.id === 'flowers' && q.caught === undefined && !q.away).map(q => ({ ...q }));
+    this.b = { ...b, bed: b.bed && { ...b.bed }, lying: b.lying && { ...b.lying }, over: b.over && { ...b.over } }; this.near = live.filter(q => !q.harmless && !q.away && (LID.ids.includes(q.id) || q.id === 'kerb' || q.id === 'skateboard' || q.id === 'trolley' || q.id === 'seesaw' || q.id === 'sofa' || q.id === 'dog' || SOFT.includes(q.id) || hangs(q))).map(q => ({ ...q })); this.pollen = live.filter(q => q.id === 'flowers' && q.caught === undefined && !q.away).map(q => ({ ...q }));
     if (ride) { this.ride = { left: rideLeft(ride), back: ride.back, cart: inTrolley(ride), sofa: onSofa(ride) ? this.near.find(q => q.key === ride.q.key) ?? { ...ride.q } : undefined }; for (const q of this.near) if (q.key === ride.q.key) q.harmless = true; }
   }
   private comeOut(hic: Hic): void { this.ride = undefined; letOut(this.b, hic); this.heard(hic); }
@@ -31,12 +32,13 @@ class Copy {
   }
   /** One step. `down`: his feet are on something again. `top`: how high that is, if it is a lid. */
   step(): { hic?: Hic; down: boolean; x: number; top?: number; bump: boolean } {
-    const { b, near } = this, flew = b.flying, hic = stepBody(b, this.speed(b.x), !(this.ride && !this.ride.back)), down = flew && !b.flying;
-    for (const q of this.beds) sneezes(q, b);
+    const { b, near } = this, flew = b.flying, hic = stepBody(b, this.speed(b.x) * paceIn(near, b), !(this.ride && !this.ride.back)), down = flew && !b.flying;
+    for (const q of this.pollen) sneezes(q, b);
     if (hic) this.comeOut(hic);
     stepThings(near, b.x + BODY.half, quiet);
     const woof = near.some(q => q.id === 'dog' && q.caught === 0) ? bark(b) : undefined; // a dog will set it off, there
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
+    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
     const cart = this.ride ? undefined : near.find(q => getsIn(q, b)); // he will come down in a trolley, and sit

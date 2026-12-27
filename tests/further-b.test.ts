@@ -9,7 +9,7 @@ import { Pace } from '../src/core/pace';
 import { knocksAhead } from '../src/core/live';
 import { BODY, COMING, CROSSING, FLOWERS, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, SOFA, STEP, TROLLEY, WATCHMAN } from '../src/core/tuning';
 import { lightAt } from '../src/core/way';
-import { TEXT_KEYS } from '../src/content/strings';
+import { isTextKey } from '../src/content/strings';
 import { createStreet } from '../src/core/street';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -52,20 +52,20 @@ describe('the gate that listens', () => {
       expect(g.run.fallen, `${ahead} m`).toBeUndefined(); expect(has(events, 'gateOpen'), `${ahead} m`).toBe(true);
     }
   });
-  it('first stands at 1050 m, and has three excuses and a word from the house', () => {
+  it('first stands at 1050 m, and has three excuses, a name and a word from the house', () => {
     expect(FRESH.gate).toMatchObject({ from: 1050, first: 'gate' });
-    for (const k of ['fall.gate.1', 'fall.gate.2', 'fall.gate.3', 'twice.gate', 'name.gate']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.gate.1', 'fall.gate.2', 'fall.gate.3', 'note.gate', 'name.gate']) expect(isTextKey(k), k).toBe(true);
   });
 });
 
 describe('the baby asleep in a pram', () => {
   const scene = (ahead = 9, save = createProgress()) => { const g = emptyStreet(1100, { save }), pram = put(g, 'pram', g.run.body.x + BODY.half + ahead); g.run.touched = true; calm(g); return { g, pram, save }; };
   const v = walkSpeed(1100);
-  it('is in nobody\'s way, and sleeps through his own hiccups: he walks past it, and now knows what it is called', () => {
+  it('is in nobody\'s way, and sleeps through his own hiccups: he walks past it, and the house has a word about it', () => {
     const { g, pram, save } = scene(3); g.run.body.clock = 1.6; // his own comes right beside it
     const events = until(g, () => g.run.body.x > pram.x + pram.w + 1.5, 5);
     expect(events.filter(e => e.type === 'hic')).toHaveLength(1); expect(g.run.fallen).toBeUndefined(); expect(has(events, 'pramStir')).toBe(false);
-    expect(save.met).toContain('pram'); expect(g.view().texts.some(t => t.key === 'name.pram')).toBe(true);
+    expect(save.met).toContain('pram'); expect(g.view().texts.some(t => t.key === 'note.pram')).toBe(true);
   });
   it('is woken by a loud hiccup less than 5 m in front of it, and that is the end of the walk: nobody is hurt, every window opens', () => {
     const { g, pram, save } = scene(); upTo(g, pram.x, PRAM.hears - 0.2 + 0.55 * v); hold(g, 0.55);
@@ -96,7 +96,7 @@ describe('the baby asleep in a pram', () => {
   it('is announced before it is seen, first stands at 1080 m, and has its words', () => {
     for (const x of [1080, 1500, 3000]) expect(timeToDecide('pram', SIZE.pram, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
     expect(FRESH.pram).toMatchObject({ from: 1080, first: 'pram', then: ['pram+bin'] });
-    for (const k of ['fall.pram.1', 'fall.pram.2', 'fall.pram.3', 'twice.pram', 'name.pram']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.pram.1', 'fall.pram.2', 'fall.pram.3', 'note.pram', 'name.pram']) expect(isTextKey(k), k).toBe(true);
   });
 });
 
@@ -117,7 +117,7 @@ describe('the shopping trolley', () => {
   });
   it('rolls for 3 s at his own pace with whoever comes down in it: he sits, his hiccups rest, and then it stands on its nose and puts him down, rested', () => {
     const { g, q, b, events, save } = scene(true); b.clock = 1.9; // his own hic would be due in a moment
-    expect(events).toContainEqual({ type: 'trolley', on: true }); expect(b.flying).toBe(false); expect(save.met).toContain('trolley'); expect(g.view().texts.some(t => t.key === 'name.trolley')).toBe(true);
+    expect(events).toContainEqual({ type: 'trolley', on: true }); expect(b.flying).toBe(false); expect(save.met).toContain('trolley'); expect(g.view().texts.some(t => t.key === 'note.trolley')).toBe(true);
     const x = b.x, more = pass(g, TROLLEY.ride - 0.1); expect(g.run.ride).toBeDefined(); expect(hics(more)).toEqual([]); expect(more.some(e => e.type === 'step')).toBe(false);
     expect(b.x - x).toBeCloseTo((TROLLEY.ride - 0.1) * v, 0); expect(q.x + q.w / 2).toBeCloseTo(b.x, 5); expect(b.y).toBe(0);
     expect(g.view().hik).toMatchObject({ cart: { key: q.key }, board: undefined, due: undefined }); expect(g.view().obstacles.find(o => o.id === 'trolley')).toMatchObject({ act: 1 });
@@ -154,7 +154,7 @@ describe('the shopping trolley', () => {
   });
   it('first stands at 1100 m; for whoever knows it there is a sentence: a trolley and two lamp posts', () => {
     expect(FRESH.trolley).toMatchObject({ from: 1100, first: 'trolley' }); expect(PHRASES.shopping).toMatchObject({ ids: ['trolley', 'lamp', 'lamp'] });
-    for (const k of ['fall.trolley.1', 'fall.trolley.2', 'fall.trolley.3', 'twice.trolley', 'name.trolley']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.trolley.1', 'fall.trolley.2', 'fall.trolley.3', 'note.trolley', 'name.trolley']) expect(isTextKey(k), k).toBe(true);
     let said = 0;
     for (let seed = 1; seed <= 8 && !said; seed++) { const street = createStreet(seed, { later: true, rows: true, known: ['trolley'] }); for (let x = 900; x < 1500; x = street.at(x).door) said += street.at(x).things.filter(t => t.phrase === 'shopping' && t.id === 'trolley').length; }
     expect(said).toBeGreaterThan(0);
@@ -177,7 +177,7 @@ describe('the pedestrian light', () => {
     expect(lightAt(0, ROUND + 0.1).car).toBeGreaterThan(0); expect(lightAt(0, ROUND + CROSSING.backs + 0.01).car).toBe(0); expect(lightAt(0, 0.1).car).toBe(0); // it backs away, and was never there before its first red
   });
   it('on green he walks through; on red, on his feet, he walks into the bonnet; in the air over it nothing happens', () => {
-    const green = scene(2.2); until(green.g, () => green.g.run.body.x > green.q.x + 3.5, 5); expect(green.g.run.fallen).toBeUndefined(); expect(green.save.met).toContain('crossing'); expect(green.g.view().texts.some(t => t.key === 'name.crossing')).toBe(true);
+    const green = scene(2.2); until(green.g, () => green.g.run.body.x > green.q.x + 3.5, 5); expect(green.g.run.fallen).toBeUndefined(); expect(green.save.met).toContain('crossing'); expect(green.g.view().texts.some(t => t.key === 'note.crossing')).toBe(true);
     const red = scene(1); until(red.g, () => !!red.g.run.fallen, 5); expect(red.g.run.fallen).toMatchObject({ by: 'crossing', kind: 'trip' }); expect(red.q.act).toBe(1);
     expect(red.g.run.body.x + BODY.half).toBeCloseTo(red.q.x + CROSSING.at, 1); expect(red.g.view().texts.some(t => /^fall\.crossing\.[123]$/.test(t.key))).toBe(true);
     const over = scene(1); upTo(over.g, over.q.x + CROSSING.at, 0.6 + 0.55 * v); hold(over.g, 0.55); until(over.g, () => !over.g.run.body.flying, 3);
@@ -201,7 +201,7 @@ describe('the pedestrian light', () => {
   it('is announced before it is seen, first stands at 1130 m, and has its words', () => {
     for (const x of [1130, 1500, 3000]) expect(timeToDecide('crossing', SIZE.crossing, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
     expect(FRESH.crossing).toMatchObject({ from: 1130, first: 'crossing' });
-    for (const k of ['fall.crossing.1', 'fall.crossing.2', 'fall.crossing.3', 'twice.crossing', 'name.crossing']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.crossing.1', 'fall.crossing.2', 'fall.crossing.3', 'note.crossing', 'name.crossing']) expect(isTextKey(k), k).toBe(true);
   });
 });
 
@@ -222,7 +222,7 @@ describe('the seesaw', () => {
     for (const [hop, on] of [[0.3, 0.45], [0.2, 0.1], [0.5, 0.8], [0.18, 0.3]] as const) {
       const { g, q, b, save } = scene(hop, on), events = until(g, () => q.off !== undefined || !!g.run.fallen, 3);
       expect(g.run.fallen, `${hop} ${on}`).toBeUndefined(); expect(events).toContainEqual({ type: 'seesaw' }); expect(events.find(e => e.type === 'bounce')).toMatchObject({ id: 'seesaw', n: 1 });
-      expect(q.harmless).toBe(true); expect(b.flying).toBe(true); expect(save.met).toContain('seesaw'); expect(g.view().texts.some(t => t.key === 'name.seesaw')).toBe(true);
+      expect(q.harmless).toBe(true); expect(b.flying).toBe(true); expect(save.met).toContain('seesaw'); expect(g.view().texts.some(t => t.key === 'note.seesaw')).toBe(true);
       pass(g, SEESAW.tips); expect(g.view().obstacles.find(o => o.id === 'seesaw')).toMatchObject({ tilt: -1, fling: expect.closeTo(SEESAW.tips / SEESAW.flies, 1) });
       until(g, () => !b.flying, 3); expect(b.x - BODY.half, `${hop} ${on}`).toBeGreaterThan(q.x + q.w); expect(g.run.fallen).toBeUndefined(); expect(g.run.chain).toBe(0); // one lid, and the pavement again
     }
@@ -239,7 +239,7 @@ describe('the seesaw', () => {
   });
   it('first stands at 1160 m, a whole foot on its edge counts, and it has its words', () => {
     expect(FRESH.seesaw).toMatchObject({ from: 1160, first: 'seesaw' }); expect(LID.row).toBeGreaterThan(LID.grace);
-    for (const k of ['fall.seesaw.1', 'fall.seesaw.2', 'fall.seesaw.3', 'twice.seesaw', 'name.seesaw']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.seesaw.1', 'fall.seesaw.2', 'fall.seesaw.3', 'note.seesaw', 'name.seesaw']) expect(isTextKey(k), k).toBe(true);
   });
 });
 
@@ -253,7 +253,7 @@ describe('the flower bed', () => {
     expect(at).toBeGreaterThan(q.x + FLOWERS.at - FLOWERS.back - 0.01); expect(at).toBeLessThan(q.x + FLOWERS.at - FLOWERS.back + 0.05); expect(g.view().hik.stumble).toBeGreaterThan(0);
     const more = pass(g, 0.6); expect(has(more, 'sneeze')).toBe(false); expect(g.run.fallen).toBeUndefined(); expect(g.view().obstacles[0]!.blown).toBeCloseTo(1 - 0.6 / FLOWERS.lies, 1);
     expect(b.x).toBeCloseTo(pace.xAt(g.run.t - t0), 6); expect(pace.timeAt(q.x + 3)).toBeCloseTo((q.x + 3 - (b.x - 0)) / v + (g.run.t - t0), 2); // whoever reckons ahead knows where he will be, to the hair
-    expect(save.met).toContain('flowers'); expect(g.view().texts.some(t => t.key === 'name.flowers')).toBe(true);
+    expect(save.met).toContain('flowers'); expect(g.view().texts.some(t => t.key === 'note.flowers')).toBe(true);
   });
   it('throws him back in the air too: a hop that is in the air there comes down half a metre shorter, and the o on the pavement knew', () => {
     const lands = (bed: boolean): { x: number; o: number } => { const g = emptyStreet(1070), b = g.run.body, x0 = b.x; if (bed) put(g, 'flowers', x0 + 3); calm(g); pass(g, 0.2); g.press(); pass(g, 0.5); const o = g.view().marks.find(m => m.kind === 'o')!.x; g.release(); until(g, () => b.flying); until(g, () => !b.flying); return { x: b.x - x0, o: o - x0 }; };
@@ -274,7 +274,7 @@ describe('the flower bed', () => {
   });
   it('first stands at 1190 m, and has its words', () => {
     expect(FRESH.flowers).toMatchObject({ from: 1190, first: 'flowers', then: ['flowers+bin'] });
-    for (const k of ['fall.flowers.1', 'fall.flowers.2', 'fall.flowers.3', 'twice.flowers', 'name.flowers']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.flowers.1', 'fall.flowers.2', 'fall.flowers.3', 'note.flowers', 'name.flowers']) expect(isTextKey(k), k).toBe(true);
   });
 });
 
@@ -285,7 +285,7 @@ describe('the night watchman', () => {
     const into = scene(3); until(into.g, () => !!into.g.run.fallen, 3); expect(into.g.run.fallen).toMatchObject({ by: 'watchman', kind: 'trip' }); expect(into.g.view().texts.some(t => /^fall\.watchman\.[123]$/.test(t.key))).toBe(true);
     const { g, q, b, save } = scene(); upTo(g, q.x, 0.5 + 0.45 * v); const events = hold(g, 0.45); expect(events).toContainEqual({ type: 'watchman' }); // his own hop wakes the man
     until(g, () => !b.flying, 3); expect(g.run.fallen).toBeUndefined(); expect(b.x - BODY.half).toBeGreaterThan(q.x + q.w); expect(q.lo).toBe(0); // and the pole stayed where it was while he was over it
-    pass(g, 1); expect(q.lo).toBe(0); expect(save.met).toContain('watchman'); expect(g.view().texts.some(t => t.key === 'name.watchman')).toBe(true);
+    pass(g, 1); expect(q.lo).toBe(0); expect(save.met).toContain('watchman'); expect(g.view().texts.some(t => t.key === 'note.watchman')).toBe(true);
   });
   it('is woken by any hiccup less than 6 m in front of the pole; when the gentleman is on his feet again he lifts it, and then it hangs: duck under', () => {
     const { g, q, b } = scene(); upTo(g, q.x, 5.6 + 0.1 * v); const events = hold(g, 0.1); expect(events).toContainEqual({ type: 'watchman' }); expect(q.caught).toBe(0);
@@ -316,7 +316,7 @@ describe('the night watchman', () => {
   });
   it('first stands at 1280 m, and has its words', () => {
     expect(FRESH.watchman).toMatchObject({ from: 1280, first: 'watchman' });
-    for (const k of ['fall.watchman.1', 'fall.watchman.2', 'fall.watchman.3', 'twice.watchman', 'name.watchman']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.watchman.1', 'fall.watchman.2', 'fall.watchman.3', 'note.watchman', 'name.watchman']) expect(isTextKey(k), k).toBe(true);
   });
 });
 
@@ -359,6 +359,6 @@ describe('the removal men and their sofa', () => {
   it('is announced before it is seen, first stands at 1220 m, and has its words', () => {
     for (const x of [1220, 1500, 3000]) expect(timeToDecide('sofa', SIZE.sofa, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
     expect(FRESH.sofa).toMatchObject({ from: 1220, first: 'sofa' });
-    for (const k of ['fall.sofa.1', 'fall.sofa.2', 'fall.sofa.3', 'twice.sofa', 'name.sofa']) expect(TEXT_KEYS).toContain(k);
+    for (const k of ['fall.sofa.1', 'fall.sofa.2', 'fall.sofa.3', 'note.sofa', 'name.sofa']) expect(isTextKey(k), k).toBe(true);
   });
 });

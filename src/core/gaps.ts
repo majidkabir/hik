@@ -3,7 +3,7 @@ import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
-import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, JOGGER, PIGEONS, PRAM, SEESAW, SOFA, WASHING_KERB, type Size } from './tuning';
+import { BODY, CAMERA, COMING, DOG, FLOWERS, GAP, GATE, HIC, JOGGER, PIGEONS, PRAM, ROOM, SEESAW, SOFA, WASHING_KERB, type Size } from './tuning';
 
 const WIDE = BODY.half * 2;
 const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
@@ -18,7 +18,7 @@ export function releaseWindow(id: ObstacleId, s: Size, hold: number, v: number):
 }
 /** The same with the best hold there is. Always enough for what hangs, or falls over by itself. */
 export function bestWindow(id: ObstacleId, s: Size, v: number): number {
-  return hangs(s) || id === 'bikes' || id === 'pigeons' || id === 'dog' || id === 'gate' || id === 'pram' || id === 'seesaw' || id === 'flowers' || id === 'sofa' ? Infinity : releaseWindow(id, s, HIC.full, v);
+  return hangs(s) || id === 'bikes' || id === 'pigeons' || id === 'dog' || id in ROOM || id === 'gate' || id === 'pram' || id === 'seesaw' || id === 'flowers' || id === 'sofa' ? Infinity : releaseWindow(id, s, HIC.full, v);
 }
 export function shortestHold(id: ObstacleId, s: Size, v: number): number {
   for (let t = HIC.tap; t < HIC.full; t += 0.01) if (releaseWindow(id, s, t, v) >= GAP.window) return t;
@@ -29,6 +29,7 @@ export const underTime = (s: Size, v: number): number => (s.w + WIDE) / v + (s.l
 
 export function exitTime(id: ObstacleId, s: Size, v: number): number {
   if (id === 'bikes') return GAP.bikesExit;
+  if (ROOM[id]) return ROOM[id]!.exit + (ROOM[id]!.trail ?? 0) / v;
   if (id === 'pigeons') return PIGEONS.exit;
   if (id === 'dog') return DOG.exit;
   if (id === 'gate') return GATE.exit;
@@ -42,6 +43,7 @@ export function exitTime(id: ObstacleId, s: Size, v: number): number {
 }
 export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId): number {
   if (id === 'bikes') return GAP.bikesEntry;
+  if (ROOM[id]) return ROOM[id]!.entry + (ROOM[id]!.lead ?? 0) / v;
   if (id === 'pigeons') return PIGEONS.entry;
   if (id === 'dog') return DOG.entry + DOG.barks / v;
   if (id === 'gate') return GATE.entry;

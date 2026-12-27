@@ -85,8 +85,12 @@ export interface Run {
   ride?: Ride;                      // version 1.4: the skateboard he is on
   hat?: Flown;                      // and the hat that a pigeon has
   skated?: boolean;                 // and he has had his say about one in this walk
+  lain?: Live;                      // version 1.5: the mattress he lies on
+  yawning?: boolean;                // he has caught a yawn, and it is not over
+  paper?: { t: number; off?: number }; // a newspaper is on his face: seconds, and 0..1 through going
+  blame?: { id: ObstacleId; t: number }; // the last of the further things that did something to him, and when: if he falls soon after, it was that
+  noted: ObstacleId[];              // those of which the note has been written in this walk
   barked?: boolean;                 // the same for a dog
-  sneezed?: number;                 // band B: when a flower bed last made him sneeze
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may

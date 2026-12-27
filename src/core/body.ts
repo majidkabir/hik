@@ -1,7 +1,7 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { BODY, HAMMOCK, HIC, LID, NEARLY, STEP, WATER } from './tuning';
+import { BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, WATER } from './tuning';
 
 /** A gag that takes him from where he was to behind the thing. `over`, `top`: where the middle of it is. */
 export interface Ride { id: NearlyId; time: number; x: number; y: number; to: number; over: number; top: number }
@@ -16,6 +16,9 @@ export interface Body {
   afters: number;         // aftershocks still to come
   slipped: boolean;       // the last hic escaped by itself
   bed?: { t: number; x: number; y: number; to: number }; // he lies in a hammock: seconds, where he came in, and where he lies
+  lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
+  yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
+  slide?: number;         // version 1.5: metres that he still slides, out of a puddle
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
@@ -45,6 +48,7 @@ export function release(b: Body): Hic | undefined {
   if (!b.holding) return undefined;
   b.holding = false;
   const height = hicHeight(b.hold);
+  if (b.yawn) return undefined; // it comes out as a yawn
   if (b.flying) { b.waiting = height; return undefined; }
   return { how: 'let', height };
 }
@@ -85,6 +89,22 @@ export function throwOn(b: Body, top: number): Hic | undefined {
 export function goToBed(b: Body, middle: number): void {
   b.bed = { t: 0, x: b.x, y: b.y, to: middle }; b.vy = 0; b.afters = 0; b.head = 0; b.slipped = false;
 }
+/** Version 1.5: he has caught a yawn. Whatever he had in him is gone, and nothing new comes for so long. */
+export function catchYawn(b: Body, lasts: number): void { b.yawn = lasts; b.waiting = 0; b.afters = 0; b.hold = 0; b.slipped = false; }
+/** Version 1.5: he lies down on a mattress, at `to`. For as long as he lies he counts as in the air: nothing comes out, and a hic that he lets go waits for his feet. */
+export function lieDown(b: Body, to: number, top: number, soft: boolean): void {
+  b.lying = { t: 0, from: b.x, to, y: top - MATTRESS.sinks, soft }; b.flying = true; b.airT = 0; b.airFor = MATTRESS.lies; b.y0 = b.y; b.v0 = 0; b.vy = 0; b.afters = 0; b.head = 0; b.slipped = false;
+}
+/** And gets up. Soft: his next own hic is skipped, so the one after is two waits away. */
+function stepLying(b: Body): Hic | undefined {
+  const l = b.lying!;
+  l.t += STEP; b.airT = l.t;
+  b.x = lerp(l.from, l.to, smooth(l.t / MATTRESS.falls)); b.y = lerp(b.y0, l.y, smooth(l.t / MATTRESS.falls));
+  if (l.t < MATTRESS.lies - 1e-9) return undefined;
+  b.lying = undefined; b.flying = false; b.y = 0; b.vy = 0; b.sinceLand = 0; b.clock = l.soft ? -ownEvery(b.x) : 0;
+  const height = b.waiting; b.waiting = 0;
+  return height ? { how: 'let', height } : undefined;
+}
 /** He nearly got over it. From here on it is done to him: what he had in him is knocked out, a finger that is down stays down. */
 export function carryOver(b: Body, ride: Ride): void {
   b.nearly = ride; b.flying = true; b.airT = 0; b.airFor = ride.time; b.vy = 0; b.y0 = Math.max(ride.y, ride.top); b.v0 = 0;
@@ -108,13 +128,13 @@ function stepInBed(b: Body): void {
 }
 /** He trips. It shakes one loose: his own hic comes a second later, unless he is holding it, or cannot have any. */
 export function shake(b: Body): void {
-  if (b.holding || b.waiting || b.water > 0 || b.cured > 0) return;
+  if (b.holding || b.waiting || b.water > 0 || b.cured > 0 || b.yawn) return;
   b.afters = Math.max(1, b.afters); b.clock = 0;
 }
 
 /** Version 1.4: a dog barks. Unless he is holding it in, or cannot have any, his hic comes out now; in the air it waits for his feet (and a touch before then swallows it, like any other). */
 export function bark(b: Body): Hic | undefined {
-  if (b.holding || b.cured > 0 || b.bed || b.nearly) return undefined;
+  if (b.holding || b.cured > 0 || b.bed || b.lying || b.nearly || b.yawn) return undefined;
   if (b.flying) { b.waiting ||= HIC.low; return undefined; }
   return { how: 'own', height: HIC.low };
 }
@@ -128,19 +148,23 @@ export function forget(b: Body): void { b.holding = false; b.waiting = 0; b.afte
 /** One step. Returns the hic that wants out now, if there is one; the caller lets it out. */
 export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefined {
   if (b.over && ((b.over.t += STEP) && (b.flying || b.x >= b.over.to))) b.over = undefined;
-  if (!b.bed && !b.nearly) b.x += speed * STEP * (b.over ? NEARLY.look.slow : 1);
+  if (b.slide) { const d = b.flying || b.bed || b.nearly || b.lying ? b.slide : Math.min(b.slide, PUDDLE.slide / PUDDLE.time * STEP); b.slide -= d; if (!b.flying) b.x += d; if (b.slide < 1e-9) b.slide = undefined; } // in the air it is over
+  if (!b.bed && !b.nearly && !b.lying) b.x += speed * STEP * (b.over ? NEARLY.look.slow : 1);
   b.sinceHic += STEP; b.sinceLand += STEP; b.sinceHeld = b.holding ? 0 : b.sinceHeld + STEP;
   b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
-  if (b.holding) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
+  if (b.yawn) b.yawn = b.yawn > STEP * 1.5 ? b.yawn - STEP : undefined;
+  if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
   if (b.bed) { stepInBed(b); return undefined; }
+  if (b.lying) return stepLying(b);
   if (b.flying) {
     b.airT += STEP;
     if (b.nearly) { [b.x, b.y] = rideAt(b.nearly, b.airT); if (b.airT < b.airFor - 1e-9) return undefined; b.nearly = undefined; }
     if (b.airT < b.airFor - 1e-9) { b.y = b.y0 + b.airT * (b.v0 - b.g * b.airT / 2); b.vy = b.v0 - b.g * b.airT; return undefined; }
     b.flying = false; b.y = 0; b.vy = 0; b.clock = b.head; b.head = 0; b.sinceLand = 0;
-    if (b.waiting) return { how: 'let', height: b.waiting };
+    if (b.waiting && !b.yawn) return { how: 'let', height: b.waiting };
   }
+  if (b.yawn) { b.waiting = 0; b.clock = 0; return undefined; } // not one, of any kind
   if (b.cured > 0) {
     b.cured -= STEP;
     if (b.cured > 0) return undefined;

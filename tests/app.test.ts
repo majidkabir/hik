@@ -7,7 +7,7 @@ import { keep, KEY, load } from '../src/app/saves';
 import { TEXT_KEYS, translate } from '../src/content/strings';
 import { createProgress } from '../src/core/run';
 import storyFile from '../docs/STORY.md?raw';
-import { EVENING, FRESH, FRESH_IDS, GAG_ORDER, HARMLESS, SIZE, STEP } from '../src/core/tuning';
+import { EVENING, FRESH_IDS, GAG_ORDER, HARMLESS, SIZE, STEP, WORDED } from '../src/core/tuning';
 
 describe('text', () => {
   const story = storyFile.split('## 11. All text')[1]!.split('## 12. Scope')[0]!;
@@ -46,8 +46,8 @@ describe('text', () => {
   });
   it('has two excuses for every thing, five more, a note for every gag at the door, and one for everything that nearly went wrong: 46, and two for each thing from further out that can stop him', () => {
     const excuses = TEXT_KEYS.filter(k => k.startsWith('fall.')), notes = TEXT_KEYS.filter(k => k.startsWith('miss.'));
-    for (const id of Object.keys(SIZE)) expect(excuses.filter(k => k.startsWith(`fall.${id}.`))).toHaveLength((HARMLESS as string[]).includes(id) ? 0 : (FRESH as Record<string, { excuses?: number } | undefined>)[id]?.excuses ?? 2); // what never ends a walk needs no excuse; what has its words in further.*.ts has three
-    expect(notes).toEqual(GAG_ORDER.map(id => `miss.${id}`)); expect(excuses.length + notes.length + TEXT_KEYS.filter(k => k.startsWith('nearly.')).length).toBe(46 + FRESH_IDS.reduce((n, id) => n + excuses.filter(k => k.startsWith(`fall.${id}.`)).length, 0));
+    for (const id of Object.keys(SIZE)) expect(excuses.filter(k => k.startsWith(`fall.${id}.`))).toHaveLength((HARMLESS as string[]).includes(id) || (WORDED as string[]).includes(id) ? 0 : 2); // what never ends a walk needs no excuse; and the words of band A and beyond are in further.*.ts
+    expect(notes).toEqual(GAG_ORDER.map(id => `miss.${id}`)); expect(excuses.length + notes.length + TEXT_KEYS.filter(k => k.startsWith('nearly.')).length).toBe(46 + 2 * FRESH_IDS.filter(id => TEXT_KEYS.includes(`fall.${id}.1` as never)).length);
   });
   it('only the jogger uses an exclamation mark', () => {
     for (const lang of ['en', 'da', 'fa'] as const) expect(TEXT_KEYS.filter(k => translate(lang, k).includes('!'))).toEqual(['joggerSays']);

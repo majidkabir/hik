@@ -104,7 +104,11 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const firstTime = (p: Pick): boolean => FRESH_IDS.some(id => o.kinder?.includes(id) && firstOf(id) === p);
   const single = (p: Pick): Block => ({ ...blockOf(p), kinder: !!o.kinder?.includes(p as ObstacleId) || firstTime(p) });
   /** What has come this far out with him. The first of each comes as `first` and nothing else; `then` waits until he knows it. */
-  const fresh = (): Pick[] => FRESH_IDS.filter(id => back >= freshFrom(id, o.known)).flatMap(id => [firstOf(id), ...(o.kinder?.includes(id) ? [] : FRESH[id]!.then ?? [])]);
+  const fresh = (): Pick[] => {
+    const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = count;
+    const shown = old.length <= NEW.most ? old : Array.from({ length: NEW.most }, (_, i) => old[(turn + i) % old.length]!); // version 1.5: of those that he knows, so many are on offer at a time, and others the next time
+    return here.filter(id => unmet.includes(id) || shown.includes(id)).flatMap(id => [firstOf(id), ...(unmet.includes(id) ? [] : FRESH[id]!.then ?? [])]);
+  };
   const enter = (id: ObstacleId): number => entryTime(id, worstOf(id, spot, v()), v(), tail);
   const room = (b: Block): number => v() * Math.max(apart, b.kinder ? KINDER.room : 0); // what stands alone, or whatever comes after it
   function leaveAfter(b: Block, x: number): void {
@@ -265,6 +269,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   /** One thing, or a sentence. Once in a stretch it may be a row. */
   function choose(ids: TrickId[]): Pick | Block {
     if (ids.length) return pickOther(ids);
+    const due = easy || scripted ? undefined : FRESH_IDS.find(id => o.kinder?.includes(id) && back >= freshFrom(id, o.known) && offered(ids).includes(firstOf(id))); // version 1.5: what he has come far enough to meet for the first time comes next, before anything else is thought of
+    if (due && !follows(last, firstOf(due))) return firstOf(due);
     if (horse && tail !== 'crossout' && offered(ids).includes('crossout')) { horse = false; return 'crossout'; }
     if (!rowed && back > ROW.from && tail !== rowId && r() < (o.evening?.phrase === 'row' ? 1 : ROW.chance)) { rowed = true; return 'row'; }
     const favourite = o.evening?.phrase;

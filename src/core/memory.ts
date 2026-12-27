@@ -10,6 +10,7 @@ export interface Memory {
   metres: number;                   // in all
   threeHats: boolean;               // at once
   falls?: { by: ObstacleId; n: number }; // the same thing, so many goes running
+  cement?: number[];                // version 1.5: his footprints in wet cement, metres from its front edge. They are in every piece of it from now on
   stuck?: { by: ObstacleId; n: number }; // version 1.3: the same thing, so many short goes running, and he has not got past the one that the thumb came back for (first.ts). Apart from `falls`, which the street goes by
 }
 export const createMemory = (): Memory => ({ woken: 0, startled: 0, metres: 0, threeHats: false });

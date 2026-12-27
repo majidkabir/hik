@@ -122,10 +122,10 @@ frame.addEventListener('pointerdown', e => { // in a pause a touch anywhere but 
 });
 frame.addEventListener('click', e => { if ((e as PointerEvent).pointerId === carriedOn) e.stopPropagation(); }, true);
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (screens.open) screens.back(); else session.stop(now()); } });
-const away = (): void => { fingers.forget(); session.away(now()); };
+const away = (): void => { fingers.forget(); session.away(now(), Date.now()); };
 window.addEventListener('blur', away);
-document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else session.here(now()); });
-window.addEventListener('focus', () => session.here(now()));
+document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else session.here(now(), Date.now()); });
+window.addEventListener('focus', () => session.here(now(), Date.now()));
 phone?.listen({ away, back: () => session.back(now()) });
 
 function draw(at: number): void {

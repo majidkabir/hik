@@ -1,6 +1,7 @@
 // Section 8: how a walk ends, and what he writes home about it.
 import type { TrickId } from '../contract';
 import { fly } from './body';
+import { comparison, sitDown } from './chalk';
 import { fallKind, type Live } from './live';
 import { upSpeed } from './physics';
 import { pickOne } from './random';
@@ -34,14 +35,19 @@ export function fall(run: Run, s: Session, q: Live): void {
   say(run, 'score', 'score', x, { n });
   if (run.tonight === 'hush') say(run, 'score', run.woken ? 'woke' : 'wokeNone', x, { n: run.woken });
   say(run, 'score', 'homeWas', x, { n: Math.max(1, Math.ceil(street.at(body.x).door - body.x)) });
-  if (run.bestWas > 0) { if (n > run.bestWas) say(run, 'score', 'newBest', x); else if (n >= run.bestWas * FALL.nearly) say(run, 'score', 'best', x, { n: run.bestWas }); } // her list hangs there otherwise
+  const nearer = comparison(run, n); // one sentence about how far: further than ever, or the chalk that was nearest, or the record if it was near
+  if (run.bestWas > 0 && n > run.bestWas) say(run, 'score', 'newBest', x); else if (nearer) say(run, 'score', nearer.key, x, nearer.vars); else if (run.bestWas > 0 && n >= run.bestWas * FALL.nearly) say(run, 'score', 'best', x, { n: run.bestWas }); // her list hangs there otherwise
   if (kind === 'out') for (const t of run.texts) if (t.style === 'excuse' || t.style === 'score') t.t = -NEARLY.looks; // he writes when he has landed, not while he is still looking at us
   if (progress.firstDone && run.touched) progress.walks++;
   bank(run, progress);
+  if (run.touched) sitDown(s, n);
 }
-/** Keeps the distance so far, also when the game is closed in the middle of a walk. */
+/** Keeps the distance so far, also when the game is closed in the middle of a walk: the record, and where this walk has got to. If it goes on, the fall says where it ended. */
 export function bank(run: Run, progress: Progress): void {
-  if (run.touched) progress.best = Math.max(progress.best, Math.floor(run.body.x));
+  if (!run.touched) return;
+  const n = Math.floor(run.body.x);
+  progress.best = Math.max(progress.best, n);
+  if (!run.home) progress.last = n > 0 ? n : undefined; // inside his own door he has not sat down anywhere
 }
 
 function chooseExcuse(run: Run, s: Session, q: Live): string {

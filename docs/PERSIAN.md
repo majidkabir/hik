@@ -197,3 +197,15 @@ After the third strict review (26 December 2026). Every Persian line was read on
 - **On the poster a Persian line is written smaller and further apart** (15.6 at a pitch of 20 for three lines, 17 for the red one), and begins 2.5 lower, so that hats do not reach the dashed line under the name and tails do not reach the next line. Fat letters in a row need air too: the Danish SAVNET gets `spread: 3` and staggers less, or N and E are one blob.
 - **The newcomer comes from the right.** The unit «متر» stands at the left of the number; a new tens figure that runs in from the left runs through it and stands on the wrong side of it for a moment. He runs in from the right edge and jumps over the others (`crew-walk.ts`).
 - **After a fall the score stands on the pavement, not on the kerb**, with room under the line for the tails of «زیادی» (`crewSpot(…, fell, words)`): on a phone without a home bar they ran into the torn edge.
+
+## Chalk of his own (1.3)
+
+Where he sat down last time, and the best of this sitting. Keys `lastLine`, `sittingLine` and `last…` / `sitting…` in `strings.ts`.
+
+- Beside the outline: **اینجا نشسته بودی**, in the same tense as the record line (تا اینجا اومده بودی).
+- After a fall: **۹ متر عقب‌تر از دفعه‌ی قبل** and **۳ متر جلوتر از دفعه‌ی قبل**. Behind and ahead, as جلو زده in the record picture. Not رد شدی: Majid has stumbled over رد شدن before, it can also be read as going in through it.
+- In his own outline to the metre: **همون‌جای دفعه‌ی قبل**.
+- The line of the sitting: **رکورد این نشست**, as in تو یه نشست, and it sits beside نشسته بودی. Level with it: **پابه‌پای رکورد این نشست**, which is a walking word.
+
+**Unsure:** این نشست. It is exact (since the game was opened), and a little like a meeting. رکورد این سری is more spoken and can be read as this one go. رکورد امروز is what one would say, and is not true for whoever opens the game twice in a day. No Iranian has read these eight lines.
+

@@ -1,5 +1,5 @@
 // The state of one walk home. The other modules in this folder change it, view.ts turns it into a picture.
-import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
+import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
 import type { Body } from './body';
 import { createDeck, type Deck } from './evening';
 import type { Live } from './live';
@@ -24,6 +24,7 @@ export interface Progress {
   memory: Memory;         // what the street remembers
   nearly: NearlyId[];     // what he has nearly fallen over, in every way there is
   met: ObstacleId[];      // of the hard ones. The first of each stands alone
+  last?: number;          // whole metres at which the walk before this one ended. Not there: nobody has sat down yet, or he went in at his own door
 }
 export const createProgress = (): Progress => { const p: Progress = { best: 0, missed: 0, excuses: [], notes: [], firstDone: false, chain: 0, lids: 0, walks: 0, deck: createDeck(), seen: [], wishes: [], list: [], thought: 0, home: 0, memory: createMemory(), nearly: [], met: [] }; refill(p, true); return p; };
 
@@ -81,6 +82,7 @@ export interface Run {
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may
   dropping: boolean;                // the finger that started this go is still down, or just was
   bestWas: number;                  // the record when this go began
+  lastWas: number; sittingWas: number; // where the walk before this one ended, and the furthest of this sitting, when this go began. 0: there is none, or he is somebody new
   passedBest: boolean; place: PlaceId; night: number; tricks: TrickId[];
   from: number; doors: number; lastCm: number; // where this go began, doors so far, and how close he was at the last one
   errand: Errand; wished?: { id: WishId; t: number }; ready: number; // her list; what is being crossed out; what she has got ready
@@ -90,7 +92,7 @@ export interface Run {
   told: Told;                       // what happened, for the poster
 }
 export interface Session {
-  progress: Progress; random: Random; emit: (e: GameEvent) => void;
+  progress: Progress; random: Random; emit: (e: GameEvent | LineEvent) => void;
   gags: GagId[];                    // still to come, when all have been seen
   known: Set<ObstacleId>;           // what somebody new has got past, so that the thumb need not show it any more
   taught: boolean;                  // has once held it in long enough to see what that does
@@ -98,6 +100,7 @@ export interface Session {
   short: number;                    // goes running that were over at once
   ways: Partial<Record<NearlyId, number>>; lines: Partial<Record<NearlyId, number>>; // how it looked the last time, and what was written about it
   goes: number;                     // how often he has started again since the game was opened
+  sitting: number;                  // the furthest that somebody has walked since the game was opened, in whole metres. 0: nothing yet
 }
 /** The first of the hard ones is behind him, or he is in it. The next need not stand alone. */
 export function getToKnow({ progress: { met } }: Session, id: ObstacleId): void {

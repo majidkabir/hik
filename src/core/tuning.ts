@@ -119,6 +119,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   dog: { w: 0.4, lo: 0, hi: 0.3 }, // nor of the dog: it is behind a fence
   sprinkler: { w: 1.0, lo: 0, hi: 0.3 }, // the wet part of the pavement. Only the middle of his feet counts, as for a hole
   squeak: { w: 0.46, lo: 0, hi: 0.32 }, // a parcel. Nothing of it is solid: he walks into it and it opens
+  mower: { w: 0.6, lo: 0, hi: 0.5 }, // a robot lawn-mower, while it is out on the pavement. On the grass nothing of it is in the way
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -163,6 +164,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   pigeons: { from: 850, first: 'pigeons' },
   dog: { from: 950, first: 'dog', then: ['dog+lamp'] },
   squeak: { from: 1310, first: 'squeak', excuses: 3 },
+  mower: { from: 1340, first: 'mower', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -184,8 +186,14 @@ export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, sea
  * `every`: it is one shoe, so every second step squeaks.
  */
 export const SQUEAK = { lasts: 20, opens: 0.35, loud: 1.7, hears: ['cat', 'pigeons', 'bikes'] as ObstacleId[], every: 2, entry: 0.3, exit: 0.1 };
+/**
+ * Band B, from 1340 m. A robot lawn-mower. Its round begins when his front is `wakes` metres away, so that it is the same for whoever walks at his pace: `in` seconds on the grass, where nothing of it is in the way,
+ * then `out` seconds on the pavement, where it is as solid as a bin (0.6 m wide, 0.5 m to the lamp on its aerial). `tell`: its lamp flashes so long before it sets off, and it takes `drives` seconds to drive out,
+ * so it is seen coming 0.75 s before it is in the way. `beats`: at how many moments of the round it can begin.
+ */
+export const MOWER = { wakes: 7, in: 1.5, out: 0.9, tell: 0.45, drives: 0.3, beats: 8 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['squeak'];
+export const OWN_RULE: ObstacleId[] = ['squeak', 'mower'];
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack

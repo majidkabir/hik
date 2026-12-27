@@ -4,7 +4,10 @@ import type { HikView, ObstacleView } from '../contract';
 import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Base } from './further/kit';
+import * as mower from './further/mower';
 import * as squeak from './further/squeak';
+import { MOWER } from '../core/tuning';
+import { clamp } from './pen';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -12,6 +15,11 @@ const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, cal
 export function bandC(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
     case 'squeak': squeak.draw(p.ctx, { ...base(p, o, e), open: o.unwrapped, taken: (o.unwrapped ?? 0) >= 1 }); return true;
+    case 'mower': { // its strip of lawn is 1.06 m wide and it mows the middle of it: 0.25 m of grass before its front edge
+      const r = o.round, c = p.ctx; c.save(); c.translate(-25, 0);
+      mower.draw(c, { ...base(p, o, e), out: r === undefined ? 0 : r >= MOWER.in ? 1 : r < MOWER.drives && o.t > MOWER.drives + 0.05 ? 1 - r / MOWER.drives : clamp((r - (MOWER.in - MOWER.drives)) / MOWER.drives), back: r !== undefined && r < MOWER.drives, blink: r === undefined || r >= MOWER.in - MOWER.drives ? 0 : clamp((r - (MOWER.in - MOWER.drives - MOWER.tell)) * 20) });
+      c.restore(); return true;
+    }
     default: return false;
   }
 }

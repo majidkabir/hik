@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, DOG, HIC, JOGGER, LID, PROOF, SPRINKLER, STEP } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, DOG, HIC, JOGGER, LID, MOWER, PROOF, SPRINKLER, STEP } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -66,6 +66,8 @@ function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[], near:
 
 /** Is a sprinkler watering the pavement, so long after it began? `beat`: where in its round it began. */
 export const spraying = (beat: number, since: number): boolean => since >= 0 && (beat + since) % (SPRINKLER.on + SPRINKLER.off) < SPRINKLER.on;
+/** Is a robot mower out on the pavement, so long after its round began? `beat`: where in its round it began. */
+export const mowing = (beat: number, since: number): boolean => since >= 0 && (beat + since) % (MOWER.in + MOWER.out) >= MOWER.in;
 /** How high a bin is, so long after a hic woke it. */
 export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SITS.high, clamp(t / BIN_SITS.time));
 
@@ -91,6 +93,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     const began = m.heardAt ?? pace.timeAt(thing.x - SPRINKLER.wakes - BODY.half), up = hop ? hop.t : Infinity, down = hop ? hop.t + airTime(hop.height) : -Infinity;
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if ((t <= up || t >= down) && spraying(thing.beat ?? 0, t - began + 2 * STEP)) return false;
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if ((t <= up || t >= down) && spraying(thing.beat ?? 0, t - began - 2 * STEP)) return false;
+    return true;
+  }
+  if (thing.id === 'mower') { // over it whenever it is out while he is there, and a little before and after: he cannot walk early or late
+    const began = m.heardAt ?? pace.timeAt(thing.x - MOWER.wakes - BODY.half);
+    for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if (y(t) <= thing.hi && (mowing(thing.beat ?? 0, t - began + 2 * STEP) || mowing(thing.beat ?? 0, t - began - 2 * STEP))) return false;
     return true;
   }
   if (hangs(thing)) {

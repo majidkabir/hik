@@ -3,8 +3,11 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '../src/contract';
 import { translate } from '../src/content/strings';
+import { airTime, hicHeight } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
-import { BODY, FRESH, NEW, SQUEAK } from '../src/core/tuning';
+import { createBot, PERFECT } from '../src/core/bot';
+import { BODY, FRESH, MOWER, NEW, SQUEAK } from '../src/core/tuning';
+import { mowing } from '../src/core/way';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 const has = (events: GameEvent[], type: GameEvent['type']): boolean => events.some(e => e.type === type);
@@ -59,4 +62,34 @@ describe('the squeaky shoe', () => {
     expect(g.view().texts.map(t => t.key).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.squeak\.[123]$/)]);
     for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.squeak', 'twice.squeak', 'fall.squeak.1', 'fall.squeak.2', 'fall.squeak.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3);
   });
+});
+
+describe('the robot mower', () => {
+  /** A mower `ahead` metres in front of his toes, so far into its round when it begins. His own hiccup is a long way off. */
+  const scene = (beat: number, ahead = 10, dist = 1350) => { const g = emptyStreet(dist), b = g.run.body, q = put(g, 'mower', b.x + BODY.half + ahead); q.beat = beat; b.clock = -9; g.run.touched = true; return { g, q, b }; };
+  it('stands from 1340 m, and its round begins when he is 7 m away: 1.5 s on the grass, 0.9 s on the pavement', () => {
+    expect(FRESH.mower).toMatchObject({ from: 1340, first: 'mower' });
+    const { g, q, b } = scene(0); until(g, () => q.caught !== undefined, 3); expect(q.x - b.x - BODY.half).toBeCloseTo(MOWER.wakes, 1); expect(q.act).toBe(0);
+    const quiet = pass(g, MOWER.in - 0.02); expect(q.act).toBe(0); expect(has(quiet, 'mower')).toBe(false); expect(g.view().obstacles[0]!.round).toBeCloseTo(MOWER.in - 0.02, 1);
+    expect(pass(g, 0.04)).toContainEqual({ type: 'mower', out: true }); expect(q.act).toBe(1);
+    expect(mowing(0, MOWER.in + MOWER.out - 0.01)).toBe(true); expect(mowing(0, MOWER.in + MOWER.out + 0.01)).toBe(false); expect(mowing(0.4, MOWER.in - 0.39)).toBe(true); // and in again
+  });
+  it('is seen coming 0.75 s before it is in the way: the lamp, and then the drive', () => { expect(MOWER.tell).toBeGreaterThanOrEqual(0.45); expect(MOWER.tell + MOWER.drives).toBeLessThan(MOWER.in); });
+  it('on the grass it is in nobody\'s way; on the pavement he falls over it, or hops it like a low bin', () => {
+    const v = emptyStreet(1350).run.street.speed(1350), there = 7 / v; // seconds from its beginning until his toes are at it
+    const grass = scene(MOWER.in + MOWER.out - there + 0.1, 7.2); pass(grass.g, there + 0.8); expect(grass.g.run.fallen).toBeUndefined(); expect(grass.b.x).toBeGreaterThan(grass.q.x + grass.q.w + 0.5); expect(grass.g.run.nears).toEqual([]);
+    const out = scene(MOWER.in - there + 0.3, 7.2); until(out.g, () => !!out.g.run.fallen, 3); expect(out.g.run.fallen).toMatchObject({ by: 'mower', kind: 'trip' }); expect(out.q.act).toBe(1);
+    expect(out.g.view().texts.map(t => t.key).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.mower\.[123]$/)]);
+    const hop = scene(MOWER.in - there + 0.3, 7.2); pass(hop.g, 7.2 / v + (hop.q.w + 2 * BODY.half) / v / 2 - airTime(hicHeight(0.3)) / 2 - 0.3); hold(hop.g, 0.3); pass(hop.g, 0.8); expect(hop.g.run.fallen).toBeUndefined(); expect(hop.b.x).toBeGreaterThan(hop.q.x + hop.q.w);
+  });
+  it('the way-finder knows its round: at every moment it can begin, a perfect player gets past, sometimes by doing nothing', () => {
+    let walked = 0, hopped = 0;
+    for (let k = 0; k < MOWER.beats; k++) for (const dist of [1350, 1700]) {
+      const { g, q } = scene(k * (MOWER.in + MOWER.out) / MOWER.beats, 12, dist), bot = createBot(g, PERFECT, 3); let hics = 0;
+      until(g, () => { bot.play(); for (const e of g.drainEvents()) if (e.type === 'hic') hics++; return !!g.run.fallen || g.run.body.x > q.x + 2; }, 6);
+      expect(g.run.fallen, `beat ${k}`).toBeUndefined(); if (hics) hopped++; else walked++;
+    }
+    expect(walked).toBeGreaterThan(3); expect(hopped).toBeGreaterThan(1);
+  });
+  it('has words in three languages', () => { for (const lang of ['en', 'da', 'fa'] as const) for (const key of ['name.mower', 'twice.mower', 'fall.mower.1', 'fall.mower.2', 'fall.mower.3'] as const) expect(translate(lang, key).length).toBeGreaterThan(3); });
 });

@@ -3,9 +3,9 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
-import { sitting, spraying } from './way';
+import { mowing, sitting, spraying } from './way';
 import { DOG, PIGEONS, SKATE, SPRINKLER } from './tuning';
-import { SQUEAK } from './tuning';
+import { MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -140,6 +140,13 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
     case 'skateboard': // once he is off it, it rolls on a little way by itself
       if (q.harmless && q.caught !== undefined) { q.caught += STEP; q.x += SKATE.rolls * Math.max(0, 1 - q.caught / SKATE.stops) * STEP; q.act = q.caught < SKATE.stops ? 1 : 0; }
       break;
+    case 'mower': { // like the sprinkler, it begins when he is so near and keeps its own time from then on
+      if (q.caught === undefined) { if (ahead > MOWER.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const out = mowing(q.beat ?? 0, q.caught);
+      if (out !== q.act > 0) emit({ type: 'mower', out });
+      q.act = out ? 1 : 0;
+      break;
+    }
     case 'squeak': if (q.caught !== undefined) q.caught = Math.min(SQUEAK.opens, q.caught + STEP); break; // the parcel opens
     case 'cat':
       if (q.off === undefined) { q.act = over ? 1 : Math.max(0, q.act - STEP / NOD); break; } // one eye, while he goes over
@@ -173,6 +180,7 @@ export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
 /** Is Hik in it? Only the hat does not count. */
 export function touch(q: Live, b: Body): Touch {
   if (q.harmless || q.away || shy(q) > 0 || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak') return undefined;
+  if (q.id === 'mower' && q.act <= 0) return undefined; // it is on the grass
   if (isPit(q)) return b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined;
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet
@@ -195,7 +203,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'squeak' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

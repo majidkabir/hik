@@ -13,6 +13,8 @@ const SCENES: Record<string, Scene> = {
   squeak: { things: [['squeak', 4.2]] }, // he walks into the parcel, and has a new shoe
   'squeak.cat': { things: [['squeak', 2.5], ['cat', 9.5], ['bin', 15]], set: ([, , bin]) => { bin!.cats = true; } }, // and the cat hears him coming
   'squeak.birds': { things: [['squeak', 2.5], ['pigeons', 10], ['bikes', 15.5]] },
+  mower: { things: [['mower', 9]], touches: [[1.62, 0.14]], set: ([m]) => { m!.beat = 0.55; } }, // it is out when he gets there, and he hops it
+  'mower.grass': { things: [['mower', 9]], set: ([m]) => { m!.beat = 1.7; } }, // it has just gone in: he walks through
 };
 const REST = 3.4, ROOM = 30;
 

@@ -179,6 +179,8 @@ export const KIT = {
   prrt: () => say(0.2, [0, between(410, 440), 1, between(610, 670)], [[0, 500, 1, 900], 1700, 2900], [0, 0, 0.2, 1, 0.8, 0.8, 1, 0], { tr: [27, 0.7], oq: 0.5, tilt: 4000 }),
   // band B, from 1310 m. One new shoe: rubber on stone, up and a little down again, too short and too rough to be a note
   eek: () => u(creak(HI, 0.11, [0, between(520, 600), 0.6, between(900, 1000), 1, between(730, 790)], [0, 0, 0.15, 1, 0.7, 0.7, 1, 0], [[1180, 1, 0.012], [2350, 0.6, 0.01], [3300, 0.3, 0.008]], 0.2)),
+  // a robot lawn-mower drives out: a small electric motor, soft and rough, with a click of its wheels at each end. Not a note: it wanders
+  whirr: () => M([u(creak(HI, 0.5, [0, between(120, 135), 0.3, between(165, 180), 0.8, between(150, 165), 1, between(95, 110)], [0, 0, 0.12, 1, 0.75, 0.8, 1, 0], [[640, 1, 0.01], [1500, 0.5, 0.008], [2700, 0.25, 0.006]], 0.3)), 0, 0.8], [tick(1300, 1700, 0.01), 0.02, 0.4], [tick(1100, 1500, 0.01), 0.46, 0.3]),
   // a lamp post that has been shouted at stands up straight and clears its throat
   ahem: () => { const k = between(0.95, 1.1), f = 205 * k; return M([u(creak(HI, 0.16, [0, 70, 1, 260], [0, 0, 0.3, 1, 1, 0], by(LAMP, 1.3, 0.25), 0.2)), 0, 0.7], [hit(0.3, by(LAMP, 1.6, 0.35)), 0.15, 0.25],
     [u(through(HI, M([say(0.09, [0, f * 1.1, 1, f * 0.95], mm, [0, 0.2, 0.2, 1, 1, 0], { br: 0.35, tr: [38, 0.6] }), 0, 0.8], [say(0.2, [0, f * 1.25, 0.6, f * 1.2, 1, f], [[0, 420, 1, 280], 1100, 2300], [0, 0.2, 0.15, 1, 0.7, 0.8, 1, 0], { br: 0.25, tr: [44, 0.35] }), pick([0.13, 0.17]), 1]), LAMP.map(([a, b]) => [a, b, 0.05]), 0.5)), between(0.4, 0.5), 1]); },

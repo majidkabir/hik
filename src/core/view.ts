@@ -12,7 +12,7 @@ import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
 import { SPRINKLER } from './tuning';
-import { SQUEAK } from './tuning';
+import { MOWER, SQUEAK } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -117,6 +117,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
     beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
     off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'mower' && q.caught !== undefined ? { round: ((q.beat ?? 0) + q.caught) % (MOWER.in + MOWER.out) } : {}),
     ...(q.id === 'squeak' ? { unwrapped: q.caught === undefined ? undefined : clamp(q.caught / SQUEAK.opens) } : {}),
   };
   if (q.ghost === undefined) return [real];

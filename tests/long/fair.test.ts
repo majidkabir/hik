@@ -31,7 +31,7 @@ function replay(street: Street, { start: from, things, treats }: Stretch, way: F
   if (off && last) last.release += off;
   run.street = street; run.live = things.map(wake); run.touched = true;
   for (const t of [...things, ...treats]) run.seen.add(t.key); // he drinks nothing on the way
-  Object.assign(run.body, { x: from, clock: 0, sinceLand: 0 });
+  Object.assign(run.body, { x: from, clock: from > 0 ? street.head : 0, sinceLand: 0 }); // behind a door his own hic is already on its way, as visit.ts has it and the generator reckons
   const start = run.t, goal = things.length ? Math.max(...things.map(t => t.x + t.w - (runs(t.id) ? TOWARDS : 0))) + BODY.half : from;
   const end = off ? lasts : Math.max(way.land + PATIENCE, (goal - from) / street.speed(from) * 1.15 + 1); // what is only walked through (a parrot, a letterbox, a wheelbarrow of leaves) can stand long after the last landing
   for (let down = false; run.t - start < end && !run.fallen; g.step()) {

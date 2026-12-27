@@ -11,6 +11,8 @@ import { BODY } from '../core/tuning';
 interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: boolean; set?(list: Live[], game: Game): void }
 const SCENES: Record<string, Scene> = {
   musician: { things: [['musician', 5]], touches: [[2.6, 0.3]] },
+  owl: { things: [['owl', 5], ['bin', 12]], touches: [[2.05, 0.55]] }, // one hoot, and then only the thumb
+  cold: { things: [['cold', 3], ['bin', 10]], touches: [[1.4, 0.55]], own: true }, // three breaths, a bin in the calm, and two at once
   scarecrow: { things: [['scarecrow', 6]] },
 };
 const REST = 3.4, ROOM = 30;

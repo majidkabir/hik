@@ -10,6 +10,7 @@ import { bedDown, beds, lifted, runsOff, steamed, swings, swingOff, paceIn, spla
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { hangs } from './things';
 import { BODY, CONE, HAMMOCK, HIC, HOUSE, LID, SKATE, SOFT, STEAM, STEP, UNDERPASS, SOFA, TROLLEY } from './tuning';
+import { calms } from './far-i';
 import { doormatOf, gateOf, passing, visitSpeed } from './visit';
 
 type Speed = (x: number) => number;
@@ -43,7 +44,7 @@ class Copy {
     const both = near.some(q => q.id === 'otherhik' && q.caught === 0) ? joinIn(b) : undefined; // and so will another Hik
     if (both) { this.comeOut(both); return { hic: both, down, x: b.x, bump: false }; }
     if (woof) { this.comeOut(woof); return { hic: woof, down, x: b.x, bump: false }; }
-    for (const q of near) { const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); takesBags(q, b); takesRoad(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } lifted(q, b); }
+    for (const q of near) { calms(q, b); const bed = beds(q, b); if (bed) bedDown(q, b, bed); splashes(q, b); yawns(q, b); takesBags(q, b); takesRoad(q, b); if (grabs(q, b)) { b.floats = true; q.gone = true; } lifted(q, b); }
     const board = this.ride ? undefined : near.find(q => boards(q, b));
     if (board) { board.harmless = true; this.ride = { left: SKATE.ride, back: b.sinceLand > SKATE.landed }; }
     const cart = this.ride ? undefined : near.find(q => getsIn(q, b)); // he will come down in a trolley, and sit

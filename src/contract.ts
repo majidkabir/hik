@@ -18,7 +18,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
   | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' // band D, from 2050 m
-  | 'scarecrow' | 'musician'; // band I, from 4000 m
+  | 'scarecrow' | 'musician' | 'owl' | 'cold'; // band I, from 4000 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -76,6 +76,7 @@ export interface Told {
 export type HikMode = 'walk' | 'air' | 'fall' | 'sit' | 'asleep' | 'cured' | 'visit';
 
 export interface HikView {
+  breath?: { n: 1 | 2 | 3; k: number; burst?: number }; // band I: his breath in the cold: the first, second or third, 0..1 through it; burst: 0..1, the third lets the two out
   homing?: boolean;      // this hold cannot slip any more (3.3): from now on he stops shaking, and no x is drawn
   shoes?: boolean;       // he has been home: both shoes
   carry?: FetchId;       // in his free hand until the next door
@@ -212,6 +213,7 @@ export interface ObstacleView {
   stays?: number;        // drone: seconds that it still means to stay over his head. bonk: 1..0 since he jumped into it. leaves: 0..1 through flying off
   bonk?: number; leaves?: number;
   roll?: { gap: number; dir: 1 | -1 }; // garage: how high its underside is, metres, and whether it is going up or coming down
+  owl?: { breath: number; hoot?: number; after: number }; // band I, owl: 0..1 it fills up; 0..1 through the hoot; 0..1 pleased with itself
   busker?: { on: boolean; ready: number; beat?: number; glad?: number; stop?: number }; // band I, musician. on: he walks behind Hik and plays along (otherwise he sits on his case, ready 0..1); beat: in beats; glad, stop: 0..1
   greet?: number;        // band I, scarecrow: 0..1, a neighbour lifts a hat to it
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out

@@ -153,6 +153,8 @@ export const SIZE: Record<ObstacleId, Size> = {
   blower: { w: 4.8, lo: 0, hi: 1.5 }, // a man with a leaf blower at the far end of his wind, beside the way. Nothing of it is solid: BLOWER
   stairs: { w: 3.6, lo: 0, hi: 0.18 }, // six steps up and six down, painted like a glockenspiel. Nothing of them is in the way: he goes up and down them, slower (STAIRS)
   musician: { w: 0.9, lo: 0, hi: 1.85 }, // band I. A one-man band on his case, beside the way
+  owl: { w: 0.5, lo: 0, hi: 1.8 }, // band I. An owl on a post, beside the way
+  cold: { w: 1.4, lo: 0, hi: 0.3 }, // band I. A corner where it is winter, beside the way
   scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -261,7 +263,7 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   swing: { entry: 0.65, exit: 1.65 }, // behind it: as far as it throws him
   steam: { entry: 0.45, exit: 1.3 }, // behind it: the highest jump there is
   otherhik: { entry: 0.5, exit: 0.75 }, // behind him: the hop that he did not choose
-  bus: { entry: 1.1, exit: 0.3 }, // before it: time to have hiccuped, and for the doors to have opened again
+  bus: { entry: 1.1, exit: 0.7 }, // behind it: he comes out of it in the air, or just down from his own, and has to see what is next. before it: time to have hiccuped, and for the doors to have opened again
   drone: { entry: 0.6, exit: 0.35 }, // before it: time to come down from a big one
   hose: { entry: 0.35, exit: 0.45, lead: 3 },
   yawn: { entry: 0.3, exit: 1.1, lead: 3.5 }, // behind him: until the yawn is over
@@ -374,12 +376,16 @@ Object.assign(FRESH, {
  */
 const BAND_I = {
   musician: { from: 4450, first: 'musician' },
+  owl: { from: 4650, first: 'owl' },
+  cold: { from: 4750, first: 'cold' },
   scarecrow: { from: 4850, first: 'scarecrow' },
 } satisfies Partial<Record<ObstacleId, Fresh>>;
 Object.assign(FRESH, BAND_I); WORDED.push(...Object.keys(BAND_I) as ObstacleId[]);
-{ const never: ObstacleId[] = ['musician', 'scarecrow'], nobody: ObstacleId[] = ['musician', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never); NOBODYS.push(...nobody); }
+{ const never: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow'], nobody: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never); NOBODYS.push(...nobody); }
 Object.assign(ROOM, {
   musician: { entry: 0.3, exit: 0.3 },
+  owl: { entry: 0.45, exit: 0.3, lead: 3.4 }, // in front of it: as far as its hoot reaches
+  cold: { entry: 0.4, exit: 0.1 },
   scarecrow: { entry: 0.3, exit: 0.3 },
 } satisfies typeof ROOM);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -767,3 +773,13 @@ export const SCARECROW = { sees: 3.6, greets: 1.9 };
  * and plays along with whoever is playing (src/audio/world.ts: a little nearer, and a drum on every step) for as long as Hik does not fall. Then he stops, in `stops` seconds. Nothing of him is in the way. `glad`: seconds that he is glad of a hiccup. `blames`: for so long he is an excuse.
  */
 export const MUSICIAN = { ready: 2.5, up: 0.2, behind: 1.18, stops: 0.8, glad: 0.5, blames: 8 };
+/**
+ * Band I, from 4650 m. An owl on a post beside the way. When his toes are `from` metres from it, it fills up for `fills` seconds, and hoots (`hoots` seconds of that): it scares the hiccups out of him. For `lasts` seconds none comes by itself, no aftershock either;
+ * only the thumb makes him jump. Then he waits as long as after any landing. `made`: what the street puts up in that time, one thing at a time. `end`: metres that are left before a gate.
+ */
+export const OWL = { from: 2.9, fills: 0.45, hoots: 0.7, lasts: 5, end: 4, made: ['kerb', 'bin', 'lamp', 'cone'] as ObstacleId[] };
+/**
+ * Band I, from 4750 m. A cold corner. From when he is at it no hiccup comes by itself for `lasts` seconds: three breaths, one a second, which count for him, and then two at once: a small one, and as his feet touch another.
+ * In the air by then: both come when his feet touch. With a finger down there are none, and a finger that comes down between the two swallows the second. From `free` to `after` seconds after that moment nothing stands: he is in the air twice, and has to see again. `end`: metres before a gate.
+ */
+export const COLD = { lasts: 3, breath: 1, free: 0.25, after: 1.85, end: 4, made: ['kerb', 'bin', 'lamp', 'cone'] as ObstacleId[] };

@@ -30,6 +30,9 @@ export interface Body {
   loud?: number;          // band C: seconds for which a car alarm still doubles his own hiccups
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
+  calm?: number;          // band I: seconds for which none of his own comes: an owl has scared them out of him, or it is too cold
+  cold?: boolean;         // and after a cold corner two come at once
+  pair?: boolean;         // the first of those two is on its way: when his feet touch, the second follows
   duck: number;           // 0 standing, 1 knees bent
   wind?: number;          // band C: what is left of a hiccup in a leaf blower's wind, 0..1. Not there: there is none
   water: number; cured: number; // seconds left
@@ -47,7 +50,7 @@ export const hitHeight = (b: Body): number => BODY.stand - (BODY.stand - BODY.he
 /** A finger comes down. A hic that was waiting to land, or an aftershock, is swallowed again. */
 export function press(b: Body): boolean {
   if (b.holding || b.cured > 0) return false;
-  b.holding = true; b.hold = 0; b.waiting = 0; b.echo = undefined;
+  b.holding = true; b.hold = 0; b.waiting = 0; b.echo = undefined; b.pair = undefined;
   b.limit = b.water > 0 ? HIC.limitWater : HIC.limit;
   if (b.afters > 0) b.afters--;
   return true;
@@ -84,7 +87,7 @@ export function letOut(b: Body, hic: Hic): void {
   b.slipped = hic.how === 'slip';
   if (hic.how === 'slip') { b.afters = HIC.afters; b.holding = false; }
   if (hic.how === 'after') b.afters--;
-  b.waiting = 0; b.clock = 0; b.sinceHic = 0; b.over = undefined;
+  b.waiting = b.pair ? HIC.low : 0; b.pair = undefined; b.clock = 0; b.sinceHic = 0; b.over = undefined;
   launch(b, hic.height * (b.wind ?? 1));
 }
 
@@ -94,7 +97,7 @@ export function letOut(b: Body, hic: Hic): void {
  */
 export function throwOn(b: Body, top: number): Hic | undefined {
   const plain = !b.waiting, height = b.holding ? LID.held : b.waiting * (b.laden === undefined ? 1 : BAGS.part) || LID.plain, up = upSpeed(height);
-  b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+  b.waiting = 0; b.pair = undefined; b.afters = 0; b.head = 0; b.slipped = false;
   fly(b, top, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * top)) / HIC.gravity);
   if (b.holding) return undefined;
   b.sinceHic = 0;
@@ -103,7 +106,7 @@ export function throwOn(b: Body, top: number): Hic | undefined {
 /** Band C: a trampoline throws him, from `top` metres up. It is not a hiccup, and nothing that he does with his thumb changes it: what was waiting for his feet is gone, a finger that is down stays down. */
 export function throwHigh(b: Body, top: number): void {
   const up = upSpeed(TRAMPOLINE.throws);
-  b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+  b.waiting = 0; b.pair = undefined; b.afters = 0; b.head = 0; b.slipped = false;
   fly(b, top, up, HIC.gravity, (up + Math.sqrt(up * up + 2 * HIC.gravity * top)) / HIC.gravity);
 }
 /** He comes down beside Preben. Nothing comes out, and nobody wakes. */
@@ -129,7 +132,7 @@ function stepLying(b: Body): Hic | undefined {
 /** He nearly got over it. From here on it is done to him: what he had in him is knocked out, a finger that is down stays down. */
 export function carryOver(b: Body, ride: Ride): void {
   b.nearly = ride; b.flying = true; b.airT = 0; b.airFor = ride.time; b.vy = 0; b.y0 = Math.max(ride.y, ride.top); b.v0 = 0;
-  b.waiting = 0; b.afters = 0; b.head = 0; b.slipped = false;
+  b.waiting = 0; b.pair = undefined; b.afters = 0; b.head = 0; b.slipped = false;
 }
 function rideAt({ id, time, x, y, to, over, top }: Ride, t: number): [x: number, y: number] {
   const k = clamp(t / time), part = (a: number, b: number): number => smooth((k - a) / (b - a));
@@ -149,7 +152,7 @@ function stepInBed(b: Body): void {
 }
 /** He trips. It shakes one loose: his own hic comes a second later, unless he is holding it, or cannot have any. */
 export function shake(b: Body): void {
-  if (b.holding || b.waiting || b.water > 0 || b.cured > 0 || b.yawn) return;
+  if (b.holding || b.waiting || b.water > 0 || b.cured > 0 || b.yawn || b.calm) return;
   b.afters = Math.max(1, b.afters); b.clock = 0;
 }
 
@@ -175,8 +178,18 @@ export function joinIn(b: Body): Hic | undefined {
 export const topOf = (b: Body): number => b.y0 + (b.g ? b.v0 ** 2 / (2 * b.g) : 0) || Number.MIN_VALUE;
 
 /** Drops everything he was holding in or had waiting. */
-export function forget(b: Body): void { b.echo = undefined; b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }
+export function forget(b: Body): void { b.echo = undefined; b.pair = undefined; b.calm = undefined; b.cold = undefined; b.holding = false; b.waiting = 0; b.afters = 0; b.clock = 0; b.slipped = false; }
 
+/** Band I: the calm goes by. When a cold one is over, two are due: true if the first comes out in this step; in the air it waits for his feet, and with a finger down there are none. */
+function thaws(b: Body, ownHics: boolean): boolean {
+  if (!b.calm) return false;
+  if (!ownHics) { b.calm = undefined; b.cold = undefined; return false; } // his own gate
+  if (b.calm > STEP * 1.5) { b.calm -= STEP; return false; }
+  const two = b.cold && !b.holding && b.water <= 0 && b.cured <= 0 && !b.yawn && !b.bed && !b.lying && !b.nearly; b.calm = undefined; b.cold = undefined;
+  if (!two) return false;
+  b.pair = true; if (b.flying) b.waiting ||= HIC.low;
+  return !b.flying;
+}
 /** One step. Returns the hic that wants out now, if there is one; the caller lets it out. */
 export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefined {
   if (b.over && ((b.over.t += STEP) && (b.flying || b.x >= b.over.to))) b.over = undefined;
@@ -191,6 +204,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.echo) b.echo = Math.max(1e-6, b.echo - STEP);
   if (b.loud) b.loud = b.loud > STEP * 1.5 ? b.loud - STEP : undefined;
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
+  const two = thaws(b, ownHics);
   if (b.bed) { stepInBed(b); return undefined; }
   if (b.lying) return stepLying(b);
   if (b.flying) {
@@ -208,6 +222,8 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
     return { how: 'own', height: HIC.low };
   }
   if (b.holding) return b.hold >= b.limit ? { how: 'slip', height: HIC.slip } : undefined;
+  if (two) return { how: 'own', height: HIC.low };
+  if (b.calm) { b.clock = 0; b.afters = 0; return undefined; } // band I: not one by itself
   if (b.echo !== undefined && b.echo < STEP / 2 && ownHics) { b.echo = undefined; return { how: 'echo', height: UNDERPASS.height }; }
   if (b.water > 0 || !ownHics || b.sinceLand === 0) return undefined;
   b.clock += STEP;

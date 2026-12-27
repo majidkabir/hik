@@ -9,9 +9,9 @@ import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BODY, FRESH, FRESH_IDS, KINDER, MUSICIAN, NEW, PROOF, SCARECROW, STEP } from '../src/core/tuning';
+import { BODY, COLD, FRESH, FRESH_IDS, HIC, KINDER, MUSICIAN, NEW, OWL, PROOF, SCARECROW, STEP } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
-import { emptyStreet, hold, pass, put, replay, until } from './play';
+import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
 const BAND = FRESH_IDS.filter(id => FRESH[id]!.from >= 4000 && FRESH[id]!.from <= 4950), FROM = 3800, TO = 5100, OFF = PROOF.margin - STEP;
 const has = (events: GameEvent[], id: ObstacleId, what: string): boolean => events.some(e => e.type === 'thing' && e.id === id && e.what === what);
@@ -77,5 +77,40 @@ describe('the street musician', () => {
   });
   it('a hiccup makes him glad, and there is only one of him', () => {
     const { g, b } = scene(); put(g, 'musician', b.x + 9); until(g, () => !!g.run.busker, 3); pass(g, 2.5); hold(g, 0.1); pass(g, 0.2); expect(him(g)!.busker!.glad).toBeGreaterThan(0.5); expect(g.view().obstacles.filter(o => o.busker?.on)).toHaveLength(1);
+  });
+});
+
+describe('the owl', () => {
+  const scene = (ahead = 5) => { const g = alone(4700), b = g.run.body, q = put(g, 'owl', b.x + BODY.half + ahead); return { g, b, q }; };
+  it('fills up for 0.45 s and hoots, and for 5 s nothing comes by itself, no aftershock either; then as after any landing', () => {
+    const { g, b, q } = scene(); b.clock = 0; const fills = until(g, () => q.caught !== undefined, 2); expect(has(fills, 'owl', 'fills')).toBe(true); expect(q.x - b.x - BODY.half).toBeCloseTo(OWL.from, 1);
+    const hoot = until(g, () => b.calm !== undefined, 1), t = g.run.t; expect(has(hoot, 'owl', 'hoot')).toBe(true); expect(g.view().texts.map(x => x.key)).toContain('note.owl'); b.afters = 2; expect(hics(pass(g, OWL.lasts + 1.9))).toEqual([]); expect(b.calm).toBeUndefined();
+    expect(hics(pass(g, 0.2))).toMatchObject([{ how: 'own' }]); expect(g.run.t - t).toBeCloseTo(OWL.lasts + 2.1, 1); expect(g.run.nears).toEqual([]);
+  });
+  it('the thumb still makes him jump, and it is his excuse as long as it lasts', () => {
+    const { g, b } = scene(); until(g, () => b.calm !== undefined, 3); expect(hics(hold(g, 0.3))).toMatchObject([{ how: 'let' }]); pass(g, 1); expect(b.calm).toBeGreaterThan(3); put(g, 'bin', b.x + 2); until(g, () => !!g.run.fallen, 2); expect(excuses(g)).toEqual([expect.stringMatching(/^fall\.owl\.[123]$/)]);
+  });
+  it('the x knows about it', () => { const { g, b } = scene(1); b.clock = 1.3; pass(g, 0.02); const x = () => g.view().marks.filter(m => m.kind === 'x'); expect(x()).toEqual([]); });
+});
+
+describe('the cold corner', () => {
+  const scene = (ahead = 3) => { const g = alone(4800), b = g.run.body, q = put(g, 'cold', b.x + BODY.half + ahead); return { g, b, q }; };
+  const begins = () => { const c = scene(); until(c.g, () => c.b.calm !== undefined, 3); return c; };
+  it('three breaths without a hiccup, one a second, and then two at once', () => {
+    const { g, b } = begins(); pass(g, 0.02); for (const n of [1, 2, 3]) { expect(g.view().hik.breath).toMatchObject({ n }); expect(hics(pass(g, n < 3 ? 1 : 0.93))).toEqual([]); }
+    expect(g.view().hik.due).toBeLessThan(0.06); expect(g.view().marks.find(m => m.kind === 'x')!.x).toBeCloseTo(b.x + 0.05 * g.run.street.speed(b.x), 0);
+    const one = pass(g, 0.1); expect(hics(one)).toMatchObject([{ how: 'own' }]); expect(b.pair).toBeUndefined(); expect(b.waiting).toBe(HIC.low); expect(g.view().hik.breath).toMatchObject({ n: 3 }); expect(hics(pass(g, 0.5))).toHaveLength(1); expect(b.flying).toBe(true); pass(g, 0.6); expect(b.flying).toBe(false); expect(hics(pass(g, 1.4))).toEqual([]);
+  });
+  it('in the air by then, both wait for his feet; held in, there are none; and a touch between the two swallows the second', () => {
+    const air = begins(); pass(air.g, 2.4); expect(hics(hold(air.g, 0.45))).toHaveLength(1); expect(hics(pass(air.g, 2))).toHaveLength(2);
+    const held = begins(); pass(held.g, 2.6); held.g.press(); expect(hics(pass(held.g, 0.7))).toEqual([]); held.g.release(); expect(hics(pass(held.g, 1.5))).toHaveLength(1);
+    const cut = begins(); until(cut.g, () => cut.b.flying, 4); expect(hics(hold(cut.g, 0.1))).toEqual([]); expect(cut.b.waiting).toBeGreaterThan(0); /* what the thumb let go */ expect(hics(pass(cut.g, 1.6))).toHaveLength(1);
+  });
+  it('the thumb has the calm to itself, and his gate ends it', () => { const { g, b } = begins(); expect(hics(hold(g, 0.3))).toMatchObject([{ how: 'let' }]); expect(b.calm).toBeGreaterThan(2); b.x = g.run.street.at(b.x).door - 8.05; pass(g, 0.1); expect(g.run.visit).toBeDefined(); expect(b.calm).toBeUndefined(); expect(b.cold).toBeUndefined(); });
+});
+describe('while an owl or a cold corner lasts', () => {
+  it('there is something to do, and only what everybody knows; and it is over before a gate', () => {
+    let n = 0; for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who); for (const s of stretches(street)) for (const t of s.things) if (t.id === 'owl' || t.id === 'cold') { const v = street.speed(t.x), end = t.x + v * (t.id === 'owl' ? OWL.lasts : COLD.lasts), inside = s.things.filter(o => o.x > t.x + 0.1 && o.x < end); expect(end).toBeLessThan(s.door - 8); n += inside.length; for (const o of inside) expect(OWL.made, `seed ${seed}`).toContain(o.id); } }
+    expect(n).toBeGreaterThan(4);
   });
 });

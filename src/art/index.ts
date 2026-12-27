@@ -13,6 +13,7 @@ import { drawObstacle, drawPickup, jogger, drips, type Env, wordHeight } from '.
 import { hatThief, onBoard } from './further';
 import { alarmSign, bellSign, bunchOf, floating, laden, shopping, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { inCart, onTheSofa, withHim } from './further-b';
+import { breathAt } from './further-i';
 import { fogOver, inTheBus } from './further-e';
 import { leavesOver, shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
@@ -249,6 +250,7 @@ export function createArt(): Art {
     if (h.laden !== undefined && !h.fall) atM(h.x + hikDx, hikY, () => twice(lookAt(sx(cam, h.x)), true, 211, () => shopping(p, h.laden!, Math.max(0, 0.85 - h.hitH) * 0.5, lw, h.stride / 3, still)));
     if (h.bunch && (!h.fall || h.bunch.off !== undefined)) { const bu = h.bunch, at = bu.off === undefined; atM((at ? h.x + hikDx : bu.x) - 0.26, (at ? hikY : bu.y) + 1.02, () => twice(lookAt(sx(cam, h.x)), true, 89 + step * 3, () => bunchOf(p, bu, lw, v.t, still, step))); }
     if (h.paper && !h.fall) { const pa = h.paper; atM(h.x + hikDx, hikY, () => twice(lookAt(sx(cam, h.x)), true, 87 + step * 3, () => paperOn(p, pa, lw, v.t, still))); } // version 1.5: yesterday's paper, on his face
+    if (h.breath && !h.fall) atM(h.x + hikDx + 0.24, hikY + 0.5, () => twice(lookAt(sx(cam, h.x)), true, 313 + step * 3, () => breathAt(p, h.breath!, v.t, lw, still))); // band I: in the cold it counts for him
     if (v.blind && !h.fall) blindfold(ctx, sx(cam, h.x + 0.75), o.w, o.h, v.blind);
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);

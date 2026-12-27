@@ -8,7 +8,7 @@ import { riding } from './rare';
 import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf, fogView } from './band-d';
-import { buskerView, farIView } from './far-i';
+import { breathOf, buskerView, farIView } from './far-i';
 import { doorAt, doorsAt, rampY, steamAt } from './far-e';
 import { bucketAt, lightAt } from './way';
 import { marksOf } from './marks';
@@ -89,6 +89,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
     paper: run.paper && { ...run.paper }, lift: stairsUnder(run.live, x, b.flying) || undefined, skip: run.stairs && run.stairs.t < STAIRS.skips ? run.stairs.t / STAIRS.skips : undefined, yawn: run.stairs ? undefined : b.yawn, loud: b.loud, laden: b.laden === undefined ? undefined : clamp(1 - b.sinceHic / BAGS.heavy), bunch: run.bunch && { ...run.bunch, strain: b.floats && b.vy <= 0 ? clamp(-b.vy / 1.5) : 0 }, slides: b.slide,
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
+    breath: breathOf(run),
     bus: run.live.find(q => q.id === 'bus' && !q.away && x > q.x + BUS.inside[0] && x < q.x + BUS.inside[1])?.key,
     sofa: run.ride && onSofa(run.ride) ? { key: run.ride.q.key, t: run.ride.t } : undefined,
     duckling: run.duckling?.t, wind: b.wind !== undefined || undefined, due: dueOf(run, part), squeak: run.squeak || undefined, bare: !!run.posted || undefined, board: run.ride && !inTrolley(run.ride) && !onSofa(run.ride) ? { t: run.ride.t, back: run.ride.back, n: run.ride.n } : undefined,
@@ -104,6 +105,7 @@ function hikView(run: Run, x: number, part: number): HikView {
 function dueOf(run: Run, part: number): number | undefined {
   const { body: b, visit, street } = run;
   if (run.fallen || run.home || rests(run.ride) || b.yawn || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
+  if (b.calm) return b.cold && b.calm < HIC.feels ? Math.max(0, b.calm - part * STEP) : undefined; // band I: none for a while, and then two
   if (untilOwn(b) - b.clock > HIC.feels + STEP) return undefined; // not for a long while
   const gate = visit ? Infinity : gateOf(street.at(b.x).door), every = b.afters > 0 ? (): number => HIC.afterEvery : ownEvery;
   for (let x = b.x, clock = b.clock, over = b.over, steps = 1; (steps - 1) * STEP < HIC.feels; steps++) {

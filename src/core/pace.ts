@@ -33,6 +33,11 @@ export class Pace {
   /** Where he carries somebody's shopping, and any hiccup is so much smaller. */
   loads: [from: number, to: number][] = [];
   part(t: number): number { const x = this.loads.length ? this.xAt(t) : 0; return this.loads.some(([a, b]) => x >= a && x < b) ? BAGS.part : 1; }
+  /** Band I: where, or when, a calm begins in which none of his own comes, how long it is, and whether two come at once when it is over. */
+  calms: { x?: number; wait?: number; t?: number; lasts: number; two?: boolean }[] = [];
+  calmFrom(c: Pace['calms'][number]): number { return c.t ?? this.timeAt(c.x!) + (c.wait ?? 0); }
+  /** Can it be told whether his own, due at t, comes before a calm or not at all; and whether he has let go at t before the two come, or not? */
+  told(t: number, margin: number, own = false): boolean { return !this.calms.some(c => { const from = this.calmFrom(c); return own ? Math.abs(t - from) <= margin : !!c.two && Math.abs(t - from - c.lasts) <= margin + 2 * STEP; }); }
   /** Where a hiccup comes back: underpasses, from their mouths. */
   tunnels: number[] = [];
   echoes(t: number): boolean { const x = this.tunnels.length ? this.xAt(t) : 0; return this.tunnels.some(m => x > m && x < m + UNDERPASS.long); }

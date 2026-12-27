@@ -7,10 +7,10 @@ import { Pace, leanAt } from './pace';
 import { airTime, ownEvery, walkSpeed, type Spot } from './physics';
 import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
-import { type Space, type Thing, type Treat, type Zone } from './things';
+import { type Space, type Thing, type Treat, type Zone, runs } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
 import { CROSSING, FLOWERS, SPRINKLER } from './tuning';
-import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
+import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, NEWS, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -71,7 +71,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (b.kinder) look.kinder = true;
     for (const [i, id] of b.ids.entries()) {
       const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(look.kinder && b.ids.length > 1 && !(id in FRESH) ? { kinder: undefined } : {}) }); // what stands behind a cat is nothing new
-      if (id === 'jogger') t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
+      if (runs(id)) t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
       out.push(t);
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
       x += t.w + (b.gaps[i] ?? 0) * speed;
@@ -105,8 +105,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const single = (p: Pick): Block => ({ ...blockOf(p), kinder: !!o.kinder?.includes(p as ObstacleId) || firstTime(p) });
   /** What has come this far out with him. The first of each comes as `first` and nothing else; `then` waits until he knows it. */
   const fresh = (): Pick[] => {
-    const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = count;
-    const shown = old.length <= NEW.most ? old : Array.from({ length: NEW.most }, (_, i) => old[(turn + i) % old.length]!); // version 1.5: of those that he knows, so many are on offer at a time, and others the next time
+    const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = Math.floor(back * 7);
+    const shown = old.length <= NEW.most ? old : Array.from({ length: NEW.most }, (_, i) => old[(turn + i) % old.length]!); // version 1.5: of those that he knows, so many are on offer at a time, and others the next time. Which ones depends on where he is, so that those at the end of the list come as often as those at the beginning
     return here.filter(id => unmet.includes(id) || shown.includes(id)).flatMap(id => [firstOf(id), ...(unmet.includes(id) ? [] : FRESH[id]!.then ?? [])]);
   };
   const enter = (id: ObstacleId): number => entryTime(id, worstOf(id, spot, v()), v(), tail);
@@ -126,7 +126,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     }
     return false;
   }
-  const gapTo = (entry: number): number => v() * (leave + GAP.notice + entry) * (s.things.length === 1 && firstSlack || slackAt(back, (back - start) / (end - start)) * between(r, 1, 1 + GAP.spread) * (again && s.things.length === 2 ? AGAIN.then : 1));
+  const gapTo = (entry: number): number => Math.max(tail === 'newspaper' ? v() * (NEWS.blind + NEWS.clear) : 0, v() * (leave + GAP.notice + entry) * (s.things.length === 1 && firstSlack || slackAt(back, (back - start) / (end - start)) * between(r, 1, 1 + GAP.spread) * (again && s.things.length === 2 ? AGAIN.then : 1))); // and whatever comes after a newspaper, he has seen again before it
 
   // A kerb just past his own first hic, as a present.
   function* gift(): Work {

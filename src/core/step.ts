@@ -8,7 +8,7 @@ import { apologise, comeBack, forgiving, goRound, gotPast, teach } from './first
 import { catches, clearance, fallKind, gone, hear, lidUnder, liftsPole, middleOf, scare, sneezes, stepThing, stepThings, touch, wake, type Live } from './live';
 import { rubOut, stepRare } from './rare';
 import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rollsOver, sitDown, sitsOn, under } from './skate';
-import { hangs } from './things';
+import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
 import { answer, stepSights } from './sights';
@@ -55,7 +55,7 @@ export function step(run: Run, s: Session): void {
     for (const q of run.sights) { q.t += STEP; if (q.hic !== undefined) q.hic += STEP; }
     for (const q of run.live) {
       q.wasX = q.x; q.wasY = q.y;
-      if (q.id === 'jogger' || q.id === 'cyclist') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
+      if (runs(q.id) || q.id === 'cyclist') stepThing(q, run.body.x + BODY.half, s.emit); // she has somewhere to be
     }
     return;
   }
@@ -149,7 +149,7 @@ function comeAlive(run: Run): void {
 function goodMorning(run: Run, s: Session): void {
   const { left, width } = camera(run);
   for (const q of run.live) if (q.id === 'parrot' && !q.called && !q.away && q.x - left - width < noticeOf(q) * run.street.speed(run.body.x)) { q.called = true; q.caught = 0; did(run, s, q, 'morning'); } // version 1.5: so is the parrot, and it sounds just like her
-  for (const q of run.live) if (q.id === 'jogger' && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
+  for (const q of run.live) if (runs(q.id) && !q.called && !q.away && q.x - left - width < noticeOf(q) * (run.street.speed(run.body.x) + JOGGER.speed)) { q.called = true; s.emit({ type: 'joggerHi' }); }
 }
 
 /** While he is cured, and for a moment after, nothing is in his way. */
@@ -335,6 +335,7 @@ function loseHat(run: Run, s: Session, q: Live): void {
 function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
   q.passed = true; s.known.add(q.id); meets(run, s, q); gotPast(run, s, q);
+  if (q.id === 'lead') q.off = 0; // the dog looks up after him
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"
   if (q.id === 'kerb' || q.nearest >= NEAR.within) return;
   const near = { x: q.x + q.w / 2, cm: Math.max(1, Math.round(q.nearest * 100)) };

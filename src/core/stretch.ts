@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { CROSSING, FLOWERS, MOWER, SPRINKLER } from './tuning';
+import { BUCKET, CROSSING, FLOWERS, MOWER, SPRINKLER } from './tuning';
 import { BLINDS, BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, RUNS, KINDER, LATER, LEAN, LID, NEW, NEWS, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
@@ -59,6 +59,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     ...sizeOf(id, spot, walkSpeed(x)), key: Math.round(spot.from) * 100 + ++count, id, x,
     asleep: id === 'bin' && spot.night > 1, startles: id === 'jogger' && spot.night > 1, ...(id === 'sprinkler' ? { beat: (count * 5 + Math.round(x)) % SPRINKLER.beats * (SPRINKLER.on + SPRINKLER.off) / SPRINKLER.beats } : {}),
     ...(id === 'crossing' ? { beat: (count * 5 + Math.round(x)) % CROSSING.beats * (CROSSING.green + CROSSING.red) / CROSSING.beats } : {}),
+    ...(id === 'bucket' ? { beat: (count * 3 + Math.round(x)) % BUCKET.beats * BUCKET.every / BUCKET.beats } : {}),
     ...(id === 'mower' ? { beat: (count * 3 + Math.round(x)) % MOWER.beats * (MOWER.in + MOWER.out) / MOWER.beats } : {}), ...extra,
   });
   /** One block at x, dressed for the zone it stands in. The washing line always has its kerb. */

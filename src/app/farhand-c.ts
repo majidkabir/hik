@@ -23,6 +23,9 @@ const SCENES: Record<string, Scene> = {
   'kite.under': { things: [['kite', 7]], touches: [[1.5, 0.62]] }, // late: under it with bent knees
   cure: { things: [['cure', 8]], touches: [[1.55, 0.75]] }, // he holds his breath along the fence: a nod
   'cure.not': { things: [['cure', 8]] }, // he does not: it comes double
+  bucket: { things: [['bucket', 9]], set: ([q]) => { q!.beat = 0.65; } }, // it swings away, and he walks on
+  'bucket.duck': { things: [['bucket', 9]], touches: [[1.75, 0.75]], set: ([q]) => { q!.beat = 1.95; } }, // it comes, and he bends his knees
+  'bucket.into': { things: [['bucket', 9]], set: ([q]) => { q!.beat = 1.95; } },
   geese: { things: [['geese', 8]], touches: [[0.55, 0.88]], own: false }, // one long hiccup past the family
   'geese.into': { things: [['geese', 6]] },
   photo: { things: [['photo', 9]], touches: [[1.02, 0.35]] }, // the fingers, the flash, and the picture

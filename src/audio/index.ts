@@ -40,6 +40,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   duckling: [[0, 'peep']],
   photo: [[0, 'click']],
   geese: [[0.05, 'honk']],
+  bucket: [[0, 'tock', 1, 0.7], [0.06, 'slosh', -1]],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
   gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
   crossing: [[0, 'bin', -1, 0.72], [0.1, 'tock', -5, 0.9]], // a bonnet
@@ -73,6 +74,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   duckling: ['peep', 'quack'],
   photo: ['click', 'paper'],
   geese: ['honk', 'peep'],
+  bucket: ['slosh', 'tock'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
   gate: ['bolt', 'creak'], pram: ['coo', 'pane'], trolley: ['cart', 'bolt', 'tock'], crossing: ['signal', 'bin', 'tock'], seesaw: ['fling', 'plank', 'tock'], flowers: ['atchoo', 'flutter'], watchman: ['hrmph', 'plank', 'tock'], sofa: ['cushion', 'cloth', 'tomp'], lead: ['yip', 'morning', 'tomp'],
 };
@@ -308,6 +310,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'football': if (what === 'kick' && budget.fair('pok', 2)) hit('pok', T - 6, { pan: 0.45, rate: 0.95 + 0.1 * rnd() }); if (what === 'header') { hit('pok', T - 2, { pan: 0.05, rate: 1.25 }); if (budget.fair('yay', 20)) hit('yay', T - 6, { t: 0.25, pan: 0.5, rate: 0.96 + 0.08 * rnd() }); } break;
       // Band C, from 1760 m. A lost duckling: one peep when it is up there; and when it is home, its mother, once
       case 'duckling': if (what === 'up') hit('peep', T - 5, { pan: 0.1, rate: 1.05 }); if (what === 'home') { hit('peep', T - 7, { pan: 0.25, rate: 1.15 }); if (budget.fair('duckHome', 20)) hit('quack', T - 6, { t: 0.45, pan: 0.35, rate: 1.05 }); } break;
+      // A bucket on a rope: the water in it, at the end of a swing, now and again
+      case 'bucket': if (budget.fair('slosh', 2)) hit('slosh', T - 8, { pan: 0.3, rate: 0.92 + 0.16 * rnd() }); break;
       // A goose, and somebody hiccuped behind her
       case 'geese': if (what === 'honk' && budget.fair('honk', 3)) hit('honk', T - 3, { pan: 0.25, rate: 0.94 + 0.12 * rnd() }); break;
       // A street photographer: a shutter, and seldom the paper of the picture

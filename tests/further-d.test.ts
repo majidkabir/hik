@@ -7,8 +7,8 @@ import { createProgress } from '../src/core/run';
 import { createBot, PERFECT } from '../src/core/bot';
 import { releaseWindow, timeToDecide } from '../src/core/gaps';
 import { walkSpeed } from '../src/core/physics';
-import { geeseUnder } from '../src/core/way';
-import { BODY, COMING, DUCKLING, FRESH, GEESE, HIC, PHOTO, PHOTOS, SIZE } from '../src/core/tuning';
+import { bucketAt, geeseUnder } from '../src/core/way';
+import { BODY, BUCKET, COMING, DUCKLING, FRESH, GEESE, HIC, PHOTO, PHOTOS, SIZE } from '../src/core/tuning';
 import { emptyStreet, hold, pass, put, until } from './play';
 
 type Game = ReturnType<typeof emptyStreet>;
@@ -100,4 +100,26 @@ describe('the geese', () => {
     }
   });
   it('are announced before they are seen, and have words in three languages', () => { const g = emptyStreet(1910); put(g, 'geese', g.run.body.x + 14); g.run.body.clock = -99; until(g, () => !!g.view().coming?.length, 4); expect(g.view().coming).toMatchObject([{ id: 'geese' }]); worded('geese'); });
+});
+
+describe('the window cleaner\'s bucket', () => {
+  const scene = (beat: number, ahead = 10, dist = 1790) => { const g = emptyStreet(dist), b = g.run.body, q = put(g, 'bucket', b.x + BODY.half + ahead); q.beat = beat * BUCKET.every / BUCKET.beats; b.clock = -99; g.run.touched = true; g.run.street.at(b.x).zones.length = 0; return { g, q, b }; };
+  const gone = (s: ReturnType<typeof scene>): boolean => { until(s.g, () => !!s.g.run.fallen || s.b.x > s.q.x + 3, 6); return !s.g.run.fallen; };
+  it('stands from 1790 m and swings like a pendulum from when he is 9 m away: lowest in the middle, over his hat at both ends', () => {
+    expect(FRESH.bucket).toMatchObject({ from: 1790, first: 'bucket' });
+    const { g, q, b } = scene(0); until(g, () => q.caught !== undefined, 3); expect(q.x - b.x - BODY.half).toBeCloseTo(BUCKET.wakes, 1); expect(g.view().obstacles[0]!.swing!.angle).toBeCloseTo(0, 1);
+    const low = bucketAt(0, 0), end = bucketAt(0, BUCKET.every / 4), back = bucketAt(0, BUCKET.every * 3 / 4); expect(low.x).toBeCloseTo(SIZE.bucket.w / 2, 5); expect(low.y - BUCKET.tall).toBeCloseTo(SIZE.bucket.lo, 2); expect(low.y - BUCKET.tall).toBeGreaterThan(BODY.held + 0.05); expect(low.y - BUCKET.tall).toBeLessThan(BODY.stand);
+    expect(end.y - BUCKET.tall).toBeGreaterThan(BODY.stand); expect(back.x).toBeCloseTo(SIZE.bucket.w - end.x, 5); expect(end.x).toBeGreaterThan(low.x + 1);
+  });
+  it('half the time it is away and he walks on; the other half it finds his head', () => {
+    let walked = 0; for (let k = 0; k < BUCKET.beats; k++) { const s = scene(k); if (gone(s)) { walked++; expect(s.g.run.nears).toEqual([]); } else { expect(s.g.run.fallen).toMatchObject({ by: 'bucket', kind: 'bonk' }); expect(excuse(s.g)).toEqual([expect.stringMatching(/^fall\.bucket\.[123]$/)]); } }
+    expect(walked).toBeGreaterThanOrEqual(3); expect(walked).toBeLessThanOrEqual(5);
+  });
+  it('bent knees are always low enough', () => { for (let k = 0; k < BUCKET.beats; k++) { const s = scene(k); until(s.g, () => s.q.x - s.b.x < 0.7, 4); s.g.press(); expect(gone(s), `beat ${k}`).toBe(true); expect(s.b.hold).toBeLessThan(HIC.limit - 0.3); } });
+  it('the way-finder knows its swing: at every moment it can begin, and wherever his own hiccup stands, a perfect player gets past, sometimes by doing nothing', () => {
+    let quiet = 0;
+    for (let k = 0; k < BUCKET.beats; k++) for (const clock of [-99, 0, 0.9]) { const s = scene(k, 13), bot = createBot(s.g, PERFECT, 3); s.b.clock = clock; let touched = false; until(s.g, () => { bot.play(); s.g.drainEvents(); touched ||= s.b.holding; return !!s.g.run.fallen || s.b.x > s.q.x + 3; }, 6); expect(s.g.run.fallen?.by, `beat ${k}, ${clock}`).toBeUndefined(); if (!touched && clock < 0) quiet++; }
+    expect(quiet).toBeGreaterThan(2); expect(quiet).toBeLessThan(BUCKET.beats);
+  });
+  it('has words in three languages', () => worded('bucket'));
 });

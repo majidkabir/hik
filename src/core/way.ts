@@ -3,7 +3,7 @@
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, RUNS, GEESE, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, CYCLIST, DOG, FLOWERS, GATE, HIC, HOSE, RUNS, GEESE, BUCKET, KITE, LEAD, LID, MOWER, NOBODYS, PRAM, PROOF, SEESAW, SIZE, SOFA, SPRINKLER, STEP, WATCHMAN, YAWN, stringAt } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -106,6 +106,13 @@ export function leadUnder(from: number, to: number): number {
 }
 /** Band C: how high the goose and her children are between two places, metres from her tail. turned: 0..1, her neck is flat. */
 export const geeseUnder = (from: number, to: number, turned = 0): number => (to <= 0 || from >= SIZE.geese.w ? 0 : from < GEESE.long ? lerp(GEESE.neck, SIZE.geese.hi, turned) : GEESE.child);
+/** Band C: how the window cleaner's bucket hangs, so long after its round began: radians, and where its middle is, metres from its front edge and up. `beat`: where in its round it began. */
+export function bucketAt(beat: number, since: number): { angle: number; x: number; y: number } {
+  const angle = BUCKET.swing * Math.sin(Math.PI * 2 * (beat + since) / BUCKET.every);
+  return { angle, x: SIZE.bucket.w / 2 + Math.sin(angle) * BUCKET.rope, y: BUCKET.hook - Math.cos(angle) * BUCKET.rope };
+}
+/** Does it touch somebody whose middle is so far from its front edge, whose feet are at y, and who is so tall? */
+export const bucketHits = (at: { x: number; y: number }, x: number, y: number, tall: number): boolean => Math.abs(at.x - x) < BODY.half + BUCKET.half && y < at.y + BUCKET.tall && y + tall > at.y - BUCKET.tall;
 /** Is a robot mower out on the pavement, so long after its round began? `beat`: where in its round it began. */
 export const mowing = (beat: number, since: number): boolean => since >= 0 && (beat + since) % (MOWER.in + MOWER.out) >= MOWER.in;
 /** How high a bin is, so long after a hic woke it. */
@@ -153,6 +160,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   }
   if (thing.id === 'geese') { // over the whole family, with her neck up
     for (let t = from; t <= to + STEP; t += 2 * STEP) { const front = (t - from) / (to - from) * (thing.w + 2 * BODY.half); if (y(t) <= geeseUnder(front - 2 * BODY.half, front)) return false; }
+    return true;
+  }
+  if (thing.id === 'bucket') { // wherever it is while he goes by: over his hat, over his bent knees, or somewhere else. A little before and after, too: a step is a step
+    const began = m.heardAt ?? pace.timeAt(thing.x - BUCKET.wakes - BODY.half);
+    for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) for (const d of [-2 * STEP, 2 * STEP]) if (bucketHits(bucketAt(thing.beat ?? 0, t - began + d), pace.xAt(t) - thing.x, y(t), held(t) ? BODY.held : BODY.stand)) return false;
     return true;
   }
   if (thing.id === 'mower') { // over it whenever it is out while he is there, and a little before and after: he cannot walk early or late
@@ -226,7 +238,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
   const still = (): boolean => false;
   if (now.thing.id === 'dog') return pastDog(pace, near, from, margin, airHold);
   if (now.thing.id === 'yawn') return pastYawn(pace, near, from, margin);
-  const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
+  const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' || now.thing.id === 'bucket' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
   if (from.land >= now.from - edge) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;
     if (!early(from).every(e => hopPasses(pace, near, since, from.press, shifted(hop, e), lid === undefined ? [...hics, hop.t + e] : hics))) return out;

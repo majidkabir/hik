@@ -3,10 +3,10 @@ import type { FallKind, GameEvent } from '../contract';
 import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
-import { geeseUnder, leadUnder, lightAt, mowing, sitting, spraying } from './way';
+import { bucketAt, bucketHits, geeseUnder, leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { CROSSING, CYCLIST, DOG, FLOWERS, GATE, HOSE, LEAD, PARROT, PIGEONS, PRAM, PUDDLE, SEESAW, SKATE, SOFT, SPRINKLER, TROLLEY, WATCHMAN, YAWN } from './tuning';
 import type { Knock } from './pace';
-import { GEESE, PHOTO, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
+import { BUCKET, GEESE, PHOTO, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -220,6 +220,12 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
     case 'letterbox': if (q.caught !== undefined) q.caught += STEP; else q.act = q.called ? 0 : clamp((LETTERBOX.sees - ahead) / (LETTERBOX.sees / 2)); break; // it has seen his hat. What it does with it: post.ts
     case 'leaves': if (q.caught !== undefined) q.caught = Math.min(LEAVES.settles, q.caught + STEP); break; // they come down again, somewhere else
     case 'kite': q.act = Math.max(q.act, clamp((4 - ahead) / 2)); break; // the wind takes it as he comes, and the string is one straight line when he is there
+    case 'bucket': { // like the sprinkler, it begins when he is so near and keeps its own time from then on. At each end of its swing a little goes over the side
+      if (q.caught === undefined) { if (ahead > BUCKET.wakes) break; q.caught = 0; } else q.caught += STEP;
+      const { angle } = bucketAt(q.beat ?? 0, q.caught), was = q.act; q.act = angle / BUCKET.swing;
+      if (Math.abs(was) < 0.95 && Math.abs(q.act) >= 0.95 && ahead < 5 && !over) emit({ type: 'thing', id: q.id, what: 'slosh' });
+      break;
+    }
     case 'geese': // they walk his way, and she keeps an eye on him; behind her somebody hiccups, and she turns on him
       if (ahead <= GEESE.startsAt) q.running = true;
       if (q.running && !waits) q.x -= GEESE.speed * STEP;
@@ -289,6 +295,7 @@ export function touch(q: Live, b: Body): Touch {
   if (q.id === 'cyclist') return q.caught !== undefined && b.flying && b.y > CYCLIST.low && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w ? 'body' : undefined; // beside him, unless he is in the air
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
   if (q.id === 'lead') return b.y < leadUnder(b.x - BODY.half - q.x, b.x + BODY.half - q.x) ? 'body' : undefined;
+  if (q.id === 'bucket') return q.caught !== undefined && bucketHits(bucketAt(q.beat ?? 0, q.caught), b.x - q.x, b.y, hitHeight(b)) ? 'body' : undefined;
   if (q.id === 'geese') return b.y < geeseUnder(b.x - BODY.half - q.x, b.x + BODY.half - q.x, q.act) ? 'body' : undefined;
   if (q.id === 'crossing') return q.act >= 1 && b.y < q.hi && b.x + BODY.half > q.x + CROSSING.at && b.x - BODY.half < q.x + CROSSING.at + CROSSING.wide ? 'body' : undefined; // only the bonnet, and only while it is there
   if (q.id === 'sprinkler') return q.act > 0 && b.y <= 0 && !b.flying && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // wet under his feet

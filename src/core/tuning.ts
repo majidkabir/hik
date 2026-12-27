@@ -170,6 +170,8 @@ export const SIZE: Record<ObstacleId, Size> = {
   swing: { w: 0.5, lo: 0, hi: 0.6 }, // the seat of a garden swing. Its frame, 1.8 m of it, is in nobody's way (SWING)
   gnomes: { w: 3, lo: 0, hi: 0.95 }, // a row of six garden gnomes, each taller than the one before. Standing they are in the way; lying down they are a ramp (GNOMES)
   fog: { w: 21, lo: 0, hi: 0.05 }, // fog, so many metres of it. It is nothing: what stands in it is the thing (FOG)
+  // band H, from 3570 m
+  followers: { w: 0.65, lo: 0, hi: 0.7 }, // a cat that sits beside the way and looks at him. Nothing of it is in the way: FOLLOWERS
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -367,6 +369,11 @@ Object.assign(FRESH, {
   otherhik: { from: 2300, first: 'otherhik', then: ['otherhik+bin'] },
   bus: { from: 2400, first: 'bus' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
+/** Band H, 3570 to 3990 m (things 74 to 80), for masters. The rest of their numbers are at the end of this file. */
+export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
+  followers: { from: 3780, first: 'followers' },
+};
+Object.assign(FRESH, BAND_H);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */
@@ -742,3 +749,17 @@ export const HOME = {
 };
 /** What the street has noticed. */
 export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls: 3 };
+
+/** Band H, from 3570 m (far-h.ts). Each is added to the lists above here, so that the bands do not write in each other's lines. */
+export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];
+WORDED.push(...BAND_H_IDS);
+HARMLESS.push('followers'); SOFT.push('followers'); NOBODYS.push('followers');
+Object.assign(ROOM, {
+  followers: { entry: 0.3, exit: 0.3 },
+} satisfies typeof ROOM);
+/**
+ * 77, from 3780 m. A cat sits beside the way and watches him go by. From then on the street counts what he gets past: `quiet` things running without a hiccup as loud as startles a lamp post, and the cat walks behind him; as many again,
+ * and it is a duckling, and then a snail. A loud one, and the count begins again; whoever is with him stays, until he falls. There is less than a metre of street behind him in the picture: so the duckling walks at his heels, the cat behind it, `behind` metres, and the snail rides on the cat, `up` metres.
+ * They only ever help: the cat runs ahead and clears any pigeons less than `sees` metres in front of him, with his hat still on; the duckling peeps `warns` seconds before he is at a hole. `joins`, `helps`: seconds, for the eye.
+ */
+export const FOLLOWERS = { quiet: 3, sees: 6.5, warns: 1.1, joins: 0.5, helps: 0.9, behind: [0.92, 0.52, 0.96] as const, up: [0, 0, 0.33] as const };

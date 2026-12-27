@@ -17,7 +17,8 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'bags'
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' | 'followers'; // band D, from 2050 m
+export type Follower = 'cat' | 'duckling' | 'snail'; // band H
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -119,6 +120,7 @@ export interface HikView {
   skip?: number;
   wind?: boolean;        // band C: he is in a leaf blower's wind, and leans into it. A hiccup in there throws him only 0.7 as high
   duckling?: number;     // band C: a lost duckling sits on his hat, for so many seconds
+  train?: { who: Follower; behind: number; up: number; join: number; help: number }[]; // band H: who walks behind him, so many metres, and how high (the snail rides on the cat). join 0..1: it falls in. help 0..1..0: it does its bit (the cat clears pigeons, the duckling peeps at a hole)
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
 }
 

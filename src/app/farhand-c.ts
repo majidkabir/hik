@@ -51,6 +51,9 @@ const SCENES: Record<string, Scene> = {
   'bus.shut': { things: [['bus', 8]], touches: [[1.0, 0.1]] }, // a hiccup in front of it: bell, and the doors
   drone: { things: [['drone', 5], ['kerb', 11.6], ['kerb', 20]], touches: [[2.35, 0.1], [4.12, 0.1]] }, // two small taps under it
   'drone.bonk': { things: [['drone', 5]], touches: [[2, 0.6]] },
+  // band H, from 3570 m: ?dist=3680&farc=followers
+  followers: { things: [['followers', 5], ['bin', 9], ['bin', 14.5], ['bin', 20]], touches: [[1.42, 0.3], [2.6, 0.3], [3.78, 0.3]] }, // three quiet passes, and it walks behind him
+  'followers.all': { things: [['pigeons', 9], ['undrawn', 17]], touches: [[3.45, 0.4]], set: (_, game) => { game.run.train = { who: 3, quiet: 0, loud: false, joined: [9, 9, 0], helped: [9, 9, 9] }; } }, // and what they are good for
   // band D, from 2050 m: ?dist=2175&farc=garage (two places meet at 2280 m, and it wants 30 m)
   garage: { things: [['garage', 9]], touches: [[1.72, 0.7]], set: ([q]) => { q!.beat = 4.4 / 2 - 0.35 - 8 / 4.7; } }, // coming down: he ducks under it
   'garage.up': { things: [['garage', 9]], set: ([q]) => { q!.beat = 4.4 - 0.75; } }, // going up: he walks through

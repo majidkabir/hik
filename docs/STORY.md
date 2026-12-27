@@ -302,6 +302,13 @@ After 500 m the bins have gone to bed: `bin` lies down, 1.1 × 0.7. The hic that
 | `gnomes` | Six garden gnomes in a row, each taller than the last | 2250 m | 3 long, 0.4 to 0.95 | Too long to hop. **Any hiccup less than 5 m in front of them tips the first**, and they fall one on the next, 0.1 s apiece, as fast as he walks. Lying down they are a ramp: he runs up it, and its end, 0.7 m up, throws him on like a lid. Standing they are in the way. Announced. Sound: `topple` |
 | `fog` | Fog | 2350 m | 21 long | **He sees 3 m.** In it stand old acquaintances, a bin and a lamp post (then a lamp post and two bins), far apart. Each is heard when his toes are 5.6 m from it, 1.2 s before he is there: low for what stands, high for what hangs, and a ring where the sound came from, for whoever plays without sound. The pavement stays clear, with the x and the o. Whatever he walks into in there, it was the fog. Where he still has to meet it, that part of the street has no trick, so that there is room. Sounds: `foglow`, `foghigh` |
 <!-- band D ends -->
+
+**Further out, band H, from 3570 m, for masters** (things 74 to 80). The same law again. Rules in `src/core/far-h.ts`, numbers at the end of `tuning.ts` (`BAND_H`), drawings wired in `src/art/further-h.ts`, tests in `tests/far-h.test.ts` (streets made from 3350 m on).
+
+| id | What | First at | Size (m) | What it does, and how to play it |
+|---|---|---|---|---|
+| `followers` | A cat that sits beside the way, and who comes after it | 3780 m | nothing of them is solid | **Never ends a walk.** From the cat on the street counts: three things passed running without a loud hiccup, and the cat walks behind him; three more, a duckling; three more, a snail (it rides on the cat: there is no more room behind him in the picture). A loud one begins the count again and sends nobody away. They only help: the cat clears pigeons 6.5 m ahead with his hat still on, the duckling peeps 1.1 s before a hole. When he falls they sit down and wait. Sounds: `mrrp`, `peep` |
+<!-- band H ends -->
 - **Sounds:** `eek` (rubber on stone, too short and too rough to be a note): the first six steps with it, then at most every 1.7 s; `paper` when the parcel is torn open.
 
 **Further out, band C** (31 to 38): eight more, from 1500 to 1730 m. The same rules of meeting and memory as above. Rules: `ALARM`, `BALL`, `BOOM`, `TRAMPOLINE`, `BALLOONS`, `UNDERPASS`, `BAGS`, `SCAFFOLD` in `tuning.ts`; `src/core/far-c.ts`; `tests/far-c.test.ts`.

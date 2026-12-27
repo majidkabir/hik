@@ -3,6 +3,7 @@ import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent
 import type { Body } from './body';
 import type { Ride } from './skate';
 import type { Flown } from './pigeons';
+import type { Train } from './far-h';
 import { createDeck, type Deck } from './evening';
 import type { Live } from './live';
 import type { Sight } from './sights';
@@ -106,6 +107,7 @@ export interface Run {
   squeak?: number;                  // band B: seconds left of the squeaky shoe. Not there, or 0: he has none on
   shod?: boolean;                   // and the house has had its say about it in this walk
   stairs?: { q: Live; played: number[]; taps: number; beat: number; t: number }; // band C: the stairs he is on, the beats that he has played, and seconds since his last tap
+  train?: Train;                    // band H: who walks behind him
   duckling?: { from: number; t: number; mother?: Live }; // band C: a lost duckling is on his hat, since where and for how many seconds; and its mother, once she is there
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin

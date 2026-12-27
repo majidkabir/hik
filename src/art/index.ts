@@ -14,6 +14,7 @@ import { hatThief, onBoard } from './further';
 import { alarmSign, bellSign, bunchOf, floating, laden, shopping, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { inCart, onTheSofa, withHim } from './further-b';
 import { fogOver, inTheBus } from './further-e';
+import { train } from './further-h';
 import { leavesOver, shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
@@ -239,6 +240,7 @@ export function createArt(): Art {
       t -= LOOKS; const k = smooth((t - 1.0) / 0.35), side = pit ? pit.x - 0.34 : cx - 0.7;
       if (k > 0) { const put = smooth((t - 1.4) / 0.35), gx = pit ? pit.x + 0.22 : cx; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, o.w, cam.ground + holeDepth(cam) * 0.94); ctx.clip(); ctx.translate(sx(cam, gx), cam.ground); ctx.scale(ppm / 100, ppm / 100); const gone = h.mode === 'asleep'; twice(hl, true, 77, () => { const ax = (side - gx) * 100 * put, ay = -34 * k + 34 * put * 0.45; if (gone) { p.ctx.save(); p.ctx.translate(ax, ay); hatOn(p, lw, h.hats); p.ctx.restore(); return; } p.tube({ closed: false, p: [6, 170, 10, 100, 8 + ax * 0.2, 40 + (1 - k) * 90, ax * 0.6, ay * 0.6 + (1 - k) * 120, ax, ay + (1 - k) * 150] }, 7, HC.pink, lw * 0.8); p.ctx.save(); p.ctx.translate(ax, ay + (1 - k) * 150); hatOn(p, lw, h.hats); p.ctx.restore(); }); if (gone) for (const i of [0, 1, 2]) { const f = still ? 0.3 + i * 0.3 : (v.t * 0.35 + i * 0.33) % 1; ctx.globalAlpha = Math.min(1, 3 * (1 - f)); drawText(ctx, 'z', 22 + i * 7 + f * 16, 30 - f * 95, 20 + f * 26, { weight: 0.17, color: hl === 3 && f > 0.3 ? '#fff8ea' : f < 0.3 ? '#fff' : INK, seed: i }); } ctx.globalAlpha = 1; ctx.restore(); }
     };
+    if (h.train && (!v.house || v.house.phase === 'behind' || h.mode !== 'visit')) atM(h.x, 0, () => twice(lookAt(sx(cam, h.x - 1)), true, 331 + step * 7, () => train(p, h, v.t, lw, still))); // band H: behind him, on the pavement
     if (v.house && front && v.house.phase !== 'approach' && v.house.phase !== 'waiting') { if (h.mode === 'visit') { if (!hide) drawHim(); front(); notes?.(); } else { front(); notes?.(); drawHim(); } } else { front?.(); notes?.(); if (!hide) drawHim(); } // paper goes in front of the house and its tree, and behind him
 
     if (count && !hide && v.paused === undefined) tally(ctx, p, cam, count, sx(cam, h.x + hikDx) + pose.dx * ppm / 100, gy(h.x) - (hikY + (pose.dy + pose.legs + pose.body + 35 + Math.max(0, pose.hat[1])) / 100 + [0, 0.17, 0.33, 0.46][Math.min(h.hats ?? 0, 3)]!) * ppm); // the red pencil's number rides along, on top of his hat or of the last one on it

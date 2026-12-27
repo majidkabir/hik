@@ -1,0 +1,81 @@
+// Band H of the further things (3570 to 3990 m, things-100.md 74 to 80): the rules of each, and the proof of every street out there. The streets here are made from 3350 m on (StreetOptions.begins): walking there would take the tests an hour.
+import { describe, expect, it } from 'vitest';
+import type { GameEvent, ObstacleId } from '../src/contract';
+import { translate } from '../src/content/strings';
+import { createBot, PERFECT } from '../src/core/bot';
+import { createGame } from '../src/core/game';
+import { createProgress, MEETS } from '../src/core/run';
+import { createStreet, type Street } from '../src/core/street';
+import type { Stretch } from '../src/core/stretch';
+import type { Thing } from '../src/core/things';
+import { BAND_H_IDS, FOLLOWERS, FRESH, FRESH_IDS, KINDER, NEW, PROOF, STEP } from '../src/core/tuning';
+import type { Foothold } from '../src/core/way';
+import { emptyStreet, hold, pass, put, replay, until } from './play';
+
+const BAND = BAND_H_IDS, FROM = 3400, TO = 4300, OFF = PROOF.margin - STEP, OTHERS = FRESH_IDS.filter(id => !BAND.includes(id));
+const has = (events: GameEvent[], id: ObstacleId, what: string): boolean => events.some(e => e.type === 'thing' && e.id === id && e.what === what);
+const made = new Map<string, Street>();
+/** known: for a save that has met it all. fresh: for one that has met everything before this band, and none of this. */
+const streetOf = (seed: number, who: 'known' | 'fresh'): Street => { const key = who + seed; if (!made.has(key)) made.set(key, createStreet(seed, { begins: FROM, later: true, rows: true, stood: who === 'known' ? [...OTHERS, ...OTHERS, ...OTHERS, ...OTHERS] : [] /* there are so many by now: those of this band get their turn first */, known: who === 'known' ? FRESH_IDS : OTHERS, kinder: who === 'known' ? [] : [...BAND] })); return made.get(key)!; };
+const stretches = function* (street: Street, to = TO): Generator<Stretch> { for (let x = FROM; x < to; x = street.at(x).door) yield street.at(x); };
+const thingsOf = (street: Street): Thing[] => [...stretches(street)].flatMap(s => s.things);
+const every = function* (seeds = 12): Generator<[Street, 'known' | 'fresh', number]> { for (let seed = 1; seed <= seeds; seed++) for (const who of ['known', 'fresh'] as const) yield [streetOf(seed, who), who, seed]; };
+
+/** He has just landed at `dist`, with nothing on the street and nothing drunk about it, and his own hiccup is a long way off. */
+const alone = (dist: number, save = createProgress()): ReturnType<typeof emptyStreet> => { const g = emptyStreet(dist, { save }); for (const x of [dist, dist + 120]) g.run.street.at(x).zones.length = 0; g.run.body.clock = -9; g.run.touched = true; return g; };
+const words = (id: ObstacleId): void => { for (const lang of ['en', 'da', 'fa'] as const) for (const key of [`name.${id}`, `note.${id}`, `fall.${id}.1`, `fall.${id}.2`, `fall.${id}.3`]) expect(translate(lang, key as Parameters<typeof translate>[1]).length).toBeGreaterThan(1); };
+const notes = (g: ReturnType<typeof emptyStreet>): string[] => g.view().texts.map(t => t.key);
+
+describe('band H: every street out there is proved', () => {
+  it('the way that was found is walked on the real game, and each of them really stands there', () => {
+    const seen = new Set<ObstacleId>();
+    for (const [street, who, seed] of every()) for (const s of stretches(street)) { for (const t of s.things) seen.add(t.id); if (s.things.some(t => BAND.includes(t.id))) { const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`${who}, seed ${seed}, ${s.from} m: ${fell}`); } }
+    for (const id of BAND) expect(seen, id).toContain(id);
+  });
+  it('and every release in it may be 0.04 s early or late', () => {
+    for (const [street, who, seed] of every(3)) for (const s of stretches(street)) if (s.things.some(t => BAND.includes(t.id))) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (!f.own && f.lid === undefined) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off); if (fell) expect.fail(`${who}, seed ${seed}, ${s.from} m, release at ${f.hop.t.toFixed(2)} s: ${fell}`); }
+  });
+  it('a perfect player is not stopped by any of it, and needs no gag: 10 streets from 3400 to 4300 m', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const g = createGame({ seed, dist: FROM, begins: FROM, later: true, rows: true, save: { ...createProgress(), met: seed % 2 ? [...MEETS] : [...KINDER.first] } }), bot = createBot(g, PERFECT, seed); g.run.touched = true;
+      while (!g.run.fallen && g.run.body.x < TO) { bot.play(); g.step(); g.drainEvents(); }
+      expect(g.run.fallen?.by, `seed ${seed} at ${g.run.body.x.toFixed(0)} m`).toBeUndefined(); expect(g.run.gags, `seed ${seed}`).toEqual([]);
+    }
+  });
+  it.each(BAND)('%s: not before its distance for somebody new to it, alone the first time, and sooner for whoever knows it', id => {
+    let first = Infinity, n = 0;
+    for (const [street, who, seed] of every()) {
+      const all = thingsOf(street), i = all.findIndex(t => t.id === id);
+      if (who === 'known') { if (i >= 0) first = Math.min(first, all[i]!.x); continue; }
+      if (i < 0) continue;
+      const a = all[i]!, last = all.filter(t => t.kinder && t.id === id).at(-1)!, before = all[i - 1], after = all.slice(all.indexOf(last) + 1).find(t => t.x > last.x + last.w), v = street.speed(a.x); n++;
+      expect(a.kinder, `seed ${seed}`).toBe(true); expect(a.x).toBeGreaterThanOrEqual(FRESH[id]!.from);
+      if (before && before.x > street.at(a.x).start) expect((a.x - before.x - before.w) / v, `seed ${seed}, before`).toBeGreaterThan(KINDER.room * 0.95);
+      if (after && after.x < street.at(a.x).door) expect((after.x - last.x - last.w) / v, `seed ${seed}, after`).toBeGreaterThan(KINDER.room * 0.95);
+    }
+    expect(n).toBeGreaterThan(0); expect(first).toBeGreaterThanOrEqual(FRESH[id]!.from - NEW.sooner); expect(first).toBeLessThan(TO);
+  });
+  it.each(BAND)('%s has a name, a note and three excuses in three languages', id => words(id));
+});
+
+describe('followers', () => {
+  const bins = (g: ReturnType<typeof alone>, n: number, loud = false): GameEvent[] => { const b = g.run.body, out: GameEvent[] = []; for (let i = 0; i < n; i++) { const v = g.run.street.speed(b.x), q = put(g, 'bin', b.x + 4.4); q.asleep = false; out.push(...pass(g, 3.4 / v - (loud ? 0.75 : 0.35) + 0.05), ...hold(g, loud ? 0.6 : 0.36), ...until(g, () => b.x > q.x + q.w + 0.5 && !b.flying, 3)); b.clock = -9; } return out; };
+  /** Past the cat that sits there. */
+  const scene = () => { const g = alone(3650), b = g.run.body, q = put(g, 'followers', b.x + 2); pass(g, 1); return { g, b, q }; };
+  it('a cat sits beside the way, in nobody\'s way; three quiet passes later it walks behind him, then a duckling, then a snail', () => {
+    const { g } = scene(); expect(g.run.fallen).toBeUndefined(); expect(g.progress.met).toContain('followers'); expect(g.view().hik.train).toBeUndefined();
+    bins(g, 2); expect(g.view().hik.train).toBeUndefined(); expect(has(bins(g, 1), 'followers', 'cat')).toBe(true); expect(g.view().hik.train).toMatchObject([{ who: 'cat' }]); expect(notes(g)).toContain('note.followers');
+    expect(has(bins(g, 3), 'followers', 'duckling')).toBe(true); expect(has(bins(g, 3), 'followers', 'snail')).toBe(true); expect(g.view().hik.train!.map(f => f.who)).toEqual(['cat', 'duckling', 'snail']); bins(g, 1); expect(g.run.fallen).toBeUndefined();
+  });
+  it('a loud hiccup begins the count again, and sends nobody away', () => {
+    const { g } = scene(); bins(g, 2); bins(g, 1, true); expect(g.run.train!.quiet).toBe(0); bins(g, 2); expect(g.run.train!.who).toBe(0); bins(g, 1); expect(g.run.train!.who).toBe(1); bins(g, 1, true); expect(g.run.train!.who).toBe(1);
+  });
+  it('whoever has not met the cat has nobody behind him', () => { const g = alone(3650); bins(g, 4); expect(g.run.train).toBeUndefined(); });
+  it('the cat clears the pigeons, and his hat stays on; the duckling says where a hole is', () => {
+    const { g, b } = scene(); bins(g, 6); const birds = put(g, 'pigeons', b.x + 9), events = until(g, () => birds.off !== undefined, 2); expect(events).toContainEqual({ type: 'pigeons', hat: false }); expect(birds.x - b.x).toBeGreaterThan(5.4); expect(g.view().hik.train![0]!.help).toBeGreaterThanOrEqual(0); pass(g, 2); expect(g.run.hat).toBeUndefined();
+    const pit = put(g, 'undrawn', b.x + 9), said = until(g, () => b.x > pit.x - 0.8, 3); expect(said.filter(e => e.type === 'thing' && e.what === 'hole')).toHaveLength(1); expect(FOLLOWERS.warns).toBeGreaterThan(1);
+  });
+  it('they wait for him when he falls, and the next walk begins without them', () => {
+    const { g, b } = scene(); bins(g, 3); put(g, 'bin', b.x + 2); until(g, () => !!g.run.fallen, 2); expect(g.view().hik.train).toHaveLength(1);
+  });
+});

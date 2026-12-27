@@ -15,6 +15,7 @@ import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepBoy, stepFog } from './band-d';
+import { heardH, passedH, stepH } from './far-h';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
 import { hushed, snaps, stepDuckling, stepStairs, stepWind } from './far-d';
@@ -39,6 +40,7 @@ export function comeOut(run: Run, s: Session, hic: Hic): void {
 /** It is heard. */
 function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): void {
   s.emit({ type: 'hic', how, power: hicPower(height), big: isBig(height) || undefined });
+  heardH(run, height);
   if (how !== 'echo' && echoes(run.live, run.body.x)) { run.body.echo = UNDERPASS.after; run.rung = { t: 0, x: run.body.x }; } // band C: it will be back
   for (const q of run.live) if (catches(q, lid, plain)) hear(q, run.body.x + BODY.half, s.emit, height);
   const baby = run.live.find(q => q.id === 'pram' && q.caught === 0);
@@ -86,6 +88,7 @@ export function step(run: Run, s: Session): void {
   stepAside(run, front);
   for (const q of run.live) if (q.id === 'dog' && q.caught === 0) barked(run, s);
   for (const q of run.live) if (q.id === 'otherhik' && q.caught === 0) { did(run, s, q, 'meet'); const hic = !run.fallen && !(run.visit && !run.visit.landed) ? joinIn(run.body) : undefined; if (hic) comeOut(run, s, hic); } // band D: both at once
+  stepH(run, s); // band H. Before the pigeons, too: the cat is quicker
   stepSqueak(run, s); // before the pigeons: with the shoe on they are up before he is there
   stepPigeons(run, s);
   for (const q of run.live) if (q.id === 'football') kicked(run, s, q);
@@ -420,7 +423,7 @@ function loseHat(run: Run, s: Session, q: Live): void {
 
 function leaveBehind(run: Run, s: Session, q: Live): void {
   const b = run.body;
-  q.passed = true; s.known.add(q.id); meets(run, s, q); gotPast(run, s, q);
+  q.passed = true; s.known.add(q.id); meets(run, s, q); gotPast(run, s, q); passedH(run, s, q);
   if (q.id === 'lead') q.off = 0; // the dog looks up after him
   if (q.id === 'scooters' && !q.away && q.kid === 2) s.emit({ type: 'thing', id: q.id, what: 'whee' }); // band C: he has got over all three
   if (q.startles && !q.away && !b.holding && !b.waiting) b.afters = Math.max(1, b.afters); // "Morning!"

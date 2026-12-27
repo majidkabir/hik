@@ -276,7 +276,10 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
   const was = chain; chain = from; let found: Foothold[];
   try { found = pastOne(pace, near, from, margin, airHold); } finally { chain = was; }
   const { thing } = near[near.length - 1]!;
-  return thing.id === 'balloons' ? found.flatMap(f => (f === from && from.land < near[near.length - 1]!.from ? [f] : take(pace, thing, f, margin))) : found;
+  return thing.id === 'balloons' ? found.flatMap(f => (f === from && from.land < near[near.length - 1]!.from ? [f] : take(pace, thing, f, margin))) : found.flatMap(f => { // and a hop over what stands right behind them may begin while they are still within reach (over the hole at 1962 m, seed 29)
+    const m = f === from || f.lid !== undefined || f.hop.bunch ? undefined : near.find(n => n.thing.id === 'balloons' && f.hop.t < n.to && f.land > n.from);
+    return m ? take(pace, m.thing, f, margin).filter(q => q === f || [-margin, 0, margin].every(e => hopPasses(pace, near, before(q).land, q.press, shifted(q.hop, e), q.hics))) : [f];
+  });
 }
 /** Band C: a hop past the balloons. If it takes them, he comes down later. Where it cannot be told whether it does, there is no way through here. */
 function take(pace: Pace, thing: Thing, f: Foothold, margin: number): Foothold[] {

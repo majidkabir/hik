@@ -5,7 +5,9 @@
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
   | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
-  | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper'; // version 1.5, band A: 780 to 980 m
+  | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
+  | 'alarm'
+  ; // band C: 1500 to 1730 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -89,6 +91,7 @@ export interface HikView {
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
   paper?: { t: number; off?: number }; // version 1.5: a newspaper is on his face, for so many seconds. off 0..1: it has been blown off, or has let go
   yawn?: number;         // version 1.5: seconds for which he still yawns, and cannot hiccup at all
+  loud?: number;         // band C: seconds for which a car alarm still doubles his own hiccups
   slides?: number;       // version 1.5: metres that he still slides, out of a puddle. His feet are together and he leans back
   lies?: { p: number; soft: boolean }; // version 1.5: he lies on a mattress, 0..1 through it. soft: he came down on it; otherwise he walked into it and lies on his face. mode stays 'air'; y is how high he lies
   board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
@@ -133,6 +136,7 @@ export interface ObstacleView {
   // cyclist: she is only there once she has rung. x: the back of her back wheel, which is behind him at first, out of the picture. `act` 1..0: the bell. `sat`: seconds since she was past him. `squash` 1..0: he jumped into her way
   // puddle: `squash` 1..0 after he came down in it, `at` where, `act` 0..1 through his slide out of it, which is `slid` metres long past its far end
   slid?: number;
+  // band C. alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
   ball?: { x: number; y: number; spin: number; back?: boolean }; // the ball in the air: its middle, in metres from the front edge (minus is towards him) and above the pavement. back: he headed it, and it flies home
   mood?: 'cheer' | 'aw'; // the child, for a moment afterwards: he headed it; it went past
@@ -233,6 +237,7 @@ export type GameEvent =
    *  yawn: 'breath' (the neighbour breathes in), 'caught' (he has it), 'over' (he can hiccup again).
    *  cyclist: 'bell' (she rings, behind him), 'passed' (she is past, and he stood still).
    *  puddle: 'slide' (he came down in it, and slides).
+   *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */
   | { type: 'thing'; id: ObstacleId; what: string }
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }

@@ -9,7 +9,7 @@ import { BIRO, INK, isBiro, type Look, PAL, RED, setNight } from './places';
 import { hatAhead, LOOKS, waltz } from './nearly';
 import { drawObstacle, drawPickup, jogger, drips, type Env, wordHeight } from './things';
 import { hatThief, onBoard } from './further';
-import { bellSign, blindfold, lying, paperOn, sliding, yawning } from './far-a';
+import { alarmSign, bellSign, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
@@ -218,6 +218,7 @@ export function createArt(): Art {
       const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
       const bike = v.obstacles.find((q) => q.id === 'cyclist' && q.act > 0 && q.x + q.w < v.camX + 0.2); // version 1.5: she has rung, behind him. Her bell hangs at the left edge until she is in the picture
       if (bike) atM(v.camX + 0.5, 1.45, () => twice(lookAt(sx(cam, v.camX + 0.5)), false, 91 + step * 5, () => bellSign(p, lw, bike.act, v.t, still)));
+      if (h.loud && !v.obstacles.some((q) => q.id === 'alarm' && q.x + q.w > v.camX + 0.5)) atM(v.camX, 1.0, () => twice(lookAt(sx(cam, v.camX + 0.3)), false, 95 + step * 5, () => alarmSign(p, lw, h.loud!, v.t, still)));
       const sign = (id: ObstacleView['id']): ObstacleView['id'] => (id === 'parrot' ? 'jogger' : id); // version 1.5: the parrot has her sign
       if (seen) comingUp(ctx, p, cam, sign(seen.id), clamp((seen.of - seen.in + 0.02) / 0.12), o.tr); else if (inside) comingUp(ctx, p, cam, sign(inside.id), still ? 1 : clamp((0.8 - (edge - inside.x)) / 0.25), o.tr);
     }

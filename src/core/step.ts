@@ -14,7 +14,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, WORDED } from './tuning';
+import { ALARM, ALIVE, ASIDE, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, WORDED } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -76,6 +76,7 @@ export function step(run: Run, s: Session): void {
   if (run.yawning && !run.body.yawn) { run.yawning = false; s.emit({ type: 'thing', id: 'yawn', what: 'over' }); }
   for (const q of run.live) if (q.id === 'cyclist' && q.sat === 0) note(run, q.id);
   for (const q of run.live) if (q.id === 'parrot' && q.passed) note(run, q.id); // he is past the window, and nobody came // she is past, and he stood still
+  alarms(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || !carry(run.ride, run.body) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -241,6 +242,15 @@ function papers(run: Run, s: Session): void {
   if (p.off === undefined) { if (p.t >= NEWS.blind) { p.off = 0; s.emit({ type: 'thing', id: 'newspaper', what: 'off' }); } return; }
   p.off += STEP / NEWS.off;
   if (p.off >= 1) { run.paper = undefined; note(run, 'newspaper'); }
+}
+/** Band C, a car alarm: a loud hic set it off (live.ts, hear). For as long as it goes on his own hiccups are twice as high, and whatever happens to him then is the car's fault. */
+function alarms(run: Run, s: Session): void {
+  const b = run.body;
+  for (const q of run.live) if (q.id === 'alarm' && q.caught !== undefined && q.off === undefined) { q.off = 0; b.loud = ALARM.lasts; run.alarmed = true; did(run, s, q, 'off'); }
+  if (!run.alarmed) return;
+  if (run.blame?.id === 'alarm') run.blame.t = run.t;
+  if (b.loud) return;
+  run.alarmed = false; s.emit({ type: 'thing', id: 'alarm', what: 'over' }); note(run, 'alarm');
 }
 /** A football: he has met it when it is kicked. A header is worth a word; a miss is worth nothing, and costs nothing. */
 function kicked(run: Run, s: Session, q: Live): void {

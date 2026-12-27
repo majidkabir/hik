@@ -1,9 +1,9 @@
 // Searches for a way through. The generator uses it to test every street it makes, and the bot uses it to play.
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
-import { airTime, clamp, hicHeight, hopY, lerp, ownEvery } from './physics';
+import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, JOGGER, LID, NOBODYS, PROOF, SPRINKLER, STEP, YAWN } from './tuning';
+import { ALARM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, JOGGER, LID, NOBODYS, PROOF, SPRINKLER, STEP, YAWN } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -36,6 +36,7 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   if (thing.id === 'jogger') return meetJogger(pace, thing);
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
+  if (thing.id === 'alarm') return { thing, from: pace.timeAt(thing.x - ALARM.hears - BODY.half), to: pace.timeAt(thing.x - BODY.half) }; // band C: for as long as it can hear him
   return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) };
 }
 function meetJogger(pace: Pace, thing: Thing): Meeting {
@@ -73,9 +74,10 @@ export const sitting = (lying: number, t: number): number => lerp(lying, BIN_SIT
 
 /** Does this path through the air, or along the ground without a hop, get past one thing? */
 function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) => boolean, hics: number[], near: readonly Meeting[]): boolean {
-  const { thing, from, to } = m;
+  const { thing, from, to, heardAt } = m;
   const y = (t: number): number => (hop ? hopY(hop.height, t - hop.t) : 0);
   if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
+  if (thing.id === 'alarm') return heardAt !== undefined || !hop || !isLoud(hop.height + 0.02) || hop.t < from - STEP || hop.t > to + STEP; // band C: nothing loud where it can hear. (Once it is off, it is off.)
   if (thing.id === 'hose') { // over it for as long as it is tight and he is at it
     const tight = (m.heardAt ?? pace.timeAt(thing.x - HOSE.from - BODY.half)) + HOSE.tell, a = Math.max(from, tight) - 2 * STEP, b = Math.min(to, tight + HOSE.tight) + 2 * STEP;
     return a >= b || (y(a) > thing.hi && y(b) > thing.hi);
@@ -188,7 +190,7 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
     for (const hold of from.pressed === undefined ? holds : [t - from.pressed]) tryHop(hold, t);
 
   if (own < now.to) { // or leave him alone and let his own hic come
-    const hop = { t: own, hold: 0, height: HIC.low }, alone: Foothold = { land: own + airTime(HIC.low), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
+    const height = pace.ownHeight(own), hop = { t: own, hold: 0, height }, alone: Foothold = { land: own + airTime(height), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
     if (near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, still, alone.hics, near))) out.push(...past(pace, near, alone, margin, airHold));
   }
   return out;
@@ -203,8 +205,8 @@ function pastDog(pace: Pace, near: Meeting[], from: Foothold, margin: number, ai
   const T = near[near.length - 1]!.from, out: Foothold[] = [], pressed = from.pressed, own = pressed !== undefined ? Infinity : from.ownAt ?? ownHicAt(pace, from.land);
   const soonest = Math.max(0, (airHold ? from.lid ?? from.hop.t : from.land) + PROOF.settle);
   const forced = (at: number): void => {
-    const hop: Hop = { t: at, hold: 0, height: HIC.low };
-    if ([-margin, 0, margin].every(e => hopPasses(pace, near, Math.min(from.land, at), at + e, shifted(hop, e), [...from.hics, at + e]))) out.push({ land: at + airTime(HIC.low), hop, press: at, own: true, forced: true, hics: [...from.hics.slice(-2), at], before: from });
+    const height = pace.ownHeight(at), hop: Hop = { t: at, hold: 0, height };
+    if ([-margin, 0, margin].every(e => hopPasses(pace, near, Math.min(from.land, at), at + e, shifted(hop, e), [...from.hics, at + e]))) out.push({ land: at + airTime(height), hop, press: at, own: true, forced: true, hics: [...from.hics.slice(-2), at], before: from });
   };
   const hopAt = (hold: number, t: number): Foothold | undefined => { // a hic that he lets go himself, at t, with his feet on the pavement
     if (hold < 0.02 || hold > HIC.limit - margin || Math.abs(hold - HIC.bigFrom) < margin + 2 * STEP || t < from.land + (pressed === undefined ? PROOF.settle : 0)) return undefined;
@@ -223,7 +225,7 @@ function pastDog(pace: Pace, near: Meeting[], from: Foothold, margin: number, ai
   if (from.land >= T - margin) forced(Math.max(T, from.land)); // in the air, or only just down: it comes out when his feet touch
   else if (own > T + margin) forced(T); // on his feet, with nothing held
   else if (own < T - margin) { // his own comes first, and what the bark does depends on where that leaves him
-    const hop: Hop = { t: own, hold: 0, height: HIC.low }, alone: Foothold = { land: own + airTime(HIC.low), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
+    const height = pace.ownHeight(own), hop: Hop = { t: own, hold: 0, height }, alone: Foothold = { land: own + airTime(height), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
     if (near.every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, () => false, alone.hics, near))) out.push(...pastDog(pace, near, alone, margin, airHold, deep));
   }
   if (!deep && from.land < T - margin) for (let t = Math.max(T - 1.4, from.land + PROOF.settle); t < T - margin; t += 0.04) for (const hold of holds) { // or a hic of his own choosing, before it barks
@@ -241,7 +243,7 @@ function pastYawn(pace: Pace, near: Meeting[], from: Foothold, margin: number): 
   const calm = (f: Foothold): Foothold => ({ ...f, ownAt: Y1 + ownEvery(pace.xAt(Y1)), quiet: Y1, pressed: f.pressed === undefined ? undefined : Math.max(f.pressed, Y1) });
   if (from.land >= Y0 || own > Y0 + margin) return [calm(from)];
   if (own > Y0 - margin) return [];
-  const hop: Hop = { t: own, hold: 0, height: HIC.low }, alone: Foothold = { land: own + airTime(HIC.low), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
+  const height = pace.ownHeight(own), hop: Hop = { t: own, hold: 0, height }, alone: Foothold = { land: own + airTime(height), hop, press: own, own: true, hics: [...from.hics.slice(-2), own], before: from };
   return near.slice(0, -1).every(m => m.to < own || m.from > alone.land || passes(pace, m, hop, () => false, alone.hics, near)) ? pastYawn(pace, near, alone, margin) : [];
 }
 const before = (f: Foothold): Foothold => f.before ?? f;

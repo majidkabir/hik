@@ -188,6 +188,8 @@ export const KIT = {
   // a yawn: the breath in, and then all of it out, going down, with the jaw still open at the end
   haah: () => { const f = between(150, 175); return M([air(0.42, [0, 0, 0.7, 0.7, 1, 0], [0, 900, 1, 2100], 0.8), 0, 0.35], [say(1.0, [0, f * 1.5, 0.25, f * 1.75, 1, f * 0.8], [[0, 620, 0.3, 780, 1, 520], [0, 1150, 1, 950], 2500], [0, 0, 0.12, 1, 0.6, 0.75, 1, 0], { br: 0.3, oq: 0.6, tilt: 2200 }), 0.44, 1]); },
   // a bicycle bell, thumbed twice: bright, short, and tuned to nothing on this street
+  // band C. A car alarm, small and a long way off: two tones taking turns, six times, tuned to nothing on this street
+  weeoo: () => { const one = (f: number): Buf => hit(0.16, [[f, 1, 0.11], [f * 2.01, 0.3, 0.06]], 0.006); return M(...[0, 1, 2, 3, 4, 5].map((i): [Buf, number, number] => [one(i % 2 ? 1130 : 905), i * 0.17, 0.9 - i * 0.08])); },
   brring: () => { const ding = (): Buf => hit(0.24, [[2217, 1, 0.1], [3350, 0.5, 0.07], [4630, 0.25, 0.04]], 0.001); return M([ding(), 0, 0.8], [ding(), 0.1, 1], [ding(), 0.3, 0.75], [ding(), 0.4, 0.95]); },
   // a puddle: two feet into it, the water out of it, and a long wet sole after
   splish: () => M([air(0.2, [0, 0, 0.06, 1, 0.4, 0.5, 1, 0], [0, 1400, 0.3, 3600, 1, 2600], 0.7, 300), 0, 1], [hit(0.08, [[240, 1, 0.05], [410, 0.6, 0.035]], 0.003), 0, 0.5], [air(0.3, [0, 0, 0.2, 0.6, 1, 0], [0, 2900, 1, 1700], 1.3, 500), 0.1, 0.35]),

@@ -4,7 +4,7 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { sitting, spraying } from './way';
-import { CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, YAWN } from './tuning';
+import { ALARM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, YAWN } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -55,6 +55,7 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
   if (q.id === 'pigeons' && ahead < PIGEONS.hears && ahead > -q.w) { q.off = 0; q.harmless = true; emit({ type: 'pigeons', hat: false }); } // any hic at all
   if (q.id === 'cat' && isLoud(height) && ahead > 0 && ahead < CAT.hears) scare(q, emit); // it was never his cat
+  if (q.id === 'alarm' && isLoud(height) && ahead > 0 && ahead < ALARM.hears) q.caught = 0; // band C: it is off. What that does to him is his business (step.ts)
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
@@ -167,6 +168,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = Math.max(0, 1 - q.caught / CYCLIST.rings);
       if (q.sat !== undefined) q.sat += STEP; else if (q.x > front && !q.flat) { q.sat = 0; emit({ type: 'thing', id: q.id, what: 'passed' }); }
       break;
+    case 'alarm': if (q.caught !== undefined) { q.caught += STEP; q.act = clamp((ALARM.lasts - q.caught) / 0.3); } break; // band C: for as long as it goes on, and then it is sorry
     case 'puddle': if (q.caught !== undefined) { q.caught += STEP; q.act = Math.min(1, q.caught / PUDDLE.time); } break;
     default: break;
   }

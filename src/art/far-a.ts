@@ -11,6 +11,7 @@ import { draw as cyclist } from './further/cyclist';
 import { draw as yawn } from './further/yawn';
 import { draw as hose } from './further/hose';
 import { draw as parrot } from './further/parrot';
+import { draw as alarm } from './further/alarm';
 import { draw as cement } from './further/cement';
 import { draw as newspaper } from './further/newspaper';
 
@@ -29,6 +30,7 @@ export function farThing(p: Pen, o: ObstacleView, e: Env): void {
     case 'cyclist': cyclist(c, { ...b, bell: o.act, wave: o.sat === undefined ? 0 : Math.sin(Math.PI * clamp(o.sat / 1.2)), wobble: o.squash, speed: 9, lamp: true }); break;
     case 'puddle': puddle(c, { ...b, w: o.w, splash: o.squash, splashX: o.at, slide: o.at === undefined ? 0 : o.act, slideLen: o.slid }); break;
     case 'football': wall(p, e.lw); football(c, { ...b, ball: o.ball, spin: o.ball?.spin, back: o.ball?.back, wind: o.act, mood: o.mood ?? 'play' }); break;
+    case 'alarm': alarm(c, { ...b, alarm: o.act, shame: o.off ?? 0 }); break; // band C
     default: break;
   }
 }
@@ -62,6 +64,13 @@ export function bellSign(p: Pen, w: number, k: number, t: number, calm: boolean)
   p.shape(spline([[-13, 6, 1], [-12, -6], [-6, -14], [6, -14], [12, -6], [13, 6, 1]], true), '#ffd400', w * 0.9); p.shape(circle(0, 9, 3.4), '#fff', w * 0.6); seg(p, [0, -14, 0, -19], w * 1.2);
   if (p.halo <= 0) for (const d of [-1, 1]) for (const r of [20, 28]) p.line({ closed: false, p: [d * r, -10, d * (r + 4), 0, d * r, 10] }, w * (r === 20 ? 0.9 : 0.6));
   c.restore();
+}
+
+/** Band C: a car alarm that is behind him by now, and still going: its noise comes in from the left edge. */
+export function alarmSign(p: Pen, w: number, left: number, t: number, calm: boolean): void {
+  if (p.halo > 0) return;
+  const k = clamp(left / 0.4), at = calm ? 0 : (t * 2.4) % 1;
+  for (let i = 0; i < 3; i++) { const r = 12 + (i + at) * 15; p.line(spline([[r * 0.7, -r], [r * 1.15, 0], [r * 0.7, r]], false), w * (1.7 - i * 0.35) * k, '#e8232a'); }
 }
 
 /** He has caught the yawn: eyes shut, everything open, a hand that does not get there in time. */

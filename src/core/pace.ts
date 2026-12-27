@@ -1,9 +1,11 @@
 // He never walks slower or faster because of the player, so where he is at any time is known in advance.
 import { smooth } from './physics';
-import { LEAN, STEP } from './tuning';
+import { ALARM, HIC, LEAN, STEP } from './tuning';
 import type { Zone } from './things';
 
 export class Pace {
+  /** Band C. Until when (seconds) a car alarm doubles his own hiccups. */
+  loud = 0;
   private readonly xs: number[];
   constructor(from: number, private readonly speedAt: (x: number) => number) { this.xs = [from]; }
 
@@ -11,6 +13,8 @@ export class Pace {
     const { xs } = this;
     while (xs.length <= steps) { const x = xs[xs.length - 1]!; xs.push(x + this.speedAt(x) * STEP); }
   }
+  /** How high a hiccup of his own throws him, at t. */
+  ownHeight(t: number): number { return HIC.low * (t < this.loud ? ALARM.times : 1); }
   xAt(t: number): number {
     const i = Math.max(0, t / STEP), n = Math.floor(i);
     this.reach(n + 1);

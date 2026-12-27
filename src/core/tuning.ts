@@ -127,6 +127,8 @@ export const SIZE: Record<ObstacleId, Size> = {
   cyclist: { w: 1.75, lo: 0, hi: 1.75 }, // her bicycle, from the back of the back wheel. She passes beside him: only whoever is in the air meets her
   puddle: { w: 1.4, lo: 0, hi: 0.05 }, // flat. Walking through it is nothing; it matters only where he comes down
   football: { w: 1.1, lo: 0, hi: 0.95 }, // the piece of garden wall that the child stands on. It is behind the pavement: nothing of it is in his way
+  // band C sizes
+  alarm: { w: 2.3, lo: 0, hi: 1.2 }, // a parked car, asleep at the kerb. It stands beside the way: nothing of it is in his way
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
 /** From the second night: a bin that hears a hic sits up. The first jogger to say good morning makes him start. A hole under the washing. */
@@ -199,6 +201,19 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
 export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper'];
+/**
+ * Band C, 1500 to 1730 m (things-100.md, 31 to 38). Each is added to the lists above here, so that the bands do not write in each other's lines.
+ * A car with an alarm, parked beside the way. A hic as loud as startles a lamp post, less than `hears` metres in front of it, sets it off: for `lasts` seconds his own hiccups (the one that comes by itself, an aftershock,
+ * the one a dog sets off) are `times` as high. What he lets go himself is as it always is: pass quietly, or hold on. The way-finder is never loud where the car can hear. `shame`: seconds afterwards, for the eye.
+ */
+export const ALARM = { hears: 4, lasts: 4, times: 2, shame: 0.6 };
+Object.assign(FRESH, {
+  alarm: { from: 1570, first: 'alarm' },
+} satisfies Partial<Record<ObstacleId, Fresh>>);
+HARMLESS.push('alarm'); SOFT.push('alarm'); WORDED.push('alarm');
+Object.assign(ROOM, {
+  alarm: { entry: 0.3, exit: 0.3, lead: 4 }, // in front of it: as far as it hears
+} satisfies typeof ROOM);
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */

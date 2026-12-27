@@ -18,6 +18,8 @@ const SCENES: Record<string, Scene> = {
   parrot: { id: 'parrot', ahead: 9 },
   cement: { id: 'cement', ahead: 4 }, 'cement.hop': { id: 'cement', ahead: 4, touches: [[0.55, 0.3]] },
   newspaper: { id: 'newspaper', ahead: 7 }, 'newspaper.hic': { id: 'newspaper', ahead: 7, touches: [[1.9, 0.1]] },
+  // band C
+  alarm: { id: 'alarm', ahead: 6.5, touches: [[0.35, 0.6]], own: true }, 'alarm.quiet': { id: 'alarm', ahead: 6.5, touches: [[0.6, 0.12]] },
 };
 const REST = 3.2, ROOM = 22;
 

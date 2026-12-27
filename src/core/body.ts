@@ -1,7 +1,10 @@
 // Hik and his hiccup, and nothing else. Marks, solver and game all use these same functions, so x and o cannot lie.
 import type { GameEvent, NearlyId } from '../contract';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, WATER } from './tuning';
+import { ALARM, BODY, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, WATER } from './tuning';
+
+/** Band C: how high one of his own comes out now. Twice as high while a car alarm is going. */
+const own = (b: Body, height: number): number => (b.loud ? height * ALARM.times : height);
 
 /** A gag that takes him from where he was to behind the thing. `over`, `top`: where the middle of it is. */
 export interface Ride { id: NearlyId; time: number; x: number; y: number; to: number; over: number; top: number }
@@ -19,6 +22,7 @@ export interface Body {
   lying?: { t: number; from: number; to: number; y: number; soft: boolean }; // version 1.5: he lies on a mattress: seconds, where he came in and where he lies, how high, and whether he came down on it
   yawn?: number;          // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   slide?: number;         // version 1.5: metres that he still slides, out of a puddle
+  loud?: number;          // band C: seconds for which a car alarm still doubles his own hiccups
   nearly?: Ride;          // something funny is being done to him
   over?: { t: number; to: number }; // he walks on nothing, and has not noticed: seconds, and where there is pavement again
   duck: number;           // 0 standing, 1 knees bent
@@ -135,8 +139,8 @@ export function shake(b: Body): void {
 /** Version 1.4: a dog barks. Unless he is holding it in, or cannot have any, his hic comes out now; in the air it waits for his feet (and a touch before then swallows it, like any other). */
 export function bark(b: Body): Hic | undefined {
   if (b.holding || b.cured > 0 || b.bed || b.lying || b.nearly || b.yawn) return undefined;
-  if (b.flying) { b.waiting ||= HIC.low; return undefined; }
-  return { how: 'own', height: HIC.low };
+  if (b.flying) { b.waiting ||= own(b, HIC.low); return undefined; }
+  return { how: 'own', height: own(b, HIC.low) };
 }
 
 /** The highest point of the flight he is in. */
@@ -154,6 +158,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
   if (b.yawn) b.yawn = b.yawn > STEP * 1.5 ? b.yawn - STEP : undefined;
+  if (b.loud) b.loud = b.loud > STEP * 1.5 ? b.loud - STEP : undefined;
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
   if (b.bed) { stepInBed(b); return undefined; }
   if (b.lying) return stepLying(b);
@@ -175,7 +180,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   if (b.water > 0 || !ownHics || b.sinceLand === 0) return undefined;
   b.clock += STEP;
   if (b.clock < untilOwn(b)) return undefined;
-  return b.afters > 0 ? { how: 'after', height: HIC.after } : { how: 'own', height: HIC.low };
+  return b.afters > 0 ? { how: 'after', height: own(b, HIC.after) } : { how: 'own', height: own(b, HIC.low) };
 }
 /** Seconds between a landing and the hic that comes by itself. */
 export const untilOwn = (b: Body): number => (b.afters > 0 ? HIC.afterEvery : ownEvery(b.x));

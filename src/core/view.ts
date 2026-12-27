@@ -11,7 +11,7 @@ import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, SPRINKLER, YAWN } from './tuning';
+import { ALARM, BODY, CYCLIST, FOOTBALL, HOSE, MATTRESS, NEWS, PUDDLE, SPRINKLER, YAWN } from './tuning';
 import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
@@ -77,7 +77,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    paper: run.paper && { ...run.paper }, yawn: b.yawn, slides: b.slide,
+    paper: run.paper && { ...run.paper }, yawn: b.yawn, loud: b.loud, slides: b.slide,
     lies: b.lying && { p: clamp(b.lying.t / MATTRESS.lies), soft: b.lying.soft },
     due: dueOf(run, part), board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
   };
@@ -125,6 +125,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ball: q.ball && { x: q.ball.x - q.x, y: q.ball.y, spin: (q.ball.back === undefined ? -11 : 9) * q.ball.t, back: q.ball.back !== undefined || undefined },
     mood: q.mood && (q.sat ?? 0) < FOOTBALL.cheers ? q.mood : undefined,
     off: q.off, sat: q.sat, prints: q.prints, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
+    ...(q.id === 'alarm' && q.caught !== undefined ? { off: clamp((q.caught - ALARM.lasts) / ALARM.shame) } : {}),
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),
   };

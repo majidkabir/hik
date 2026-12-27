@@ -1,7 +1,7 @@
 // What she would like: her slip, the red pencil that crosses it out, and the six things she wants fetched.
 import type { FetchId, GameView, PickupView } from '../contract';
 import { type Cam, sentences } from './ground';
-import { drawText, fromRight, layout, script } from './lettering';
+import { beginsRight, drawText, fromRight, layout, script } from './lettering';
 import { circle, clamp, type Ctx, lerp, moved, type Pen, poly, S, seg, smooth, spline } from './pen';
 import { BIRO, INK, isBiro, type Look, PAL, RED } from './places';
 import { HC } from './hik';
@@ -39,7 +39,7 @@ const inkOf = (look: Look): string => (look === 4 ? '#101a50' : INK);
 export function wished(ctx: Ctx, p: Pen, c: Cam, w: NonNullable<GameView['wished']>, tr: (k: string) => string, look: Look): void {
   const u = c.w / 390, size = 24 * u, o = { weight: 0.12, maxWidth: c.w * 0.76, lineHeight: 1.05, seed: 4, color: inkOf(look) }, text = sentences(tr('wish.' + w.id), size, o), W = layout(text, size, o), x = fromRight() ? c.w - 18 * u - W.width : 18 * u, y = c.ground + (c.h - c.ground) * 0.31; ctx.save(); ctx.globalAlpha = 1 - seg(w.t, 1.35, 1.6); drawText(ctx, text, x, y + size * 0.8, size, o); cross(p, W.lines.map((l) => layout(l, size, { weight: 0.12 }).width), x, y, size, c.calm ? 1 : seg(w.t, 0.5, 0.95), u, W.width, W.lh); ctx.restore();
 }
-function cross(p: Pen, wide: number[], x: number, y: number, size: number, k: number, u: number, box: number, lh: number): void { const rtl = fromRight(); // one stroke for each line, a little too long
+function cross(p: Pen, wide: number[], x: number, y: number, size: number, k: number, u: number, box: number, lh: number): void { const rtl = beginsRight(); // one stroke for each line, a little too long
   p.halo = 0; p.mono = ''; p.amp = 0; wide.forEach((W, i) => { const f = clamp(k * wide.length - i); if (f <= 0) return; const Y = y + size * 0.52 + i * lh, at = (d: number): number => (rtl ? x + box - d : x + d); p.begin(i + 3); p.line(spline([[at(-6 * u), Y + 2 * u], [at(W * 0.3), Y - 2 * u], [at(W * 0.7), Y + 2 * u], [at(W + 8 * u), Y - 3 * u]], false), 3.8 * u, RED, 0.5, 0, f); });
 }
 /** After a fall it hangs beside the score, for as long as he sits there. t: seconds since the fall. */

@@ -331,7 +331,7 @@ export type LineEvent = Extract<GameEvent, { type: 'line' }>;
 // src/art/index.ts exports createArt(): Art
 export interface Art {
   // Sizes are CSS pixels; ctx is already scaled for the device pixel ratio. safe = notch and home bar insets.
-  render(ctx: CanvasRenderingContext2D, view: GameView, o: { w: number; h: number; safeTop: number; safeBottom: number; calm: boolean; lang: Lang; tr: (key: string, vars?: Record<string, string | number>) => string }): void;
+  render(ctx: CanvasRenderingContext2D, view: GameView, o: { w: number; h: number; safeTop: number; safeBottom: number; calm: boolean; lang: Lang; tr: (key: string, vars?: Record<string, string | number>) => string; /** For a photograph (poster.ts): also in night 3 he walks to the right. */ photo?: boolean }): void;
   resize(w: number, h: number, dpr: number): void;
   // Small standing pictures for the fridge, buttons and the store.
   sticker(ctx: CanvasRenderingContext2D, id: string, size: number): void;

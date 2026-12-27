@@ -77,6 +77,8 @@ export const HOUSE = {
 
 /** Section 5. */
 export const NIGHT = 500;
+/** Section 5, night 3: the other way. Only the picture and the sound know about it (otherway.ts). When he turns, and when the page does: parts of his flight past the house. When she sees it: seconds since his hiccup; the flight takes 1.2. */
+export const OTHERWAY = { night: 3, him: [0.04, 0.24] as const, page: [0.12, 0.94] as const, sees: [1.1, 1.36] as const };
 export const PLACE_ENDS = [60, 170, 280, 390, 500];
 /** Once he knows the way (so many goes after the first door): doors sooner, places in any order, tricks anywhere, and an easy stretch to begin with. */
 export const LATER = { goes: 3, head: 0.8, // seconds: behind a door his own hic is already on its way
@@ -567,7 +569,7 @@ export const CAMERA = {
 /** Text on the pavement: metres past the landing, or past Hik for `ahead`. `stay`: seconds that it stands still at the left edge. Places and evenings are written there, whole, in front of him. */
 export const TEXT = {
   margin: 0.25, stay: { title: Infinity, measure: 1.6, place: 1.8, note: 1.4 } as Partial<Record<PavementText['style'], number>>, houseNote: 2.6,
-  title: -1, tonight: 3.2, sandwich: 6, place: 9.5, ahead: 1.2, sorry: 2.6, stays: 14,
+  title: -1, tonight: 3.2, sandwich: 6, place: 9.5, seen: 12, ahead: 1.2, sorry: 2.6, stays: 14,
 };
 
 export const GAG_ORDER: GagId[] = ['overRoof', 'spoon', 'turnsRound', 'doormat', 'straightThrough', 'withThePost', 'houseHasIt', 'otherSide', 'birdBox', 'highDoor', 'goodEvening', 'lace'];

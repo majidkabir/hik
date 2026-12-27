@@ -171,7 +171,7 @@ A night is 500 m. Each place ends at a door. Then it is the same street again, l
 | 4 | **The margin** | 280 to 390 | He has walked off the picture. Paper silence, pencil footsteps. | Off-white squared paper, blue ballpoint, one red line down the side. Hik is the only thing in colour. | The artist's notes, a shopping list (`noteList`: the red pencil on it is the one that circles his falls), a coffee ring for a moon, arrows pointing at Hik with "?" |
 | 5 | **Tomorrow** | 390 to 500 | Sunrise. Everybody else has slept. | Washed-out peach, pale milk blue, thin long shadows pointing at him | People going to work, bread smell drawn as a line he follows with his nose. The sun is the only one looking straight at him. |
 
-**The next night.** Same order, one thing worse in each, and three new rules. From 1000 m night 2 repeats, with the number going up.
+**The next night.** Same order, one thing worse in each, and three new rules. From 1000 m night 2 repeats, with the number going up, and night 3 is walked from right to left (below).
 
 | Place | From 500 m |
 |---|---|
@@ -180,6 +180,13 @@ A night is 500 m. Each place ends at a door. Then it is the same street again, l
 | The hat's family | The cones wear small pink Hiks as hats |
 | The margin | The artist has started correcting himself: notes crossed out and written again, still wrong |
 | Tomorrow | It is called The day after tomorrow. The jogger has yesterday's shirt on, and still comes towards him. **Her "Morning!" makes him start:** after jumping over her his own hic comes 1.0 s after the landing, with its x. Holding swallows it. |
+
+**Night 3 goes the other way** (`otherway`, number 15 of the further things). From 1000 to 1500 m, one night long, on every walk, he walks from right to left. Night 4 goes the old way again. A night begins and ends at a front door, like everything else here: at 1000 and at 1500 m there is one in every street, whatever order the places come in. It is a night and not a thing, so it never comes 200 m sooner.
+- *Only the picture and the sound.* The street, the rules, the seeds and the proofs do not know about it: `wayOf()` in `src/core/otherway.ts` reads a finished `GameView` and says how the page lies, and no rule asks it (`tests/otherway.test.ts` holds that). He stands at the right edge, so the way ahead is as long as before. Left and right in the sound change places with the picture.
+- *The turn* happens in the air behind the house: 1.2 s that were always there, in which the thumb has nothing to do and nothing is in the way. First he turns round. Then the page is turned over about him, in one second, and lies flat before his feet are down; beside its edge the next sheet of squared paper is seen, with nothing on it but the pavement line. Home has not noticed: she goes on standing and looking the old way, with her door at his back for once, and turns round when he has landed. Where he goes through her, round her or up her front (`straightThrough`, `withThePost`, `otherSide`, `highDoor`, `birdBox`, `lace`) she turns with the page. Calm motion, and a pause in the middle of it: a plain cut.
+- *What is written is never mirrored:* signs, notes, number plates, the metres, his hiccup, a snoring z, a clock. A line begins at its own side, left in English and Danish, right in Persian. The buttons after a fall change sides with the picture; the buttons of the app, the LOST poster and the record picture stay as they are.
+- *Its words:* when "Night 3" has gone from the pavement, `seen.otherway` stands there for 1.8 s. The first fall in that night over something he has known for long he blames on the direction (`fall.otherway.1` to `.3`), later now and then. A thing from further out is blamed itself.
+- On the evening `turned` everything is the other way already, so there night 3 is the one that goes the right way.
 
 **Once he knows the way** the five places come in an order drawn from the seed, and every night is drawn again. No place follows itself, and the first two are never those of the go before. Opening the app is always in Our street: that is where his gate is. The stretch before the first door is easy wherever it is: no `jogger`, `ducks`, `barrier`, `crossout`, `undrawn`, no `washing` (except on washing day) and no trick; if fewer than two kinds are left, `lamp` and `bin` come to help.
 

@@ -5,6 +5,7 @@ import { isBig } from './juice';
 import { lightsOn } from './feats';
 import type { Eve } from './eve-colours';
 import { eveWindow } from './eves';
+import { sideAt } from '../core/otherway';
 import { turned } from './lettering';
 import { drawHik, powerOf, stand } from './hik';
 import { drawText } from './lettering';
@@ -15,7 +16,7 @@ export const NEAR = 0.5, FAR = 0.26; // how fast each end of the paper goes by
 export class Backdrop {
   panes: [number, number, number, number, number, boolean, string][] = [];
   candles: [number, number, number, number][] = []; private woken = new Map<string, number>(); private wake = false; private lastHic = 9; // tonight's windows: where the candles stand, and whom he has woken
-  private eve: Eve = ''; private q = 1; private frame = -1; private said = ''; private allowed = ''; private wanted = new Set<string>();
+  private turning = false; private eve: Eve = ''; private q = 1; private frame = -1; private said = ''; private allowed = ''; private wanted = new Set<string>();
   private store = new Shelf<Partial<Chunk> & { c: HTMLCanvasElement }>(43e6, (k) => k[0] === 'a' || this.wanted.has(k.replace(/\+$/, ''))); // keys: kind, then place, then which stretch
   private jobs = new Map<string, Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }>>();
   reset(dpr: number, w: number, h: number): void { this.q = Math.min(dpr, 2, Math.sqrt(1.6e6 / (w * h))); this.store.clear(); this.jobs.clear(); this.allowed = ''; }
@@ -24,7 +25,7 @@ export class Backdrop {
   private make(key: string, now: boolean, start: () => Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }>, until = 0): (Partial<Chunk> & { c: HTMLCanvasElement }) | undefined {
     const have = this.store.get(key); if (have) return have;
     let g = this.jobs.get(key); if (!g) { g = start(); this.jobs.set(key, g); }
-    const was = turned.on; turned.on = key.includes('@turned'); // what is written in that picture is turned back in it
+    const was = turned.on; turned.on = key.includes(BACK); // what is written in that picture is turned back in it
     try { while (now || performance.now() < until) { const r = g.next(); if (r.done) { this.jobs.delete(key); return this.store.put(key, r.value); } } } finally { turned.on = was; }
     return undefined;
   }
@@ -37,20 +38,25 @@ export class Backdrop {
   }
   private near(c: Cam): number { return (c.w / 6.4 / 100) * this.q; }
   private far(c: Cam): number { return (c.h * 0.31) / 470; }
-  private tile(kind: 'n' | 'f', look: Look, idx: number, late: boolean, c: Cam, words: (k: string) => string): Chunk { const i = ((idx % 4) + 4) % 4, eve = look === 6 ? '' : this.eve; return this.make(kind + look + i + (late ? 'l' : '') + tag(eve), true, this.starter(kind, look, i, late, c, 0, words, eve)) as Chunk; }
+  private tile(kind: 'n' | 'f', look: Look, idx: number, late: boolean, c: Cam, words: (k: string) => string): Chunk {
+    const i = ((idx % 4) + 4) % 4, eve = look === 6 ? '' : this.eve, name = kind + look + i + (late ? 'l' : ''), key = name + lettered(kind, look, turned.on) + tag(eve);
+    if (this.turning && !this.store.has(key)) { const was = this.store.get(name + lettered(kind, look, !turned.on) + tag(eve)); if (was) return was as Chunk; } // the page has just been turned over: rather a mirrored sum on it for a moment than a stop
+    return this.make(key, true, this.starter(kind, look, i, late, c, 0, words, eve)) as Chunk;
+  }
 
   // What will be seen soon, and nothing else, two milliseconds at a time. Places that are not on the screen are thrown out.
   private ahead(v: GameView, c: Cam, top: number, words: (k: string) => string): void {
     const night = (v.night - 1) * 500, end = v.placeTo ?? night + ENDS[v.place - 1], late = v.night > 1, next = v.nextPlace ?? ((v.place % 5) + 1) as Look, street = c.w / c.ppm, wants: [string, () => ReturnType<ReturnType<Backdrop['starter']>>][] = [];
-    const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean, eve: Eve): void => { const e = look === 6 ? '' : eve; wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l && look !== 6 ? 'l' : '') + tag(e) : kind + look + i + (l ? 'l' : '') + tag(e), this.starter(kind, look, i, l, c, top, words, e)]); };
-    const range = (look: Look, from: number, to: number, l: boolean, eve = this.eve): void => {
-      if (look !== 4) want('s', look, 0, l, eve); if (look === 3) want('g', 3, 0, false, eve);
-      const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9, z = part * (kind === 'n' ? c.ppm : c.ref); for (let i = Math.floor((from * z - pad) / W); i * W - to * z < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l, eve); };
+    const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean, eve: Eve, back: boolean): void => { const e = look === 6 ? '' : eve; wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l && look !== 6 ? 'l' : '') + tag(e) : kind + look + i + (l ? 'l' : '') + lettered(kind, look, back) + tag(e), this.starter(kind, look, i, l, c, top, words, e)]); };
+    const range = (look: Look, from: number, to: number, l: boolean, eve = this.eve, back = turned.on): void => {
+      if (look !== 4) want('s', look, 0, l, eve, back); if (look === 3) want('g', 3, 0, false, eve, back);
+      const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9, z = part * (kind === 'n' ? c.ppm : c.ref); for (let i = Math.floor((from * z - pad) / W); i * W - to * z < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l, eve, back); };
       all('n', NEAR, CHUNK * c.ppm); if (look !== 5 && look !== 6) all('f', FAR, CHUNK * 100 * this.far(c));
     };
     const tidy = v.boo > 0 || v.tonight === 'tidy' || v.nextDoor !== undefined || v.pickups.some((k) => k.id === 'boo' && k.x - c.camX < street * 2), soon = end - c.camX < 26 || v.placeBlend > 0, down = !!v.hik.fall, then = v.after ?? { place: 1 as Look };
     range(v.place, c.camX, Math.min(c.camX + (down ? 0 : street * 1.4), end), late);
-    if (soon) range(next, end, end + 1, (v.nextNight ?? v.night) > 1); if (down) range(then.place, -1, 1, ('night' in then ? then.night ?? 1 : 1) > 1, ('tonight' in then && then.tonight) || ''); // the next walk
+    if (soon) range(next, end, end + 1, (v.nextNight ?? v.night) > 1); if (down) range(then.place, -1, 1, ('night' in then ? then.night ?? 1 : 1) > 1, ('tonight' in then && then.tonight) || '', sideAt(0, 'tonight' in then ? then.tonight : undefined) < 0); // the next walk
+    if (soon && sideAt(end - 0.01, v.tonight) !== sideAt(end, v.tonight) && turned.on === (sideAt(end - 0.01, v.tonight) < 0)) { range(next, end, end + 1, (v.nextNight ?? v.night) > 1, this.eve, !turned.on); if (lettered('n', v.place, true)) range(v.place, end - street * 0.6, end, late, this.eve, !turned.on); } // at the next door the page will be turned over (core/otherway.ts): what is written there, for the other side of it
     if (tidy) range(6, c.camX, c.camX + street * 1.2, late, ''); // only what is in the picture: all four of them and a place border are more than fits, and then everything is drawn again in every frame
     const allowed = [v.place + tag(this.eve), soon ? next + tag(this.eve) : '', down ? then.place + tag(('tonight' in then && then.tonight) || '') : '', tidy ? '6' : ''].filter(Boolean), out = (k: string): boolean => !allowed.some((a) => k[1] === a[0] && (k[0] === 'g' || (k.replace(/\+$/, '').split('@')[1] ?? '') === (a.split('@')[1] ?? '')));
     if (allowed.join() !== this.allowed) { this.allowed = allowed.join(); this.store.drop(out); for (const k of this.jobs.keys()) if (out(k)) this.jobs.delete(k); }
@@ -63,8 +69,8 @@ export class Backdrop {
   farScale(c: Cam): number { return this.far(c); }
   geometry(c: Cam, safeTop: number): { top: number; far: number } { const top = safeTop + 46; return { top, far: this.far(c) }; } // far pavement, and scale of the far side (px per cm)
 
-  draw(ctx: Ctx, look: Look, v: GameView, c: Cam, safeTop: number, x0: number, x1: number, words: (k: string) => string, behind?: () => void): void {
-    this.eve = v.tonight ?? '';
+  draw(ctx: Ctx, look: Look, v: GameView, c: Cam, safeTop: number, x0: number, x1: number, words: (k: string) => string, behind?: () => void, turning = false): void {
+    this.eve = v.tonight ?? ''; this.turning = turning;
     if (v.home) this.panes.length = 0;
     if (this.frame !== v.t) { this.candles.length = 0; const h = v.hik; if (v.t < this.frame - 0.05) this.woken.clear(); if (h.sinceHic < this.lastHic - 0.02 && powerOf(h) > 0.45) this.wake = true; this.lastHic = h.sinceHic; }
     const G = this.geometry(c, safeTop), late = (look === v.nextPlace && look !== v.place ? v.nextNight ?? v.night : v.night) > 1, P = PAL[look], still = c.calm || look === 6;
@@ -108,7 +114,7 @@ export class Backdrop {
     }
     if (look !== 6 && this.frame !== v.t) { this.frame = v.t; this.ahead(v, c, G.top, words); }
     if (v.dejaVu && look !== 6) for (let r = 0; r < 3; r++) for (const [kind, at] of [[r === 2 ? 1 : 0, 0.12], [2, 0.62]] as [0 | 1 | 2, number][]) { // here, and here, and here
-      const X = (v.dejaVu.x + v.dejaVu.period * (r + at) - c.camX) * c.ppm; if (X > x1 + 20 || X < x0 - c.ppm * 3) continue; const key = 'a' + look + kind + (late ? 'l' : '') + tag(this.eve); const t = (this.store.get(key) ?? this.store.put(key, buildAgain(look, kind, big, late, this.eve))) as Chunk;
+      const X = (v.dejaVu.x + v.dejaVu.period * (r + at) - c.camX) * c.ppm; if (X > x1 + 20 || X < x0 - c.ppm * 3) continue; const key = 'a' + look + kind + (late ? 'l' : '') + (turned.on ? BACK : '') + tag(this.eve); const t = (this.store.get(key) ?? this.store.put(key, buildAgain(look, kind, big, late, this.eve))) as Chunk;
       const k = s / big; ctx.drawImage(t.c, X - t.pad * s, c.ground - t.top * s, t.c.width * k, t.c.height * k);
     }
     if (look === 4) margin(p, c, v, still, x0, quiet);
@@ -156,6 +162,7 @@ export class Backdrop {
     ctx.beginPath(); for (let i = 0; i <= n; i++) side(-10, 3, i); for (let i = n; i >= 0; i--) side(17, 5, i); ctx.closePath(); ctx.fillStyle = gridPattern(ctx, 13, c.dpr); ctx.fill();
   }
 }
+const BACK = '~', lettered = (kind: string, look: Look, back: boolean): string => (back && kind === 'n' && (look === 2 || look === 4) ? BACK : ''); // only in Nearly our street and The margin is anything written on the backdrop: the others are the same picture on both sides of the page. The far side hangs from the top, and on a page that lies the other way its numbers are at last only upside down
 const tag = (eve: Eve): string => (eve ? '@' + eve : '');
 function sun(ctx: Ctx, c: Cam, G: { top: number }, v: GameView, still: boolean): void { // the only one who looks straight at him
   const x = c.w * 0.66, y = lerp(G.top, c.ground, 0.455), r = c.w * 0.2, p = new Pen(ctx); p.amp = still ? 0 : 1.2; p.begin(3);

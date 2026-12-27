@@ -204,6 +204,8 @@ export const KIT = {
   plates: () => M([hit(0.07, [[1310, 1, 0.03], [2870, 0.5, 0.02]], 0.002), 0, 0.7], [hit(0.06, [[1490, 1, 0.025], [3120, 0.4, 0.015]], 0.002), 0.07, 0.5], [hit(0.06, [[1210, 1, 0.025], [2640, 0.4, 0.015]], 0.002), 0.13, 0.35]),
   // band G. Somebody falls over, a day ago: two dull bumps, and nothing bright about them
   dulltumble: () => M([hit(0.12, [[150, 1, 0.05], [262, 0.5, 0.03]], 0.006), 0, 0.9], [air(0.12, [0, 0, 0.2, 1, 1, 0], [0, 700, 1, 420], 1), 0.02, 0.4], [hit(0.1, [[131, 1, 0.045], [236, 0.4, 0.03]], 0.006), 0.15, 0.6]),
+  // band G. The switch of a torch: there and back
+  torchclick: () => M([hit(0.03, [[1900, 1, 0.008], [3300, 0.4, 0.005]], 0.001), 0, 0.8], [hit(0.03, [[1500, 1, 0.01], [2600, 0.3, 0.006]], 0.001), 0.05, 0.6]),
   // band G. A snail in a hurry: something wet and very small goes by
   slither: () => u(creak(HI, 0.24, [0, 480, 0.6, 760, 1, 900], [0, 0, 0.3, 1, 0.7, 0.5, 1, 0], [[900, 1, 0.012], [1700, 0.4, 0.008]], 0.05)),
   // band C. A plank of a scaffold: it goes down, and comes back

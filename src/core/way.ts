@@ -4,7 +4,7 @@ import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physi
 import { boomAt, reaches } from './far-c';
 import type { Pace } from './pace';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, WEDDING, stringAt } from './tuning';
+import { ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, TORCH, WEDDING, stringAt } from './tuning';
 
 /** Band C: which road he took at a scaffold, when, and where it ends. */
 export interface Road { at: 'up' | 'low'; t: number; to: number }
@@ -49,6 +49,7 @@ function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
   if (thing.id === 'pram') return { thing, from: pace.timeAt(thing.x - PRAM.hears - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) }; // for as long as the baby can hear him
   if (thing.id === 'balloons') return { thing, from: pace.timeAt(thing.x + BALLOONS.knot - BODY.reach), to: pace.timeAt(thing.x + BALLOONS.knot + BODY.reach) }; // band C: while they are within reach
   if (thing.id === 'scaffold') { const t = pace.timeAt(thing.x); return { thing, from: t, to: t }; } // band C: the moment he is at the foot of the plank
+  if (thing.id === 'torch') return { thing, from: pace.timeAt(thing.x - TORCH.from), to: pace.timeAt(thing.x - TORCH.to) }; // band G: for as long as the light is on him
   if (thing.id === 'wedding') return { thing, from: pace.timeAt(thing.x + WEDDING.cake.at - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) }; // band G: the cake. Along the table it is as on the pavement
   if (thing.id === 'alarm') return { thing, from: pace.timeAt(thing.x - ALARM.hears - BODY.half), to: pace.timeAt(thing.x - BODY.half) }; // band C: for as long as it can hear him
   return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) };
@@ -137,7 +138,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     const tight = (m.heardAt ?? pace.timeAt(thing.x - HOSE.from - BODY.half)) + HOSE.tell, a = Math.max(from, tight) - 2 * STEP, b = Math.min(to, tight + HOSE.tight) + 2 * STEP;
     return a >= b || (y(a) > thing.hi && y(b) > thing.hi);
   }
-  if (thing.id === 'cyclist') return !hop || downAt(hop) < from || hop.t > to; // on his feet for as long as she is beside him
+  if (thing.id === 'cyclist' || thing.id === 'torch') return !hop || downAt(hop) < from || hop.t > to; // on his feet for as long as she is beside him
   if (thing.id === 'puddle') { const land = hop ? downAt(hop) : -Infinity; return land < from - OWN || land > to + OWN; } // walk through it, hop over it, but never come down in it: the slide is nobody's plan
   if (thing.id === 'pram') return !hics.some(t => t > from - PROOF.margin && t < to + PROOF.margin && isLoud(heights(t, hop)[1])); // nothing loud while it can hear him, also when a thumb is a moment late
   if (thing.id === 'gate') { // open before he is there, whatever he does then: a loud one, well inside its hearing, and early enough also when it is let go a moment late
@@ -250,7 +251,7 @@ function pastOne(pace: Pace, near: Meeting[], from: Foothold, margin: number, ai
   const still = (): boolean => false;
   if (now.thing.id === 'dog') return pastDog(pace, near, from, margin, airHold);
   if (now.thing.id === 'yawn') return pastYawn(pace, near, from, margin);
-  const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
+  const edge = now.thing.id === 'puddle' || now.thing.id === 'cyclist' || now.thing.id === 'torch' ? margin + OWN : 0; // version 1.5: what is walked past, but must not be landed in. Down just before it is down in it, if he let go a little late: so that landing has to stand the test as well
   if (from.land >= now.from - edge) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;
     if (!early(from).every(e => hopPasses(pace, near, since, from.press, shifted(hop, e), lid === undefined ? [...hics, hop.t + e] : hics))) return out;
@@ -292,7 +293,7 @@ function pastOne(pace: Pace, near: Meeting[], from: Foothold, margin: number, ai
     const next = back(pace, { land, hop, press, own: false, hics: [...from.hics.slice(-2), t], before: from, road: from.road, ownAt: started ? land + HIC.afterEvery : undefined }, t);
     if (land > now.from || walksPast(next, next.ownAt ?? ownHicAt(pace, land))) out.push(next);
   };
-  if (hangs(now.thing) || now.thing.id === 'cyclist' || now.thing.id === 'watchman') { // held in until it is behind him; or under his pole, once it is up
+  if (hangs(now.thing) || now.thing.id === 'cyclist' || now.thing.id === 'torch' || now.thing.id === 'watchman') { // held in until it is behind him; or under his pole, once it is up
     for (let t = now.to + margin + STEP; t < now.to + 0.4; t += 0.08)
       if (from.pressed !== undefined) tryHop(t - from.pressed, t);
       else for (let press = now.from - BODY.duckTime - margin - STEP; press > t - HIC.limit; press -= 0.12) tryHop(t - press, t);

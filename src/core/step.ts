@@ -11,7 +11,7 @@ import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLef
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { raise, stepYesterday } from './far-g';
+import { inTheLight, raise, stepYesterday } from './far-g';
 import { freshFrom } from './stretch';
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
@@ -22,7 +22,7 @@ import { answer, stepSights } from './sights';
 import { airTime, clamp, hicPower, isBig } from './physics';
 import type { ObstacleId } from '../contract';
 import { getToKnow, say, write, type Run, type Session } from './run';
-import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, SIZE, WEDDING, YESTERDAY } from './tuning';
+import { ALARM, ALIVE, ASIDE, BALLOONS, BODY, BOO, CAMERA, EVENING, FIRST, GAP, HAMMOCK, HAT, HATS, HIC, HOUSE, JOGGER, LID, NEAR, PACE, PREPARE_EVERY, RUNS, SCAFFOLD, CEMENT, NEW, NEWS, SKATE, SNACK_TIME, STEP, TEXT, TRAMPOLINE, UNDERPASS, WORDED, LEAVES, SQUEAK, BAND_B, SIZE, TORCH, WEDDING, YESTERDAY } from './tuning';
 import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visitSpeed } from './visit';
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
@@ -314,6 +314,11 @@ function beyond(run: Run, s: Session): void {
   if (at - b.x < YESTERDAY.sees + 6 && at - b.x > YESTERDAY.sees + 0.6 && met.includes('yesterday') && run.lastWas > freshFrom('yesterday', met) && !run.live.some(q => q.id === 'yesterday')) run.live.push(wake({ key: 0.72, id: 'yesterday', x: at, ...SIZE.yesterday }));
   for (const q of run.live) {
     if (q.id === 'snail' && q.off === 1) note(run, q.id); // it has gone past
+    if (q.id === 'torch' && !q.harmless && !q.away) { // the light, and what he does in it
+      const d = q.x - b.x, visiting = !!run.visit && !run.visit.landed; if (inTheLight(d) && !q.called) { q.called = true; did(run, s, q, 'light'); }
+      if (inTheLight(d) && b.flying && !visiting && !b.nearly && !b.bed && !b.lying) { seen(run, s, q); if (run.fallen) return; }
+      else if (d <= TORCH.to) { q.harmless = true; s.emit({ type: 'thing', id: q.id, what: 'ok' }); note(run, q.id); }
+    }
     if (q.id === 'yesterday') { const what = stepYesterday(q, b, run.street.speed(b.x), run.lastWas); if (what === 'falls') did(run, s, q, what); else if (what) s.emit({ type: 'thing', id: q.id, what }); if (what === 'past') note(run, q.id); }
     if (q.id === 'wedding' && !q.away) { // along the table
       const d = b.x - q.x, on = d > WEDDING.from && d < WEDDING.cake.at;
@@ -322,6 +327,11 @@ function beyond(run: Run, s: Session): void {
       if (q.passed && q.caught === 0) { q.caught = 1; s.emit({ type: 'thing', id: q.id, what: 'past' }); note(run, q.id); }
     }
   }
+}
+/** Band G, the torch: he has been seen, in the air. */
+function seen(run: Run, s: Session, q: Live): void {
+  s.emit({ type: 'thing', id: q.id, what: 'not' });
+  if (run.sandwich) saveWithSandwich(run, s, q); else if (forgiving(run)) { q.harmless = true; if (run.touched) run.mercy--; } else fall(run, s, q);
 }
 /** Band C, balloons: he has them from the air, and when his feet are on something again they are off by themselves. */
 function floats(run: Run, s: Session): void {

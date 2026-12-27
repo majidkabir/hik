@@ -5,16 +5,19 @@ import type { Env } from './things';
 import type { Base } from './further/kit';
 import { draw as wedding } from './further/wedding';
 import { draw as yesterday } from './further/yesterday';
+import { draw as torch } from './further/torch';
 import { draw as snail } from './further/snail';
 
 /** Width, underside and top, for the gallery and the stickers; and there: the middle and the width of the picture, in centimetres. */
 export const SIZE_G: Record<BandG, [number, number, number]> = {
   snail: [0.42, 0, 0.32],
+  torch: [0.7, 0, 1.85],
   yesterday: [0.5, 0, 1.2],
   wedding: [6.5, 0, 1.9],
 };
 export const STICKER_G: Record<BandG, [number, number]> = {
   snail: [21, 80],
+  torch: [10, 330],
   yesterday: [25, 190],
   wedding: [330, 760],
 };
@@ -38,6 +41,7 @@ export function bandG(p: Pen, o: ObstacleView, e: Env): boolean {
       wedding(c, { ...s, hikX: o.at, rice: o.act, part: 'live' }); return true;
     }
     case 'yesterday': c.save(); c.translate(25, 0); yesterday(c, { ...b, ...o.pale }); c.restore(); return true;
+    case 'torch': torch(c, { ...b, ...o.beam }); return true;
     case 'snail': snail(c, { ...b, pass: o.off ?? 0, shy: o.squash ?? 0 }); return true;
     default: return false;
   }

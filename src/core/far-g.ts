@@ -3,7 +3,7 @@ import type { Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
 import type { GameEvent, ObstacleView } from '../contract';
-import { BODY, SNAIL, STEP, WEDDING, YESTERDAY } from './tuning';
+import { BODY, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
 
 type Emit = (e: GameEvent) => void;
 
@@ -48,4 +48,13 @@ export function stepYesterday(q: Live, b: Body, v: number, last: number): 'walks
 export function paleOf(q: Live, x: number): NonNullable<ObstacleView['pale']> {
   const at = q.x + q.w / 2, { trips, sits, fades } = YESTERDAY;
   return { stride: q.x * 4.4, trip: q.lay === undefined || q.off !== undefined ? 0 : clamp(1 - (q.lay - at) / trips), fall: clamp((q.off ?? 0) / sits), seen: q.off === undefined ? 0 : clamp((x - at + 1) / 0.8), fade: q.off === undefined ? 0 : clamp((x - at - fades[0]) / (fades[1] - fades[0])) };
+}
+
+/** The light of a torch: is it on him, who is d metres from the front edge of the neighbour? */
+export const inTheLight = (d: number): boolean => d < TORCH.from - TORCH.edge && d > TORCH.to + TORCH.edge;
+/** And where it falls: it sweeps to and fro, finds him, goes with him, and is off again behind him. */
+export function beamAt(q: Live, d: number, since?: number): NonNullable<ObstacleView['beam']> {
+  const { from, to, sweeps, turns } = TORCH;
+  if (since !== undefined) return { spot: -d, on: 1, ok: 0, not: clamp(since / 0.3) };
+  return { spot: d > from ? -from + (1 - Math.cos((d - from) * turns)) * sweeps : d > to ? -d : Math.max(-3.4, -to - (to - d) * 0.8), on: d > from ? 0 : clamp((from - d) / 0.4) * clamp((d - to + 0.5) / 0.4), ok: q.harmless ? clamp((to - d) / 0.5) * clamp((to + 4 - d) / 0.5) : 0, not: 0 };
 }

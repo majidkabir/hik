@@ -4,7 +4,7 @@ import type { GameEvent, ObstacleId } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, WEDDING, YESTERDAY } from '../src/core/tuning';
+import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -12,7 +12,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hold, pass, put, until } from './play';
 
-export const BAND_G = ['yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
+export const BAND_G = ['torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
 const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
 const FROM = 2800, TO = 4000;
 /** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -84,6 +84,28 @@ describe('a wedding in the street', () => {
   });
   it('the cake can be read for 0.45 s before the last moment to touch', () => {
     const { g, b, q } = scene('wedding', 7); until(g, () => q.x + cake.at < g.view().camX + g.view().streetW, 4); const meets = (q.x + cake.at - b.x - BODY.half) / g.run.street.speed(b.x); expect(meets - 0.18 - 0.42).toBeGreaterThan(0.45); // the rise of a hop that clears it, and the hold for it
+  });
+});
+
+describe("the neighbour's torch", () => {
+  const v = 4.7;
+  it('finds him 4.2 m away and goes with him; whoever walks normally gets a nod', () => {
+    const { g, b, q, save } = scene('torch', 9); let was = 9; pass(g, 0.5, () => { was = Math.min(was, g.view().obstacles[0]!.beam!.on); }); expect(was).toBe(0);
+    const events = until(g, () => q.x - b.x < 3, 4); expect(things(events, 'torch')).toEqual(['light']); expect(g.view().obstacles[0]!.beam!.on).toBe(1); expect(g.view().obstacles[0]!.beam!.spot).toBeCloseTo(b.x - q.x, 3);
+    expect(things(until(g, () => b.x > q.x + 1, 3), 'torch')).toEqual(['ok']); pass(g, 0.05); expect(texts(g)).toContain('note.torch'); expect(g.run.fallen).toBeUndefined(); expect(save.met).toContain('torch');
+  });
+  it('a hiccup in the light, his own or not, ends the walk; and so does being up there when it finds him', () => {
+    for (const how of ['own', 'let', 'late'] as const) {
+      const { g, b, q } = scene('torch', 9); until(g, () => q.x - b.x < (how === 'late' ? 4.8 : 2.8), 4); if (how === 'own') b.clock = 9; else hold(g, 0.05);
+      until(g, () => !!g.run.fallen, 0.5); expect(g.run.fallen).toMatchObject({ by: 'torch' }); expect(texts(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.torch\.[123]$/)]); pass(g, 0.4); expect(g.view().obstacles[0]!.beam!.not).toBe(1);
+    }
+  });
+  it('a finger down keeps it in: held from before the light until after it', () => {
+    const { g, b, q } = scene('torch', 9); until(g, () => q.x - b.x < TORCH.from + 0.3, 4); b.clock = 1.9; hold(g, (TORCH.from - TORCH.to + 0.5) / v); until(g, () => b.x > q.x + 2, 3); expect(g.run.fallen).toBeUndefined();
+  });
+  it('is got past by a perfect player whenever his own hiccup is due, also with a bin right in front of the light and one behind the neighbour', () => { passed('torch'); passed('torch', x => { put(x.g, 'bin', x.q.x - TORCH.from - 3.1); put(x.g, 'bin', x.q.x + 1.6); }); });
+  it('its light can be seen for a second before it finds him', () => {
+    const { g, b, q } = scene('torch', 12); until(g, () => q.x + g.view().obstacles[0]!.beam!.spot < g.view().camX + g.view().streetW, 3); expect((q.x - b.x - TORCH.from) / v).toBeGreaterThan(0.95);
   });
 });
 

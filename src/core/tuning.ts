@@ -147,6 +147,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   wedding: { w: 6.5, lo: 0, hi: 1.9 }, // a table along the street, from the stool to the end. Only the cake on its far end is solid (WEDDING)
   yesterday: { w: 0.5, lo: 0, hi: 1.2 }, // himself, a day ago. Nothing of him is in anybody's way
   torch: { w: 0.7, lo: 0, hi: 1.85 }, // the neighbour with his torch, at his gate. He stands beside the way; what matters is the light, in front of him (TORCH)
+  crystal: { w: 0.6, lo: 0, hi: 1.25 }, // the shopkeeper, where he stands when he has come out. His shop is beside the way, and he is in it until something breaks (CRYSTAL)
   snail: { w: 0.42, lo: 0, hi: 0.32 }, // it overtakes him. Nothing of it is in his way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -344,21 +345,29 @@ export const YESTERDAY = { sees: 5.4, reach: [1.5, 12] as const, else: 4, before
  * no hiccup, of any kind. A finger down keeps it in. Whoever hiccups in the light, or is in the air when it finds him, has been seen, and that is the end. The light can be seen for more than a second before it finds him. `edge`: metres at either end of it that do not count.
  */
 export const TORCH = { from: 4.2, to: 0.7, edge: 0.1, sweeps: 1.7, turns: 1.1 };
+/**
+ * A crystal shop. A hiccup as loud as startles a lamp post (a hold of half a second), with his toes less than `hears` metres from the place where the shopkeeper would stand, breaks a piece in the window. When his feet are down again the shopkeeper comes out, in `comes` seconds,
+ * and stands in the way, as tall as the jogger: hop him. But only if there are still `room` metres left then, enough for a hold and a hop; otherwise he only shouts from the door. Smaller hiccups break nothing, and the pavement is free. `spare`: so many metres beyond its hearing the way-finder
+ * is not loud either. It is announced at the edge before anybody can be too loud for it (COMING_FAR). `trembles`: seconds of holding after which every piece in the window rings: that is the moment to let go.
+ */
+export const CRYSTAL = { hears: 10.5, spare: 0.3, room: 4.2, comes: 0.5, trembles: 0.5, stands: 2.21 };
 Object.assign(FRESH, {
   wedding: { from: 3000, first: 'wedding' },
+  crystal: { from: 3080, first: 'crystal' },
   snail: { from: 3290, first: 'snail' },
   torch: { from: 3360, first: 'torch' },
   yesterday: { from: 3430, first: 'yesterday' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
 Object.assign(ROOM, {
   snail: { entry: 0.2, exit: 0.4 },
+  crystal: { entry: 0.5, exit: 0.5, lead: 2.4 },
   torch: { entry: 0.35, exit: 0.3, lead: 4.2 },
   yesterday: { entry: 0.3, exit: 0.3, trail: 4.5 },
   wedding: { entry: 0.5, exit: 0.6, trail: 1.2 },
 } satisfies typeof ROOM);
 /** Band G: what never ends a walk, what he never bumps into, what is in nobody's way. */
 for (const id of ['yesterday', 'snail'] as ObstacleId[]) { HARMLESS.push(id); SOFT.push(id); NOBODYS.push(id); }
-SOFT.push('torch'); COMING_FAR.torch = 0.9; WORDED.push('torch', 'yesterday', 'wedding', 'snail');
+SOFT.push('torch'); COMING_FAR.torch = 0.9; COMING_FAR.crystal = 1.5; WORDED.push('crystal', 'torch', 'yesterday', 'wedding', 'snail');
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */

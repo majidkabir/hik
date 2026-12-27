@@ -4,7 +4,7 @@ import type { GameEvent, ObstacleId } from '../src/contract';
 import { createProgress } from '../src/core/run';
 import { airTime } from '../src/core/physics';
 import { translate } from '../src/content/strings';
-import { BODY, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
+import { BODY, CRYSTAL, FRESH, FRESH_IDS, PROOF, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from '../src/core/tuning';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import { wake } from '../src/core/live';
@@ -12,7 +12,7 @@ import type { Foothold } from '../src/core/way';
 import { createBot, PERFECT } from '../src/core/bot';
 import { emptyStreet, hold, pass, put, until } from './play';
 
-export const BAND_G = ['torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
+export const BAND_G = ['crystal', 'torch', 'yesterday', 'wedding', 'snail'] as const satisfies readonly ObstacleId[];
 const isG = (id: ObstacleId): boolean => (BAND_G as readonly string[]).includes(id);
 const FROM = 2800, TO = 4000;
 /** An empty street out there, with nothing drunk about it, and one of the things `ahead` metres in front of his toes. His own hiccup is a long way off. */
@@ -85,6 +85,30 @@ describe('a wedding in the street', () => {
   it('the cake can be read for 0.45 s before the last moment to touch', () => {
     const { g, b, q } = scene('wedding', 7); until(g, () => q.x + cake.at < g.view().camX + g.view().streetW, 4); const meets = (q.x + cake.at - b.x - BODY.half) / g.run.street.speed(b.x); expect(meets - 0.18 - 0.42).toBeGreaterThan(0.45); // the rise of a hop that clears it, and the hold for it
   });
+});
+
+describe('the crystal shop', () => {
+  /** He lets go after so long a hold, with his toes `at` metres from where the shopkeeper would stand. */
+  const loud = (at: number, held: number) => { const x = scene('crystal', 14); until(x.g, () => x.q.x - x.b.x - BODY.half < at + held * 4.7, 4); const events = hold(x.g, held); return { ...x, events: [...events, ...pass(x.g, 0.02)] }; };
+  it('hears whoever holds for half a second: a piece is gone, and when his feet are down the shopkeeper comes out and is in the way', () => {
+    const { g, b, q, save, events } = loud(9.5, 0.6); expect(things(events, 'crystal')).toEqual(['glass']); expect(save.met).toContain('crystal'); expect(g.view().obstacles[0]!.shop).toMatchObject({ broken: 1, out: 0 });
+    expect(things(until(g, () => !b.flying, 1), 'crystal')).toEqual(['out']); expect(q.x - b.x - BODY.half).toBeGreaterThan(CRYSTAL.room); pass(g, CRYSTAL.comes); expect(g.view().obstacles[0]!.shop!.out).toBe(1);
+    until(g, () => !!g.run.fallen, 3); expect(g.run.fallen).toMatchObject({ by: 'crystal' }); expect(texts(g).filter(k => k.startsWith('fall.'))).toEqual([expect.stringMatching(/^fall\.crystal\.[123]$/)]);
+  });
+  it('there is always time to hop him, also after the longest hiccup there is', () => {
+    for (const held of [0.5, 0.9, 1.2]) for (const at of [8.2, 9.2, 10.2]) { const { g, b, q } = loud(at, held), bot = createBot(g, { ...PERFECT, reaction: 0.45 }, 3); /* so long after the glass */ until(g, () => { bot.play(); return !!g.run.fallen || b.x > q.x + 2; }, 6); expect(g.run.fallen?.by, `${held} s, ${at} m`).toBeUndefined(); }
+  });
+  it('a small hiccup breaks nothing, and he is free to walk; the window trembles for as long as he holds', () => {
+    const { g, b, q, events } = loud(5, 0.4); expect(things(events, 'crystal')).toEqual([]); until(g, () => b.x > q.x + 2, 4); expect(g.run.fallen).toBeUndefined(); expect(g.run.nears).toEqual([]); expect(texts(g)).toContain('note.crystal');
+    const x = scene('crystal', 6); x.g.press(); pass(x.g, 0.3); expect(x.g.view().obstacles[0]!.shop!.ring).toBeCloseTo(0.6, 1);
+  });
+  it('a loud one with no room left only gets him as far as the door', () => {
+    const { g, b, q, events } = loud(5.5, 0.6); expect(things(events, 'crystal')).toEqual(['glass']); expect(things(until(g, () => !b.flying, 1), 'crystal')).toEqual(['door']); until(g, () => b.x > q.x + 2, 4); expect(g.run.fallen).toBeUndefined();
+  });
+  it('is announced for 0.45 s and a good hold before anybody can be too loud for it', () => {
+    const { g, b, q } = scene('crystal', 16); until(g, () => (g.view().coming ?? []).some(c => c.id === 'crystal'), 3); expect((q.x - b.x - BODY.half - CRYSTAL.hears) / 4.7).toBeGreaterThan(0.4); expect(q.x - CRYSTAL.stands).toBeGreaterThan(g.view().camX + g.view().streetW); // whoever holds already lets go in time
+  });
+  it('is got past by a perfect player whenever his own hiccup is due, also with a barrier in front of the shop', () => { passed('crystal'); passed('crystal', x => { put(x.g, 'barrier', x.q.x - 7); }); passed('crystal', x => { put(x.g, 'bin', x.q.x + 2.6); }); });
 });
 
 describe("the neighbour's torch", () => {

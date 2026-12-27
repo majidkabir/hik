@@ -11,7 +11,7 @@ import { boards, carry, getOff, getOn, getsIn, inTrolley, onSofa, rests, rideLef
 import { hangs, runs } from './things';
 import { stepPigeons } from './pigeons';
 import { bedDown, beds, paceIn, playBall, splashes, wades, yawns } from './far';
-import { inTheLight, raise, stepYesterday } from './far-g';
+import { comesOut, inTheLight, raise, stepYesterday } from './far-g';
 import { freshFrom } from './stretch';
 import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
@@ -318,6 +318,11 @@ function beyond(run: Run, s: Session): void {
       const d = q.x - b.x, visiting = !!run.visit && !run.visit.landed; if (inTheLight(d) && !q.called) { q.called = true; did(run, s, q, 'light'); }
       if (inTheLight(d) && b.flying && !visiting && !b.nearly && !b.bed && !b.lying) { seen(run, s, q); if (run.fallen) return; }
       else if (d <= TORCH.to) { q.harmless = true; s.emit({ type: 'thing', id: q.id, what: 'ok' }); note(run, q.id); }
+    }
+    if (q.id === 'crystal') { // one piece less in the window
+      const comes = comesOut(q, b); if (q.caught !== undefined && !q.called) { q.called = true; s.known.add(q.id); getToKnow(s, q.id); run.blame = { id: q.id, t: run.t }; }
+      if (comes) s.emit({ type: 'thing', id: q.id, what: comes });
+      if (q.passed) note(run, q.id);
     }
     if (q.id === 'yesterday') { const what = stepYesterday(q, b, run.street.speed(b.x), run.lastWas); if (what === 'falls') did(run, s, q, what); else if (what) s.emit({ type: 'thing', id: q.id, what }); if (what === 'past') note(run, q.id); }
     if (q.id === 'wedding' && !q.away) { // along the table

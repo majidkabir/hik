@@ -23,6 +23,7 @@ const SCENES: Record<string, Scene> = {
   wedding: { id: 'wedding', ahead: 5, touches: [[1.42, 0.6]] }, 'wedding.cake': { id: 'wedding', ahead: 5 },
   yesterday: { id: 'yesterday', ahead: 6 },
   torch: { id: 'torch', ahead: 10, touches: [[1.15, 1.1]] }, 'torch.not': { id: 'torch', ahead: 10, touches: [[1.5, 0.2]] },
+  crystal: { id: 'crystal', ahead: 13, touches: [[0.05, 0.6], [1.62, 0.5]] }, 'crystal.quiet': { id: 'crystal', ahead: 10, touches: [[1.0, 0.25]] }, 'crystal.hit': { id: 'crystal', ahead: 13, touches: [[0.05, 0.6]] },
   snail: { id: 'snail', ahead: 1 }, 'snail.shy': { id: 'snail', ahead: 1, touches: [[1.2, 0.1]] },
   // band C
   scaffold: { id: 'scaffold', ahead: 5, touches: [[1.75, 0.6]], set: upstairs }, 'scaffold.low': { id: 'scaffold', ahead: 5, touches: [[0.85, 1.0]], set: upstairs },

@@ -62,7 +62,7 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
     if (tries && !b.holding && !down && (!plan || t < plan.press)) { const p = tries.street(run); if (p) { plan = p; knew = ''; asked = -9; committed = p.release + 2 * STEP; } }
     if (t < committed) return;
     if ((who.showy || tries) && !b.flying && !b.holding && !plan) { const next = known.find(q => q.x + q.w > b.x); if (show(next) || boast(next)) return; }
-    const now = known.map(q => q.key).join() + (b.flying ? 'up' : '') + (b.holding ? 'hold' : '');
+    const now = known.map(q => (q.stands ? `${q.key}out` : q.key)).join() + (b.flying ? 'up' : '') + (b.holding ? 'hold' : '');
     if (now === knew || (plan && !down && t >= plan.press)) return;
     knew = now;
     const next = think(run, known);

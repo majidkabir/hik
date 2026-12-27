@@ -7,6 +7,7 @@ export interface Thing extends Size {
   x: number;            // front edge; a jogger's is where she starts from
   level?: 'up' | 'low'; // band C: on the deck of a scaffold, or under it. Only on that road is it in his way
   tall?: boolean;       // band C, a beach ball: it is up in a high bounce when it gets to him
+  stands?: boolean;     // band G, the shopkeeper: he has come out, and is in the way; or false: he will not
   gift?: boolean;       // a kerb that he may walk into
   startles?: boolean;   // second night: her good morning brings on a hiccup, a second after he lands
   row?: boolean;        // one of several, a throw apart: he rides along on them. A cone in a row stands to attention and catches nothing

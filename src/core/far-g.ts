@@ -3,7 +3,7 @@ import type { Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
 import type { GameEvent, ObstacleView } from '../contract';
-import { BODY, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
+import { BODY, CRYSTAL, SNAIL, STEP, TORCH, WEDDING, YESTERDAY } from './tuning';
 
 type Emit = (e: GameEvent) => void;
 
@@ -57,4 +57,17 @@ export function beamAt(q: Live, d: number, since?: number): NonNullable<Obstacle
   const { from, to, sweeps, turns } = TORCH;
   if (since !== undefined) return { spot: -d, on: 1, ok: 0, not: clamp(since / 0.3) };
   return { spot: d > from ? -from + (1 - Math.cos((d - from) * turns)) * sweeps : d > to ? -d : Math.max(-3.4, -to - (to - d) * 0.8), on: d > from ? 0 : clamp((from - d) / 0.4) * clamp((d - to + 0.5) / 0.4), ok: q.harmless ? clamp((to - d) / 0.5) * clamp((to + 4 - d) / 0.5) : 0, not: 0 };
+}
+
+/** A crystal shop: something broke in it, and his feet are down again. Does the shopkeeper come out, or is there no room for that any more? Once. */
+export function comesOut(q: Live, b: Body): 'out' | 'door' | undefined {
+  if (q.id !== 'crystal' || q.caught === undefined || q.away) return undefined;
+  if (q.stands !== undefined) { q.off = (q.off ?? 0) + STEP; return undefined; }
+  if (b.flying) return undefined;
+  q.stands = q.x - b.x - BODY.half >= CRYSTAL.room; q.off = 0;
+  return q.stands ? 'out' : 'door';
+}
+export function shopOf(q: Live, b: Body): NonNullable<ObstacleView['shop']> {
+  const ahead = q.x - b.x - BODY.half, near = ahead < CRYSTAL.hears && ahead > 0;
+  return { ring: near && b.holding && q.caught === undefined ? clamp(b.hold / CRYSTAL.trembles) : 0, broken: q.caught === undefined ? 0 : 1, out: q.off === undefined ? 0 : clamp(q.off / CRYSTAL.comes) * (q.stands ? 1 : 0.34) };
 }

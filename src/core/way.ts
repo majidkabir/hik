@@ -4,7 +4,7 @@ import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physi
 import { boomAt, reaches } from './far-c';
 import type { Pace } from './pace';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, TORCH, WEDDING, stringAt } from './tuning';
+import { CRYSTAL, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, TORCH, WEDDING, stringAt } from './tuning';
 
 /** Band C: which road he took at a scaffold, when, and where it ends. */
 export interface Road { at: 'up' | 'low'; t: number; to: number }
@@ -129,6 +129,13 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || thing.id === 'flowers' || thing.id === 'balloons' || thing.id === 'scaffold' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
   if (thing.id === 'alarm') return heardAt !== undefined || !hop || !isLoud(hop.height + 0.02) || hop.t < from - STEP || hop.t > to + STEP; // band C: nothing loud where it can hear. (Once it is off, it is off.)
   if (thing.id === 'beachball') return thing.tall ? [from, (from + to) / 2, to].every(t => y(t) + BODY.stand < BALL.high - 0.08) : y(from) > BALL.top && y(to) > BALL.top; // band C: under the high one, on his feet or in a small hop, and over the low one
+  if (thing.id === 'crystal') { // band G: nothing loud where the shop can hear it; or over the shopkeeper, if he has the time to come out
+    const over = y(from) > thing.hi && y(to) > thing.hi;
+    if (over || thing.stands === false) return true;
+    if (thing.stands) return false;
+    const stays = (t: number): boolean => thing.x - pace.xAt(t + flights(t, hop)[0] - PROOF.margin) - BODY.half < CRYSTAL.room;
+    return m.heardAt !== undefined ? stays(m.heardAt) : hics.every(t => !heard(pace, thing, t, CRYSTAL.hears + CRYSTAL.spare) || !isLoud(heights(t, hop)[1] + 0.02) || stays(t));
+  }
   if (thing.id === 'wedding') return y(from) > WEDDING.cake.hi && y(to) > WEDDING.cake.hi; // band G
   if (thing.id === 'boom') { // band C: up for as long as he is under it, or his knees bent; and on his feet either way
     if (hop && hop.t < to && downAt(hop) > from) return false;

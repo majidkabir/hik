@@ -47,6 +47,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   scaffold: [[0, 'clonk']],
   // band G into
   snail: [[0, 'slither']],
+  crystal: [[0, 'tomp'], [0.08, 'tut']],
   torch: [[0, 'torchclick'], [0.25, 'tut']],
   yesterday: [[0, 'dulltumble']],
   wedding: [[0, 'plates'], [0.1, 'cloth', -3]],
@@ -91,6 +92,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   scaffold: ['clonk'],
   // band G things
   snail: ['slither'],
+  crystal: ['glassgone', 'tut', 'tomp'],
   torch: ['torchclick'],
   yesterday: ['dulltumble'],
   wedding: ['plates'],
@@ -349,6 +351,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'yesterday': if (what === 'falls') hit('dulltumble', T - 8, { pan: 0.25 }); break;
       // Band G. The neighbour's torch: its switch, when the light has found him
       case 'torch': if (what === 'light') hit('torchclick', T - 7, { pan: 0.4 }); else if (what === 'ok' && budget.fair('mmHm', 20)) hit('mmHm', T - 7, { pan: 0.4, rate: 0.85 }); break;
+      // Band G. The crystal shop: one piece less
+      case 'crystal': if (what === 'glass') hit('glassgone', T - 7, { pan: 0.35, rate: 0.95 + 0.1 * rnd() }); else if (budget.fair('tut', 8)) hit('tut', T - 6, { pan: 0.35, rate: 0.85 }); break;
       // Band G. A snail goes past: one small wet slide, from left to right, and it is not sorry
       case 'snail': if (what === 'level' && budget.fair('slither', 8)) hit('slither', T - 9, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;

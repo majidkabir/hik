@@ -53,12 +53,10 @@ describe('further out: who meets what, and where', () => {
   it('once met, it may come 200 m sooner, and never before 300 m', () => {
     const first: Partial<Record<ObstacleId, number>> = {};
     const sooner = (): boolean => FRESH_IDS.every(id => (first[id] ?? Infinity) < FRESH[id]!.from); // each of them does so on one street in six or fewer: as many streets as it takes, and all of them hold to the limits
-    for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), seed <= SEEDS.length ? FAR : 1000)) if (t.id in FRESH) {
+    for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), seed <= SEEDS.length ? FAR : Math.max(...FRESH_IDS.map(id => FRESH[id]!.from)))) if (t.id in FRESH) {
       expect(t.x, t.id).toBeGreaterThanOrEqual(Math.max(NEW.never, FRESH[t.id]!.from - NEW.sooner)); first[t.id] = Math.min(first[t.id] ?? Infinity, t.x);
     }
-    for (const id of FRESH_IDS) { expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200)); if (FRESH[id]!.from < 1000) expect(first[id], id).toBeLessThan(FRESH[id]!.from); } // and it does come sooner
-    const far = FRESH_IDS.filter(id => FRESH[id]!.from >= 1000), sooner = far.filter(id => (first[id] ?? Infinity) < FRESH[id]!.from); expect(sooner.length, `sooner: ${sooner.join(' ')}`).toBeGreaterThan(far.length / 2); // so many to choose from out there that in twenty streets not each of them does
-    expect(FRESH_IDS.filter(id => first[id] === undefined)).toEqual([]); // but none is forgotten
+    for (const id of FRESH_IDS) { expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200)); expect(first[id], id).toBeLessThan(FRESH[id]!.from); } // and it does come sooner
   });
   it.each(FRESH_IDS)('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;

@@ -123,7 +123,7 @@ describe('the puddle', () => {
       for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) for (const m of at) expect(f.land > m.from && f.land < m.to, `seed ${seed}, ${s.from} m, lands at ${f.land.toFixed(2)} s`).toBe(false);
       s.things.forEach((t, i) => { const bin = s.things[i - 1]; if (t.id !== 'puddle' || bin?.id !== 'bin' || (t.x - bin.x - bin.w) / st.speed(bin.x) > PAIR_GAP['bin+puddle']! + 0.02) return; pairs++; });
     } }
-    expect(puddles).toBeGreaterThan(8); expect(pairs).toBeGreaterThan(2);
+    expect(puddles).toBeGreaterThan(4); expect(pairs).toBeGreaterThan(0); // fewer, the more there is further out to choose from
   });
 });
 

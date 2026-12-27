@@ -105,8 +105,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const single = (p: Pick): Block => ({ ...blockOf(p), kinder: !!o.kinder?.includes(p as ObstacleId) || firstTime(p) });
   /** What has come this far out with him. The first of each comes as `first` and nothing else; `then` waits until he knows it. */
   const fresh = (): Pick[] => {
-    const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = count;
-    const often = (id: ObstacleId): number => o.stood?.filter(q => q === id).length ?? 0, inTurn = old.map((_, i) => old[(turn + i) % old.length]!), shown = inTurn.sort((a, b) => often(a) - often(b)).slice(0, NEW.most); // version 1.5: of those that he knows, so many are on offer at a time: those that have stood least on this street, and among equals in turn
+    const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = Math.floor(back * 7);
+    const often = (id: ObstacleId): number => o.stood?.filter(q => q === id).length ?? 0, inTurn = old.map((_, i) => old[(turn + i) % old.length]!), shown = inTurn.sort((a, b) => often(a) - often(b)).slice(0, NEW.most); // version 1.5: of those that he knows, so many are on offer at a time: those that have stood least on this street, and among equals it depends on where he is, so that those at the end of the list do not always wait
     return here.filter(id => unmet.includes(id) || shown.includes(id)).flatMap(id => [firstOf(id), ...(unmet.includes(id) ? [] : FRESH[id]!.then ?? [])]);
   };
   const enter = (id: ObstacleId): number => entryTime(id, worstOf(id, spot, v()), v(), tail);

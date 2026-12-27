@@ -408,3 +408,11 @@ describe('the jogger with a dog on a lead', () => {
     for (const k of ['fall.lead.1', 'fall.lead.2', 'fall.lead.3', 'note.lead', 'name.lead']) expect(isTextKey(k), k).toBe(true);
   });
 });
+
+describe('what stands behind something', () => {
+  it('finds a place: a pram with its bin, and a flower bed with its bin, stand on the street for whoever knows them', () => {
+    const pairs = { pram: 0, flowers: 0 };
+    for (let seed = 1; seed <= 60 && !(pairs.pram && pairs.flowers); seed++) { const street = createStreet(seed, { later: true, rows: true, known: ['pram', 'flowers'] }); for (let x = 850; x < 1500; x = street.at(x).door) { const { things } = street.at(x); things.forEach((t, i) => { const next = things[i + 1]; if ((t.id === 'pram' || t.id === 'flowers') && next?.id === 'bin' && (next.x - t.x - t.w) / street.speed(t.x) < 0.55) pairs[t.id]++; }); } }
+    expect(pairs.pram).toBeGreaterThan(0); expect(pairs.flowers).toBeGreaterThan(0);
+  });
+});

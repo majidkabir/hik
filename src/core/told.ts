@@ -15,6 +15,12 @@ export function note(run: Run, e: GameEvent): void {
     case 'startle': case 'hatLost': case 'stumble': case 'ducks': case 'near': did(e.type); break;
     case 'bikeFall': if (e.i === 0) did('bikes'); break;
     case 'coneCaught': did('cones'); break;
+    case 'catOff': did('cat'); break;
+    case 'bark': did('bark'); break;
+    case 'pigeons': if (e.hat) did('pigeons'); break;
+    case 'hatBack': if (e.caught) did('hatBack'); break;
+    case 'skate': if (e.on) did('skate'); break;
+    case 'strike': did('strike'); break;
     case 'joggerHi': did('hello'); break;
     case 'sandwichUsed': did('saved'); break;
     case 'pickup': case 'rare': case 'nearly': did(e.id); break;

@@ -5,12 +5,14 @@ import { camera } from './camera';
 import { asleep } from './ending';
 import { tidiness } from './evening';
 import { riding } from './rare';
+import { rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { marksOf } from './marks';
 import { noticeOf } from './nearly';
 import { clamp, lerp, ownEvery, smooth } from './physics';
 import type { Progress, Run } from './run';
-import { BIKES, BOO, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
+import { SPRINKLER } from './tuning';
+import { BIKES, BOO, CAT, FALL, FIRST, GAP, GHOST, HAMMOCK, HIC, HOUSE, JOGGER, LAMP, LID, NEARLY, SLIP, STEP, TEXT, WRONG } from './tuning';
 import { gateOf, keyMetres } from './visit';
 
 const TORN = 0.1; // of the screen: how wide the torn edge between two places can be
@@ -39,6 +41,7 @@ export function viewOf(run: Run, progress: Progress, part: number): GameView {
     nextPlace: next.place, nextNight: next.night, placeFrom: spot.from, placeTo: spot.door, doorAt: stretch.door,
     dejaVu: stretch.dejaVu,
     thumb: run.thumb && { x: run.thumb.x, xEnd: run.thumb.xEnd, down: x >= run.thumb.x && x < run.thumb.xEnd },
+    hat: run.hat && { x: lerp(run.hat.wasX, run.hat.x, part), y: lerp(run.hat.wasY, run.hat.y, part), t: run.hat.t, back: run.hat.back },
     slip: run.slip && !run.fallen && !run.home && run.t < run.slip.stays + SLIP.goes ? { key: run.slip.key, vars: run.slip.vars, t: run.t, stays: run.slip.stays } : undefined, // a new fall has an excuse of its own
   };
 }
@@ -73,7 +76,7 @@ function hikView(run: Run, x: number, part: number): HikView {
     nearly: run.nearly && nearlyView(run), over: b.over && (fallen ? 1 : Math.min(1, b.over.t / NEARLY.look.grace)),
     hats: run.hats, inBed: b.bed && b.bed.t / HAMMOCK.time, big: (b.holding && b.hold >= HIC.bigFrom) || undefined,
     stumble: run.stumble ? run.stumble / GAP.stumble : undefined,
-    due: dueOf(run, part),
+    due: dueOf(run, part), board: run.ride && { t: run.ride.t, back: run.ride.back, n: run.ride.n },
   };
 }
 
@@ -84,7 +87,7 @@ function hikView(run: Run, x: number, part: number): HikView {
  */
 function dueOf(run: Run, part: number): number | undefined {
   const { body: b, visit, street } = run;
-  if (run.fallen || run.home || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
+  if (run.fallen || run.home || rests(run.ride) || b.flying || b.bed || b.holding || b.water > 0 || b.cured > 0 || (visit && !visit.landed)) return undefined;
   if (untilOwn(b) - b.clock > HIC.feels + STEP) return undefined; // not for a long while
   const gate = visit ? Infinity : gateOf(street.at(b.x).door), every = b.afters > 0 ? (): number => HIC.afterEvery : ownEvery;
   for (let x = b.x, clock = b.clock, over = b.over, steps = 1; (steps - 1) * STEP < HIC.feels; steps++) {
@@ -111,6 +114,8 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     squash: q.squash ? 1 - q.squash / LID.squash : undefined, startled: shy(q) || undefined, guest: q === run.bed && body.bed ? body.bed.t / HAMMOCK.time : undefined, gone: q.gone || undefined,
     nearly: run.nearly?.q === q ? nearlyView(run) : undefined,
     shoved: q.shoved === undefined ? undefined : clamp(q.shoved / FIRST.sorry),
+    beat: q.id === 'sprinkler' && q.caught !== undefined ? ((q.beat ?? 0) + q.caught) % (SPRINKLER.on + SPRINKLER.off) : undefined,
+    off: q.off, sat: q.sat, flat: q.flat ? clamp(q.flat / CAT.falls) : undefined,
   };
   if (q.ghost === undefined) return [real];
   // holding shuts one eye, and the copy goes

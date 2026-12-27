@@ -110,6 +110,10 @@ export const EN: Lines = {
 [by:jogger] Met somebody out running, {n} m too far. / Only one of them meant to be there.
 [by:jogger] Somebody said good morning. / It was a bit early for that.
 [by:jogger] Came into contact with exercise. / It was over quickly.
+[by:sprinkler] Slipped where the lawn was being watered. / The lawn is plastic.
+[by:sprinkler] Last seen {n} m from home, freshly watered. / Has not grown.
+[by:cat] Fell over a cat, {n} m from home. / The cat slept through it.
+[by:cat] Last seen beside a cat. / The cat says they have never met.
 [word] Walked into a word, {n} m from here. / It was spelt right, too.
 [pic:bed] Has a perfectly good bed at home. / This one is Preben's.
 [pic:bed] Last seen in a hammock. / There was already somebody in it.
@@ -207,6 +211,8 @@ export const EN: Lines = {
 [=duckling] the ducks have questions.
 [=ear] say sorry. In its other ear.
 [=by:jogger] walk. Don't run.
+[=by:sprinkler] wait until the water stops.
+[=by:cat] don't feed the cat.
 [=word] read it aloud.
 [=pic:hats] one hat is enough.
 [=pic:lids] don't clap. It only gets worse.

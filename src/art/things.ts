@@ -8,6 +8,7 @@ import { drawHat, drawSandwich, HC, mix } from './hik';
 import { drawText, glyph, measureText, script, strokesOf, unturn } from './lettering';
 import { claps, pressed, ringing } from './juice';
 import { duckling, earOf, leap, motherDuck, shock } from './nearly';
+import { cat, dog, knocked, pigeons, skateboard, sprinkler } from './further';
 
 export interface Env { lw: number; t: number; step: number; calm: boolean; night: number; look?: Look; guest?: () => void; hikDx: number; tr: (k: string) => string; ink: string; biro: boolean; pal?: Palette; paused?: number }
 const L = (p: Pen, spec: string, w: number, c?: string, dx = 0, dy = 0, r = 0, k = 1): void => p.line(dx || dy || r || k !== 1 ? moved(S(spec), dx, dy, r, k) : S(spec), w, c);
@@ -251,11 +252,13 @@ function wordIn(p: Pen, o: ObstacleView, e: Env): void { // always drawn standin
 }
 
 export function drawObstacle(p: Pen, o: ObstacleView, e: Env): void {
+  if (o.flat !== undefined && (o.id === 'bin' || o.id === 'cone')) { knocked(p, o, e, () => drawObstacle(p, { ...o, flat: undefined, act: 0, y: undefined }, e)); return; } // the cat has been, or a skateboard
   if (o.word) { word(p, o, e); return; }
   switch (o.id) {
     case 'kerb': kerb(p, e); break; case 'bin': bin(p, o, e); break; case 'lamp': lamp(p, o, e); break; case 'washing': washing(p, o, e); break;
     case 'bikes': bikes(p, o, e); break; case 'hammock': hammock(p, o, e); break; case 'cone': cone(p, o, e, e.night > 1); break; case 'barrier': barrier(p, o, e); break;
     case 'crossout': crossout(p, o, e); break; case 'ducks': ducks(p, o, e); break; case 'jogger': jogger(p, o, e); break; case 'undrawn': break;
+    case 'cat': cat(p, o, e); break; case 'sprinkler': sprinkler(p, o, e); break; case 'skateboard': skateboard(p, o, e); break; case 'pigeons': pigeons(p, o, e); break; case 'dog': dog(p, o, e); break;
   }
 }
 // still wet: ink runs from under it

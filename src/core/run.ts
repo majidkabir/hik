@@ -1,12 +1,14 @@
 // The state of one walk home. The other modules in this folder change it, view.ts turns it into a picture.
 import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent, ObstacleId, PavementText, PickupId, PlaceId, RareId, RareView, Remembered, SightId, Told, TonightId, TrickId, WishId } from '../contract';
 import type { Body } from './body';
+import type { Ride } from './skate';
+import type { Flown } from './pigeons';
 import { createDeck, type Deck } from './evening';
 import type { Live } from './live';
 import type { Sight } from './sights';
 import type { Random } from './random';
 import type { Street } from './street';
-import { KINDER, TEXT } from './tuning';
+import { FRESH_IDS, KINDER, TEXT } from './tuning';
 import type { AtHome } from './home';
 import { createMemory, type Memory } from './memory';
 import { refill, type Errand, type List } from './wishes';
@@ -23,7 +25,7 @@ export interface Progress {
   home: number;           // times
   memory: Memory;         // what the street remembers
   nearly: NearlyId[];     // what he has nearly fallen over, in every way there is
-  met: ObstacleId[];      // of the hard ones. The first of each stands alone
+  met: ObstacleId[];      // of the hard ones, and (version 1.4) of the ones from further out. The first of each stands alone; what is from further out may come sooner once it is in here
   last?: number;          // whole metres at which the walk before this one ended. Not there: nobody has sat down yet, or he went in at his own door
 }
 export const createProgress = (): Progress => { const p: Progress = { best: 0, missed: 0, excuses: [], notes: [], firstDone: false, chain: 0, lids: 0, walks: 0, deck: createDeck(), seen: [], wishes: [], list: [], thought: 0, home: 0, memory: createMemory(), nearly: [], met: [] }; refill(p, true); return p; };
@@ -80,6 +82,10 @@ export interface Run {
   waits: number;                    // 0..1: the street waits a moment, so that whoever did it stays in the picture
   gags: NearlyId[];                 // all of them, in this walk
   bed?: Live;                       // whose hammock he lies in
+  ride?: Ride;                      // version 1.4: the skateboard he is on
+  hat?: Flown;                      // and the hat that a pigeon has
+  skated?: boolean;                 // and he has had his say about one in this walk
+  barked?: boolean;                 // the same for a dog
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin
   eager: boolean;                   // touched too soon after a fall: he starts again as soon as he may
@@ -107,9 +113,11 @@ export interface Session {
   sitting: number;                  // the furthest that somebody has walked since the game was opened, in whole metres. 0: nothing yet
   letters?: (key: string) => number; // how long the sentence with this key is, in the language on the screen (GameOptions.letters)
 }
+/** What a save can have met: the hard ones of the first night, and what comes from further out. */
+export const MEETS: readonly ObstacleId[] = [...KINDER.first, ...FRESH_IDS];
 /** The first of the hard ones is behind him, or he is in it. The next need not stand alone. */
 export function getToKnow({ progress: { met } }: Session, id: ObstacleId): void {
-  if (KINDER.first.includes(id) && !met.includes(id)) met.push(id);
+  if (MEETS.includes(id) && !met.includes(id)) met.push(id);
 }
 export function say(run: Run, style: PavementText['style'], key: string, x: number, vars?: PavementText['vars'], stay = TEXT.stay[style] ?? 0): void {
   run.texts.push({ key, vars, x, t: 0, style, stay });

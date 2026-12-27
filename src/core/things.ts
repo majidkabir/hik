@@ -10,6 +10,8 @@ export interface Thing extends Size {
   row?: boolean;        // one of several, a throw apart: he rides along on them. A cone in a row stands to attention and catches nothing
   rung?: boolean;       // a cone that has already caught it from its neighbour. Once each
   kinder?: boolean;     // it stands alone, and is announced sooner
+  beat?: number;        // version 1.4, a sprinkler: how far into its round it is when it begins, seconds
+  cats?: boolean;       // version 1.4: what stands behind a cat, and is knocked flat if the cat is sent off. A cone that is the cat's does not pass a hiccup on
   phrase?: string;      // what the street is saying here, if it is a sentence
   asleep?: boolean; wet?: boolean; word?: boolean;
   ghost?: number;       // where the false copy stands, metres from the real one

@@ -3,7 +3,8 @@
 // Need another field? Add it as OPTIONAL with a comment and say so in your report. Never rename or remove.
 
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
-export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger';
+export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
+  | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog'; // version 1.4, further out (docs/STORY.md section 6, "Further out")
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -41,7 +42,8 @@ export type NearlyId = 'belly' | 'waltz' | 'look' | 'duckling' | 'ear';
 export interface NearlyView { id: NearlyId; way: number; p: number; t: number; after?: number; x: number; w: number; top: number }
 
 /** What happened on a walk, for whoever tells about it afterwards: the LOST poster. Counted in src/core/told.ts, one line for each kind of event. */
-export type Deed = 'hic' | 'slip' | 'big' | 'lid' | 'bed' | 'startle' | 'hatLost' | 'stumble' | 'bikes' | 'cones' | 'ducks' | 'hello' | 'near' | 'saved' | NearlyId | PickupId | RareId;
+export type Deed = 'hic' | 'slip' | 'big' | 'lid' | 'bed' | 'startle' | 'hatLost' | 'stumble' | 'bikes' | 'cones' | 'ducks' | 'hello' | 'near' | 'saved' | NearlyId | PickupId | RareId
+  | 'cat' | 'skate' | 'strike' | 'pigeons' | 'hatBack' | 'bark'; // version 1.4: he sent the cat off; he rode a skateboard; it bowled something over; pigeons took his hat; he jumped and got it back
 export interface Told {
   seed: number; t: number; far: number; left: number; // seconds, metres, and metres that were left to the next door
   place: PlaceId; night: number; tonight?: TonightId;
@@ -82,6 +84,7 @@ export interface HikView {
   nearly?: NearlyView;   // mode stays 'air' while p < 1. x and y are his feet, or where they would be
   over?: number;         // 0..1: he walks on nothing. At 1 he looks down, and fall.kind 'out' begins, which waits 0.8 s before he goes
   stumble?: number;      // 0..1 through tripping over the gift kerb, which never ends a run; he keeps walking
+  board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
 }
 
@@ -106,6 +109,12 @@ export interface ObstacleView {
   aside?: number;        // 0..1 stepping out of the way while he is cured
   plank?: boolean;       // undrawn: the sandwich was used here, the artist has drawn a plank across
   shoved?: number;       // first run: 0..1 through shuffling 4 m back and saying sorry
+  // Version 1.4
+  // dog: `act` is 0 until it barks, 1 at the bark, and back to 0 in 0.8 s. Nothing of it is solid
+  off?: number;          // pigeons: seconds since they flew up; from then on they are nothing but a picture. cat: seconds since a loud hiccup woke it. It is up at once and runs ahead (x moves); `sat`: seconds since it sat down on what it knocked over, or where it ran out of street
+  sat?: number;
+  beat?: number;         // sprinkler, once it has begun: seconds into its round of two. It waters the pavement from 0 to 1 (`act` is 1 then, and he slips), and nothing from 1 to 2
+  flat?: number;         // a bin or a cone: 0..1 through being knocked flat by the cat. From then on he walks over it. A bin: `asleep` says which bin it was
 }
 
 export interface PickupView { fetch?: FetchId; /* one of hers: this is what it is, and id is only what it sounds like ('water' until it has a sound of its own) */ key: number; id: PickupId; x: number; y: number; t: number; taken: number }
@@ -174,6 +183,8 @@ export interface GameView {
    *  t: seconds since this walk began. stays: seconds that it hangs there, 1.8 to 2.4 by the length of the sentence; then it blows away in 0.45 s (calm: it fades), and the field is gone. Not there after a new fall. No rule knows about it.
    *  The same slip says hello when the game is opened by somebody who has a record: key `best`, vars.n his record in metres, from the first picture, for 2.4 s. */
   slip?: { key: string; vars?: Record<string, string | number>; t: number; stays: number };
+  /** Version 1.4: a pigeon has his hat. x, y: where the hat is, in the street and above the pavement (it waits ahead of him, at the height of a glass of water; a jump gets it). t: seconds since they took it. back: seconds since it started back to his head, which takes 0.3 s. While this is here he wears none. */
+  hat?: { x: number; y: number; t: number; back?: number };
 }
 
 export type GameEvent =
@@ -186,6 +197,11 @@ export type GameEvent =
   | { type: 'sight'; id: SightId } | { type: 'sightHic'; id: SightId } | { type: 'rare'; id: RareId } // it comes into the picture; it answers his hiccup; it begins
   | { type: 'near'; cm?: number; x?: number } | { type: 'hat' } | { type: 'stumble' }
   | { type: 'bikeFall'; i: number } | { type: 'coneCaught' } | { type: 'lampBend' } | { type: 'joggerHi' } | { type: 'ducks' }
+  | { type: 'bark'; hic: boolean } // version 1.4: the dog behind the fence has barked, and it set off his hiccup (now, or when his feet touch) or he held it in
+  | { type: 'pigeons'; hat: boolean } | { type: 'hatBack'; caught: boolean } // version 1.4: the pigeons are up, and have his hat with them or not; it is on his head again, because he jumped for it or because they let it go
+  | { type: 'skate'; on: boolean; back: boolean; hopped?: boolean } | { type: 'strike'; id: ObstacleId; n: number } // version 1.4: he is on a skateboard, or off it again (hopped: a hiccup took him off); it has bowled something over, the nth of this ride
+  | { type: 'sprinkler'; on: boolean } // version 1.4: it begins to water the pavement, or stops
+  | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }
   | { type: 'gate' } | { type: 'gag'; id: GagId; phase: 'turn' | 'tag' } | { type: 'measure'; cm: number }

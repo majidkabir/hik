@@ -18,6 +18,7 @@ import { createLids, slotFor, stairs } from './lids';
 import { cuesOf, FOR, WALTZ } from './nearly';
 import { createKinds, KIND_LEVEL } from './kinds';
 import { gain, HIC_BY_PLACE, MIX, SEND } from './mix';
+import { createPulse } from './pulse';
 import { createQuiet, EVENING } from './quiet';
 import { chime, climb, cluckFor, CLUCKS, fanfare, fit, fromG, nearest, rateFor, rising } from './key';
 import { GLUG, HEY, type Inst, type Name } from './sounds';
@@ -447,7 +448,8 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   let past: { door: boolean; home: boolean; took: boolean; clap: boolean; bed: boolean; carry: string } = { door: false, home: false, took: false, clap: false, bed: false, carry: '' };
   function frame(v: GameView): void {
     if (on && !away) { prepare(v); desk.bakeOne(); }
-    const was = view; view = v;
+    const was = view, card = real(); view = v;
+    if (!card || !on || away || !touched) pulse.rest(); else if (pulse.look(card, performance.now())) wake(true);
     if (!running()) return;
     const t = desk.now, h = v.hik, free = WALKING.has(h.mode), dt = t - last;
     desk.comeOn(); dusk(v);
@@ -495,16 +497,18 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   const real = (): AudioContext | undefined => (opts.ctx ? undefined : (desk.ctx as AudioContext | undefined));
   const running = (): boolean => !!desk.ctx && on && !away && (!!opts.ctx || desk.ctx.state === 'running');
   /** Safe to call at any time. A phone may refuse; then the next touch tries again. */
-  function wake(): void {
+  const pulse = createPulse();
+  function wake(another = false): void {
     if (!on || away || !touched) return;
-    const dead = !opts.ctx && (desk.ctx as AudioContext | undefined)?.state === 'closed'; // a phone may take it away for good. Then another one is made, and everything that lived on the old one is forgotten
+    const old = real(), dead = !!old && (another || old.state === 'closed'); // a phone may take it away for good. Then another one is made, and everything that lived on the old one is forgotten
     if (dead) { hum.forget(); door.forget(); world.forget(); try { home.stop(); } catch { /* it was on the old one */ } still = 0; finale.due = undefined; }
     if (!desk.ctx || dead) {
       const C = opts.ctx ? undefined : globalThis.AudioContext ?? (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!opts.ctx && !C) return;
       try { desk.build(opts.ctx ?? new C!({ latencyHint: 'interactive' }), on); } catch { return; }
       const c = real(); // a call or Siri stops the sound without hiding the page; come back when it lets go
-      if (c) c.onstatechange = () => { if (c.state !== 'running') setTimeout(wake, 250); };
+      if (c) c.onstatechange = () => { if (c === real() && c.state !== 'running') setTimeout(() => wake(), 250); };
+      if (dead && old) { pulse.renewed(performance.now()); old.onstatechange = null; if (old.state !== 'closed') old.close().catch(() => {}); }
     }
     const c = real();
     if (c && c.state !== 'running') c.resume().catch(() => {});
@@ -512,7 +516,7 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
   const rest = (): void => { real()?.suspend().catch(() => {}); };
   const silence = (): void => { home.let(); thaw(); hum.stop(); world.stop(0.01); finale.due = undefined; desk.hushAll(0.01); };
   return {
-    unlock() { touched = true; wake(); }, // with the sound off there is nothing to build
+    unlock() { touched = true; wake(pulse.touch()); }, // with the sound off there is nothing to build
     setOn(v) {
       on = v;
       if (v) wake();

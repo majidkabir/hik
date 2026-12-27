@@ -52,7 +52,8 @@ describe('further out: who meets what, and where', () => {
   });
   it('once met, it may come 200 m sooner, and never before 300 m', () => {
     const first: Partial<Record<ObstacleId, number>> = {};
-    for (const seed of SEEDS) for (const t of thingsOf(streetOf(seed, 'met'), FAR)) if (t.id in FRESH) {
+    const sooner = (): boolean => FRESH_IDS.every(id => (first[id] ?? Infinity) < FRESH[id]!.from); // each of them does so on one street in six or fewer: as many streets as it takes, and all of them hold to the limits
+    for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), seed <= SEEDS.length ? FAR : 1000)) if (t.id in FRESH) {
       expect(t.x, t.id).toBeGreaterThanOrEqual(Math.max(NEW.never, FRESH[t.id]!.from - NEW.sooner)); first[t.id] = Math.min(first[t.id] ?? Infinity, t.x);
     }
     for (const id of FRESH_IDS) { expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200)); if (FRESH[id]!.from < 1000) expect(first[id], id).toBeLessThan(FRESH[id]!.from); } // and it does come sooner

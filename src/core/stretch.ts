@@ -21,7 +21,7 @@ export interface Stretch extends Spot {
   hushed?: boolean;                 // there is a long silence behind the glass of water
   ways: Foothold[];                 // places to stand after the last thing, with the way there
 }
-export interface StretchOptions { firstRun: boolean; nextBoo: number; nextWater?: number; evening?: Tonight; trick?: TrickId; again?: boolean; later?: boolean; rows?: boolean; said?: string[]; kinder?: ObstacleId[]; known?: readonly ObstacleId[]; clear?: number; horse?: boolean; fetch?: Fetch; hush?: boolean }
+export interface StretchOptions { firstRun: boolean; nextBoo: number; nextWater?: number; evening?: Tonight; trick?: TrickId; again?: boolean; later?: boolean; rows?: boolean; said?: string[]; stood?: ObstacleId[]; kinder?: ObstacleId[]; known?: readonly ObstacleId[]; clear?: number; horse?: boolean; fetch?: Fetch; hush?: boolean }
 type Work<T = void> = Generator<void, T>; // yields after every thing, so that it can be made a little at a time
 
 /** Something to put down: a thing, a loaded pair, or a row of the same thing, front to front one throw apart. */
@@ -105,8 +105,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const single = (p: Pick): Block => ({ ...blockOf(p), kinder: !!o.kinder?.includes(p as ObstacleId) || firstTime(p) });
   /** What has come this far out with him. The first of each comes as `first` and nothing else; `then` waits until he knows it. */
   const fresh = (): Pick[] => {
-    const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = Math.floor(back * 7);
-    const shown = old.length <= NEW.most ? old : Array.from({ length: NEW.most }, (_, i) => old[(turn + i) % old.length]!); // version 1.5: of those that he knows, so many are on offer at a time, and others the next time. Which ones depends on where he is, so that those at the end of the list come as often as those at the beginning
+    const here = FRESH_IDS.filter(id => back >= freshFrom(id, o.known)), unmet = here.filter(id => o.kinder?.includes(id)), old = here.filter(id => !unmet.includes(id)), turn = count;
+    const often = (id: ObstacleId): number => o.stood?.filter(q => q === id).length ?? 0, inTurn = old.map((_, i) => old[(turn + i) % old.length]!), shown = inTurn.sort((a, b) => often(a) - often(b)).slice(0, NEW.most); // version 1.5: of those that he knows, so many are on offer at a time: those that have stood least on this street, and among equals in turn
     return here.filter(id => unmet.includes(id) || shown.includes(id)).flatMap(id => [firstOf(id), ...(unmet.includes(id) ? [] : FRESH[id]!.then ?? [])]);
   };
   const enter = (id: ObstacleId): number => entryTime(id, worstOf(id, spot, v()), v(), tail);
@@ -115,6 +115,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     const id = b.ids[b.ids.length - 1]!, speed = walkSpeed(x), size = worstOf(id, spot, speed);
     back = x + width(b, speed); tail = id; leave = b.row ? airTime(LID.plain) / 2 + airTime(LID.plain + size.hi) / 2 : exitTime(id, size, speed) + (b.name ? PHRASE.breath : 0);
     apart = b.kinder ? KINDER.room : 0;
+    for (const one of b.ids) if (one in FRESH) o.stood?.push(one);
     if (b.kinder) for (const one of b.ids) if ((b.ids.length === 1 || one in FRESH) && o.kinder!.includes(one)) o.kinder!.splice(o.kinder!.indexOf(one), 1); // the next one is like any other
   }
   /** Puts a block down at x or, if there is no way past it, a little further. */
@@ -266,18 +267,21 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     const [name] = Object.keys(PHRASES).filter(sayable).sort((a, b) => PHRASES[b]!.hard - PHRASES[a]!.hard);
     return name === undefined ? undefined : phraseOf(name);
   }
+  let introduced = 0; // first meetings running
   /** One thing, or a sentence. Once in a stretch it may be a row. */
   function choose(ids: TrickId[]): Pick | Block {
     if (ids.length) return pickOther(ids);
-    const due = easy || scripted ? undefined : FRESH_IDS.find(id => o.kinder?.includes(id) && back >= freshFrom(id, o.known) && offered(ids).includes(firstOf(id))); // version 1.5: what he has come far enough to meet for the first time comes next, before anything else is thought of
-    if (due && !follows(last, firstOf(due))) return firstOf(due);
+    const due = easy || scripted ? undefined : FRESH_IDS.find(id => o.kinder?.includes(id) && back >= freshFrom(id, o.known) && offered(ids).includes(firstOf(id))); // version 1.5: what he has come far enough to meet for the first time comes next, before anything else is thought of; but after so many of them running the street says a sentence, or there would be none left out there
+    if (due && introduced < NEW.running && !follows(last, firstOf(due))) { introduced++; return firstOf(due); }
+    const owed = introduced >= NEW.running; introduced = 0;
     if (horse && tail !== 'crossout' && offered(ids).includes('crossout')) { horse = false; return 'crossout'; }
     if (!rowed && back > ROW.from && tail !== rowId && r() < (o.evening?.phrase === 'row' ? 1 : ROW.chance)) { rowed = true; return 'row'; }
     const favourite = o.evening?.phrase;
     if (favourite && favourite in PHRASES && !easy && tail !== PHRASES[favourite]!.ids[0] && r() < PHRASE.favourite) return phraseOf(favourite);
     const list = Object.keys(PHRASES).filter(sayable);
-    if (!list.length || r() > PHRASE.chance) return pickOther(ids);
-    const b = phraseOf(pickOne(r, list));
+    if (!list.length || (!owed && r() > PHRASE.chance)) return pickOther(ids);
+    const times = (name: string): number => o.said?.filter(n => n === name).length ?? 0, least = Math.min(...list.map(times));
+    const b = phraseOf(pickOne(r, spot.night > 1 ? list.filter(n => times(n) === least) : list)); // version 1.5: after the first night, where there is less room for them, one that has been said least on this street
     speak(b);
     return b;
   }

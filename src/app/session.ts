@@ -53,6 +53,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
       audio.unlock();
       if (gone) back(at);
       if (screens.open) return;
+      audio.resume(); // he is here, whatever the phone said last: it may tell of the leaving and never of the coming back
       loop.advance(at); game.press(); react();
     },
     up(at) {

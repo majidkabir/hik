@@ -35,7 +35,7 @@ export function takenUp(live: readonly Live[], b: Body): Live | undefined {
 /** Is anything carrying him already? */
 const busy = (b: Body): boolean => !!(b.bed || b.lying || b.nearly || b.castle || b.inside || b.spun) || b.float !== undefined;
 /** Whatever he had in him stays there. */
-function empty(b: Body): void { b.holding = false; b.waiting = 0; b.afters = 0; b.ticks = undefined; b.head = 0; b.slipped = false; }
+function empty(b: Body): void { b.holding = false; b.waiting = 0; b.afters = 0; b.echo = undefined; b.ticks = undefined; b.head = 0; b.slipped = false; }
 
 /** A finger has come down on the bouncy castle: a moment before he lands, or just after. */
 export function tapOn(c: NonNullable<Body['castle']>, airT: number): void { if (c.hits && airT <= CASTLE.late && c.tap > CASTLE.tap) c.taps++; else c.tap = 0; }
@@ -100,7 +100,7 @@ export function doesF(live: readonly Live[], b: Body, tell: Told): void {
     case 'walkway': if (over(q, b) !== q.act > 0) { q.act = q.act ? 0 : 1; if (q.act) tell(q, 'on'); } break;
     case 'carpet': { // his own hiccups rest while he is on it
       if (q.caught === undefined && q.x - b.x - BODY.half < CARPET.starts) { q.caught = 0; tell(q, 'unrolls'); }
-      const on = over(q, b); if (on && !b.flying) { b.clock = 0; b.afters = 0; if (!q.called) { q.called = true; tell(q, 'on'); } }
+      const on = over(q, b); if (on && !b.flying) { b.clock = 0; b.afters = 0; b.echo = undefined; if (!q.called) { q.called = true; tell(q, 'on'); } }
       q.act = on ? 1 : 0; break;
     }
     default: break;

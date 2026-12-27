@@ -238,7 +238,7 @@ const TEXT = {
   'twice.sprinkler': ['They have promised to water the lawn, not you.', 'De har lovet at vande græsset og ikke dig.', 'قول دادن چمن رو آب بدن، نه تو رو.'],
   'twice.cat': ['I have asked the cat to sleep somewhere quieter.', 'Jeg har bedt katten om at sove et roligere sted.', 'به گربه گفتم یه جای خلوت‌تر بخوابه.'],
 
-  ...worded('gate', 'pram', 'trolley', 'crossing'), // band B, from 1050 m
+  ...worded('gate', 'pram', 'trolley', 'crossing', 'seesaw'), // band B, from 1050 m
   ...WISH_TEXT,
 } satisfies Record<string, readonly [en: string, da: string, fa: string]>;
 

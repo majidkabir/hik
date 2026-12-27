@@ -5,7 +5,7 @@ import { createBot, PERFECT } from '../src/core/bot';
 import { entryTime, timeToDecide } from '../src/core/gaps';
 import { airTime, hicHeight, isLoud, ownEvery, walkSpeed } from '../src/core/physics';
 import { createProgress } from '../src/core/run';
-import { BODY, COMING, CROSSING, FRESH, GATE, HIC, PHRASES, PRAM, SIZE, STEP, TROLLEY } from '../src/core/tuning';
+import { BODY, COMING, CROSSING, FRESH, GATE, HIC, LID, PHRASES, PRAM, SEESAW, SIZE, STEP, TROLLEY } from '../src/core/tuning';
 import { lightAt } from '../src/core/way';
 import { TEXT_KEYS } from '../src/content/strings';
 import { createStreet } from '../src/core/street';
@@ -200,5 +200,43 @@ describe('the pedestrian light', () => {
     for (const x of [1130, 1500, 3000]) expect(timeToDecide('crossing', SIZE.crossing, x, walkSpeed(x))).toBeGreaterThan(COMING.least);
     expect(FRESH.crossing).toMatchObject({ from: 1130, first: 'crossing' });
     for (const k of ['fall.crossing.1', 'fall.crossing.2', 'fall.crossing.3', 'twice.crossing', 'name.crossing']) expect(TEXT_KEYS).toContain(k);
+  });
+});
+
+describe('the seesaw', () => {
+  const v = walkSpeed(1070);
+  /** A seesaw `ahead` metres in front of him. `hop`: he lets go a hold of so many seconds so that he comes down `on` metres along it. */
+  const scene = (hop = 0, on = 0.45, ahead = 6, save = createProgress()) => {
+    const g = emptyStreet(1070, { save }), b = g.run.body, q = put(g, 'seesaw', b.x + BODY.half + ahead); g.run.touched = true; calm(g);
+    if (hop) { const air = airTime(hicHeight(hop)), down = air / 2 + Math.sqrt(2 * (hicHeight(hop) - q.hi + 0.1) / HIC.gravity); pass(g, (ahead + BODY.half + on) / v - down - hop); hold(g, hop); }
+    return { g, q, b, save };
+  };
+  it('cannot be walked into, and is too long to hop: whoever does not come down on its near end ends there', () => {
+    const into = scene(); until(into.g, () => !!into.g.run.fallen, 3); expect(into.g.run.fallen).toMatchObject({ by: 'seesaw', kind: 'trip' }); expect(into.g.view().texts.some(t => /^fall\.seesaw\.[123]$/.test(t.key))).toBe(true);
+    const long = scene(0.9, 1.9); until(long.g, () => !!long.g.run.fallen || long.b.x > long.q.x + 6, 3); expect(long.g.run.fallen).toMatchObject({ by: 'seesaw' }); // the fullest hop there is comes down on the far half of it
+    expect(SIZE.seesaw.w).toBeGreaterThan(2 * SEESAW.near);
+  });
+  it('goes over when he comes down on its near end: the bin on the far end is off, and the plank throws him on like a lid, over the rest of itself', () => {
+    for (const [hop, on] of [[0.3, 0.45], [0.2, 0.1], [0.5, 0.8], [0.18, 0.3]] as const) {
+      const { g, q, b, save } = scene(hop, on), events = until(g, () => q.off !== undefined || !!g.run.fallen, 3);
+      expect(g.run.fallen, `${hop} ${on}`).toBeUndefined(); expect(events).toContainEqual({ type: 'seesaw' }); expect(events.find(e => e.type === 'bounce')).toMatchObject({ id: 'seesaw', n: 1 });
+      expect(q.harmless).toBe(true); expect(b.flying).toBe(true); expect(save.met).toContain('seesaw'); expect(g.view().texts.some(t => t.key === 'name.seesaw')).toBe(true);
+      pass(g, SEESAW.tips); expect(g.view().obstacles.find(o => o.id === 'seesaw')).toMatchObject({ tilt: -1, fling: expect.closeTo(SEESAW.tips / SEESAW.flies, 1) });
+      until(g, () => !b.flying, 3); expect(b.x - BODY.half, `${hop} ${on}`).toBeGreaterThan(q.x + q.w); expect(g.run.fallen).toBeUndefined(); expect(g.run.chain).toBe(0); // one lid, and the pavement again
+    }
+    const waits = scene(); expect(waits.g.view().obstacles[0]).toMatchObject({ id: 'seesaw', tilt: 1 }); expect(waits.g.view().obstacles[0]!.fling).toBeUndefined();
+  });
+  it('the way-finder comes down on it, wherever his own hiccup stands, and the o on the pavement stands on its near end', () => {
+    for (const ahead of [9, 10.3, 11.6, 13]) for (const head of [0, 0.7, 1.4]) {
+      const g = emptyStreet(1070), q = put(g, 'seesaw', g.run.body.x + ahead), bot = createBot(g, PERFECT, 3); g.run.touched = true; g.run.body.clock = head; let lid = false;
+      while (!g.run.fallen && g.run.body.x < q.x + 6) { bot.play(); g.step(); for (const e of g.drainEvents()) if (e.type === 'seesaw') lid = true; }
+      expect(g.run.fallen?.by, `${ahead} m, ${head} s`).toBeUndefined(); expect(lid, `${ahead} m, ${head} s`).toBe(true);
+    }
+    const { g, q, b } = scene(); until(g, () => b.x + BODY.half > q.x - 2.6, 3); g.press(); pass(g, 0.3);
+    const o = g.view().marks.find(m => m.kind === 'o')!; expect(o.x).toBeGreaterThan(q.x - BODY.half); expect(o.x).toBeLessThan(q.x + SEESAW.near + BODY.half); expect(o.y).toBeCloseTo(q.hi, 1);
+  });
+  it('first stands at 1160 m, a whole foot on its edge counts, and it has its words', () => {
+    expect(FRESH.seesaw).toMatchObject({ from: 1160, first: 'seesaw' }); expect(LID.row).toBeGreaterThan(LID.grace);
+    for (const k of ['fall.seesaw.1', 'fall.seesaw.2', 'fall.seesaw.3', 'twice.seesaw', 'name.seesaw']) expect(TEXT_KEYS).toContain(k);
   });
 });

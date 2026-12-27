@@ -2,8 +2,8 @@
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
 import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
-import { hangs, isPit, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, CROSSING, DOG, GATE, HIC, JOGGER, LID, PRAM, PROOF, SPRINKLER, STEP } from './tuning';
+import { hangs, isPit, landedOn, type Thing } from './things';
+import { BIKES, BIN_SITS, BODY, CONE, CROSSING, DOG, GATE, HIC, JOGGER, LID, PRAM, PROOF, SEESAW, SPRINKLER, STEP } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -34,6 +34,7 @@ function times(pace: Pace, thing: Thing): Meeting {
   if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   if (thing.id === 'jogger') return meetJogger(pace, thing);
   if (thing.id === 'dog') { const t = pace.timeAt(thing.x - DOG.barks - BODY.half); return { thing, from: t, to: t }; } // the moment it barks
+  if (thing.id === 'seesaw') return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + SEESAW.near + BODY.half) }; // its near end, where he comes down
   if (thing.id === 'crossing') return { thing, from: pace.timeAt(thing.x + CROSSING.at - BODY.half), to: pace.timeAt(thing.x + CROSSING.at + CROSSING.wide + BODY.half) }; // where the bonnet is, when it is there
   if (thing.id === 'pram') return { thing, from: pace.timeAt(thing.x - PRAM.hears - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) }; // for as long as the baby can hear him
   return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + thing.w + BODY.half) };
@@ -135,7 +136,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
 /** A row is not in here: it is not passed, he comes down on it. */
 function hopPasses(pace: Pace, near: Meeting[], since: number, press: number, hop: Hop, hics: number[]): boolean {
   const land = hop.t + airTime(hop.height), held = (t: number): boolean => t >= press + BODY.duckTime && t <= hop.t;
-  return near.every(m => m.thing.row || m.to < since || m.from > land || passes(pace, m, hop, held, hics, near));
+  return near.every(m => landedOn(m.thing) || m.to < since || m.from > land || passes(pace, m, hop, held, hics, near));
 }
 
 /** When his feet come down on the lid of m, if this hop brings them there. */
@@ -168,7 +169,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
   if (from.land >= now.from) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;
     if (!early(from).every(e => hopPasses(pace, near, since, from.press, shifted(hop, e), lid === undefined ? [...hics, hop.t + e] : hics))) return out;
-    if (now.thing.row) {
+    if (landedOn(now.thing)) {
       const at = comesDown(now, hop);
       return at !== undefined && early(from).every(e => comesDown(now, shifted(hop, e)) !== undefined) ? [thrown(from, at, now.thing)] : out;
     }
@@ -188,7 +189,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
     const press = t - hold;
     if (from.pressed === undefined && (press < soonest || t < from.land + PROOF.settle || press > own - margin) || hold < 0.02 || hold > HIC.limit - margin) return;
     if (Math.abs(hold - HIC.bigFrom) < margin + 2 * STEP) return; // a big one or not? Nobody can be asked to know
-    const hop = shifted({ t, hold, height: 0 }, 0), row = now.thing.row;
+    const hop = shifted({ t, hold, height: 0 }, 0), row = landedOn(now.thing);
     for (const e of margin ? [0, -margin, margin] : [0]) {
       const h = shifted(hop, e);
       if (!hopPasses(pace, near, from.land, press, h, [...from.hics, h.t]) || row && comesDown(now, h) === undefined) return;

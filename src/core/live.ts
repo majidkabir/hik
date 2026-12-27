@@ -4,7 +4,7 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { lightAt, sitting, spraying } from './way';
-import { CROSSING, DOG, GATE, PIGEONS, PRAM, SKATE, SPRINKLER, TROLLEY } from './tuning';
+import { CROSSING, DOG, GATE, PIGEONS, PRAM, SEESAW, SKATE, SPRINKLER, TROLLEY } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -143,6 +143,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       break;
     }
     case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
+    case 'seesaw': if (q.off !== undefined) q.off += STEP; break; // since it went over
     case 'crossing': { // its round begins when he is so near, and from then on it keeps its own time. act: 0 green, 0.25 flashing, 0.5 red, 1 the car is across the pavement
       if (q.caught === undefined) { if (ahead > CROSSING.wakes) break; q.caught = 0; } else q.caught += STEP;
       const { red, warn, solid } = lightAt(q.beat ?? 0, q.caught), act = solid ? 1 : red ? 0.5 : warn !== undefined ? 0.25 : 0;
@@ -196,7 +197,7 @@ export const shy = (q: Live): number => (q.startled ? Math.max(0, 1 - q.startled
 /** The thing whose lid he comes down on in this step, if there is one. There is room for two in the hammock. People, ducks and mistakes have none. BIN is a bin, also from above. */
 export function lidUnder(live: readonly Live[], b: Body): Live | undefined {
   if (!b.flying || b.nearly || b.vy > 0) return undefined;
-  const above = (q: Live): boolean => (q.id === 'hammock' ? !q.word && b.y >= HAMMOCK.from && topOf(b) >= HAMMOCK.least : LID.ids.includes(q.id) && b.y >= q.hi + q.y - (q.row ? LID.row : LID.grace));
+  const above = (q: Live): boolean => (q.id === 'seesaw' ? b.y >= q.hi - LID.row && b.x - BODY.half < q.x + SEESAW.near : q.id === 'hammock' ? !q.word && b.y >= HAMMOCK.from && topOf(b) >= HAMMOCK.least : LID.ids.includes(q.id) && b.y >= q.hi + q.y - (q.row ? LID.row : LID.grace));
   return live.find(q => above(q) && (q.shoved === undefined || q.shoved >= FIRST.shoveTime) && touch(q, b) === 'body');
 }
 
@@ -226,7 +227,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

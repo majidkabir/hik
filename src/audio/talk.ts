@@ -11,7 +11,7 @@ const LOW: ReadonlySet<ObstacleId> = new Set(['lamp', 'hammock']);
 /** What the thing that gets out of his way is made of. */
 const MADE_OF: Record<ObstacleId, Name> = {
   kerb: 'sorryWood', bin: 'sorryBin', lamp: 'sorryLamp', washing: 'sorryWood', bikes: 'sorryIron', hammock: 'sorryWood',
-  undrawn: 'paper', cone: 'sorryBin', barrier: 'sorryWood', crossout: 'stroke', ducks: 'quack', jogger: 'morning', cat: 'prrt', sprinkler: 'paper', skateboard: 'sorryWood', pigeons: 'flutter', dog: 'sorryWood', gate: 'sorryIron', pram: 'sorryWood', trolley: 'sorryIron', crossing: 'sorryIron',
+  undrawn: 'paper', cone: 'sorryBin', barrier: 'sorryWood', crossout: 'stroke', ducks: 'quack', jogger: 'morning', cat: 'prrt', sprinkler: 'paper', skateboard: 'sorryWood', pigeons: 'flutter', dog: 'sorryWood', gate: 'sorryIron', pram: 'sorryWood', trolley: 'sorryIron', crossing: 'sorryIron', seesaw: 'sorryWood',
 };
 
 export function createTalk(desk: Desk, budget: Budget) {

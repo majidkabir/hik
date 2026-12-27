@@ -241,6 +241,7 @@ function bounce(run: Run, s: Session, q: Live): void {
   if (run.touched) { p.lids++; p.chain = Math.max(p.chain, n); }
   s.emit({ type: 'bounce', id: q.id, n, power: hic ? hicPower(hic.height) : 0 });
   if (q.id === 'cone' && run.hats < HATS) { q.gone = true; s.emit({ type: 'hatOn', n: ++run.hats }); }
+  if (q.id === 'seesaw') { q.off = 0; s.known.add(q.id); meets(run, s, q); s.emit({ type: 'seesaw' }); } // band B: over it goes, and the bin on its far end is off
   if (!hic) return; // he is lying down, or still holding it in
   run.hicX = b.x; run.hicY = y;
   tell(run, s, hic, q);

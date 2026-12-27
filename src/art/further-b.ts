@@ -8,6 +8,8 @@ import * as gate from './further/gate';
 import * as pram from './further/pram';
 import * as trolley from './further/trolley';
 import * as crossing from './further/crossing';
+import * as seesaw from './further/seesaw';
+import { drawObstacle } from './things';
 import type { Pose } from './hik';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
@@ -24,6 +26,16 @@ export function inCart(pose: Pose, cart: { t: number }, t: number, calm: boolean
 export function withHim(p: Pen, o: ObstacleView, e: Env, him: () => void): void {
   trolley.draw(p.ctx, { ...base(p, o, e), ride: true, roll: o.x, inside: () => { const c = p.ctx; c.save(); c.translate(o.w * 50, -36); him(); c.restore(); } });
 }
+/** The seesaw, and the bin on its far end: standing there, or on its way up and out of the picture, turning over. */
+function seesawWithBin(p: Pen, o: ObstacleView, e: Env): void {
+  const s = { ...base(p, o, e), w: o.w, tilt: o.tilt ?? 1, fling: o.fling }, c = p.ctx, f = o.fling;
+  seesaw.draw(c, s);
+  if (f !== undefined && f >= 1) return;
+  const at = seesaw.seatOf({ ...s, tilt: f === undefined ? s.tilt : 1 }, 'far'), bin: ObstacleView = { key: o.key + 0.5, id: 'bin', x: 0, w: 0.7, lo: 0, hi: 1, t: o.t, act: f === undefined ? 0 : 1 };
+  c.save(); c.translate(at.x * 100, -at.y * 100);
+  if (f === undefined) c.rotate(at.rot); else { c.translate(f * 520, -(f * 5.2 - f * f * 1.6) * 100); c.rotate(f * 7); c.globalAlpha *= Math.min(1, (1 - f) * 4); }
+  c.translate(-35, 0); drawObstacle(p, bin, e); c.restore();
+}
 /** Draws it if it is one of these. */
 export function bandB(p: Pen, o: ObstacleView, e: Env): boolean {
   switch (o.id) {
@@ -31,6 +43,7 @@ export function bandB(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'pram': pram.draw(p.ctx, { ...base(p, o, e), stir: hump(o.stir), awake: o.awake }); return true;
     case 'trolley': trolley.draw(p.ctx, { ...base(p, o, e), ride: o.act > 0, roll: o.x, tip: o.tip }); return true;
     case 'crossing': crossing.draw(p.ctx, { ...base(p, o, e), light: o.light, change: o.change, car: o.car }); return true;
+    case 'seesaw': seesawWithBin(p, o, e); return true;
     default: return false;
   }
 }

@@ -122,6 +122,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   gate: { w: 1.2, lo: 0, hi: HANG }, // shut, and taller than he can go. Open, nothing of it is solid
   pram: { w: 1.05, lo: 0, hi: 1.05 }, // it stands at the edge of the pavement and he walks past it: nothing of it is solid
   trolley: { w: 0.95, lo: 0, hi: 0.8 }, // the rim of its basket. Whoever comes down in it rides
+  seesaw: { w: 2.6, lo: 0, hi: 0.84 }, // the whole plank. Its near end is up, so high; only that end can be landed on (SEESAW)
   crossing: { w: 2.05, lo: 0, hi: 0.8 }, // from its post to the far side of the bonnet. Only the bonnet is solid, and only while the car is out (CROSSING)
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
@@ -170,6 +171,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   pram: { from: 1080, first: 'pram', then: ['pram+bin'], excuses: 3 },
   trolley: { from: 1100, first: 'trolley', excuses: 3 },
   crossing: { from: 1130, first: 'crossing', excuses: 3 },
+  seesaw: { from: 1160, first: 'seesaw', excuses: 3 },
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
 export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog'];
@@ -209,8 +211,14 @@ export const TROLLEY = { ride: 3, clear: 2.2, tips: 0.45, rolls: 2.5, stops: 1 }
  * that a green man who is not flashing when he has to decide is still safe when he is through. The way-finder counts the whole of red as shut.
  */
 export const CROSSING = { wakes: 8, green: 2.1, warns: 1, red: 1.6, comes: 0.4, backs: 0.25, at: 0.55, wide: 1.5, beats: 8 };
+/**
+ * A seesaw along the pavement: its near end is up, as high as SIZE.seesaw, and a bin stands on its far end, which is on the ground. It is too long to hop and cannot be walked into: he comes down on the near end,
+ * the first `near` metres of it (a whole foot on the edge counts, as in a row of bins). Then the plank goes over in `tips` seconds, the bin is thrown ahead and out of the picture (`flies` seconds to look at),
+ * and the plank throws him on like any lid, over the rest of itself. `entry`, `exit`: seconds of street that it needs before and after.
+ */
+export const SEESAW = { near: 0.9, tips: 0.15, flies: 1, entry: 0.8, exit: 0.35 };
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts. */
-export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing'];
+export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind

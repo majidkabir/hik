@@ -288,7 +288,9 @@ function offIt(run: Run, s: Session, hic: Hic, q: Live): void {
 const BEFORE = ['unrolls', 'plays', 'jet'];
 /** Band F, from 2500 m: the things there do what they do (far-f.ts). */
 function farF(run: Run, s: Session): void {
-  if (run.visit && !run.visit.landed) return;
+  const b = run.body;
+  if (run.visit && !run.visit.landed) { b.springs = undefined; return; } // at his own door he takes them off
+  if (b.sprung && b.airT === 0) { run.blame = { id: 'springs', t: run.t }; s.emit({ type: 'thing', id: 'springs', what: 'bounce' }); }
   doesF(run.live, run.body, (q, what) => { if (BEFORE.includes(what)) s.emit({ type: 'thing', id: q.id, what }); else did(run, s, q, what); });
 }
 /** What the house, or the artist, has to say about it: once in a walk, on the pavement in front of him. */

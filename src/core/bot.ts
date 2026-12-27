@@ -7,7 +7,7 @@ import { createRandom, type Random } from './random';
 import type { Run } from './run';
 import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
-import { CEMENT, HIC, HOUSE, JOGGER, LID, NOBODYS, STEP } from './tuning';
+import { CEMENT, HIC, HOUSE, JOGGER, LID, NOBODYS, SPRINGS, STEP } from './tuning';
 import { rideLeft } from './skate';
 import { knocksAhead } from './live';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
@@ -119,6 +119,7 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
 function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
   const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed, knocksAhead(run.live, b.x)); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
   pace.belts = street.at(b.x).belts ?? [];
+  pace.springs = [...b.springs ? [{ left: b.springs }] : [], ...known.filter(q => q.id === 'springs').map(q => ({ x: q.x }))];
   const start: Foothold = {
     land: b.flying ? b.airFor - b.airT : -b.sinceLand, own: true, press: 0, hics: [],
     hop: b.flying ? { t: -b.airT - (Math.sqrt(b.v0 ** 2 + 2 * b.g * b.y0) - b.v0) / b.g, hold: 0, height: b.y0 + b.v0 ** 2 / (2 * b.g) } : { t: -9, hold: 0, height: 0 },
@@ -128,6 +129,8 @@ function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeti
   if (run.ride && !run.ride.back && !b.holding && !b.flying) start.ownAt = rideLeft(run.ride) + ownEvery(b.x); // on a board, and in a trolley, his hiccups rest
   if (b.yawn) start.ownAt = b.yawn + ownEvery(b.x); // yawning, he has none
   else if (b.flying && (b.afters || b.head)) start.ownAt = start.land + (b.afters ? HIC.afterEvery : ownEvery(b.x) - b.head);
+  const door = b.inside && run.live.find(q => q.id === 'revolving' && q.called && q.act > 0); if (door) { start.land = pace.timeAt(door.x + door.w); start.ownAt = start.land + ownEvery(b.x); start.bounce = undefined; } // he will be out of the revolving door, and until then a finger is no hiccup
+  if (b.flying && b.springs && !b.sprung && !b.castle && b.springs > start.land) { start.bounce = { t: start.land, hold: 0, height: SPRINGS.high }; start.land += airTime(SPRINGS.high); }
   const all: Meeting[] = known.map(q => meet(pace, q, q.caught === undefined ? undefined : -q.caught)), list = all.filter(m => m.to > 0);
   const behind = all.filter(m => m.to <= 0 && m.thing.id === 'cone' && m.heardAt !== undefined).map(m => ({ ...m, from: -Infinity, to: -Infinity })); // they can still set off the next one
   return { start, list, ways(n, margin) {

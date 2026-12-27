@@ -153,6 +153,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   revolving: { w: 1.7, lo: 0, hi: 2.4 }, // a revolving door. He goes in, and it is about where he comes out (REVOLVE)
   fountain: { w: 3.2, lo: 0, hi: 1 }, // a fountain let into the pavement, and three frogs in it. Only a jet is in his way, and only while it spits: FOUNTAIN
   walkway: { w: 8, lo: 0, hi: 0.12 }, // a moving walkway: he walks on it. Nothing of it is in his way
+  springs: { w: 0.66, lo: 0, hi: 0.4 }, // a pair of shoes with springs under them. They jump on to his feet (SPRINGS)
   /*Fs*/
 };
 export const BIN_ASLEEP: Size = { w: 1.1, lo: 0, hi: 0.7 };
@@ -186,7 +187,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
 export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.5, 'flowers+bin': 0.25,
   'bubble+bin': 0.7, 'walkway+bin': 0.6 /* band F: he sees it from the belt, and everything comes sooner */ }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
 /** Band B: the same for what is more than a pair. Two letterboxes: his hat is in the post from the one to the other. */
-export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'band+band+band': [1.25, 1.55], 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
+export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'band+band+band': [1.6, 1.6], 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
 
 /**
  * Version 1.4, further out: things that nobody meets on the first night. `from`: the first metre at which each may stand. Once a save has met one (Progress.met), it may stand `sooner` metres
@@ -238,16 +239,18 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   revolving: { from: 2800, first: 'revolving' },
   fountain: { from: 2850, first: 'fountain' },
   walkway: { from: 2950, first: 'walkway', then: ['walkway+bin'] },
+  springs: { from: 2900, first: 'springs' },
   /*Ff*/
 };
 /** What is from further out and never ends a walk. Nobody needs an excuse for these. */
-export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', /*F*/ 'walkway', 'carpet', 'bubble', 'castle', 'feather', 'revolving'];
+export const HARMLESS: ObstacleId[] = ['skateboard', 'pigeons', 'dog', 'mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', /*F*/ 'walkway', 'carpet', 'bubble', 'castle', 'feather', 'revolving', 'springs'];
 /** Version 1.5: what he never bumps into, whatever it does to him otherwise (far.ts). */
-export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', /*F*/ 'walkway', 'carpet', 'bubble', 'castle', 'feather', 'revolving'];
+export const SOFT: ObstacleId[] = ['mattress', 'football', 'puddle', 'yawn', 'parrot', 'cement', 'newspaper', /*F*/ 'walkway', 'carpet', 'bubble', 'castle', 'feather', 'revolving', 'springs'];
 /** And what is in nobody's way: the way-finder walks through it, and the bot does not think about it. */
 export const NOBODYS: ObstacleId[] = ['football', 'parrot', 'newspaper', /*F*/ 'walkway'];
 /** Seconds of street that such a thing needs in front of it and behind it; `lead`, `trail`: and so many metres more in front and behind, at his pace. */
 export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lead?: number; trail?: number }>> = {
+  springs: { entry: 0.5, exit: 0.3 },
   revolving: { entry: 0.3, exit: 0.6, lead: 8 },
   feather: { entry: 0.5, exit: 1.4 },
   castle: { entry: 0.4, exit: 1.5 },
@@ -266,7 +269,7 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   football: { entry: 0.3, exit: 0.45, lead: 5 },
 };
 /** Version 1.5: whose words are in src/content/further.*.ts (three excuses, a note, a name) and not in strings.ts. */
-export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'walkway', 'carpet', 'plank', 'bubble', 'band', 'fountain', 'castle', 'feather', 'revolving'];
+export const WORDED: ObstacleId[] = ['mattress', 'football', 'puddle', 'cyclist', 'yawn', 'hose', 'parrot', 'cement', 'newspaper', 'gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead', 'squeak', 'mower', 'letterbox', 'leaves', 'kite', 'cure', 'walkway', 'carpet', 'plank', 'bubble', 'band', 'fountain', 'castle', 'feather', 'revolving', 'springs'];
 /** Band B, from 1050 m. What the house or the artist says about one of these is written on the pavement when he has got past it, or on to it, once in a walk. */
 export const BAND_B: ObstacleId[] = ['gate', 'pram', 'trolley', 'crossing', 'seesaw', 'flowers', 'sofa', 'watchman', 'lead'];
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
@@ -389,7 +392,7 @@ export const LEAD = { spare: 0.04, long: 0.75, dog: 0.42, collar: 0.2, low: 0.3,
 /** Whoever has met one of these sees nothing for a second. The street behind it is never drawn closer together, as it is behind anything else towards a door: what comes next is seen 0.45 s before it asks for anything. */
 export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
 /** Band F, from 2500 m (core/far-f.ts, core/belts.ts, tests/far-f.test.ts). The house has a word about each, once in a walk, when he has got past it, or on to it. */
-export const BAND_F: ObstacleId[] = ['bubble', 'band', 'castle', 'carpet', 'feather', 'plank', 'revolving', 'fountain', 'walkway'];
+export const BAND_F: ObstacleId[] = ['bubble', 'band', 'castle', 'carpet', 'feather', 'plank', 'revolving', 'fountain', 'springs', 'walkway'];
 /** Only the middle of his feet counts for these. */
 export const UNDERFOOT: ObstacleId[] = ['carpet', 'plank', 'bubble'];
 /**
@@ -430,10 +433,15 @@ export const FEATHER = { at: 0.45, times: 3, high: 0.5, falls: 5 };
  */
 export const REVOLVE = { turns: 1.6, lit: [0.55, 1.5] as const, back: 5, spins: 0.7, tries: 2 };
 /**
- * A marching band that comes towards him in a row, at the jogger's pace: always three, far enough apart that each is a hop of its own. The flute is small (`flute`), the drum is as high as a bin, the tuba is as high as SIZE.band and wants a full hiccup.
- * `rows`: the orders in which they come. The first time it is always the first of them: low, higher, high.
+ * A pair of shoes with springs under them, bouncing on the spot. When his toes are there they are on his feet, also when he is in the air just then: nobody gets past them without. For `lasts` seconds every landing bounces once more by itself, `high` metres, so every hiccup is two hops.
+ * A bounce is no hiccup: nobody hears it, a finger can come down in it, and what was let go in the air comes out before it. The way-finder counts both hops, and there are only things of the first evenings (`with`) in the street for as long as he has them on; none of them where the world is drunk, or before a door.
  */
-export const BAND = { flute: { w: 0.45, hi: 0.8 }, drum: { w: 0.7, hi: 1.1 }, tuba: { w: 0.8, hi: 1.5 }, rows: [['flute', 'drum', 'tuba'], ['tuba', 'flute', 'drum'], ['flute', 'tuba', 'flute']] as BandPlayer[][] };
+export const SPRINGS = { lasts: 5, high: 0.45, with: ['kerb', 'bin', 'lamp', 'washing', 'undrawn', 'cone', 'barrier', 'crossout', 'ducks'] as ObstacleId[] };
+/**
+ * A marching band that comes towards him in a row, at the jogger's pace: always three, far enough apart that each is a hop of its own. The flute is small (`flute`), the drum is as high as a bin, the tuba is as high as SIZE.band and wants a full hiccup.
+ * `before`: seconds of street in front of each, for its hold, and `after` a tuba so much more, because he comes down later. `rows`: the orders in which they come. The first time it is always the first of them: low, higher, high.
+ */
+export const BAND = { flute: { w: 0.45, hi: 0.8 }, drum: { w: 0.7, hi: 1.1 }, tuba: { w: 0.8, hi: 1.5 }, before: { flute: 1.2, drum: 1.25, tuba: 1.55 }, after: 0.2, rows: [['flute', 'drum', 'tuba'], ['tuba', 'flute', 'drum'], ['flute', 'tuba', 'flute']] as BandPlayer[][] };
 export type BandPlayer = 'flute' | 'drum' | 'tuba';
 /**
  * A fountain let into the pavement: three stone frogs, `at` so many metres along it, each spitting a jet straight up for `on` seconds, one after another, `every` so many seconds. Its round begins when his toes are `wakes` metres from it, at one of `beats` moments.

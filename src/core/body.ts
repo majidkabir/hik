@@ -2,7 +2,7 @@
 import type { GameEvent, NearlyId } from '../contract';
 import { bounceOn, floatOn, pop, spinBack, tapOn } from './far-f';
 import { airTime, clamp, hicHeight, lerp, ownEvery, smooth, upSpeed } from './physics';
-import { BODY, FEATHER, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, STEP, WATER } from './tuning';
+import { BODY, FEATHER, HAMMOCK, HIC, LID, MATTRESS, NEARLY, PUDDLE, SPRINGS, STEP, WATER } from './tuning';
 
 /** A gag that takes him from where he was to behind the thing. `over`, `top`: where the middle of it is. */
 export interface Ride { id: NearlyId; time: number; x: number; y: number; to: number; over: number; top: number }
@@ -23,6 +23,7 @@ export interface Body {
   castle?: { x: number; taps: number; tap: number; hits: number; out?: boolean }; // band F: he is on a bouncy castle: where it begins, how often he has tapped, seconds since the last tap that has not counted yet, how often he has come down on it; out: it has thrown him out
   inside?: { tap?: boolean };   // he is in a revolving door; a finger has come down
   spun?: { t: number; from: number; to: number }; // and it has put him out at the wrong side: he is on his way back
+  springs?: number; sprung?: boolean; // spring shoes, for so many seconds yet; he is in the bounce that they add to a landing
   ticks?: number;         // a feather has tickled him: so many small ones still to come
   float?: number;         // band F: he is in a soap bubble, and has been going up for so many seconds
   nearly?: Ride;          // something funny is being done to him
@@ -163,6 +164,7 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
   b.sinceHic += STEP; b.sinceLand += STEP; b.sinceHeld = b.holding ? 0 : b.sinceHeld + STEP;
   b.duck = Math.min(1, Math.max(0, b.duck + (b.holding ? STEP : -STEP) / BODY.duckTime));
   if (b.water > 0) b.water = Math.max(0, b.water - STEP);
+  if (b.springs) b.springs = b.springs > STEP * 1.5 ? b.springs - STEP : undefined;
   if (b.yawn) b.yawn = b.yawn > STEP * 1.5 ? b.yawn - STEP : undefined;
   if (b.holding && !b.yawn) b.hold = b.flying ? Math.max(b.hold, Math.min(HIC.full, b.hold + STEP)) : b.hold + STEP;
   if (b.bed) { stepInBed(b); return undefined; }
@@ -175,6 +177,8 @@ export function stepBody(b: Body, speed: number, ownHics = true): Hic | undefine
     if (b.airT < b.airFor - 1e-9) { b.y = b.y0 + b.airT * (b.v0 - b.g * b.airT / 2); b.vy = b.v0 - b.g * b.airT; return undefined; }
     if (b.castle && !b.castle.out) { bounceOn(b); return undefined; }
     b.castle = undefined;
+    if (b.springs && !b.sprung && !b.waiting && b.cured <= 0) { b.sprung = true; b.head = 0; fly(b, 0, upSpeed(SPRINGS.high), HIC.gravity, airTime(SPRINGS.high)); return undefined; } // his shoes think that he should
+    b.sprung = undefined;
     b.flying = false; b.y = 0; b.vy = 0; b.clock = b.head; b.head = 0; b.sinceLand = 0;
     if (b.waiting && !b.yawn) return { how: 'let', height: b.waiting };
   }

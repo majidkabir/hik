@@ -9,6 +9,7 @@ export interface Knock { x: number; back: number; i?: number }
 export class Pace {
   private readonly xs: number[];
   private knocks: Knock[] = [];
+  springs: { x?: number; left?: number }[] = []; // where he will put on spring shoes, or for how many seconds yet he has them on
   belts: readonly Belt[] = []; // band F: where his own hiccups rest (belts.ts). The speed knows the others by itself
   constructor(from: number, private readonly speedAt: (x: number) => number, knocks: readonly Knock[] = []) { this.xs = [from]; this.knocks = knocks.map(k => ({ x: k.x, back: k.back })); }
 

@@ -12,6 +12,7 @@ import { BAND, BODY } from '../core/tuning';
 /** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: seconds after that at which his own hiccup is due. bot: a perfect player does the rest. set: what else they need. */
 interface Scene { things: [id: ObstacleId, ahead: number][]; touches?: [at: number, hold: number][]; own?: number; bot?: boolean; set?(list: Live[], game: Game): void }
 const SCENES: Record<string, Scene> = {
+  springs: { things: [['springs', 4], ['bin', 13], ['lamp', 24]], bot: true },
   castle: { things: [['castle', 6]] }, 'castle.taps': { things: [['castle', 6]], touches: [[1.9, 0.05], [2.5, 0.05], [3.05, 0.05]] },
   feather: { things: [['feather', 6]] },
   revolving: { things: [['revolving', 6]], bot: true }, 'revolving.wrong': { things: [['revolving', 5]] },

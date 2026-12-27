@@ -8,7 +8,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'mattress' | 'football' | 'puddle' | 'cyclist' | 'yawn' | 'hose' | 'parrot' | 'cement' | 'newspaper' // version 1.5, band A: 780 to 980 m
   | 'gate' | 'pram' | 'trolley' | 'crossing' | 'seesaw' | 'flowers' | 'watchman' | 'sofa' | 'lead' // band B, from 1050 m
   | 'squeak' | 'mower' | 'letterbox' | 'leaves' | 'kite' | 'cure' // band B, from 1310 m: the parcel with the squeaky shoe
-  | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving'; // band F, from 2500 m (core/far-f.ts)
+  | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving' | 'springs'; // band F, from 2500 m (core/far-f.ts)
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -97,6 +97,7 @@ export interface HikView {
   board?: { t: number; back: boolean; n: number }; // version 1.4: he is on a skateboard, for so many seconds. back: he walked into it, and rides it backwards. n: what he has bowled over. His y stays 0: draw him 0.12 m up, on it. The board is among the obstacles, under him
   cart?: { key: number; t: number }; // band B: he sits in a shopping trolley, the obstacle with this key, for so many seconds. His y stays 0: draw him in its basket, 0.5 m along and 0.4 m up, between its far side and its near side. Nothing that hangs can touch him there
   sofa?: { key: number; t: number }; // band B: he sits on the removal men's sofa, the obstacle with this key, for so many seconds, and they carry him. His y stays 0: draw him on its seat, 1.3 m along and 0.95 m up, behind its arms
+  springs?: { left: number; bounce?: number }; // band F: he has spring shoes on, for so many seconds yet; 0..1 through the bounce that they add to a landing
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
   bare?: boolean;        // band B: his hat is in the post (a letterbox ate it): draw him without it
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming

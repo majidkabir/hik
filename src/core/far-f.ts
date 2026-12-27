@@ -4,7 +4,7 @@ import type { FarF } from '../contract';
 import { fly, type Body } from './body';
 import type { Live } from './live';
 import { clamp, lerp, smooth, upSpeed } from './physics';
-import { BODY, BUBBLE, CARPET, CASTLE, FEATHER, FOUNTAIN, HIC, PLANK, REVOLVE, STEP } from './tuning';
+import { BODY, BUBBLE, CARPET, CASTLE, FEATHER, FOUNTAIN, HIC, PLANK, REVOLVE, SPRINGS, STEP } from './tuning';
 
 /** What has just happened, once, for whoever wants to know: the thing, and what it did. */
 export type Told = (q: Live, what: string) => void;
@@ -95,6 +95,7 @@ export function doesF(live: readonly Live[], b: Body, tell: Told): void {
       q.caught = 0; if (busy(b) || b.cured > 0) break;
       if (b.holding) { tell(q, 'held'); break; }
       b.ticks = FEATHER.times; b.afters = 0; tell(q, 'tickles'); break;
+    case 'springs': if (!q.harmless && !q.away && b.x + BODY.half >= q.x) { q.harmless = q.gone = true; b.springs = SPRINGS.lasts; b.sprung = undefined; tell(q, 'on'); } break;
     case 'revolving': door(q, b, tell); break;
     case 'walkway': if (over(q, b) !== q.act > 0) { q.act = q.act ? 0 : 1; if (q.act) tell(q, 'on'); } break;
     case 'carpet': { // his own hiccups rest while he is on it

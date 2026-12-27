@@ -1,6 +1,6 @@
 // Band F of the further things, from 2500 m, in the game: each drawing of src/art/further/<id>.ts, told what the rules say about it, and what they do to the way he looks.
 // Local units are centimetres: x from the front edge, y down, pavement at 0 (as in things.ts).
-import type { GameView, ObstacleView } from '../contract';
+import type { GameView, HikView, ObstacleView } from '../contract';
 import type { Pen } from './pen';
 import type { Env } from './things';
 import type { Pose } from './hik';
@@ -11,6 +11,7 @@ import * as carpet from './further/carpet';
 import * as castle from './further/castle';
 import * as feather from './further/feather';
 import * as revolving from './further/revolving';
+import * as springs from './further/springs';
 import * as fountain from './further/fountain';
 import * as plank from './further/plank';
 import * as walkway from './further/walkway';
@@ -30,6 +31,7 @@ export function bandF(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'castle': castle.draw(p.ctx, { ...base(p, o, e), spot: o.f?.spot, press: o.f?.press, done: o.f?.done }); return true;
     case 'feather': { const c = p.ctx, b = base(p, o, e); feather.draw(c, { ...b, mode: 'window' }); return true; } // the feather itself is drawn over him (skin)
     case 'revolving': revolving.draw(p.ctx, { ...base(p, o, e), turn: o.f?.turn, far: o.f?.far, spat: o.f?.spat, wrong: o.f?.wrong }); return true;
+    case 'springs': springs.draw(p.ctx, base(p, o, e)); return true;
     case 'plank': plank.draw(p.ctx, { ...base(p, o, e), len: o.w, hikX: o.f?.hikX, wobble: o.f?.wobble }); return true;
     case 'bubble': { const c = p.ctx, up = o.f?.y !== undefined; c.save(); c.translate(o.w * 50 + (o.f?.from ?? 0) * 100, 0); bubble.draw(c, { ...base(p, o, e), pot: true, pop: up ? 1 : 0 }); c.restore(); return true; } // once it is up, only its pot is left here
     default: return false;
@@ -46,6 +48,13 @@ export function skin(p: Pen, o: ObstacleView, e: Env): void {
 function underCarpet(p: Pen, len: number, e: Env): void {
   if (len < 4) return;
   p.shape(poly([-len, 7, 0, 7, 0, 30, -len, 30]), '#f5222d', e.lw * 0.5); if (p.halo <= 0) seg(p, [-len + 2, 25, -len / 2, 25.5, -2, 25], e.lw * 0.5, '#ffcc00');
+}
+/** Metres that spring shoes hold him up. */
+export const SPRUNG = 0.17;
+/** A spring under each of his feet, pressed together for a moment when he lands. Origin: as for him, between his feet, and he stands SPRUNG higher. */
+export function onSprings(p: Pen, h: HikView, pose: Pose, lw: number, calm: boolean): void {
+  const c = p.ctx, press = h.mode === 'air' ? 0 : clamp(1 - h.sinceLand / 0.15) * 0.5;
+  for (const f of [pose.footL, pose.footR]) { c.save(); c.translate(f[0] + pose.dx, SPRUNG * 100 - f[1]); springs.draw(c, { pen: p, t: 0, lw, calm, mode: 'worn', lift: SPRUNG, squash: press }); c.restore(); }
 }
 /** How he looks while one of them has him. */
 export function poseF(pose: Pose, v: GameView, calm: boolean): void {

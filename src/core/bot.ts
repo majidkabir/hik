@@ -51,6 +51,7 @@ export function createBot(game: Game, who: Player, seed: number, tries?: Tries):
 
   function onTheStreet(): void {
     if (run.body.bed || run.body.lying || run.body.nearly || run.body.float !== undefined || run.body.ticks || run.body.spun || (run.body.castle && !run.body.castle.out)) return; // nothing to do but laugh
+    if (run.body.inside && down) { if (plan) plan.release = Math.min(plan.release, run.t + HIC.tap / 2); return; } // in the revolving door it was a tap, and a finger holds nothing there
     if (run.body.over && !down && !(plan && run.t >= plan.press) && run.body.over.t >= who.reaction + SURPRISE) { plan = { press: run.t, release: run.t + HIC.tap }; return; } // he sees that there is no pavement, and does the only thing there is
     const { body: b, live, t } = run, seen = camera(run), edge = seen.left + seen.width;
     const sign = (q: Live): number => noticeOf(q) * (run.street.speed(b.x) + (runs(q.id) ? JOGGER.speed : 0)); // it is announced at the edge

@@ -366,7 +366,7 @@ function settled(pace: Pace, f: Foothold): [Foothold] | undefined {
   return [f];
 }
 /** Is the bounce, `e` early or late, in nobody's way? */
-const bounces = (pace: Pace, near: Meeting[], f: Foothold, e: number): boolean => !f.bounce || hopPasses(pace, near, f.bounce.t + e, f.bounce.t + e, shifted(f.bounce, e), f.hics);
+const bounces = (pace: Pace, near: Meeting[], f: Foothold, e: number): boolean => !f.bounce || hopPasses(pace, near, f.bounce.t + e, f.bounce.t + e, shifted(f.bounce, e), f.hics.map((t, i) => (i === f.hics.length - 1 ? t + e : t))); // a cone that heard him is early or late with him
 /** Band F: the bouncy castle has everybody who gets there, however he does, and throws him out from its last spot, as high as nobody's taps make it. */
 function offCastle(pace: Pace, { thing }: Meeting, from: Foothold): Foothold[] {
   const at = pace.timeAt(thing.x + CASTLE.spots[2]), height = CASTLE.floor + CASTLE.out, hop = { t: at - (airTime(height) - airTime(CASTLE.out)) / 2, hold: 0, height };

@@ -9,7 +9,7 @@ import { between, pickOne, type Random } from './random';
 import { sizeOf, worstOf } from './sizes';
 import { type Space, type Thing, type Treat, type Zone, runs } from './things';
 import { planZones, poolFor, WORDS } from './tricks';
-import { BAND, FOUNTAIN, SPRINGS } from './tuning';
+import { BAND, BAND_F, FOUNTAIN, SPRINGS } from './tuning';
 import { CROSSING, FLOWERS, MOWER, SPRINKLER } from './tuning';
 import { BLINDS, BLOCK_GAPS } from './tuning';
 import { AGAIN, BODY, BOO, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, JOGGER, KINDER, LATER, LEAN, LID, NEW, NEWS, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, SIZE, TRICK, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick } from './tuning';
@@ -81,7 +81,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       if (runs(id)) t.x += JOGGER.startsAt / (walkSpeed(x) + JOGGER.speed) * JOGGER.speed;
       out.push(t);
       if (id === 'washing') out.push(under(x, zone, { ...look, word }));
-      x += t.w + (row && i < 2 ? BAND.before[row[i + 1]!] + (row[i] === 'tuba' ? BAND.after : 0) : b.gaps[i] ?? 0) * speed;
+      x += t.w + (row && i < b.ids.length - 1 ? BAND.before[row[i + 1]!] + (row[i] === 'tuba' ? BAND.after : 0) : b.gaps[i] ?? 0) * speed;
     }
     return out;
   }
@@ -262,7 +262,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     const slowest = v() * (ids.includes('lean') ? 1 - LEAN.part : 1), pool = [...poolFor(spot, ids, more), ...(ids.length || easy || scripted ? [] : fresh())].filter(p =>
       (p !== 'hammock+ducks' || v() >= DUCKLINGS.from) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));
     if (back < sprung && !ids.length) { const few = pool.filter(p => SPRINGS.with.includes(p as ObstacleId)); return few.length ? few : ['kerb']; } // band F: every hop is two
-    if (until - back < SPRINGED * v()) { const i = pool.indexOf('springs'); if (i >= 0) pool.splice(i, 1); }
+    for (let i = pool.length; i--;) { const p = pool[i]!; if (BAND_F.includes(idsOf(p)[0]!) && until - back < width(blockOf(p)) + (p === 'springs' ? SPRINGED : 1.2) * v()) pool.splice(i, 1); } // band F: what is long is not thought of where there is no room for it, or the street would be empty there
     const plain = pool.filter(p => !(ids.length || p.includes('+')) || !idsOf(p).some(id => o.kinder?.includes(id)) || firstTime(p)); // what has to stand alone does not come with a trick, or with something else
     if (plain.length && (ids.length || new Set(plain).size > 1)) return plain;
     return easy && new Set(pool).size < 2 ? [...pool, ...LATER.instead] : pool;

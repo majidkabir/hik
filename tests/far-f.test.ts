@@ -10,11 +10,11 @@ import { airTime, ownEvery, spotAt, walkSpeed } from '../src/core/physics';
 import { createRandom } from '../src/core/random';
 import { createProgress } from '../src/core/run';
 import type { Street } from '../src/core/street';
-import { buildStretch, type Stretch } from '../src/core/stretch';
+import { buildStretch, freshFrom, type Stretch } from '../src/core/stretch';
 import { speedAt } from '../src/core/belts';
 import { runs } from '../src/core/things';
 import { spits } from '../src/core/far-f';
-import { BAND, BAND_F, BODY, BUBBLE, CASTLE, FEATHER, FOUNTAIN, REVOLVE, SPRINGS, FRESH, FRESH_IDS, HARMLESS, HOUSE, LATER, NEW, PROOF, STEP, WALKWAY } from '../src/core/tuning';
+import { BAND, BAND_F, BODY, BUBBLE, CASTLE, FEATHER, FOUNTAIN, REVOLVE, SPRINGS, FRESH, FRESH_IDS, HARMLESS, HOUSE, KINDER, LATER, NEW, PROOF, STEP, WALKWAY } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
 
@@ -26,23 +26,22 @@ const empty = (dist = 2700, save = createProgress()): Game => { const g = emptyS
 /** Puts a thing `ahead` metres in front of his toes, and tells the street about it. */
 const lay = (g: Game, id: ObstacleId, ahead: number): Live => { const q = put(g, id, g.run.body.x + BODY.half + ahead), belt = beltOf(q), s = g.run.street.at(g.run.body.x); if (belt) (s.belts ??= []).push(belt); return q; };
 
-/** One stretch between two doors, `from` metres from home. met: a save that knows all of it; otherwise he has met everything but one of band F. */
-export function stretchAt(seed: number, from: number, met: boolean, first?: ObstacleId): { street: Street; s: Stretch } {
-  const ends = LATER.ends, spot = spotAt(from, ends, n => ([1, 2, 3, 4, 5] as const).map((_, i) => ((i + n + seed) % 5 + 1) as 1 | 2 | 3 | 4 | 5)), others = FRESH_IDS.filter(id => !BAND_F.includes(id)), near = BAND_F.filter(id => from + 60 > FRESH[id]!.from), soon = BAND_F.filter(id => from - 60 > FRESH[id]!.from - NEW.sooner), turn = [0, 1, 2].map(k => soon[(seed + k + Math.round(from / 50)) % soon.length]!), unmet = [first ?? near[(seed * 3 + Math.round(from / 10)) % near.length]!]; // one first meeting at a time, and there is room for it
-  // stood: so that those that are to be proved here are on offer
-  const work = buildStretch(spot, spot.from + HOUSE.landing, createRandom(seed * 977 + from), { firstRun: false, later: true, rows: true, nextBoo: 1e9, said: [], stood: met ? [...others, ...others, ...BAND_F.filter(id => !turn.includes(id))] : [...others, ...others, ...BAND_F], known: met ? FRESH_IDS : FRESH_IDS.filter(id => !unmet.includes(id)), kinder: met ? [] : unmet });
+/** One stretch between two doors, `from` metres from home, for the sake of `about`. met: a save that knows all of it, and `about` has stood least on this street; otherwise he has met everything but that. */
+export function stretchAt(seed: number, from: number, about: ObstacleId, met: boolean): { street: Street; s: Stretch } {
+  const spot = spotAt(from, LATER.ends, n => ([0, 1, 2, 3, 4]).map(i => ((i + n + seed) % 5 + 1) as 1 | 2 | 3 | 4 | 5)), rest = FRESH_IDS.filter(id => id !== about);
+  const work = buildStretch(spot, spot.from + HOUSE.landing, createRandom(seed * 977 + from), { firstRun: false, later: true, rows: true, nextBoo: 1e9, said: [], stood: [...rest, ...rest], known: met ? FRESH_IDS : rest, kinder: met ? [] : [about] });
   let made = work.next(); while (!made.done) made = work.next();
   const s = made.value;
   return { s, street: { head: LATER.head, spot: () => spot, at: () => s, prepare: () => {}, ready: () => true, speed: x => speedAt(s.belts ?? [], x, walkSpeed(x)), lean: () => 0, ground: () => 0 } };
 }
-/** All of them in which something of band F stands, on a street that does not lean there. Made once: they take a while. */
-const all: { street: Street; s: Stretch; name: string }[] = [];
+/** Of each of them, five stretches in which it stands for whoever knows it and five for whoever does not, on a street that does not lean. Made once: they take a while. */
+const all: { street: Street; s: Stretch; name: string }[] = [], STARTS = [2345, 2445, 2550, 2650, 2745, 2850, 3045, 3150, 3245, 3350];
 function stretches(): typeof all {
   if (all.length) return all;
-  for (let seed = 1; seed <= 20; seed++) for (const met of [true, false]) for (const at of [2545, 2645, 2750, 2850, 2860, 3045, 3250, 3350, 3360]) {
-    const { street, s } = stretchAt(seed, at, met); if (!s.zones.some(z => z.ids.includes('lean')) && s.things.some(t => BAND_F.includes(t.id))) all.push({ street, s, name: `seed ${seed}, ${s.from} m, ${met ? 'met' : 'new'}` });
+  for (const id of BAND_F) for (const met of [true, false]) {
+    const from = FRESH[id]!.from - (met ? NEW.sooner : 0), starts = STARTS.filter(x => x > from - 60);
+    for (let seed = 1, n = 0; seed <= 80 && n < 5; seed++) { const { street, s } = stretchAt(seed, starts[seed % Math.min(4, starts.length)]!, id, met); if (s.things.some(t => t.id === id) && !s.zones.some(z => z.ids.includes('lean'))) { n++; all.push({ street, s, name: `seed ${seed}, ${s.from} m, ${id}, ${met ? 'met' : 'new'}` }); } }
   }
-  for (let seed = 30, n = 0; seed < 90 && n < 3; seed++) { const { street, s } = stretchAt(seed, seed % 2 ? 2850 : 3350, false, 'springs'); if (s.things.some(t => t.id === 'springs') && !s.zones.some(z => z.ids.includes('lean'))) { n++; all.push({ street, s, name: `seed ${seed}, ${s.from} m, new` }); } } // they want 30 m of street to themselves, and seldom get it
   return all;
 }
 /** The touches of the way that was found, on the real game; one release may be early or late. As further.test.ts does it. */
@@ -71,15 +70,24 @@ describe('band F', () => {
   });
   it('is really there in the stretches that are proved: each of them, for whoever knows it and for whoever does not', () => {
     const seen = (id: ObstacleId, how: string): number => stretches().filter(({ s, name }) => name.endsWith(how) && s.things.some(t => t.id === id)).length;
-    for (const id of BAND_F) for (const how of ['met', 'new']) expect(seen(id, how), `${id}, ${how}`).toBeGreaterThan(0);
+    for (const id of BAND_F) for (const how of ['met', 'new']) expect(seen(id, how), `${id}, ${how}`).toBeGreaterThan(1);
     for (const { s, name } of stretches()) for (const t of s.things) if (BAND_F.includes(t.id)) expect(t.x, `${t.id}, ${name}`).toBeGreaterThanOrEqual(FRESH[t.id]!.from - (t.kinder ? 0 : NEW.sooner));
+  });
+  it('sooner than its distance for whoever has met it; and the first one that a save meets stands alone, with room before and after', () => {
+    for (const id of BAND_F) expect(freshFrom(id, [id])).toBe(FRESH[id]!.from - NEW.sooner);
+    expect(BAND_F.filter(id => stretches().some(({ s }) => s.things.some(t => t.id === id && t.x < FRESH[id]!.from))).length).toBeGreaterThan(BAND_F.length * 0.7);
+    let n = 0; for (const { street, s, name } of stretches()) s.things.forEach((t, i) => {
+      if (!t.kinder || !BAND_F.includes(t.id)) return; n++; const v = street.speed(t.x - 1), before = s.things[i - 1], after = s.things.slice(i + 1).find(q => q.id !== t.id);
+      expect(s.things.filter(q => q.id === t.id && q.kinder), name).toHaveLength(1); if (before) expect((t.x - before.x - before.w) / v, `${t.id}, ${name}, before`).toBeGreaterThan(KINDER.room * 0.95);
+      if (after && t.id !== 'band') expect((after.x - t.x - t.w) / walkSpeed(t.x), `${t.id}, ${name}, after`).toBeGreaterThan(KINDER.room * 0.95);
+    }); expect(n).toBeGreaterThan(20);
   });
   it('the way that was found is walked on the real game, and he does not fall', () => {
     for (const { street, s, name } of stretches()) { const fell = replay(street, s, s.ways[0]!); if (fell) expect.fail(`${name}: ${fell}`); }
   });
   it('and every release in it may be 0.04 s early or late', () => {
     const OFF = PROOF.margin - STEP;
-    for (const { street, s, name } of stretches().filter((_, i) => i % 3 === 0)) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (!f.own && f.lid === undefined) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off); if (fell) expect.fail(`${name}, release at ${f.hop.t.toFixed(2)} s, ${off.toFixed(2)}: ${fell}`); }
+    for (const { street, s, name } of stretches().filter((_, i) => i % 2 === 0)) for (let f: Foothold | undefined = s.ways[0]; f?.before; f = f.before) if (!f.own && f.lid === undefined) for (const off of [-OFF, OFF]) { const fell = replay(street, s, f, off); if (fell) expect.fail(`${name}, release at ${f.hop.t.toFixed(2)} s, ${off.toFixed(2)}: ${fell}`); }
   });
 });
 
@@ -167,10 +175,10 @@ describe('the marching band', () => {
   it('comes in a row of three towards him, each a hop of its own; the first time low, higher, high', () => {
     let rows = 0; const seen = new Set<string>();
     for (const { street, s, name } of stretches()) s.things.forEach((t, i) => {
-      if (t.id !== 'band' || s.things[i - 1]?.id === 'band') return; const row = s.things.slice(i, i + 3); rows++; seen.add(row.map(q => q.who).join());
-      expect(row.map(q => q.id), name).toEqual(['band', 'band', 'band']); for (const q of row) expect(q).toMatchObject(BAND[q.who!]);
+      if (t.id !== 'band' || s.things[i - 1]?.id === 'band') return; const row: typeof s.things = []; for (let k = i; s.things[k]?.id === 'band'; k++) row.push(s.things[k]!); rows++; seen.add(row.map(q => q.who).join());
+      expect(row.length, name).toBeGreaterThan(t.kinder ? 2 : 1); expect(row.length).toBeLessThan(4); for (const q of row) expect(q).toMatchObject(BAND[q.who!]);
       if (t.kinder) expect(row.map(q => q.who)).toEqual(['flute', 'drum', 'tuba']);
-      for (const k of [0, 1]) expect((row[k + 1]!.x - row[k]!.x - row[k]!.w) / street.speed(t.x), name).toBeGreaterThan(1.19);
+      for (let k = 0; k < row.length - 1; k++) expect((row[k + 1]!.x - row[k]!.x - row[k]!.w) / street.speed(t.x), name).toBeGreaterThan(1.19);
     });
     expect(rows).toBeGreaterThan(3); expect(seen.size).toBeGreaterThan(1);
   });

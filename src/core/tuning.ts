@@ -176,7 +176,7 @@ export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
 export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
-  | 'band+band+band' | 'bubble+bin' | 'walkway+bin'; // band F
+  | 'band+band' | 'band+band+band' | 'bubble+bin' | 'walkway+bin'; // band F
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
   2: ['bin', 'washing', 'bikes', 'hammock', 'lamp'],
@@ -187,7 +187,7 @@ export const POOL: Record<PlaceId, Pick[]> = {
 export const PAIR_GAP: Partial<Record<Pick, number>> = { 'lamp+barrier': 0.76, 'hammock+ducks': 0.4, 'cat+bin': 1.7, 'cat+cone': 1.7, 'dog+lamp': 0, 'bin+puddle': 0.4, 'pram+bin': 0.5, 'flowers+bin': 0.25,
   'bubble+bin': 0.7, 'walkway+bin': 0.6 /* band F: he sees it from the belt, and everything comes sooner */ }; // behind a cat: time for a small hop over it and a real one after. Behind a flower bed: the hop over the bin is thrown half a metre back in the air, or begins after the sneeze
 /** Band B: the same for what is more than a pair. Two letterboxes: his hat is in the post from the one to the other. */
-export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'band+band+band': [1.6, 1.6], 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
+export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'band+band+band': [1.6, 1.6], 'band+band': [1.6], 'letterbox+letterbox': [1.3], 'letterbox+cone+letterbox': [1.0, 0.7], 'letterbox+cone+cone+letterbox': [1.0, 0.95, 0.7] };
 
 /**
  * Version 1.4, further out: things that nobody meets on the first night. `from`: the first metre at which each may stand. Once a save has met one (Progress.met), it may stand `sooner` metres
@@ -231,7 +231,7 @@ export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   cure: { from: 1460, first: 'cure' },
   // band F
   bubble: { from: 2500, first: 'bubble', then: ['bubble+bin'] },
-  band: { from: 2550, first: 'band+band+band' },
+  band: { from: 2550, first: 'band+band+band', then: ['band+band'] },
   castle: { from: 2600, first: 'castle' },
   carpet: { from: 2650, first: 'carpet' },
   feather: { from: 2700, first: 'feather' },
@@ -438,7 +438,7 @@ export const REVOLVE = { turns: 1.6, lit: [0.55, 1.5] as const, back: 5, spins: 
  */
 export const SPRINGS = { lasts: 5, high: 0.45, with: ['kerb', 'bin', 'lamp', 'washing', 'undrawn', 'cone', 'barrier', 'crossout', 'ducks'] as ObstacleId[] };
 /**
- * A marching band that comes towards him in a row, at the jogger's pace: always three, far enough apart that each is a hop of its own. The flute is small (`flute`), the drum is as high as a bin, the tuba is as high as SIZE.band and wants a full hiccup.
+ * A marching band that comes towards him in a row, at the jogger's pace: three, or two where there is less room once he knows them, far enough apart that each is a hop of its own. The flute is small (`flute`), the drum is as high as a bin, the tuba is as high as SIZE.band and wants a full hiccup.
  * `before`: seconds of street in front of each, for its hold, and `after` a tuba so much more, because he comes down later. `rows`: the orders in which they come. The first time it is always the first of them: low, higher, high.
  */
 export const BAND = { flute: { w: 0.45, hi: 0.8 }, drum: { w: 0.7, hi: 1.1 }, tuba: { w: 0.8, hi: 1.5 }, before: { flute: 1.2, drum: 1.25, tuba: 1.55 }, after: 0.2, rows: [['flute', 'drum', 'tuba'], ['tuba', 'flute', 'drum'], ['flute', 'tuba', 'flute']] as BandPlayer[][] };

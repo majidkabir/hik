@@ -6,7 +6,7 @@ import { drawHik, HC, stand } from './hik';
 import { houseBody, restPose } from './house';
 import { circle, clamp, type Ctx, lerp, moved, noodle, type Pen, poly, S, seg, type Shape, smooth, spline } from './pen';
 import { BIRO, INK, isBiro, type Look, PAL } from './places';
-import { drawText } from './lettering';
+import { drawText, unturn } from './lettering';
 import type { Env } from './things';
 
 const PI = Math.PI, SKIN = ['#c98a5a', '#ffb48a', '#8a5a3a', '#e2a98c'], BONE = '#fff8ea';
@@ -24,7 +24,7 @@ function head(x: number, y: number, r: number, skin: string, eyes: 'dot' | 'wide
   dot(x + look * r * 0.2, y + r * 0.2, r * 0.17, '#e8663a'); const m = y + r * 0.56; if (mouth === 'o') P.fill(circle(x + look * r * 0.15, m, r * 0.18, r * 0.24), '#5c0a2c'); else if (mouth === 'puff') for (const d of [-0.86, 0.86]) O(x + d * r, y + r * 0.35, r * 0.36, '#ff9d8a', r * 0.32, W * 0.7); else P.line({ closed: false, p: [x - r * 0.3, m - (mouth === 'smile' ? r * 0.1 : 0), x, m + (mouth === 'smile' ? r * 0.12 : 0), x + r * 0.35, m - (mouth === 'smile' ? r * 0.16 : 0)] }, W * 0.8);
 }
 const tash = (x: number, y: number, k = 1): void => P.fill(moved(S('0,-2 8,-5 17,1 9,5 0,2 -9,5 -17,1 -8,-5 z'), x, y, 0, k), P.ink);
-function note(x: number, y: number, k = 1, col?: string): void { L('0,0 1,-26! 13,-20', x, y, W, col, 0, k); P.fill(moved(circle(-4, 1, 6, 4.6), x, y, 0, k), col ?? P.ink); }
+function note(x: number, y: number, k = 1, col?: string): void { unturn(P.ctx, x - 10 * k, x + 13 * k, () => { L('0,0 1,-26! 13,-20', x, y, W, col, 0, k); P.fill(moved(circle(-4, 1, 6, 4.6), x, y, 0, k), col ?? P.ink); }); }
 
 const DRAW: Record<SightId, (look: Look, a: At) => void> = {
   cat: (_, { t, z }) => { // walks along the wall. That jump? What jump
@@ -70,7 +70,7 @@ const DRAW: Record<SightId, (look: Look, a: At) => void> = {
     clip(-60, -262, 130, 136, () => { const y = -154; F('-28,40! -24,16 0,10 24,16 28,40! z', '#2742e8', 10, y); head(10, y - 6, 19, SKIN[1], wet && z < 2.4 ? 'wide' : 'shut', wet ? -0.2 : 0, 'flat'); L('-12,-20 -14,-28 -6,-22 -2,-31 4,-22 10,-29 13,-20', 10, y - 2, W); if (wet && z > 0.9) { const g = smooth((z - 0.9) / 0.5); L(`0,0 -3,${-14 * g} 0,${-30 * g}`, 10, y - 24, W * 1.3, '#2f8f4e'); if (g > 0.5) { O(10, y - 26 - 30 * g, 9 * g, '#ffd400'); dot(10, y - 26 - 30 * g, 3.4 * g, '#ff7a00'); } } }); sill(-56, -126, 112); void d; // it has taken
   },
   clock: (look, { t, z }) => { // half past something
-    B(-46, -350, 92, 350, PAL[look].wall[2]); P.shape(poly([-58, -346, 0, -470, 58, -346]), PAL[look].roof[1], W * 1.2); L('0,-470 0,-492'); L('-9,-484 9,-484'); O(0, -282, 38, '#fff'); for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; P.line({ closed: false, p: [Math.cos(a) * 29, -282 + Math.sin(a) * 29, Math.cos(a) * 31, -282 + Math.sin(a) * 31, Math.cos(a) * 34, -282 + Math.sin(a) * 34] }, W * 0.7); } const go = z < 0 ? 0 : smooth(z / 2.6) * PI * 26, a = -0.6 + go, b = 1.9 + go / 12; for (const [an, l, w] of [[a, 28, 1.2], [b, 18, 1.7]]) P.line({ closed: false, p: [0, -282, Math.cos(an) * l * 0.5, -282 + Math.sin(an) * l * 0.5, Math.cos(an) * l, -282 + Math.sin(an) * l] }, W * w); const s = z >= 0 && z < 3 ? Math.sin(z * 15) * 0.6 : Math.sin(t) * 0.04; B(-26, -224, 52, 66, PAL[look].dark); on(() => { P.ctx.translate(0, -220); P.ctx.rotate(s); F('-7,0! -10,30 -20,44! 20,44! 10,30 7,0! z', '#ffd400'); dot(0, 50, 6); }); if (z >= 0 && z < 3) { const n = Math.min(13, 1 + Math.floor(z * 5)); for (const d of [-1, 1]) L('0,-8 6,0 0,8', d * (54 + 10 * Math.abs(s)), -192, W * 1.4, undefined, d < 0 ? PI : 0); drawText(P.ctx, String(n), 66, -312, 30 + n * 2.4, { weight: 0.17, color: P.ink, seed: n, halo: '#fff' }); }
+    B(-46, -350, 92, 350, PAL[look].wall[2]); P.shape(poly([-58, -346, 0, -470, 58, -346]), PAL[look].roof[1], W * 1.2); L('0,-470 0,-492'); L('-9,-484 9,-484'); O(0, -282, 38, '#fff'); unturn(P.ctx, 0, 0, () => { for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; P.line({ closed: false, p: [Math.cos(a) * 29, -282 + Math.sin(a) * 29, Math.cos(a) * 31, -282 + Math.sin(a) * 31, Math.cos(a) * 34, -282 + Math.sin(a) * 34] }, W * 0.7); } const go = z < 0 ? 0 : smooth(z / 2.6) * PI * 26, a = -0.6 + go, b = 1.9 + go / 12; for (const [an, l, w] of [[a, 28, 1.2], [b, 18, 1.7]]) P.line({ closed: false, p: [0, -282, Math.cos(an) * l * 0.5, -282 + Math.sin(an) * l * 0.5, Math.cos(an) * l, -282 + Math.sin(an) * l] }, W * w); }); const s = z >= 0 && z < 3 ? Math.sin(z * 15) * 0.6 : Math.sin(t) * 0.04; B(-26, -224, 52, 66, PAL[look].dark); on(() => { P.ctx.translate(0, -220); P.ctx.rotate(s); F('-7,0! -10,30 -20,44! 20,44! 10,30 7,0! z', '#ffd400'); dot(0, 50, 6); }); if (z >= 0 && z < 3) { const n = Math.min(13, 1 + Math.floor(z * 5)); for (const d of [-1, 1]) L('0,-8 6,0 0,8', d * (54 + 10 * Math.abs(s)), -192, W * 1.4, undefined, d < 0 ? PI : 0); drawText(P.ctx, String(n), 66, -312, 30 + n * 2.4, { weight: 0.17, color: P.ink, seed: n, halo: '#fff' }); }
   },
   snail: (_, { t, z }) => { // overtakes a parked bicycle, and then itself
     on(() => { P.ctx.translate(46, -96); for (const x of [-24, 26]) P.line(circle(x, -20, 20), W * 1.1); P.line(poly([-24, -20, -6, -46, 18, -46, 2, -20, -6, -46], false), W * 1.6, '#2742e8'); L('26,-20 18,-54 8,-58', 0, 0, W * 1.5); L('-10,-52 4,-52', 0, 0, W * 2); });

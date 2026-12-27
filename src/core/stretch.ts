@@ -263,13 +263,11 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     const [name] = Object.keys(PHRASES).filter(sayable).sort((a, b) => PHRASES[b]!.hard - PHRASES[a]!.hard);
     return name === undefined ? undefined : phraseOf(name);
   }
-  let introduced = false; // the last thing chosen was a first meeting
   /** One thing, or a sentence. Once in a stretch it may be a row. */
   function choose(ids: TrickId[]): Pick | Block {
     if (ids.length) return pickOther(ids);
-    const due = easy || scripted ? undefined : FRESH_IDS.find(id => o.kinder?.includes(id) && back >= freshFrom(id, o.known) && offered(ids).includes(firstOf(id))); // version 1.5: what he has come far enough to meet for the first time comes next, before anything else is thought of; and after it something that he knows
-    if (due && !introduced && !follows(last, firstOf(due))) { introduced = true; return firstOf(due); }
-    introduced = false;
+    const due = easy || scripted ? undefined : FRESH_IDS.find(id => o.kinder?.includes(id) && back >= freshFrom(id, o.known) && offered(ids).includes(firstOf(id))); // version 1.5: what he has come far enough to meet for the first time comes next, before anything else is thought of
+    if (due && !follows(last, firstOf(due))) return firstOf(due);
     if (horse && tail !== 'crossout' && offered(ids).includes('crossout')) { horse = false; return 'crossout'; }
     if (!rowed && back > ROW.from && tail !== rowId && r() < (o.evening?.phrase === 'row' ? 1 : ROW.chance)) { rowed = true; return 'row'; }
     const favourite = o.evening?.phrase;

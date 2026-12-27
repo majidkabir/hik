@@ -1,0 +1,79 @@
+// The further things, by id: how to draw each, and states to look at (further.html shows them all).
+import type { Base, Ctx } from './kit';
+import * as mattress from './mattress';
+import * as football from './football';
+import * as puddle from './puddle';
+import * as cyclist from './cyclist';
+import * as yawn from './yawn';
+import * as hose from './hose';
+import * as parrot from './parrot';
+import * as cement from './cement';
+import * as newspaper from './newspaper';
+import * as gate from './gate';
+import * as pram from './pram';
+import * as trolley from './trolley';
+import * as crossing from './crossing';
+import * as seesaw from './seesaw';
+import * as flowers from './flowers';
+import * as sofa from './sofa';
+import * as lead from './lead';
+import * as watchman from './watchman';
+import * as squeak from './squeak';
+import * as mower from './mower';
+import * as letterbox from './letterbox';
+import * as leaves from './leaves';
+import * as kite from './kite';
+import * as cure from './cure';
+import * as trampoline from './trampoline';
+import * as alarm from './alarm';
+import * as boom from './boom';
+import * as beachball from './beachball';
+import { cone, jogger } from '../things';
+import type { ObstacleView } from '../../contract';
+import { start } from './kit';
+
+export interface Demo<S extends Base> { name: string; s: S; w?: number; x?: number; up?: number; key?: boolean } // key: one of the two or three states shown at phone size. up: metres of air it needs above the pavement (2.2). w: metres of street it needs to the right of its origin (2.4), x: metres of room to the left (0.5)
+export interface Thing { draw: (ctx: Ctx, s: Base) => void; demos: Demo<Base>[] }
+const thing = <S extends Base>(draw: (ctx: Ctx, s: S) => void, demos: Demo<S>[]): Thing => ({ draw: draw as (ctx: Ctx, s: Base) => void, demos });
+
+export const THINGS: Record<string, Thing> = {
+  mattress: thing(mattress.draw, [{ name: 'asleep', s: { t: 0.7 }, key: true }, { name: 'he lies in it', s: { t: 0.7, dent: 1, dentX: 0.9 } }, { name: 'squash 0.95', s: { t: 0.7, squash: 0.95 }, key: true }, { name: 'squash 0.7', s: { t: 0.7, squash: 0.7 } }, { name: 'squash 0.3', s: { t: 0.7, squash: 0.3 } }]),
+  football: thing(football.draw, [{ name: 'rolls it', s: { t: 0.7 }, w: 1.2 }, { name: 'tell: wind 1', s: { t: 0.7, wind: 1 }, w: 1.2, key: true }, { name: 'kicked', s: { t: 0.7, wind: -1, ball: { x: -1.2, y: 1.35 }, spin: 1 }, x: 1.9, w: 1.2, key: true }, { name: 'headed: cheer', s: { t: 0.74, wind: 0, mood: 'cheer', ball: { x: -0.5, y: 1.9 }, back: true, spin: 2 }, x: 1.5, w: 1.2 }, { name: 'past: aw', s: { t: 0.7, mood: 'aw', ball: { x: -1.6, y: 0.4 }, spin: 3 }, x: 2.1, w: 1.2 }]),
+  puddle: thing(puddle.draw, [{ name: 'idle', s: { t: 0.7 }, w: 1.7, key: true }, { name: 'wink', s: { t: 0.55 }, w: 1.7 }, { name: 'splash 0.8', s: { t: 0.7, splash: 0.8 }, w: 1.7 }, { name: 'splash 0.4, slide', s: { t: 0.7, splash: 0.4, slide: 0.6 }, w: 3.1, key: true }, { name: 'slid', s: { t: 0.7, slide: 1 }, w: 3.1 }]),
+  cyclist: thing(cyclist.draw, [{ name: 'rides', s: { t: 0.7 } }, { name: 'tell: bell', s: { t: 0.72, bell: 1 }, key: true }, { name: 'passes, waves', s: { t: 0.8, wave: 1 } }, { name: 'he jumped: wobble', s: { t: 0.77, wobble: 1 }, key: true }, { name: 'night lamp', s: { t: 0.9, lamp: true, bell: 0.6 }, w: 2.6 }]),
+  yawn: thing(yawn.draw, [{ name: 'sleepy', s: { t: 0.2 }, w: 1 }, { name: 'nods off', s: { t: 1.7 }, w: 1 }, { name: 'tell: breath in', s: { t: 0.7, yawn: 0.25 }, w: 1, key: true }, { name: 'the yawn', s: { t: 0.7, yawn: 0.6, caught: 0.5, reach: 1.6 }, x: 2, w: 1, key: true }, { name: 'shuts', s: { t: 0.7, yawn: 0.95, caught: 1, reach: 1.6 }, x: 2, w: 1 }]),
+  hose: thing(hose.draw, [{ name: 'flat', s: { t: 0.7 }, w: 3, key: true }, { name: 'tell: twitch', s: { t: 0.7, twitch: 1 }, w: 3, key: true }, { name: 'tight 0.5', s: { t: 0.7, twitch: 1, tight: 0.5 }, w: 3 }, { name: 'tight', s: { t: 0.72, tight: 1 }, w: 3, key: true }]),
+  parrot: thing(parrot.draw, [{ name: 'quiet', s: { t: 0.7 }, w: 1.4, up: 3.1 }, { name: 'says it', s: { t: 0.72, says: 'Morning!', speak: 0.4 }, x: 2.4, w: 1.4, up: 3.1, key: true }, { name: 'pleased', s: { t: 0.7, says: 'Morning!', speak: 0.9 }, w: 1.4, up: 3.1 }]),
+  cement: thing(cement.draw, [{ name: 'fresh', s: { t: 0.7 }, w: 2.3, key: true }, { name: 'blup', s: { t: 1.5 }, w: 2.3 }, { name: 'he wades', s: { t: 0.7, prints: [0.5, 0.85], wade: 1.2 }, w: 2.3 }, { name: 'next walk: prints', s: { t: 0.7, prints: [0.5, 0.85, 1.2, 1.55, 0.3, 1.05] }, w: 2.3, key: true }]),
+  newspaper: thing(newspaper.draw, [{ name: 'fly', s: { t: 0.7 }, x: 0.6, w: 1.4, key: true }, { name: 'fly, wings down', s: { t: 0.84 }, x: 0.6, w: 1.4 }, { name: 'on his face', s: { t: 0.7, mode: 'face' }, x: 0.6, w: 0.7, key: true }, { name: 'blow 1', s: { t: 0.7, mode: 'face', blow: 1 }, x: 0.6, w: 0.7 }, { name: 'off 0.4', s: { t: 0.7, mode: 'off', off: 0.4 }, x: 1.8, w: 0.5 }]),
+  gate: thing(gate.draw, [{ name: 'shut, listening', s: { t: 0.7 }, x: 0.9, w: 1.5, up: 2.9, key: true }, { name: 'hears', s: { t: 0.7, hear: 0.5 }, x: 1.5, w: 1.5, up: 2.9, key: true }, { name: 'too small', s: { t: 0.7, deaf: 1 }, x: 0.9, w: 1.5, up: 2.9 }, { name: 'open 0.5', s: { t: 0.7, open: 0.5 }, x: 0.9, w: 1.5, up: 2.9 }, { name: 'open', s: { t: 0.7, open: 1 }, x: 0.9, w: 1.5, up: 2.9, key: true }]),
+  pram: thing(pram.draw, [{ name: 'asleep', s: { t: 0.7 }, w: 1.4, key: true }, { name: 'stirs', s: { t: 0.7, stir: 1 }, w: 1.4 }, { name: 'awake 0.5', s: { t: 0.7, awake: 0.5 }, x: 0.8, w: 1.4 }, { name: 'awake', s: { t: 0.72, awake: 1 }, x: 0.8, w: 1.4, key: true }]),
+  trolley: thing(trolley.draw, [{ name: 'left there', s: { t: 0.7 }, w: 1.3, key: true }, { name: 'bad wheel', s: { t: 1.35 }, w: 1.3 }, { name: 'rolls', s: { t: 0.7, ride: true, roll: 2 }, x: 1, w: 1.3, key: true }, { name: 'tip 0.6', s: { t: 0.7, tip: 0.6 }, w: 1.6 }, { name: 'tip 1', s: { t: 0.7, tip: 1 }, w: 1.6 }]),
+  crossing: thing(crossing.draw, [{ name: 'green', s: { t: 0.7 }, w: 2.4, up: 2.8, key: true }, { name: 'tell: flashes', s: { t: 0.74, change: 0.5 }, w: 2.4, up: 2.8 }, { name: 'red, lamps', s: { t: 0.7, light: 'red', car: 0.2 }, w: 2.4, up: 2.8, key: true }, { name: 'red, car out', s: { t: 0.7, light: 'red', car: 1 }, w: 2.4, up: 2.8, key: true }]),
+  seesaw: thing(withLoad, [{ name: 'waits, a cone on it', s: { t: 0.7, tilt: 1 }, w: 2.8, key: true }, { name: 'going over', s: { t: 0.7, tilt: 0, fling: 0.3 }, w: 2.8 }, { name: 'landed: flung', s: { t: 0.7, tilt: -1, fling: 0.6 }, w: 2.8, key: true }]),
+  flowers: thing(flowers.draw, [{ name: 'sway', s: { t: 0.7 }, w: 1.9, key: true }, { name: 'tell: lean and shake', s: { t: 0.72, puff: 0.25 }, x: 1.9, w: 1.9, key: true }, { name: 'the cloud', s: { t: 0.7, puff: 0.7 }, x: 1.9, w: 1.9 }, { name: 'blown 0.8', s: { t: 0.7, blown: 0.8 }, w: 2.6, key: true }]),
+  sofa: thing(sofa.draw, [{ name: 'they carry it', s: { t: 0.7 }, w: 2.9, key: true }, { name: 'a step on', s: { t: 0.92 }, w: 2.9 }, { name: 'he landed: load 0.5', s: { t: 0.7, load: 0.5 }, w: 2.9 }, { name: 'carried: load 1', s: { t: 0.75, load: 1 }, w: 2.9, key: true }]),
+  lead: thing(withJogger, [{ name: 'slack', s: { t: 0.7 }, w: 2.5, key: true }, { name: 'tug', s: { t: 0.75, tug: 1 }, w: 2.5, key: true }, { name: 'he went over: glad', s: { t: 0.72, glad: 1 }, w: 2.5 }]),
+  watchman: thing(watchman.draw, [{ name: 'asleep', s: { t: 0.7 }, w: 2.3, key: true }, { name: 'tell: wakes', s: { t: 0.7, wake: 1 }, w: 2.3 }, { name: 'lift 0.5', s: { t: 0.7, wake: 1, lift: 0.5 }, w: 2.3 }, { name: 'lifted: duck', s: { t: 0.72, lift: 1 }, w: 2.3, key: true }]),
+  squeak: thing(squeak.draw, [{ name: 'the parcel', s: { t: 0.2 }, w: 0.9, key: true }, { name: 'it squeaks', s: { t: 0.6 }, w: 0.9 }, { name: 'open 0.5', s: { t: 0.7, open: 0.5 }, w: 0.9 }, { name: 'open', s: { t: 0.7, open: 1 }, w: 0.9, key: true }, { name: 'worn', s: { t: 0.7, worn: true }, w: 0.6 }, { name: 'worn, squeak', s: { t: 0.7, worn: true, squeak: 0.5 }, w: 0.6, key: true }]),
+  mower: thing(mower.draw, [{ name: 'on the grass', s: { t: 0.7 }, w: 1.3, key: true }, { name: 'tell: blink', s: { t: 0.7, blink: 1 }, w: 1.3, key: true }, { name: 'out 0.5', s: { t: 0.7, out: 0.5, blink: 1 }, w: 1.3 }, { name: 'on the pavement', s: { t: 0.7, out: 1 }, w: 1.3, key: true }, { name: 'back in', s: { t: 0.7, out: 0.6, back: true }, w: 1.3 }]),
+  letterbox: thing(letterbox.draw, [{ name: 'watches his hat', s: { t: 0.7 }, w: 0.8, x: 0.8 }, { name: 'tell: licks', s: { t: 0.7, want: 1 }, w: 0.8, x: 0.8, key: true }, { name: 'eat 0.35', s: { t: 0.7, eat: 0.35 }, w: 0.8, x: 0.9, key: true }, { name: 'swallow', s: { t: 0.7, eat: 0.8 }, w: 0.8, x: 0.8 }, { name: 'full', s: { t: 0.7, full: true }, w: 0.8, x: 0.8 }, { name: 'the next one gives', s: { t: 0.7, give: 0.55 }, w: 0.8, x: 0.9, key: true }]),
+  leaves: thing(leaves.draw, [{ name: 'heaped', s: { t: 0.7 }, w: 1.7, key: true }, { name: 'a leaf lets go', s: { t: 1.6 }, w: 1.7 }, { name: 'burst 0.8', s: { t: 0.7, burst: 0.8 }, x: 1, w: 2.4, key: true }, { name: 'burst 0.4', s: { t: 0.7, burst: 0.4 }, x: 1.4, w: 2.8, up: 2.6 }, { name: 'empty', s: { t: 0.7, empty: true }, w: 1.7 }]),
+  kite: thing(kite.draw, [{ name: 'slack', s: { t: 0.7 }, w: 3.9, up: 3.3, key: true }, { name: 'gust', s: { t: 0.72, gust: 1 }, w: 3.9, up: 3.3, key: true }]),
+  cure: thing(cure.draw, [{ name: 'rocks on his heels', s: { t: 0.7 }, w: 1, x: 0.5 }, { name: 'tell: ahem', s: { t: 0.7, talk: 0.25 }, w: 1, x: 0.6, up: 2.5, key: true }, { name: 'breath', s: { t: 0.7, talk: 0.6, advice: 'breath' }, w: 1, x: 1.4, up: 2.6, key: true }, { name: 'water, with words', s: { t: 0.74, talk: 0.6, advice: 'water', says: 'Upside down!' }, w: 1, x: 2.1, up: 2.8 }, { name: 'fright', s: { t: 0.7, talk: 0.6, advice: 'fright' }, w: 1, x: 1.4, up: 2.6 }, { name: 'sugar', s: { t: 0.7, talk: 0.6, advice: 'sugar' }, w: 1, x: 1.4, up: 2.6 }, { name: 'headstand', s: { t: 0.7, talk: 0.6, advice: 'headstand' }, w: 1, x: 1.4, up: 2.6 }, { name: 'he did it', s: { t: 0.7, verdict: 'did' }, w: 1, x: 0.6 }, { name: 'he did not', s: { t: 0.7, verdict: 'didnt' }, w: 1, x: 0.5, key: true }]),
+  trampoline: thing(trampoline.draw, [{ name: 'the ball shows it', s: { t: 0.35, shed: true }, w: 4, up: 2.6, key: true }, { name: 'ball down', s: { t: 1.1 }, w: 1.9 }, { name: 'press 1', s: { t: 0.7, press: 1 }, w: 1.9, key: true }, { name: 'squash 0.6: thrown', s: { t: 0.7, squash: 0.6, shed: true }, w: 4, up: 2.9, key: true }]),
+  alarm: thing(alarm.draw, [{ name: 'asleep, armed', s: { t: 0.35 }, w: 2.6, key: true }, { name: 'alarm', s: { t: 0.7, alarm: 1 }, w: 2.6, x: 0.7, key: true }, { name: 'alarm, other lamp', s: { t: 0.87, alarm: 1 }, w: 2.6, x: 0.7 }, { name: 'ashamed', s: { t: 0.7, shame: 1 }, w: 2.6 }]),
+  boom: thing(boom.draw, [{ name: 'down: duck', s: { t: 0.7 }, w: 2.9, x: 0.7, key: true }, { name: 'going up 0.5', s: { t: 0.7, up: 0.5 }, w: 2.9, x: 0.7, up: 2.6 }, { name: 'up', s: { t: 0.7, up: 1 }, w: 2.9, x: 0.7, up: 3, key: true }, { name: 'tell: warn', s: { t: 0.72, up: 1, warn: 1 }, w: 2.9, x: 0.7, up: 3, key: true }]),
+  beachball: thing(beachball.draw, [{ name: 'high', s: { t: 0.7, y: 1.5, spin: 0.4, trail: [{ x: 0.9, y: 1.5 }, { x: 1.25, y: 1.15 }, { x: 1.5, y: 0.7 }] }, w: 1.8, up: 2.6, key: true }, { name: 'lands', s: { t: 0.7, y: 0, land: 0.5, spin: 1.5 }, w: 1.2 }, { name: 'low', s: { t: 0.7, y: 0.25, spin: 2.2, trail: [{ x: 0.85, y: 0.5 }, { x: 1.1, y: 0.38 }] }, w: 1.5, key: true }]),
+};
+// for the picture board only: the seesaw with a cone on its far end, as the game will stand one there
+function withLoad(ctx: Ctx, s: seesaw.SeesawState): void {
+  seesaw.draw(ctx, s); if ((s.fling ?? 0) > 0.5) return;
+  const at = seesaw.seatOf(s, 'far'), k = start(ctx, s, 5), fl = s.fling ?? 0; ctx.translate(at.x * 100, -at.y * 100 - fl * 90); ctx.rotate(at.rot); ctx.translate(-25, 0);
+  cone(k.p, { act: fl ? 1 : 0, t: s.t, y: fl ? 1 : 0 }, { lw: k.w, t: s.t, step: 0, calm: k.calm, night: 1, hikDx: 1, tr: (x) => x, ink: k.p.ink, biro: false }, false); k.end();
+}
+function withJogger(ctx: Ctx, s: lead.LeadState): void {
+  lead.draw(ctx, s);
+  const k = start(ctx, s, 9), o: ObstacleView = { key: 1, id: 'jogger', x: 0, w: 0.5, lo: 0, hi: 1.25, t: s.t, act: 0 }; ctx.translate((s.gap ?? 1.6) * 100, 0);
+  jogger(k.p, o, { lw: k.w, t: s.t, step: 0, calm: k.calm, night: 1, hikDx: 1, tr: (x) => x, ink: k.p.ink, biro: false }); k.end();
+}

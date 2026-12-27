@@ -244,6 +244,7 @@ function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHo
   if (from.land >= now.from - edge) { // he is still in the air from the last one, and it was checked against everything near
     const { lid, hop } = from, since = lid ?? before(from).land, hics = lid === undefined ? before(from).hics : from.hics;
     if (!early(from).every(e => hopPasses(pace, near, since, from.press, shifted(hop, e), lid === undefined ? [...hics, hop.t + e] : hics))) return out;
+    if (now.thing.id === 'bucket' && !early(from).every(e => passes(pace, now, shifted(hop, e), still, hics, near))) return out; // band C: it is long, and it is still coming when he has landed under it
     if (landedOn(now.thing)) {
       const at = comesDown(now, hop);
       return at !== undefined && early(from).every(e => comesDown(now, shifted(hop, e)) !== undefined) ? [thrown(from, at, now.thing)] : out;

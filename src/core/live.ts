@@ -4,7 +4,7 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, type Thing } from './things';
 import { sitting, spraying } from './way';
-import { DOG, PIGEONS, SKATE, SPRINKLER } from './tuning';
+import { DOG, GATE, PIGEONS, SKATE, SPRINKLER } from './tuning';
 import { ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
@@ -31,6 +31,8 @@ export interface Live extends Thing {
   lay?: number;           // and where it lay
   sat?: number;           // and since it sat down again
   flat?: number;          // what the cat knocked over: seconds since
+  heard?: number;         // band B, a gate: seconds since a hic that it could hear
+  deaf?: number;          // and since one that was too small for it
 }
 /** Section 18: the street puts up with less, the further from home he is. */
 export function patience(x: number): number {
@@ -51,6 +53,10 @@ export function hear(q: Live, front: number, emit: Emit, height: number): void {
   if (q.id === 'bikes' && ahead < BIKES.hears && ahead > -q.w) q.caught = 0;
   if (q.id === 'pigeons' && ahead < PIGEONS.hears && ahead > -q.w) { q.off = 0; q.harmless = true; emit({ type: 'pigeons', hat: false }); } // any hic at all
   if (q.id === 'cat' && isLoud(height) && ahead > 0 && ahead < CAT.hears) scare(q, emit); // it was never his cat
+  if (q.id === 'gate' && ahead > 0 && ahead < GATE.hears) { // it listens. Only a loud one will do
+    q.heard = 0;
+    if (isLoud(height)) { q.caught = 0; emit({ type: 'gateOpen' }); } else { q.deaf = 0; emit({ type: 'gateDeaf' }); }
+  }
   if (q.asleep && ahead < BIN_SITS.hears && ahead > 0) q.caught = 0;
   if (q.id === 'cone' && !q.row && ahead < CONE.hears && ahead > 0) { q.caught = 0; emit({ type: 'coneCaught' }); }
 }
@@ -132,6 +138,13 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       break;
     }
     case 'pigeons': if (q.off !== undefined) q.off += STEP; break;
+    case 'gate': // once it has heard a loud one it swings open, and from then on it is nothing but a picture
+      if (q.heard !== undefined) q.heard += STEP;
+      if (q.deaf !== undefined) q.deaf += STEP;
+      if (q.caught === undefined) break;
+      q.caught += STEP; q.act = clamp(q.caught / GATE.opens);
+      if (q.caught >= GATE.opens) q.harmless = true;
+      break;
     case 'dog': // it barks once, when he is so near. What that does to him is his business (step.ts, and marks.ts for the x)
       if (q.caught !== undefined) q.caught += STEP; else if (!q.away && ahead <= DOG.barks) { q.caught = 0; q.harmless = true; }
       q.act = q.caught === undefined ? 0 : Math.max(0, 1 - q.caught / DOG.shows);
@@ -193,7 +206,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.harmless || q.away) return Infinity;
+  if (hangs(q) || isPit(q) || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'gate' || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

@@ -3,7 +3,7 @@ import type { ObstacleId } from '../contract';
 import { airTime, hicHeight } from './physics';
 import { hangs, isPit } from './things';
 import { streetWidth } from './camera';
-import { BODY, CAMERA, COMING, DOG, GAP, HIC, JOGGER, PIGEONS, WASHING_KERB, type Size } from './tuning';
+import { BODY, CAMERA, COMING, DOG, GAP, GATE, HIC, JOGGER, PIGEONS, WASHING_KERB, type Size } from './tuning';
 
 const WIDE = BODY.half * 2;
 const closing = (id: ObstacleId, v: number): number => (id === 'jogger' ? v + JOGGER.speed : v);
@@ -18,7 +18,7 @@ export function releaseWindow(id: ObstacleId, s: Size, hold: number, v: number):
 }
 /** The same with the best hold there is. Always enough for what hangs, or falls over by itself. */
 export function bestWindow(id: ObstacleId, s: Size, v: number): number {
-  return hangs(s) || id === 'bikes' || id === 'pigeons' || id === 'dog' ? Infinity : releaseWindow(id, s, HIC.full, v);
+  return hangs(s) || id === 'bikes' || id === 'pigeons' || id === 'dog' || id === 'gate' ? Infinity : releaseWindow(id, s, HIC.full, v);
 }
 export function shortestHold(id: ObstacleId, s: Size, v: number): number {
   for (let t = HIC.tap; t < HIC.full; t += 0.01) if (releaseWindow(id, s, t, v) >= GAP.window) return t;
@@ -31,6 +31,7 @@ export function exitTime(id: ObstacleId, s: Size, v: number): number {
   if (id === 'bikes') return GAP.bikesExit;
   if (id === 'pigeons') return PIGEONS.exit;
   if (id === 'dog') return DOG.exit;
+  if (id === 'gate') return GATE.exit;
   if (id === 'washing') return GAP.washingExit;
   if (hangs(s)) return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare));
   return Math.max(0, airTime(HIC.high) - rise(HIC.high, s) - s.w / closing(id, v));
@@ -39,6 +40,7 @@ export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId
   if (id === 'bikes') return GAP.bikesEntry;
   if (id === 'pigeons') return PIGEONS.entry;
   if (id === 'dog') return DOG.entry + DOG.barks / v;
+  if (id === 'gate') return GATE.entry;
   if (id === 'washing') return GAP.washingEntry + WASHING_KERB / v;
   if (hangs(s)) return GAP.hangEntry;
   const hold = shortestHold(id, s, v);
@@ -51,6 +53,8 @@ export function slackAt(x: number, part = 0.25): number {
 }
 /** Seconds between first knowing about a thing and the last moment to touch. */
 export function timeToDecide(id: ObstacleId, s: Size, x: number, v: number): number {
-  const seen = (streetWidth(x) * (1 - CAMERA.hik) - BODY.half) / closing(id, v), hold = shortestHold(id, s, v);
+  const seen = (streetWidth(x) * (1 - CAMERA.hik) - BODY.half) / closing(id, v);
+  if (id === 'gate') return seen + COMING.notice.gate! - GATE.hold - GATE.opens; // the last moment for a hold that is loud enough, and early enough
+  const hold = shortestHold(id, s, v);
   return seen + (COMING.notice[id] ?? 0) - hold - rise(hicHeight(hold), s);
 }

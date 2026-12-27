@@ -6,7 +6,7 @@ import { fallKind, type Live } from './live';
 import { clamp, upSpeed } from './physics';
 import { pickOne } from './random';
 import { getToKnow, say, type Progress, type Run, type Session } from './run';
-import { FALL, GAP, HIC, KIND, NEARLY, SANDWICH, SLIP, STEP, TEXT } from './tuning';
+import { FALL, FRESH, GAP, HIC, KIND, NEARLY, SANDWICH, SLIP, STEP, TEXT } from './tuning';
 
 /** Tricks that have an excuse of their own. */
 const EXCUSED: readonly TrickId[] = ['oneEye', 'dejaVu', 'words', 'lean'];
@@ -56,7 +56,7 @@ function chooseExcuse(run: Run, s: Session, q: Live): string {
   const special = run.body.slipped ? 'slipped' : trick;
   if (special && (!seen.includes(special) || s.random() < FALL.excuseAgain)) return special;
   const id = run.t - run.tripped < GAP.stumbled ? 'kerb' : q.id; // it was really the kerb
-  const lines = [`${id}.1`, `${id}.2`], fresh = lines.filter(id => !seen.includes(id));
+  const lines = Array.from({ length: FRESH[id]?.excuses ?? 2 }, (_, i) => `${id}.${i + 1}`), fresh = lines.filter(id => !seen.includes(id));
   return pickOne(s.random, fresh.length ? fresh : lines);
 }
 

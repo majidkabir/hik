@@ -1,9 +1,9 @@
 // Searches for a way through. The generator uses it to test every street it makes, and the bot uses it to play.
 // Because walking never changes speed, a plan is only: when does he leave the ground, and how high.
-import { airTime, clamp, hicHeight, hopY, lerp, ownEvery } from './physics';
+import { airTime, clamp, hicHeight, hopY, isLoud, lerp, ownEvery } from './physics';
 import type { Pace } from './pace';
 import { hangs, isPit, type Thing } from './things';
-import { BIKES, BIN_SITS, BODY, CONE, DOG, HIC, JOGGER, LID, PROOF, SPRINKLER, STEP } from './tuning';
+import { BIKES, BIN_SITS, BODY, CONE, DOG, GATE, HIC, JOGGER, LID, PROOF, SPRINKLER, STEP } from './tuning';
 
 /** One hop: he leaves the ground at t. */
 export interface Hop { t: number; hold: number; height: number }
@@ -50,6 +50,17 @@ const heard = (pace: Pace, thing: Thing, t: number, within: number): boolean => 
   const front = pace.xAt(t) + BODY.half;
   return front > thing.x - within && front < thing.x;
 };
+/** The foothold that is being looked at, with the way that led there: for things that care how loud a hic was, and not only when it came. */
+let chain: Foothold | undefined;
+/**
+ * How high the hic at t threw him, at the least and at the most. The hop that is being tried is known exactly, because whoever tries it tries it early and late as well.
+ * One from earlier on the way may have been let go `PROOF.margin` early or late. His own, and what a lid threw out of him, are small.
+ */
+function heights(t: number, hop?: Hop): [least: number, most: number] {
+  if (hop && Math.abs(hop.t - t) < 1e-6) return [hop.height, hop.height];
+  for (let f = chain; f; f = f.before) if (Math.abs(f.hop.t - t) <= PROOF.margin + 1e-6) return f.own || f.lid !== undefined || !f.hop.hold ? [HIC.low, HIC.low] : [hicHeight(f.hop.hold - PROOF.margin), hicHeight(f.hop.hold + PROOF.margin)];
+  return [HIC.low, HIC.low];
+}
 /** When a cone's own hop starts, for each hic that it caught. */
 function coneHops(pace: Pace, { thing, heardAt }: Meeting, hics: number[], near: readonly Meeting[]): number[] {
   if (thing.row) return []; // it stands to attention
@@ -74,6 +85,10 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   const { thing, from, to } = m;
   const y = (t: number): number => (hop ? hopY(hop.height, t - hop.t) : 0);
   if (thing.id === 'pigeons' || thing.id === 'dog') return true; // they are in nobody's way
+  if (thing.id === 'gate') { // open before he is there, whatever he does then: a loud one, well inside its hearing, and early enough also when it is let go a moment late
+    const ready = from - GATE.opens - PROOF.margin;
+    return (m.heardAt ?? Infinity) <= ready || hics.some(t => t <= ready && heard(pace, thing, t, GATE.hears - GATE.spare) && isLoud(heights(t, hop)[0]));
+  }
   if (thing.id === 'bikes') {
     return (m.heardAt ?? Infinity) + BIKES.fall <= from || hics.some(t => heard(pace, thing, t, BIKES.hears) && t + BIKES.fall <= from);
   }
@@ -128,6 +143,10 @@ function thrown(f: Foothold, at: number, { id, hi }: Thing): Foothold {
  * `airHold`: he may start holding before he lands. The generator does not count on it.
  */
 export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold = false): Foothold[] {
+  const was = chain; chain = from;
+  try { return ways(pace, near, from, margin, airHold); } finally { chain = was; }
+}
+function ways(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean): Foothold[] {
   const now = near[near.length - 1]!, out: Foothold[] = [];
   const early = (f: Foothold): number[] => (f.own && f.lid === undefined && !f.forced ? [-OWN, 0, OWN] : [-margin, 0, margin]);
   const still = (): boolean => false;
@@ -142,8 +161,10 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
     return [now.thing.startles && now.to < from.land && from.pressed === undefined ? { ...from, ownAt: from.land + HIC.afterEvery } : from];
   }
   const own = from.pressed !== undefined ? Infinity : from.ownAt ?? ownHicAt(pace, from.land);
-  const walksPast = (f: Foothold, next: number): boolean => next > now.to + margin
-    && early(f).every(e => passes(pace, now, undefined, still, f.hics.map((t, i) => (i === f.hics.length - 1 ? t + e : t)), near));
+  const walksPast = (f: Foothold, next: number): boolean => {
+    const was = chain; chain = f;
+    try { return next > now.to + margin && early(f).every(e => passes(pace, now, undefined, still, f.hics.map((t, i) => (i === f.hics.length - 1 ? t + e : t)), near)); } finally { chain = was; }
+  };
   if (from.pressed === undefined && walksPast(from, own)) out.push(from);
   if (from.land > now.from - Math.max(CLOSE, margin)) return out; // too close for anything but walking on
   if (from.pressed !== undefined && from.pressed + HIC.limit > now.to + margin && passes(pace, now, undefined, t => t > from.pressed! + BODY.duckTime, from.hics, near)) out.push(from);
@@ -172,7 +193,7 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
       if (from.pressed !== undefined) tryHop(t - from.pressed, t);
       else for (let press = now.from - BODY.duckTime - margin - STEP; press > t - HIC.limit; press -= 0.12) tryHop(t - press, t);
   }
-  const earliest = now.thing.id === 'bikes' ? pace.timeAt(now.thing.x - BODY.half - BIKES.hears) : now.from - airTime(HIC.high);
+  const earliest = now.thing.id === 'bikes' ? pace.timeAt(now.thing.x - BODY.half - BIKES.hears) : now.thing.id === 'gate' ? pace.timeAt(now.thing.x - BODY.half - GATE.hears) : now.from - airTime(HIC.high);
   for (let t = from.pressed === undefined ? Math.max(earliest, from.land + PROOF.settle) : Math.max(0, from.land); t < now.from; t += 0.04)
     for (const hold of from.pressed === undefined ? holds : [t - from.pressed]) tryHop(hold, t);
 
@@ -188,6 +209,10 @@ export function past(pace: Pace, near: Meeting[], from: Foothold, margin: number
  * `deep`: he has already hopped once before the bark; that is enough.
  */
 function pastDog(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean, deep = false): Foothold[] {
+  const was = chain; chain = from;
+  try { return dogWays(pace, near, from, margin, airHold, deep); } finally { chain = was; }
+}
+function dogWays(pace: Pace, near: Meeting[], from: Foothold, margin: number, airHold: boolean, deep: boolean): Foothold[] {
   const T = near[near.length - 1]!.from, out: Foothold[] = [], pressed = from.pressed, own = pressed !== undefined ? Infinity : from.ownAt ?? ownHicAt(pace, from.land);
   const soonest = Math.max(0, (airHold ? from.lid ?? from.hop.t : from.land) + PROOF.settle);
   const forced = (at: number): void => {

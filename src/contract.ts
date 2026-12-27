@@ -4,7 +4,8 @@
 
 export type Lang = 'en' | 'da' | 'fa'; // fa is Persian: right to left, joined letters, Persian digits
 export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammock' | 'undrawn' | 'cone' | 'barrier' | 'crossout' | 'ducks' | 'jogger'
-  | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog'; // version 1.4, further out (docs/STORY.md section 6, "Further out")
+  | 'cat' | 'sprinkler' | 'skateboard' | 'pigeons' | 'dog' // version 1.4, further out (docs/STORY.md section 6, "Further out")
+  | 'gate'; // band B, from 1050 m
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -115,6 +116,10 @@ export interface ObstacleView {
   sat?: number;
   beat?: number;         // sprinkler, once it has begun: seconds into its round of two. It waters the pavement from 0 to 1 (`act` is 1 then, and he slips), and nothing from 1 to 2
   flat?: number;         // a bin or a cone: 0..1 through being knocked flat by the cat. From then on he walks over it. A bin: `asleep` says which bin it was
+  // Band B, from 1050 m
+  open?: number;         // gate: 0..1, its wings swing away after a loud hiccup. At 1 nothing of it is solid, and he walks through
+  heard?: number;        // gate: 0..1 through a hiccup arriving in its horn, for 0.5 s after any that it could hear
+  deaf?: number;         // gate: 0..1 through shrugging one off that was too small
 }
 
 export interface PickupView { fetch?: FetchId; /* one of hers: this is what it is, and id is only what it sounds like ('water' until it has a sound of its own) */ key: number; id: PickupId; x: number; y: number; t: number; taken: number }
@@ -202,6 +207,7 @@ export type GameEvent =
   | { type: 'skate'; on: boolean; back: boolean; hopped?: boolean } | { type: 'strike'; id: ObstacleId; n: number } // version 1.4: he is on a skateboard, or off it again (hopped: a hiccup took him off); it has bowled something over, the nth of this ride
   | { type: 'sprinkler'; on: boolean } // version 1.4: it begins to water the pavement, or stops
   | { type: 'catOff' } | { type: 'catKnock'; id: ObstacleId } // version 1.4: a loud hiccup woke the cat and it is off; it has knocked the next low thing flat
+  | { type: 'gateOpen' } | { type: 'gateDeaf' } // the gate that listens heard a loud one and swings open; or one that was too small
   | { type: 'nearly'; id: NearlyId; by: ObstacleId; way: number }
   | { type: 'pickup'; id: PickupId } | { type: 'cureEnd' } | { type: 'sandwichUsed' }
   | { type: 'gate' } | { type: 'gag'; id: GagId; phase: 'turn' | 'tag' } | { type: 'measure'; cm: number }

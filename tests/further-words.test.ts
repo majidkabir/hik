@@ -76,7 +76,8 @@ describe('each language for itself', () => {
     for (const [text, at] of da) expect(fa.get(text), at).toBeUndefined();
   });
   it('does not repeat a line that the game already has', () => each(lang => {
-    const old = new Set(TEXT_KEYS.map(key => translate(lang, key)));
+    const wired = (key: string): boolean => { const t = (LANGS[lang] as Record<string, Thing>)[key.split('.')[1] ?? '']; return !!t && [t.name, t.note, ...t.excuses].includes(translate(lang, key)); }; // the game's own copy of these very lines, once a thing is built (worded() in strings.ts)
+    const old = new Set(TEXT_KEYS.filter(key => !wired(key)).map(key => translate(lang, key)));
     for (const { at, text } of lines(lang)) expect(old.has(text), `${at}: ${text}`).toBe(false);
   }));
   it('leaves the only exclamation mark to the jogger, and to the parrot that learnt from her', () => each(lang => {

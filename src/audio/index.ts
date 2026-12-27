@@ -35,6 +35,7 @@ const INTO: Record<ObstacleId, Rung[]> = {
   crossout: [[0, 'stroke', 1], [0.08, 'stroke', 0, 1.3], [0.17, 'strokelet']], ducks: [[0.05, 'quack'], [0.5, 'quack', -4, 1.1], [0.62, 'peep', -5]],
   jogger: [[0, 'tomp'], [0.32, 'morning']],
   cat: [[0.03, 'mrow', -2]], sprinkler: [[0, 'scuff', 1], [0.1, 'splat', -3]], skateboard: [[0, 'deck']], pigeons: [[0, 'wings']], dog: [[0, 'woof']],
+  gate: [[0, 'bolt', 1], [0.11, 'bolt', -5, 0.84]],
 };
 /** The four ways a run ends. */
 const ENDS: Record<'trip' | 'bonk' | 'woken' | 'out', Rung[]> = {
@@ -58,6 +59,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   undrawn: ['ohq', 'mmHm', 'gasp', 'proud', 'tear', 'waaah', 'psock', 'paper'], cone: ['lidCone', 'hat1', 'hat2', 'hat3', 'hatBye', 'squeak', 'cones', 'tock', 'flutter', 'sorryBin'], barrier: ['lidPlank', 'plank', 'relay', 'tock', 'sorryWood'],
   crossout: ['stroke', 'strokelet'], ducks: ['quack', 'peep', 'tock'], jogger: ['morning', 'tomp', 'flutter'],
   cat: ['mrow', 'prrt', 'bin', 'tock'], sprinkler: ['sprinkle', 'scuff', 'splat', 'paper'], skateboard: ['deck', 'wheels', 'bin', 'tock', 'whoa'], pigeons: ['wings', 'hatBye', 'hat1', 'flutter'], dog: ['woof'],
+  gate: ['bolt', 'creak'],
 };
 const SNACKS: Record<PickupId, Name[]> = {
   water: ['glug'], boo: ['cloth', 'boo', 'proper', 'cshoe', 'gasp'], sandwich: ['sash', 'paper', 'splat', 'mmYes', 'mmHm', 'pop'],
@@ -300,6 +302,9 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'skate': if (e.on) { hit('deck', T - 2); hit('wheels', T - 9, a(0.05, { rate: 0.95 + 0.1 * rnd() })); if (e.back && budget.fair('whoa', 25)) hit('whoa', MIX.talk + 1, a(0.2)); } else if (e.hopped) hit('deck', T - 7, { rate: 1.2 }); break;
       case 'strike': hit(e.id === 'cone' ? 'tock' : 'bin', T - 5, { rate: 0.9 + 0.08 * Math.min(4, e.n), pan: 0.2 }); break;
       case 'sprinkler': if (e.on && budget.fair('sprinkle', 1.5)) hit('sprinkle', T - 8, { pan: 0.35, rate: 0.96 + 0.08 * rnd() }); break; // it is heard when it comes round, as far away as it is seen
+      // Band B. The gate: its latch lifts and the hinges go, once; at one that was too small the latch only rattles, seldom
+      case 'gateOpen': hit('bolt', T - 3, { pan: 0.35 }); hit('creak', T - 9, a(0.1, { pan: 0.35, rate: 1.25 + 0.1 * rnd() })); break;
+      case 'gateDeaf': if (budget.fair('bolt', 5)) hit('bolt', T - 11, { pan: 0.35, rate: 1.5 }); break;
       case 'catOff': if (budget.fair('mrow', 6)) hit('mrow', T - 3, { pan: 0.3, rate: 0.95 + 0.1 * rnd() }); break;
       case 'catKnock': hit(e.id === 'cone' ? 'tock' : 'bin', T - 7, { pan: 0.55, rate: e.id === 'cone' ? 0.8 : 0.9 }); if (budget.fair('prrt', 40)) hit('prrt', T - 8, a(0.6, { pan: 0.5 })); break;
       case 'ducks':

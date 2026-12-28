@@ -4,9 +4,10 @@ import type { Body } from './body';
 import type { Live } from './live';
 import { clamp, lerp, smooth } from './physics';
 import type { Pace } from './pace';
-import type { Run, Session } from './run';
+import { say, type Run, type Session } from './run';
 import { did, note } from './step';
-import { BODY, COLD, GUM, MUSICIAN, OWL, SCARECROW, STEP, ZEBRA } from './tuning';
+import { queues } from './far';
+import { BODY, COLD, GUM, MARATHON, MUSICIAN, NEON, OWL, QUEUE, SCARECROW, SIZE, STEP, TEXT, ZEBRA } from './tuning';
 
 /** The scarecrow. He comes by, and somebody lifts a hat to the other one. */
 function greeted(run: Run, s: Session, q: Live): void {
@@ -65,6 +66,37 @@ function stringy(run: Run, s: Session): void {
   if (g.tight) g.tight += STEP;
   if (g.snap !== undefined) { if ((g.snap += STEP) > GUM.snaps) run.gum = undefined; } else if (!b.gum && b.late === undefined) { g.snap = 0; s.emit({ type: 'thing', id: 'gum', what: 'snap' }); }
 }
+/** The queue. On his feet he is in it, and slow; a hiccup in it, or over all of them, and they tut. */
+function queued(run: Run, s: Session, q: Live): void {
+  const b = run.body, front = b.x + BODY.half, stands = queues(q, b);
+  if (q.off !== undefined) q.off += STEP;
+  q.act = clamp(q.act + (stands ? STEP : -STEP) / 0.25);
+  if (stands && !q.caught) { q.caught = 1; q.harmless = true; did(run, s, q, 'join'); }
+  if (stands && run.blame?.id === q.id) run.blame.t = run.t;
+  if (b.flying && front > q.x && b.x < q.x + q.w && b.sinceHic < 0.95 && (q.off === undefined || (b.sinceHic < STEP * 2 && q.off > 0.5))) { q.off = 0; did(run, s, q, 'tut'); }
+  if (!q.gone && b.x > q.x + q.w && q.at === undefined) { q.at = 0; note(run, q.id); }
+}
+/** The neon sign, so long after its round began: for each letter how far it flickers and how far it has fallen, 0..1, and how high its foot is. */
+export function lettersAt(beat: number, since: number): { flick: number; drop: number; y: number }[] {
+  return NEON.at.map((_, i) => { const u = since - beat - i * NEON.every + NEON.falls, drop = clamp(u / NEON.falls); return { flick: u < 0 ? clamp(1 + u / NEON.flick) : 0, drop, y: NEON.up * (1 - drop ** 2) }; });
+}
+/** Is somebody in a letter that is coming down, or is down? x: the middle of him, metres from the front of the sign; y: his feet; tall. Then: how high its foot is. */
+export function letterHits(beat: number, since: number, x: number, y: number, tall: number): number | undefined {
+  return lettersAt(beat, since).find((l, i) => l.drop > 0 && Math.abs(x - NEON.at[i]!) < BODY.half + NEON.wide[i]! / 2 && y < l.y + SIZE.neon.hi && y + tall > l.y)?.y;
+}
+/** Where in its round it begins, for somebody who walks this fast: seconds from its beginning until the H is down. */
+export const neonBeat = (speed: number, which: number): number => (NEON.wakes + NEON.at[0] - NEON.wide[0] / 2) / speed + NEON.lands[which]!;
+/** Its letters let go one after another, by its own clock. */
+function spells(run: Run, s: Session, q: Live): void {
+  if (q.caught === undefined || q.away) return;
+  const now = lettersAt(q.beat ?? 0, q.caught), was = lettersAt(q.beat ?? 0, q.caught - STEP);
+  now.forEach((l, i) => { if (l.flick > 0 && !was[i]!.flick) s.emit({ type: 'thing', id: q.id, what: 'flick' }); if (l.drop >= 1 && was[i]!.drop < 1) s.emit({ type: 'thing', id: q.id, what: 'down' }); });
+}
+/** The marathon: the first of them is a sentence on the pavement, and whoever is gone over looks up after him. */
+function streams(run: Run, s: Session, q: Live): void {
+  if (q.running && !q.called && !q.away) { q.called = true; s.emit({ type: 'thing', id: q.id, what: 'come' }); if (!q.nth && run.touched && !run.fallen) say(run, 'note', 'seen.marathon', run.body.x + TEXT.ahead); }
+  if (q.off !== undefined) q.off += STEP; else if (run.body.flying && run.body.x > q.x && !q.away) q.off = 0;
+}
 /** One step of all of them. */
 export function stepFarI(run: Run, s: Session): void {
   if (run.busker) run.busker.t += STEP; stringy(run, s);
@@ -72,6 +104,9 @@ export function stepFarI(run: Run, s: Session): void {
   if (run.calmed && !run.body.calm) { if (run.calmed === 'cold') { run.thawed = 0; s.emit({ type: 'thing', id: 'cold', what: 'two' }); } run.calmed = undefined; }
   for (const q of run.live) {
     if (q.id === 'musician') fallsIn(run, s, q);
+    if (q.id === 'queue') queued(run, s, q);
+    if (q.id === 'neon') spells(run, s, q);
+    if (q.id === 'marathon') streams(run, s, q);
     if (q.id === 'owl' || q.id === 'cold') calmed(run, s, q);
     if (q.id === 'scarecrow') { greeted(run, s, q); if (q.passed) note(run, q.id); }
   }
@@ -79,6 +114,9 @@ export function stepFarI(run: Run, s: Session): void {
 /** What the picture needs to know about them. */
 export function farIView(run: Run, q: Live, x: number): Partial<ObstacleView> {
   if (q.id === 'gum') { const g = run.gum; return g?.key === q.key ? { w: Math.max(q.w, x - q.x), gum: { foot: { x: x - 0.1 - q.x - q.w / 2, y: run.body.y }, tight: g.tight ? clamp(g.tight / GUM.late) : 0, snap: g.snap === undefined ? undefined : clamp(g.snap / GUM.snaps) } } : {}; }
+  if (q.id === 'queue') return { queue: { join: q.act, tut: q.off === undefined ? 0 : clamp(Math.min(q.off / 0.15, (QUEUE.tuts - q.off) / 0.2)), step: clamp((run.t % QUEUE.steps) / 0.8) % 1 } };
+  if (q.id === 'neon' && q.caught !== undefined) { const l = lettersAt(q.beat ?? 0, q.caught) as { flick: number; drop: number }[]; return { neon: { drop: [l[0]!.drop, l[1]!.drop, l[2]!.drop], flick: [l[0]!.flick, l[1]!.flick, l[2]!.flick] } }; }
+  if (q.id === 'marathon') return { nth: q.nth ?? 0, awe: q.off === undefined ? 0 : clamp(Math.min(q.off / 0.12, (MARATHON.awe - q.off) / 0.2)) };
   if (q.id === 'zebra') return { kick: run.fallen?.by === 'zebra' && q.caught !== undefined ? clamp(run.fallen.t / ZEBRA.kicks) : undefined };
   if (q.id === 'musician') return { busker: { on: false, ready: q.act } };
   if (q.id === 'owl' && q.caught !== undefined) return { owl: { breath: q.caught < OWL.fills ? q.caught / OWL.fills : clamp(1 - (q.caught - OWL.fills) / 0.2), hoot: q.caught < OWL.fills ? undefined : clamp((q.caught - OWL.fills) / OWL.hoots), after: clamp((q.caught - OWL.fills - OWL.hoots) / 0.4) } };

@@ -10,7 +10,7 @@ import { airTime, ownEvery } from './physics';
 import type { Live } from './live';
 import { rideLeft } from './skate';
 import { knocksAhead } from './live';
-import { BAGS, BODY, CEMENT, HIC, HOUSE, LID, NOBODYS, RUNS, STEP } from './tuning';
+import { QUEUE, BAGS, BODY, CEMENT, HIC, HOUSE, LID, NOBODYS, RUNS, STEP } from './tuning';
 import { slowsOf, windsOf } from './far-d';
 import { calmsOf } from './far-i';
 import { meet, past, spread, type Foothold, type Meeting } from './way';
@@ -121,7 +121,7 @@ function think(run: Run, known: Run['live']): Foothold | 'lost' | undefined {
 }
 /** Where he stands now, whom he will meet, and `ways`: where he can stand behind the first n of them, if a release may be so much early or late. Times are seconds from now. */
 function lookAhead(run: Run, known: Run['live']): { start: Foothold; list: Meeting[]; ways(n: number, margin: number): Foothold[] } {
-  const { body: b, street } = run, wet = run.live.find(q => q.id === 'cement' && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? CEMENT.slow : 1) : street.speed, knocksAhead(run.live, b.x)); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
+  const { body: b, street } = run, wet = run.live.find(q => (q.id === 'cement' || q.id === 'queue') && !b.flying && b.x > q.x && b.x < q.x + q.w), pace = new Pace(b.x + (b.slide ?? 0), wet ? x => street.speed(x) * (x < wet.x + wet.w ? (wet.id === 'queue' ? QUEUE.slow : CEMENT.slow) : 1) : street.speed, knocksAhead(run.live, b.x)); // sliding out of a puddle, he is as good as there; and in wet cement he is as slow as he is
   pace.winds = windsOf(run.live); pace.setSlows(slowsOf(run.live));
   pace.gums = run.live.filter(q => q.id === 'gum' && !q.harmless && !q.away).map(q => q.x); pace.gumNow = !!b.gum; pace.calms = calmsOf(run.live, b); pace.loud = b.loud ?? 0; pace.loads = run.live.filter(q => q.id === 'bags' && !q.away && !q.harmless).map(q => [q.x - BODY.half, q.x + BAGS.far]); if (b.laden !== undefined) pace.loads.push([-Infinity, b.laden]); pace.tunnels = run.live.filter(q => q.id === 'underpass' && !q.away).map(q => q.x); // band C
   const start: Foothold = {

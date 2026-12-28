@@ -13,8 +13,8 @@ import { BUCKET, FOG, SWING, THROWS } from './tuning';
 import { steamBeat } from './far-e';
 import { STEAM, DOG, LONG, LONG_ROOM, SPRINKLER, DRONE, AGAIN, GARAGE, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
 import { slowsOf, windsOf } from './far-d';
-import { calmsOf } from './far-i';
-import { COLD, GUM, OWL } from './tuning';
+import { calmsOf, neonBeat } from './far-i';
+import { COLD, GUM, NEON, OWL } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -80,9 +80,10 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (b.name) look.phrase = b.name;
     if (b.kinder) look.kinder = true;
     for (const [i, id] of b.ids.entries()) {
-      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, ...(i > 0 && b.ids[0] === 'balloons' ? { w: BALLOONS.hole } : {}), cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(id === 'paperboy' ? { nth: i } : {}), ...(b.ids[0] === 'letterbox' && i > 0 ? (id === 'cone' ? { posted: true } : { gives: true }) : {}), ...(id === 'scooters' ? { kid: i as 0 | 1 | 2 } : {}), ...(look.kinder && b.ids.length > 1 && (!(id in FRESH) || (i > 0 && id === b.ids[0])) ? { kinder: undefined } : {}) }); // the second letterbox is the same new thing // what stands behind a cat is nothing new
+      const word = zone?.ids.includes('words') && WORDS.includes(id), t = make(id, x, { ...look, word, ...(i > 0 && b.ids[0] === 'balloons' ? { w: BALLOONS.hole } : {}), cats: (i > 0 && b.ids[0] === 'cat') || undefined, ...(id === 'paperboy' || id === 'marathon' ? { nth: i } : {}), ...(b.ids[0] === 'letterbox' && i > 0 ? (id === 'cone' ? { posted: true } : { gives: true }) : {}), ...(id === 'scooters' ? { kid: i as 0 | 1 | 2 } : {}), ...(look.kinder && b.ids.length > 1 && (!(id in FRESH) || (i > 0 && id === b.ids[0])) ? { kinder: undefined } : {}) }); // the second letterbox is the same new thing // what stands behind a cat is nothing new
       const mover = RUNS[id]; if (mover) t.x += mover.startsAt / (walkSpeed(x) + mover.speed) * mover.speed;
       if (id === 'scaffold') { out.push(t, make('kerb', x + SCAFFOLD.low, { level: 'low' }), make('bin', x + SCAFFOLD.up, { level: 'up' })); x += t.w; continue; } // a road each, with something of its own on it
+      if (id === 'neon') t.beat = neonBeat(speedOn(zones)(x), look.kinder ? 0 : Math.round(x) % NEON.lands.length); // band I
       if (id === 'boom') t.beat = look.kinder || Math.round(x) % 2 ? BOOM.beats.down : BOOM.beats.up; // the first is down
       if (id === 'beachball') t.tall = !look.kinder && Math.round(x) % 2 === 0; // the first is a low one
       out.push(t);

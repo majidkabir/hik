@@ -6,10 +6,14 @@ import type { Env } from './things';
 import type { Base } from './further/kit';
 import * as cold from './further/cold';
 import * as gum from './further/gum';
+import * as marathon from './further/marathon';
 import * as musician from './further/musician';
+import * as neon from './further/neon';
 import * as owl from './further/owl';
+import * as queue from './further/queue';
 import * as scarecrow from './further/scarecrow';
 import * as zebra from './further/zebra';
+import { MARATHON, QUEUE } from '../core/tuning';
 
 const base = (p: Pen, o: ObstacleView, e: Env): Base => ({ t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p });
 
@@ -24,6 +28,9 @@ export function bandI(p: Pen, o: ObstacleView, e: Env): boolean {
     case 'cold': cold.draw(p.ctx, { ...base(p, o, e), mode: 'corner', reach: o.act }); return true;
     case 'zebra': zebra.draw(p.ctx, { ...base(p, o, e), wary: o.kick === undefined ? o.act : 0, kick: o.kick }); return true;
     case 'gum': { const c = p.ctx; c.save(); c.translate(15, 0); gum.draw(c, o.gum ? { ...base(p, o, e), mode: 'string', ...o.gum } : { ...base(p, o, e), mode: 'spot' }); c.restore(); return true; }
+    case 'marathon': { const c = p.ctx; for (let i = MARATHON.bunch - 1; i >= 0; i--) { c.save(); c.translate(i * MARATHON.apart * 100, 0); marathon.draw(c, { ...base(p, o, e), n: (o.nth ?? 0) * MARATHON.bunch + i + 1, tired: (o.nth ?? 0) / 6, awe: o.awe }); c.restore(); } return true; }
+    case 'neon': neon.draw(p.ctx, { ...base(p, o, e), drop: o.neon?.drop, flick: o.neon?.flick }); return true;
+    case 'queue': { const c = p.ctx, q = o.queue; c.save(); c.translate(o.w * 100 + 8, 0); queue.draw(c, { ...base(p, o, e), n: 'door', open: q ? Math.max(0, 1 - Math.abs(q.step - 0.5) * 2) : 0 }); c.restore(); for (let n = 5; n >= 0; n--) { c.save(); c.translate(n * QUEUE.apart * 100, 0); queue.draw(c, { ...base(p, o, e), n: n as 0 | 1 | 2 | 3 | 4 | 5, ...q }); c.restore(); } return true; }
     default: return false;
   }
 }

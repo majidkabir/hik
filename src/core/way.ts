@@ -5,7 +5,8 @@ import { boomAt, reaches } from './far-c';
 import type { Pace } from './pace';
 import { doorAt, steamAt } from './far-e';
 import { hangs, isPit, landedOn, type Thing } from './things';
-import { ZEBRA, GEESE, BUCKET, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, stringAt, BUS, GARAGE, GNOMES, OTHER, STEAM } from './tuning';
+import { letterHits } from './far-i';
+import { NEON, ZEBRA, GEESE, BUCKET, ALARM, BALLOONS, BALL, BOOM, BIKES, BIN_SITS, BODY, CONE, CYCLIST, DOG, HIC, HOSE, LID, NOBODYS, PROOF, RUNS, SCAFFOLD, SPRINKLER, STEP, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, KITE, LEAD, MOWER, PRAM, SEESAW, SIZE, SOFA, WATCHMAN, stringAt, BUS, GARAGE, GNOMES, OTHER, STEAM } from './tuning';
 
 /** Band C: which road he took at a scaffold, when, and where it ends. */
 export interface Road { at: 'up' | 'low'; t: number; to: number }
@@ -53,12 +54,13 @@ const CLOSE = 0.04; // landing this short before a thing is not a plan
 
 export function meet(pace: Pace, thing: Thing, heardAt?: number): Meeting { return { ...times(pace, thing, heardAt), heardAt }; }
 function times(pace: Pace, thing: Thing, heardAt?: number): Meeting {
+  if (thing.id === 'neon') return { thing, from: pace.timeAt(thing.x + NEON.at[0] - 0.25 - BODY.half), to: pace.timeAt(thing.x + NEON.at[2] + 0.25 + BODY.half) };
   if (thing.id === 'gum') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   if (thing.id === 'zebra') return { thing, from: pace.timeAt(thing.x + ZEBRA.legs - ZEBRA.hears - BODY.half), to: pace.timeAt(thing.x + ZEBRA.legs + ZEBRA.past) }; // band I: for as long as he is behind it
   if (thing.id === 'yawn') { const from = (heardAt ?? pace.timeAt(thing.x - YAWN.from - BODY.half)) + YAWN.tell; return { thing, from, to: from + YAWN.lasts }; } // from when it is catching until it is over
   if (thing.id === 'stairs') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) }; // band C: for as long as he is on them
   if (thing.id === 'cyclist') { const from = (heardAt ?? pace.timeAt(thing.x - BODY.half)) + CYCLIST.before; return { thing, from, to: from + (thing.w + 2 * BODY.half) / CYCLIST.faster }; } // while she is beside him. If she has rung, thing.x is where she is, and nobody needs it
-  if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'steam' || thing.id === 'cement') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
+  if (isPit(thing) || thing.id === 'sprinkler' || thing.id === 'cat' || thing.id === 'puddle' || thing.id === 'steam' || thing.id === 'cement' || thing.id === 'queue') return { thing, from: pace.timeAt(thing.x), to: pace.timeAt(thing.x + thing.w) };
   const mover = RUNS[thing.id]; if (thing.id === 'gnomes') return { thing, from: pace.timeAt(thing.x - BODY.half), to: pace.timeAt(thing.x + thing.w) }; // to where their end throws him on
   if (thing.id === 'bus') return { thing, from: pace.timeAt(thing.x + BUS.doors[0] - BUS.half), to: pace.timeAt(thing.x + BUS.doors[1] + BUS.half) }; // from the one door to the other
   if (mover) return meetRunner(pace, thing, mover, thing.id === 'otherhik' ? OTHER.apart : undefined);
@@ -156,6 +158,11 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
   const y = (t: number): number => (hop ? upAt(hop, t) : 0);
   if (thing.id === 'blower' || thing.id === 'stairs' || thing.id === 'squeak' || thing.id === 'letterbox' || thing.id === 'leaves') return true; // band B: nor are these
   if (thing.id === 'pigeons' || thing.id === 'dog' || thing.id === 'yawn' || thing.id === 'flowers' || thing.id === 'balloons' || thing.id === 'scaffold' || thing.id === 'otherhik' || NOBODYS.includes(thing.id)) return true; // they are in nobody's way
+  if (thing.id === 'neon') { // band I: wherever each letter is while he goes by. A little before and after, too: a step is a step
+    const began = m.heardAt ?? pace.timeAt(thing.x - NEON.wakes - BODY.half);
+    for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) for (const d of [-3 * STEP, 0, 3 * STEP]) if (letterHits(thing.beat ?? 0, t - began + d, pace.xAt(t + d / 2) - thing.x, y(t), BODY.stand) !== undefined) return false;
+    return true;
+  }
   if (thing.id === 'gum') return !hop || Math.abs(downAt(hop) - to) > 2 * PROOF.margin; // band I: he may tread in it or not, but it has to be told which: nobody plans to come down on its far edge
   if (thing.id === 'zebra') return !hics.some(t => t > from - PROOF.margin && t < to + PROOF.margin); // not one, of any kind
   if (thing.id === 'alarm') return heardAt !== undefined || !hop || !isLoud(cry(hop) + 0.02) || hop.t < from - STEP || hop.t > to + STEP; // band C: nothing loud where it can hear. (Once it is off, it is off.)
@@ -187,7 +194,7 @@ function passes(pace: Pace, m: Meeting, hop: Hop | undefined, held: (t: number) 
     }
     return true;
   }
-  if (isPit(thing) || thing.id === 'cement') return !!hop && hop.t < from && downAt(hop) > to; // wet cement does not end a walk, but it costs time that no plan has: over it, like a hole
+  if (isPit(thing) || thing.id === 'cement' || thing.id === 'queue') return !!hop && hop.t < from && downAt(hop) > to; // wet cement does not end a walk, but it costs time that no plan has: over it, like a hole
   if (thing.id === 'sprinkler') { // dry whenever his feet are on that part of the pavement, and a little before and after: walking cannot be early or late, but a step is a step
     const began = m.heardAt ?? pace.timeAt(thing.x - SPRINKLER.wakes - BODY.half), up = hop ? hop.t : Infinity, down = hop ? downAt(hop) : -Infinity;
     for (let t = from - PROOF.margin; t < to + PROOF.margin + STEP; t += 2 * STEP) if ((t <= up || t >= down) && spraying(thing.beat ?? 0, t - began + 2 * STEP)) return false;

@@ -155,6 +155,9 @@ export const SIZE: Record<ObstacleId, Size> = {
   musician: { w: 0.9, lo: 0, hi: 1.85 }, // band I. A one-man band on his case, beside the way
   zebra: { w: 2.8, lo: 0, hi: 1.6 }, // band I. A zebra crossing, with a zebra on it from 0.6 to 2.3 m, beside his line. Nothing of it is solid: it kicks (ZEBRA)
   gum: { w: 0.3, lo: 0, hi: 0.05 }, // band I. Chewing gum, flat. Only the middle of his feet counts
+  marathon: { w: 1.7, lo: 0, hi: 1.25 }, // band I. Five runners of the marathon, close together, from the front
+  neon: { w: 3.6, lo: 0, hi: 0.7 }, // band I. A neon sign, over the houses. Only its letters are ever in the way, once they come down (NEON)
+  queue: { w: 3.5, lo: 0, hi: 1.6 }, // band I. Six people outside the bakery. Nothing of them is solid: he joins them, or goes over them
   owl: { w: 0.5, lo: 0, hi: 1.8 }, // band I. An owl on a post, beside the way
   cold: { w: 1.4, lo: 0, hi: 0.3 }, // band I. A corner where it is winter, beside the way
   scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
@@ -196,7 +199,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'otherhik+bin' | 'swing+undrawn' | 'paperboy+paperboy+paperboy' | 'paperboy+paperboy+paperboy+paperboy' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'otherhik+bin' | 'swing+undrawn' | 'paperboy+paperboy+paperboy' | 'paperboy+paperboy+paperboy+paperboy' | 'marathon+marathon+marathon+marathon+marathon+marathon' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
   | 'balloons+undrawn' | 'blower+undrawn' | 'scooters+scooters+scooters'; // band C
 export const POOL: Record<PlaceId, Pick[]> = {
   1: ['kerb', 'bin', 'lamp'],
@@ -377,19 +380,25 @@ Object.assign(FRESH, {
  * Band I, 4000 to 4950 m, for masters (things-100.md, 81 to 90). Added to the lists above here, so that the bands do not write in each other's lines. Their numbers are at the end of this file, their rules in far-i.ts.
  */
 const BAND_I = {
+  marathon: { from: 4000, first: 'marathon+marathon+marathon+marathon+marathon+marathon' },
   zebra: { from: 4250, first: 'zebra' },
+  neon: { from: 4350, first: 'neon' },
   musician: { from: 4450, first: 'musician' },
   gum: { from: 4550, first: 'gum' },
   owl: { from: 4650, first: 'owl' },
   cold: { from: 4750, first: 'cold' },
   scarecrow: { from: 4850, first: 'scarecrow' },
+  queue: { from: 4950, first: 'queue' },
 } satisfies Partial<Record<ObstacleId, Fresh>>;
 Object.assign(FRESH, BAND_I); WORDED.push(...Object.keys(BAND_I) as ObstacleId[]);
-{ const never: ObstacleId[] = ['musician', 'gum', 'owl', 'cold', 'scarecrow'], nobody: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never, 'zebra'); NOBODYS.push(...nobody); }
+{ const never: ObstacleId[] = ['musician', 'gum', 'owl', 'cold', 'scarecrow', 'queue'], nobody: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never, 'zebra'); NOBODYS.push(...nobody); }
 Object.assign(ROOM, {
   musician: { entry: 0.3, exit: 0.3 },
   zebra: { entry: 0.2, exit: 0.35, lead: 2.4 }, // in front of it: as far as it hears, and a moment
   gum: { entry: 0.3, exit: 0.4 },
+  marathon: { entry: 0.9, exit: 0.7 },
+  neon: { entry: 0.75, exit: 0.45 },
+  queue: { entry: 1.1, exit: 0.4 }, // before it: the longest hold there is
   owl: { entry: 0.45, exit: 0.3, lead: 3.4 }, // in front of it: as far as its hoot reaches
   cold: { entry: 0.4, exit: 0.1 },
   scarecrow: { entry: 0.3, exit: 0.3 },
@@ -651,7 +660,7 @@ export const GNOMES = { n: 6, apart: 0.5, low: 0.4, hears: 5, spare: 0.3, each: 
  */
 export const FOG = { sees: 3, pings: 5.6, shows: 1.1, fades: 2.5, first: [['bin', 8], ['lamp', 15.5]] as [ObstacleId, number][], then: [['lamp', 6], ['bin', 11.5], ['bin', 17.5]] as [ObstacleId, number][] };
 /** Band D: what is so long that the street has to look whether there is room for it at all, and how many seconds of street in front of it and behind it are reckoned with then. */
-export const LONG: ObstacleId[] = ['drone', 'fog'];
+export const LONG: ObstacleId[] = ['drone', 'fog', 'marathon'];
 export const LONG_ROOM = 1.7;
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
@@ -800,3 +809,22 @@ export const ZEBRA = { hears: 2, legs: 0.6, past: 0.35, wary: 0.45, kicks: 0.45 
  */
 export const GUM = { late: 0.2, snaps: 0.35, lasts: 2.4, end: 4, made: ['kerb', 'bin', 'cone', 'barrier'] as ObstacleId[] };
 OWN_RULE.push('zebra'); BAND_B.push('zebra'); COMING.notice.zebra = 0.5;
+/**
+ * Band I, from 4950 m. The queue at the bakery: six people, SIZE.queue long. Nobody ends a walk there. Whoever comes to it on his feet joins it, and shuffles along at `slow` of his pace; a hiccup jumps the queue, at the pace he always has in the air, and they tut for `tuts` seconds.
+ * The longest hiccup goes over all six from the pavement in front of them to the pavement behind: that is the way that is proved. Announced.
+ */
+export const QUEUE = { slow: 0.4, tuts: 1.1, apart: 0.6, steps: 3.2 };
+/**
+ * Band I, from 4350 m. A neon sign that spells his name, and lets go of its letters one after another, H, I, K, `every` seconds apart: each flickers for `flick` seconds, falls for `falls` seconds from `up` metres, and stays where it lands: `at` metres along the sign, `wide` metres wide, as high as SIZE.neon.
+ * Its round begins when his toes are `wakes` metres away, at one of `lands` (seconds from when he would be at the H until it is down), so that it is the same for whoever walks at his pace: the H is down and the others come down behind him, a small hop; or H and I are down, a longer one; or all of them wait until he is by.
+ * Whoever is under one that falls is bonked; one that is down is stumbled over. The way-finder knows where each letter is at any moment (lettersAt in far-i.ts). The first time it is the small hop.
+ */
+export const NEON = { wakes: 12, every: 1.3, flick: 0.45, falls: 0.3, up: 2.5, at: [0.7, 1.8, 2.9] as const, wide: [0.5, 0.2, 0.5] as const, lands: [-0.3, -1.55, 0.6] as const };
+/**
+ * Band I, from 4000 m. The marathon comes through from the front: thirty runners in six bunches of five (SIZE.marathon each, a runner every `apart` metres), at the jogger's pace, one bunch after another (BLOCK_GAPS). Hop a bunch, come down in the gap. Nobody is hurt: whoever meets a runner sits down, and the runner goes on.
+ * `awe`: seconds that a bunch looks up after him.
+ */
+export const MARATHON = { bunch: 5, apart: 0.3, awe: 0.7 };
+Object.assign(RUNS, { marathon: JOGGER } satisfies typeof RUNS);
+BLOCK_GAPS['marathon+marathon+marathon+marathon+marathon+marathon'] = [1.55, 1.75, 1.45, 1.75, 1.55];
+OWN_RULE.push('neon', 'marathon'); BAND_B.push('neon', 'marathon'); COMING.notice.queue = 0.6; COMING.notice.marathon = 0.55;

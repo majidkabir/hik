@@ -31,6 +31,9 @@ const WALKING: ReadonlySet<HikMode> = new Set(['walk', 'air', 'visit']);
 
 /** What it sounds like to walk into each thing. */
 const INTO: Record<ObstacleId, Rung[]> = {
+  marathon: [[0, 'tomp'], [0.12, 'tomp', -3]],
+  neon: [[0, 'clang'], [0.09, 'zap', -4]],
+  queue: [[0, 'tuts']],
   gum: [[0, 'twang']],
   zebra: [[0, 'clop']],
   cold: [[0, 'shiver']],
@@ -93,6 +96,9 @@ const ALWAYS: Name[] = ['crossed', 'gasp', 'flutter', 'strokelet', 'crowd', 'cla
 const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 2.4 };
 /** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
 const THINGS: Record<ObstacleId, Name[]> = {
+  marathon: ['tomp', 'morning'],
+  neon: ['clang', 'zap'],
+  queue: ['tuts'],
   gum: ['twang'],
   zebra: ['clop'],
   cold: ['shiver'],
@@ -396,6 +402,10 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'photo': if (what === 'flash') hit('click', T - 4, { pan: 0.3 }); if (what === 'new' && budget.fair('photoPaper', 10)) hit('paper', T - 9, { t: 0.35, pan: 0.3, rate: 1.2 }); break;
       // Band I, from 4000 m. The street musician: his concertina takes a breath. From then on he is one of the band (world.ts)
       case 'musician': if (what === 'breath') hit('wheeze', T - 7, { pan: 0.3 }); break;
+      // The marathon: feet, and now and again one of them says it. The neon sign: current, and tin on the pavement. The queue tuts
+      case 'marathon': if (what === 'come') { hit('tomp', T - 12, { pan: 0.6, rate: 1.1 }); hit('tomp', T - 13, { t: 0.13, pan: 0.6, rate: 1.25 }); if (budget.fair('marathonHi', 4)) hit('morning', T - 6, { t: 0.2, pan: 0.6, rate: 0.9 + 0.25 * rnd() }); } break;
+      case 'neon': if (what === 'flick') hit('zap', T - 9, { pan: 0.35, rate: 0.95 + 0.1 * rnd() }); if (what === 'down') hit('clang', T - 5, { pan: 0.2, rate: 0.94 + 0.12 * rnd() }); break;
+      case 'queue': if (what === 'tut' && budget.fair('tuts', 1.5)) hit('tuts', T - 5, { pan: 0.1 }); break;
       // The zebra has views on that; and chewing gum, which holds him for as long as it takes to say so
       case 'zebra': if (what === 'kick') hit('clop', T, { t: 0.04, pan: 0.2 }); break;
       case 'gum': if (what === 'tight') hit('twang', T - 5, { pan: -0.1, rate: 0.95 + 0.1 * rnd() }); break;

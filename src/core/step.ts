@@ -434,7 +434,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
 /** He has met it: the save knows from now on. Band B: when he has got past one, or on to it, the house or the artist has a word about it, once in a walk. */
 function meets(run: Run, s: Session, q: Live): void {
   getToKnow(s, q.id);
-  if (BAND_B.includes(q.id) && !q.away && !(q.id === 'scooters' && q.kid !== 2)) note(run, q.id); // when all three are behind him
+  if (BAND_B.includes(q.id) && !q.away && !(q.id === 'scooters' && q.kid !== 2) && !(q.id === 'marathon' && (q.nth ?? 0) < 5)) note(run, q.id); // when all three are behind him
 }
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {

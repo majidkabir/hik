@@ -4,12 +4,13 @@ import { hitHeight, topOf, type Body } from './body';
 import { airTime, clamp, hicPower, hopY, isLoud, lerp, smooth } from './physics';
 import { hangs, isPit, landedOn, type Thing } from './things';
 import { doorAt, gnomesOver, shutAt, steamAt } from './far-e';
+import { letterHits } from './far-i';
 import { bucketAt, bucketHits, geeseUnder, leadUnder, lightAt, mowing, sitting, spraying } from './way';
 import { BUS, DRONE, GARAGE, STEAM } from './tuning';
 import { ballY, boomAt, boomHits, elsewhere, shedHits } from './far-c';
 import type { Knock } from './pace';
 import { BLOWER, BUCKET, GEESE, SCOOTERS, PHOTO, ALARM, BAGS, BALL, BOOM, CYCLIST, DOG, HOSE, PARROT, PIGEONS, PUDDLE, SKATE, SOFT, SPRINKLER, TRAMPOLINE, UNDERPASS, YAWN, CROSSING, FLOWERS, GATE, LEAD, PRAM, SEESAW, TROLLEY, WATCHMAN, KITE, LEAVES, LETTERBOX, MOWER, SQUEAK } from './tuning';
-import { ZEBRA, ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, GNOMES, OTHER, PAPERS, NEARLY, NOD, STARTLE, STEP } from './tuning';
+import { NEON, ZEBRA, ALIVE, ASIDE, BIKES, BIN_SITS, BODY, CAT, CONE, DUCKS, FIRST, HAMMOCK, HAT, JOGGER, LAMP, LID, GNOMES, OTHER, PAPERS, NEARLY, NOD, STARTLE, STEP } from './tuning';
 
 export interface Live extends Thing {
   t: number;              // seconds alive
@@ -174,7 +175,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       q.act = clamp((OTHER.sees - ahead) / 1.5);
       q.y = q.caught === undefined ? 0 : OTHER.high * 4 * Math.max(0, q.caught / OTHER.hops * (1 - q.caught / OTHER.hops));
       break;
-    case 'lead': case 'jogger':
+    case 'lead': case 'jogger': case 'marathon':
       if (ahead <= JOGGER.startsAt) q.running = true;
       if (q.running && !waits) q.x -= JOGGER.speed * STEP;
       if (ahead <= JOGGER.hiAt) q.act = Math.min(1, q.act + STEP / JOGGER.hiTime);
@@ -280,6 +281,7 @@ export function stepThing(q: Live, front: number, emit: Emit, waits = false): vo
       if (q.running && !waits) q.x -= GEESE.speed * STEP;
       if (q.caught !== undefined) { q.caught += STEP; q.act = Math.min(1, q.caught / GEESE.turns); }
       break;
+    case 'neon': if (q.caught !== undefined) q.caught += STEP; else if (ahead <= NEON.wakes) q.caught = 0; break; // band I: its round begins, and from then on it keeps its own time (lettersAt)
     case 'zebra': q.act = clamp((ZEBRA.hears + ZEBRA.wary * 4.7 - ahead - ZEBRA.legs) / (ZEBRA.wary * 4.7)); break; // band I: it has heard him coming
     case 'duckling': if (q.caught !== undefined) q.caught += STEP; break; // since its mother has it back
     case 'photo': // three, two, one, and what comes then is far-d.ts
@@ -362,6 +364,7 @@ export function touch(q: Live, b: Body): Touch {
     const d = b.x - q.x, [back, front] = BUS.doors;
     return (q.caught !== undefined && shutAt(q.caught) && (Math.abs(d - back) < BUS.half || Math.abs(d - front) < BUS.half)) || (d > back - BUS.half && d < front + BUS.half && b.y + BODY.stand > q.lo) ? 'body' : undefined;
   }
+  if (q.id === 'neon') { const y = q.caught === undefined ? undefined : letterHits(q.beat ?? 0, q.caught, b.x - q.x, b.y, hitHeight(b)); if (y !== undefined) q.struck = y > 0.2; return y === undefined ? undefined : 'body'; }
   if (q.id === 'hose' && q.act < 1) return undefined; // flat
   if (q.id === 'cyclist') return q.caught !== undefined && b.flying && b.y > CYCLIST.low && b.x + BODY.half > q.x && b.x - BODY.half < q.x + q.w ? 'body' : undefined; // beside him, unless he is in the air
   if (q.id === 'cat') return b.y < q.hi && b.x > q.x && b.x < q.x + q.w ? 'body' : undefined; // he has to step on it
@@ -391,7 +394,7 @@ export const middleOf = (q: Live): number => q.x + q.w * HAMMOCK.middle;
 
 /** How far he passes over something that stands; Infinity where that means nothing. */
 export function clearance(q: Live, b: Body): number {
-  if (elsewhere(q, b) || hangs(q) || isPit(q) || q.id === 'gnomes' || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'lead' || q.id === 'geese' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
+  if (elsewhere(q, b) || hangs(q) || isPit(q) || q.id === 'neon' || q.id === 'gnomes' || q.id === 'bikes' || q.id === 'sprinkler' || q.id === 'skateboard' || q.id === 'pigeons' || q.id === 'dog' || q.id === 'cyclist' || (q.id === 'hose' && q.act < 1) || SOFT.includes(q.id) || q.id === 'lead' || q.id === 'geese' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'seesaw' || q.id === 'flowers' || q.id === 'squeak' || q.id === 'letterbox' || q.id === 'leaves' || (q.id === 'mower' && q.act <= 0) || q.harmless || q.away) return Infinity;
   return b.x + BODY.half <= q.x || b.x - BODY.half >= q.x + q.w ? Infinity : Math.abs(b.y - q.hi - q.y);
 }
 

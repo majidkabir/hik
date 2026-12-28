@@ -6,12 +6,13 @@ import { translate } from '../src/content/strings';
 import { createBot, PERFECT } from '../src/core/bot';
 import { createGame } from '../src/core/game';
 import { topOf } from '../src/core/body';
+import { lettersAt, neonBeat } from '../src/core/far-i';
 import { hicHeight } from '../src/core/physics';
 import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BODY, COLD, FRESH, FRESH_IDS, HIC, KINDER, MUSICIAN, NEW, OWL, PROOF, SCARECROW, STEP, ZEBRA } from '../src/core/tuning';
+import { BODY, COLD, FRESH, FRESH_IDS, HIC, KINDER, MARATHON, MUSICIAN, NEON, NEW, OWL, PROOF, QUEUE, SCARECROW, SIZE, STEP, ZEBRA } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
@@ -142,5 +143,47 @@ describe('chewing gum', () => {
   it('the o knows, a touch in between changes nothing, and a hop over it is free of it', () => {
     const { g, b } = trodden(); g.press(); pass(g, 0.4); const o = g.view().marks.find(m => m.kind === 'o')!; g.release(); hold(g, 0.05); until(g, () => b.flying, 1); until(g, () => !b.flying, 2); expect(b.x).toBeCloseTo(o.x, 1);
     const over = scene(); pass(over.g, 0.35); hold(over.g, 0.15); pass(over.g, 1); expect(over.b.gum).toBeUndefined(); expect(over.q.harmless).toBe(false);
+  });
+});
+
+describe('the queue at the bakery', () => {
+  const scene = (ahead = 5) => { const g = alone(4980), b = g.run.body, q = put(g, 'queue', b.x + BODY.half + ahead), v = g.run.street.speed(4980); return { g, b, q, v }; };
+  it('is joined by whoever comes on his feet: slowly, and nothing ends', () => {
+    const { g, b, q, v } = scene(2); const events = until(g, () => b.x > q.x + 0.5, 2); expect(has(events, 'queue', 'join')).toBe(true); const x = b.x; pass(g, 0.5); expect(b.x - x).toBeCloseTo(0.5 * v * QUEUE.slow, 1); expect(g.view().obstacles[0]!.queue!.join).toBe(1);
+    const t = g.run.t; b.clock = -9; until(g, () => b.x > q.x + q.w, 4); expect(g.run.t - t).toBeGreaterThan(1); pass(g, 0.02); expect(g.view().texts.map(o => o.key)).toContain('note.queue'); expect(g.run.fallen).toBeUndefined(); expect(g.run.nears).toEqual([]);
+  });
+  it('a hiccup in it jumps the queue, at his own pace, and they tut', () => { const { g, b, q, v } = scene(2); until(g, () => b.x > q.x + 0.5, 2); b.clock = -9; const events = [...hold(g, 0.3), ...pass(g, 0.1)], x = b.x; expect(has(events, 'queue', 'tut')).toBe(true); pass(g, 0.3); expect(b.x - x).toBeCloseTo(0.3 * v, 1); expect(g.view().obstacles[0]!.queue!.tut).toBe(1); });
+  it('one long hiccup goes over all six', () => { const { g, b, q, v } = scene(); pass(g, (5 + BODY.half) / v - 0.09 - 0.89); hold(g, 0.89); const events = until(g, () => !b.flying, 2); expect(b.x).toBeGreaterThan(q.x + q.w); expect(has(events, 'queue', 'tut')).toBe(true); expect(has(events, 'queue', 'join')).toBe(false); expect(q.harmless).toBe(false); });
+});
+
+describe('the neon sign', () => {
+  const scene = (which: number) => { const g = alone(4310), b = g.run.body, v = g.run.street.speed(4310), q = put(g, 'neon', b.x + BODY.half + 13); q.beat = neonBeat(v, which); return { g, b, q, v, H: (13 + NEON.at[0] - NEON.wide[0] / 2) / v }; };
+  it('lets go of its letters in a beat: a flicker of 0.45 s, and down', () => {
+    const at = (t: number) => lettersAt(2, t + 1e-9); expect(at(1.2)[0]).toEqual({ flick: 0, drop: 0, y: NEON.up }); expect(at(1.6)[0]!.flick).toBeGreaterThan(0.5); expect(at(2)[0]).toMatchObject({ drop: 1 }); expect(at(2)[1]!.drop).toBe(0); expect(at(2 + NEON.every)[1]!.drop).toBe(1); expect(at(2 + 2 * NEON.every)[2]!.drop).toBe(1);
+    const { g, H } = scene(0), events = pass(g, H - 0.2); expect(has(events, 'neon', 'flick')).toBe(true); expect(has(events, 'neon', 'down')).toBe(true); expect(g.view().obstacles[0]!.neon!.drop).toEqual([1, 0, 0]);
+  });
+  it('the H is down: a small hop, and the others come down behind him. H and I are down: a longer one. None is: he walks', () => {
+    const one = scene(0); pass(one.g, one.H - 0.42); hold(one.g, 0.25); pass(one.g, 1); expect(one.g.run.fallen).toBeUndefined(); expect(one.b.x).toBeGreaterThan(one.q.x + one.q.w); pass(one.g, 0.3); expect(one.g.view().obstacles[0]?.neon?.drop[1] ?? 1).toBeGreaterThan(0);
+    const two = scene(1); pass(two.g, two.H - 0.8); hold(two.g, 0.62); pass(two.g, 1); expect(two.g.run.fallen).toBeUndefined();
+    const none = scene(2); pass(none.g, none.H + 0.9); expect(none.g.run.fallen).toBeUndefined(); expect(none.g.run.nears).toEqual([]);
+  });
+  it('one that is down is stumbled over, and one that falls bonks', () => {
+    const trip = scene(1); until(trip.g, () => !!trip.g.run.fallen, 5); expect(trip.g.run.fallen).toMatchObject({ by: 'neon', kind: 'trip' }); expect(excuses(trip.g)).toEqual([expect.stringMatching(/^fall\.neon\.[123]$/)]);
+    const bonk = scene(0); bonk.q.beat! += 0.5; until(bonk.g, () => !!bonk.g.run.fallen, 5); expect(bonk.g.run.fallen).toMatchObject({ by: 'neon', kind: 'bonk' });
+  });
+  it('is only put down where each letter is either down or still up when he is there, and the first time it is the small hop', () => {
+    const seen = new Set<number>(); for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who); for (const t of thingsOf(street)) if (t.id === 'neon') { const v = street.speed(t.x), which = NEON.lands.findIndex((_, i) => Math.abs(neonBeat(v, i) - t.beat!) < 0.05); expect(which).toBeGreaterThanOrEqual(0); seen.add(which); if (t.kinder) expect(which).toBe(0); } } expect(seen.size).toBeGreaterThan(1);
+  });
+});
+
+describe('the marathon', () => {
+  it('is thirty runners in six bunches, and there is time to come down between them', () => {
+    let n = 0; for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who), all = thingsOf(street), first = all.filter(t => t.id === 'marathon' && t.nth === 0); for (const a of first) { const i = all.indexOf(a), six = all.slice(i, i + 6); n++; expect(six.map(t => t.nth)).toEqual([0, 1, 2, 3, 4, 5]); const v = street.speed(a.x); for (let k = 1; k < 6; k++) expect((six[k]!.x - six[k - 1]!.x) / v).toBeGreaterThan(1.75); expect(six[1]!.kinder).toBeUndefined(); } }
+    expect(n).toBeGreaterThan(3); expect(6 * MARATHON.bunch).toBe(30); expect(SIZE.marathon.w).toBeCloseTo(0.5 + (MARATHON.bunch - 1) * MARATHON.apart, 5);
+  });
+  it('comes towards him, is hopped, and looks up; whoever meets a runner sits down, and they run on', () => {
+    const g = alone(4030), b = g.run.body, q = put(g, 'marathon', b.x + BODY.half + 8), v = g.run.street.speed(4030); q.nth = 0; const come = pass(g, 0.3); expect(has(come, 'marathon', 'come')).toBe(true); expect(g.view().texts.map(t => t.key)).toContain('seen.marathon');
+    const meets = (q.x - b.x - BODY.half) / (v + 1); pass(g, meets - 0.17 - 0.75); hold(g, 0.75); pass(g, 0.45); expect(g.view().obstacles[0]!.awe).toBeGreaterThan(0.5); pass(g, 0.8); expect(g.run.fallen).toBeUndefined();
+    const into = alone(4030), r = put(into, 'marathon', into.run.body.x + 6); until(into, () => !!into.run.fallen, 3); expect(into.run.fallen!.by).toBe('marathon'); const x = r.x; pass(into, 0.5); expect(r.x).toBeCloseTo(x - 0.5, 1); expect(excuses(into)).toEqual([expect.stringMatching(/^fall\.marathon\.[123]$/)]);
   });
 });

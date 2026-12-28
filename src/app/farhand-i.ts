@@ -5,6 +5,7 @@ import type { Game } from '../core/game';
 import { wake, type Live } from '../core/live';
 import { spotAt } from '../core/physics';
 import { sizeOf } from '../core/sizes';
+import { neonBeat } from '../core/far-i';
 import { BODY } from '../core/tuning';
 
 /** things: what stands there, and how many metres from his toes its front edge is when it is put down. touches: seconds after that at which a finger comes down, and for how long. own: his own hiccup is left alone. set: what else they need. */
@@ -16,6 +17,12 @@ const SCENES: Record<string, Scene> = {
   zebra: { things: [['zebra', 7]], touches: [[0.9, 0.95]] }, // he holds it in until its tail is behind him
   'zebra.kick': { things: [['zebra', 7]], touches: [[1.15, 0.1]] },
   gum: { things: [['gum', 4], ['bin', 9.2]], touches: [[1.0, 0.5]] }, // he treads in it, and lets go a little sooner
+  queue: { things: [['queue', 7]], touches: [[0.52, 0.89]] }, // over all six
+  'queue.join': { things: [['queue', 5]], touches: [[2.3, 0.2]] }, // he stands in it, and then he does not
+  neon: { things: [['neon', 13]], touches: [[2.45, 0.22]], set: ([q]) => { q!.beat = neonBeat(4.68, 0); } }, // over the H; the others come down behind him
+  'neon.two': { things: [['neon', 13]], touches: [[2.05, 0.58]], set: ([q]) => { q!.beat = neonBeat(4.68, 1); } },
+  'neon.none': { things: [['neon', 13]], set: ([q]) => { q!.beat = neonBeat(4.68, 2); } },
+  marathon: { things: [0, 1, 2, 3, 4, 5].map(i => ['marathon', 11 + i * 10.6] as [ObstacleId, number]), touches: [0, 1, 2, 3, 4].map(i => [1.0 + i * 1.86, 0.72] as [number, number]), set: list => list.forEach((q, i) => { q.nth = i; }) },
   scarecrow: { things: [['scarecrow', 6]] },
 };
 const REST = 3.4, ROOM = 30;

@@ -269,6 +269,11 @@ export const KIT = {
   // the doors of a bus: a dry clapper three times for warning, then air let out, and rubber on rubber
   busdoor: () => M(...[0, 0.14, 0.28].map((t): [Buf, number, number] => [tick(1500, 1900, 0.016), t, 0.7]), [air(0.32, [0, 0, 0.08, 1, 0.5, 0.5, 1, 0], [0, 3600, 1, 1900], 0.9), 0.43, 0.5], [hit(0.09, [[170, 1, 0.03], [310, 0.5, 0.02]], 0.002), 0.56, 0.9]),
   // a drone that has found somebody: small rotors, near, and it settles over him. Air and flutter, no tone
+  // a whole queue tuts: six tongues, none of them together
+  tuts: () => M(...Array.from({ length: 6 }, (_, i): [Buf, number, number][] => { const t = 0.02 + i * 0.075 + between(0, 0.03), f = between(1500, 2300); return [[tick(f, f * 1.2, 0.014), t, 0.8 - i * 0.05], [tick(f, f * 1.2, 0.014), t + between(0.14, 0.2), 0.6]]; }).flat()),
+  // a letter of a neon sign, down on the pavement: tin and glass tube, short; and the current that is still in it. Too rough to be notes
+  clang: () => M([hit(0.22, by(IRON, 0.83, 0.35)), 0, 0.9], [hit(0.07, [[205, 1, 0.03], [345, 0.6, 0.02]], 0.002), 0, 0.7], [air(0.16, [0, 0, 0.2, 1, 1, 0], [0, 3400, 1, 2500], 2, 108), 0.08, 0.35]),
+  zap: () => M([air(0.12, [0, 0, 0.1, 1, 0.5, 0.2, 0.7, 1, 1, 0], [0, 3000, 1, 2300], 2.2, 108), 0, 0.7], [air(0.09, [0, 0, 0.2, 1, 1, 0], [0, 2600, 1, 3200], 2.2, 108), 0.2, 0.6]),
   // two hind hooves against nothing at all, and one of them on stone afterwards
   clop: () => M([air(0.12, [0, 0, 0.3, 1, 1, 0], [0, 700, 1, 1600], 1.2), 0, 0.6], [hit(0.09, by(WOOD, 1.55, 0.6)), 0.1, 1], [hit(0.08, by(WOOD, 1.42, 0.6)), 0.19, 0.6]),
   // chewing gum: it stretches, longer and higher, and lets go

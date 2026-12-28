@@ -111,7 +111,7 @@ export function createTonight(o: TonightParts): Tonight {
       sign.classList.toggle('early', fell !== undefined && fell < SIGN.comes + (on ? 1 : 0) + SIGN.meant);
     } else signed = '';
     // and after a fall on tonight's street, where he lies
-    if (!on || !v || fell === undefined) { card.hidden = true; carded = ''; if (fell === undefined) after = undefined; return; }
+    if (!on || !v || fell === undefined) { card.hidden = true; carded = ''; if (v && fell === undefined) after = undefined; return; } // no view: a page lies over the street, and what was said about his fall is still true when it is gone
     after ??= { t: 0, metres: shared!.walk.ending?.metres ?? 0, by: v.hik.fall!.by }; after.t = fell; if (fell < CARD) { card.hidden = true; return; }
     if (after.said && after.at === undefined) { after.at = fell; const { big, under, first, second } = after.said; if (big) { audio.events([{ type: 'record' }]); o.firm(); } o.screens().tell([big, under, first, second].filter(Boolean).join(' ')); }
     const s = after.said ?? { first: say('measuring'), second: '' }, key = [s.big, s.first, s.second, o.lang(), stage.page.w].join('|'); card.hidden = false; card.classList.toggle('early', fell < CARD + SIGN.meant); if (key === carded) return; carded = key;

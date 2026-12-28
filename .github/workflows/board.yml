@@ -1,0 +1,70 @@
+name: Scoreboard server
+
+# Puts the server of tonight's street (server/) on Cloudflare and proves that it can walk a long walk again.
+# Needs one repository secret, CLOUDFLARE_API_TOKEN (Account, Workers Scripts, Edit). BOARD_SECRET is made here, once, and nobody ever sees it.
+# The key to the owner's door is made anew in every run and forgotten after it. Run by hand with "ask" to look at suspicious walks (held, let, drop, state).
+
+on:
+  workflow_dispatch:
+    inputs:
+      ask: { description: "Only ask the owner's door: held, let, drop or state", default: "", type: string }
+      night: { description: "<night>.<rules>, as /health says it, or ever", default: "", type: string }
+      id: { description: "Whom", default: "", type: string }
+  push:
+    branches: [main]
+    paths: ["server/**", "src/core/**", "src/content/**", "src/app/board-wire.ts", "tools/board-*.mjs", ".github/workflows/board.yml"]
+
+concurrency:
+  group: board
+
+permissions:
+  contents: read
+
+env:
+  API: https://api.cloudflare.com/client/v4/accounts/2e97b027874e92571f7c5435469ffaf2/workers/scripts/hik-board
+  ADDRESS: https://hik-board.majidkabir.workers.dev
+
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx vitest run tests/server
+        if: ${{ !inputs.ask }}
+      - run: node tools/board-bundle.mjs
+        if: ${{ !inputs.ask }}
+      - name: A key for this run
+        run: k=$(openssl rand -hex 33); echo "::add-mask::$k"; echo "BOARD_ADMIN=$k" >> "$GITHUB_ENV"
+      - name: Put it up
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ASK: ${{ inputs.ask }}
+        run: |
+          set -euo pipefail
+          [ -n "$TOKEN" ] || { echo "::error::The repository secret CLOUDFLARE_API_TOKEN is missing"; exit 1; }
+          auth="Authorization: Bearer $TOKEN"
+          cf() { curl -sS --fail-with-body -H "$auth" "$@" > answer.json || { python3 -c "import json;print(json.load(open('answer.json')).get('errors'))" || true; echo "::error::Cloudflare said no"; exit 1; }; }
+          there=$(curl -sS -o /dev/null -w '%{http_code}' -H "$auth" "$API/settings")
+          case "$there" in 200) meta=metadata-next.json;; 404) meta=metadata.json;; *) echo "::error::Cloudflare answers $there: is the token right?"; exit 1;; esac
+          [ -n "$ASK" ] || cf -X PUT "$API" -F "metadata=@server/out/$meta;type=application/json" -F 'hik-board.mjs=@server/out/hik-board.mjs;type=application/javascript+module'
+          secret() { python3 -c "import json,sys;print(json.dumps({'name':sys.argv[1],'text':sys.stdin.read().strip(),'type':'secret_text'}))" "$1" | curl -sS --fail-with-body -o /dev/null -X PUT "$API/secrets" -H "$auth" -H 'content-type: application/json' -d @- ; }
+          names=$(curl -sS -H "$auth" "$API/secrets")
+          echo "$names" | grep -q '"BOARD_SECRET"' || openssl rand -base64 48 | tr -d '\n' | secret BOARD_SECRET
+          printf %s "$BOARD_ADMIN" | secret BOARD_ADMIN
+          cf -X POST "$API/subdomain" -H 'content-type: application/json' -d '{"enabled":true}'
+          echo "up with $meta"
+      - name: Is it well
+        run: for i in $(seq 20); do curl -sS --fail-with-body "$ADDRESS/health" && exit 0; sleep 6; done; exit 1
+      - name: Can it walk ten minutes again
+        if: ${{ !inputs.ask }}
+        run: node tools/board-measure.mjs "$ADDRESS"
+      - name: The owner's door
+        if: ${{ inputs.ask }}
+        env: { ASK: "${{ inputs.ask }}", NIGHT: "${{ inputs.night }}", WHOM: "${{ inputs.id }}" }
+        run: |
+          python3 -c "import json,os;e=os.environ;print(json.dumps({'secret':e['BOARD_ADMIN'],'night':e['NIGHT'],'what':e['ASK'],'data':{'id':e['WHOM']} if e['WHOM'] else {}}))" > ask.json
+          curl -sS --fail-with-body -X POST "$ADDRESS/v1/admin" -d @ask.json

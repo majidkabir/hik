@@ -555,7 +555,7 @@ These tables are English and Danish. Persian stands beside them in `src/content/
 | `language` | Language | Sprog |
 | `on` / `off` | On / Off | Til / Fra |
 | `privacy` | Privacy | Privatliv |
-| `privacyText` | Hik collects nothing about you. Your records stay on this phone, unless you send one yourself. | Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen, medmindre du selv sender en. |
+| `privacyText` | Hik doesn't know who you are. Your records stay on this phone, unless you send one, or walk tonight's street: that gets your touches, a made-up name and a made-up number. | Hik ved ikke, hvem du er. Dine rekorder bliver på telefonen, medmindre du sender en eller går nattens vej: Den får dine tryk på skærmen, et opdigtet navn og et opdigtet nummer. |
 | `back` | Back | Tilbage |
 | `fridge` | The fridge | Køleskabet |
 | `fridgeCount` | {n} of 46 | {n} af 46 |

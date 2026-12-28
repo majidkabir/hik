@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Lang } from '../src/contract';
 import { NAME_PARTS } from '../src/app/board-wire';
+import { keep, load } from '../src/app/saves';
 import { halves, NAMES, nameText, STREET_KEYS, streetText } from '../src/content/sleepers';
 import { glyph, layout, learn, learnPersian, script } from '../src/art/lettering';
 import { isPersian } from '../src/art/persian';
@@ -47,4 +48,13 @@ describe('what is said on tonight\'s street', () => {
     }
   });
   it('counts places as people do', () => { expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(k => streetText('en', 'fell', { k, n: 200 }).split(' ')[2])).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']); expect(streetText('da', 'fell', { k: 14, n: 47 })).toBe('Du er nummer 14 af 47.'); expect(streetText('fa', 'fell', { k: 14, n: 47 })).toBe('از ۴۷ نفر، نفر ۱۴ شدی.'); });
+});
+describe('what the save keeps of tonight\'s street', () => {
+  const store = (): Storage => { let v: string | null = null; return { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage; };
+  it('comes back as it was, and nothing is there before he has been through the gate', () => {
+    const at = store(), save = load(at); expect(save.street).toBeUndefined(); save.street = { opened: true, lain: true, nights: [[20815, 88.5], [20816, 120]] }; keep(save, at); expect(load(at).street).toEqual(save.street); save.street = { off: true, nights: [] }; keep(save, at); expect(load(at).street).toEqual({ off: true, nights: [] });
+  });
+  it('is not believed when somebody has written in it', () => {
+    const at = store(), save = load(at); keep(save, at); const raw = JSON.parse(at.getItem('hik')!) as Record<string, unknown>; for (const nonsense of [7, 'x', { nights: 9 }, { nights: [[1], ['a', 2], [3, -4], null, [5, 1e400]], opened: 'yes' }]) { at.setItem('hik', JSON.stringify({ ...raw, tonight: nonsense })); expect(load(at).street?.nights ?? []).toEqual([]); expect(load(at).street?.opened).toBeUndefined(); }
+  });
 });

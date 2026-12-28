@@ -55,8 +55,7 @@ export function createTonight(o: TonightParts): Tonight {
   function ended(e: Outcome): void {
     if (e.state !== 'alone') { const night = board.night, had = street.nights.find(n => n[0] === night); if (had) had[1] = Math.max(had[1], e.metres); else street.nights = [...street.nights, [night, e.metres] as [number, number]].slice(-7); }
     const said = tell(e); if (e.state === 'shown') street.lain = true; o.keep();
-    if (said.big) { audio.events([{ type: 'record' }]); o.firm(); }
-    if (after && Math.abs(after.metres - e.metres) < 0.02 || after && !after.said) { after!.said = said; after!.at = after!.t; o.screens().tell([said.big, said.under, said.first, said.second].filter(Boolean).join(' ')); } else news = { text: said.under ?? said.first, from: -1 }; // he is walking again already
+    const end = shared?.walk.ending; if (end && Math.abs(end.metres - e.metres) < 0.02) { after ??= { t: 0, metres: end.metres, by: end.by }; after.said = said; } else news = { text: said.under ?? said.first, from: -1 }; // he is walking again already
   }
   /** Where he lies now, and who is the next one. */
   function tell(e: Outcome): NonNullable<After['said']> {
@@ -110,9 +109,10 @@ export function createTonight(o: TonightParts): Tonight {
     // and after a fall on tonight's street, where he lies
     if (!on || !v || fell === undefined) { card.hidden = true; carded = ''; if (fell === undefined) after = undefined; return; }
     after ??= { t: 0, metres: shared!.walk.ending?.metres ?? 0, by: v.hik.fall!.by }; after.t = fell; if (fell < CARD) { card.hidden = true; return; }
+    if (after.said && after.at === undefined) { after.at = fell; const { big, under, first, second } = after.said; if (big) { audio.events([{ type: 'record' }]); o.firm(); } o.screens().tell([big, under, first, second].filter(Boolean).join(' ')); }
     const s = after.said ?? { first: say('measuring'), second: '' }, key = [s.big, s.first, s.second, o.lang(), stage.page.w].join('|'); card.hidden = false; card.classList.toggle('early', fell < CARD + SIGN.meant); if (key === carded) return; carded = key;
     const line = (tag: 'p' | 'b', text: string | undefined, className: string): HTMLElement[] => { if (!text) return []; const e = el(tag, className); e.textContent = text; return [e]; }, more = el('button', 'look') as HTMLButtonElement; more.type = 'button'; more.textContent = say('look'); more.addEventListener('click', () => o.screens().show('street'));
-    card.className = `fell${s.big ? ' big' : ''}`; const text = el('div', 'text'); text.append(...line('b', s.big, 'slam'), ...line('p', s.under, 'under'), ...line('p', s.first, 'first'), ...line('p', s.second, 'second')); card.replaceChildren(...(s.big ? [restSticker(after.by, s.bed ?? 0, 128, 92, stage.page.dpr)] : []), text, ...(after.said && board.there ? [more] : []));
+    card.className = `fell${s.big ? ' big' : ''}${!s.big && s.first.length > 34 ? ' long' : ''}`; const text = el('div', 'text'); text.append(...line('b', s.big, 'slam'), ...line('p', s.under, 'under'), ...line('p', s.first, 'first'), ...line('p', s.second, 'second')); card.replaceChildren(...(s.big ? [restSticker(after.by, s.bed ?? 0, stage.page.w < 350 ? 96 : 122, 92, stage.page.dpr)] : []), text, ...(after.said && board.there ? [more] : []));
   }
 
   const nights = (): (number | undefined)[] => { const from = firstNightOf(weekOf(board.night)); return Array.from({ length: 7 }, (_, i) => street.nights.find(n => n[0] === from + i)?.[1]); };

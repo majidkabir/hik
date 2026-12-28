@@ -49,7 +49,7 @@ export function rain(ctx: Ctx, o: { w: number; h: number; ground: number }, t: n
 export const wheel = (t: number, i: number): number => { const end = 0.55 + 0.4 * i; return t >= end ? 1 : smooth(t / end) * 0.94; };
 /** A small bed or whatever he sleeps in, for the card after a fall. */
 export function restSticker(by: string, bed: 0 | 1 | 2 | 3, w: number, h: number, dpr: number): HTMLCanvasElement {
-  const [c, g] = sheet(w, h, dpr), q = picture(by, bed, false, 1, 0.5 * dpr), k = Math.min((w - 6) / q.w, (h - 4) / (q.h - 40)); g.translate(w / 2 - (q.x + q.w / 2) * k, h - 8); g.scale(k, k); g.drawImage(q.c, q.x, q.y, q.w, q.h); return c;
+  const [c, g] = sheet(w, h, dpr), q = picture(by, bed, false, 1, 0.5 * dpr), all = Math.min((w - 6) / q.w, (h - 4) / (q.h - 40)), k = q.h > q.w * 1.2 ? Math.max(all, 0.42) : all; /* of somebody up on a lamp only the upper half */ g.translate(w / 2 - (q.x + q.w / 2) * k, Math.max(h - 8, 4 - q.y * k)); g.scale(k, k); g.drawImage(q.c, q.x, q.y, q.w, q.h); return c;
 }
 /** The button that brings him back to himself: his hat in a chalk ring. */
 export function meSticker(size: number, dpr: number): HTMLCanvasElement { const [c, g, p] = sheet(size, size, dpr), k = size / 48; g.scale(k, k); p.begin(2); p.line(circle(24, 25, 19, 17), 6, 'rgba(43,34,68,.35)'); p.begin(2); p.line(circle(24, 25, 19, 17), 3.4, '#fff'); g.translate(24, 35); g.scale(0.62, 0.62); p.halo = 3; p.paper = '#fff'; p.begin(3); p.fill(S('-20,2 -18,-20 0,-28 18,-20 20,2 z'), HC.pink); drawHat(p, 0, -14, 0.12, 4); p.halo = 0; p.begin(3); p.shape(S('-20,8 -18,-16 0,-24 18,-16 20,8 z'), HC.pink, 3.6); for (const x of [-7, 7]) p.line(S(`${x - 5},-5 ${x},-2 ${x + 5},-5`), 3); drawHat(p, 0, -20, 0.12, 4); return c; }

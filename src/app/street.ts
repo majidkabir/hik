@@ -114,7 +114,7 @@ export function openStreet(page: HTMLElement, o: StreetParts, start: Which = 'to
       if (document.activeElement !== slide || !slide.matches(':active')) slide.value = String(Math.round(1000 * (scroll + w / 2) / Math.max(1, plan.wide)));
       if (clock - eyed > 3) eyes += ((me ? ((plan.people.find(q => q.s.id === me!.id)?.x ?? 0) - scroll) / w : 0.4) - eyes) * Math.min(1, dt * 2);
       setTop(safeTop); const streetW = 6.2, camX = 40 + scroll / (w / streetW);
-      scene = { which, t: clock, calm, lang, w, h, ground, safeBottom, dpr, scroll, along: plan, me: me?.id, name: s => halves(lang, s.name), say: (key, n) => say(key, { n: n ?? 0 }), left: Math.min(1, Math.max(0, (board.ends - Date.now()) / NIGHT)), nights: o.nights(), today: o.today(), days: say('nights'), top, stirs: id => clock - (stirred.get(id) ?? -9) < 1.6, slide: slot };
+      scene = { which, t: clock, calm, lang, w, h, ground, safeBottom, dpr, scroll, along: plan, me: me?.id, name: s => halves(lang, s.name), say: (key, n) => say(key, { n: n ?? 0 }), left: Math.min(1, Math.max(0, (board.ends - Date.now()) / NIGHT)), nights: o.nights(), today: o.today(), days: say('nights'), top, quiet: state !== 'counting', stirs: id => clock - (stirred.get(id) ?? -9) < 1.6, slide: slot };
       const s = scene; stage.draw(bare(which, clock, camX, streetW, Math.min(1.4, Math.max(-0.4, eyes))), look, ctx => drawStreet(ctx, s));
       if (hint && clock - hint.at < 2.4) { if (words.dataset.said !== hint.text) { words.dataset.said = hint.text; words.replaceChildren(hint.text); } } else if (hint) { hint = undefined; say2(); }
     },

@@ -41,7 +41,7 @@ const TEXT = {
   on: ['On', 'Til', 'روشن'],
   off: ['Off', 'Fra', 'خاموش'],
   privacy: ['Privacy', 'Privatliv', 'حریم خصوصی'],
-  privacyText: ['Hik collects nothing about you. Your records stay on this phone, unless you send one yourself.', 'Hik indsamler ingenting om dig. Dine rekorder bliver på telefonen, medmindre du selv sender en.', 'هیک هیچ اطلاعاتی ازت جمع نمی‌کنه. رکوردهات توی همین گوشی می‌مونه، مگه این‌که خودت بفرستیش.'],
+  privacyText: ['Hik doesn\'t know who you are. Your records stay on this phone, unless you send one, or walk tonight\'s street: that gets your touches, a made-up name and a made-up number.', 'Hik ved ikke, hvem du er. Dine rekorder bliver på telefonen, medmindre du sender en eller går nattens vej: Den får dine tryk på skærmen, et opdigtet navn og et opdigtet nummer.', 'هیک نمی‌دونه کی هستی. رکوردهات توی همین گوشی می‌مونه، مگه این‌که خودت بفرستیش یا بری کوچه‌ی امشب: اونجا فقط لمس‌هات، یه اسم الکی و یه شماره‌ی الکی می‌ره.'],
   back: ['Back', 'Tilbage', 'برگشت'],
   fridge: ['The fridge', 'Køleskabet', 'یخچال'],
   fridgeCount: ['{n} of 46', '{n} af 46', '{n} از ۴۶'],

@@ -116,7 +116,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       b.lang = lang; b.dir = 'auto'; b.setAttribute('aria-pressed', String(lang === act.lang()));
       languages.append(b);
     }
-    return [head(tr('settings')), el('div', 'rows',
+    return [head(tr('settings')), el('div', act.plateName ? 'rows more' : 'rows',
       row('sound', heard, () => change({ sound: !heard })), // refused by the phone: it says Off, and a tap asks once more
       row('music', heard && s.music, () => change({ music: !s.music }), !heard), // no music without sound, so it does not say On
       row('vibration', s.vibration, () => change({ vibration: !s.vibration })),

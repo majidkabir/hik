@@ -30,7 +30,7 @@ export function along(which: Which, list: readonly Sleeper[], out: number, g: Gr
     const wide = !!bed || g.single, back = g.tall?.(s) ?? false;
     if (was && far >= jump || hidden > 0) { const from = Math.max(...ends), long = (hidden > 0 && was && far >= jump ? 232 : hidden > 0 ? 112 : 168) * u; between.push({ x: from + long / 2, ...(was && far >= jump && { metres: Math.round(far) }), ...(hidden > 0 && { more: hidden }) }); ends[0] = ends[1] = from + long; x = Math.max(x, from + long); }
     const row: Row = wide || back ? 0 : ends[0] + half <= ends[1] + half && ends[0] <= ends[1] ? 0 : ends[1] < ends[0] ? 1 : turn; turn = row ? 0 : 1;
-    const free = (wide ? Math.max(...ends) : ends[row]) + half + AIR * u; x = Math.max(free, was && !wide ? x + Math.min(Math.max(far * 5, STEP), 150) * u : free);
+    const free = (wide ? Math.max(...ends) : ends[row]) + half + (bed ? 34 : AIR) * u; x = Math.max(free, was && !wide ? x + Math.min(Math.max(far * 5, STEP), 150) * u : free);
     people.push({ s, x, row, bed, half, ...(!was && { last: true }) }); ends[row] = x + half; if (wide) ends[1 - row] = x + half; if (bed === 1) ends[0] = ends[1] = x + half + 74 * u; // Preben needs somewhere to stand
     was = s;
   }

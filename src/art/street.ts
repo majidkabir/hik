@@ -4,7 +4,7 @@
 import type { Along, Between, Placed } from '../app/along';
 import type { Sleeper, Which } from '../app/board-wire';
 import type { Lang } from '../contract';
-import { drawPreben, type Picture, picture, sceneOf, BEDS } from './asleep';
+import { canCover, drawPreben, type Picture, picture, sceneOf, BEDS } from './asleep';
 import { drawCrew } from './crew';
 import { cat } from './further';
 import { drawHat, HC } from './hik';
@@ -22,6 +22,7 @@ export interface StreetView {
   nights?: (number | undefined)[]; today?: number; days?: string; // the week: his best of each night so far
   top: number;                                  // where the page's own words end
   stirs(id: string): boolean;
+  quiet?: boolean;                              // nobody is here, and it is certain: he has his hammock to himself
   slide?: { x: number; y: number; w: number };  // the line along which one gets anywhere at once
 }
 /** The rows, in pixels below the pavement line; and whether there is room for the nearer one at all. */
@@ -73,11 +74,12 @@ const env = (t: number, calm: boolean): Env => ({ lw: 4.3, t, step: 0, calm, nig
 
 /** Everything that lies on the street. The street itself is on the canvas already. */
 export function drawStreet(ctx: Ctx, v: StreetView): void {
-  const u = clamp(v.w / 390, 0.86, 1.12), ppm = ppmOf(v.w), cm = ppm / 100, p = new Pen(ctx), { front } = rowsOf(v.h, v.ground, v.safeBottom), t = v.calm ? 0.6 : v.t, X = (x: number): number => x - v.scroll, seen = (x: number, r: number): boolean => X(x) > -r && X(x) < v.w + r, dark = v.which === 'tonight'; p.amp = 0;
+  const from = performance.now(), u = clamp(v.w / 390, 0.86, 1.12), ppm = ppmOf(v.w), cm = ppm / 100, p = new Pen(ctx), { front } = rowsOf(v.h, v.ground, v.safeBottom), t = v.calm ? 0.6 : v.t, X = (x: number): number => x - v.scroll, seen = (x: number, r: number): boolean => X(x) > -r && X(x) < v.w + r, dark = v.which === 'tonight'; p.amp = 0;
   if (dark) bite(ctx, p, v); if (v.which === 'week' && v.nights) socks(ctx, p, v, u);
   if (seen(v.along.gate, 120)) gate(ctx, p, X(v.along.gate) - 46 * u, v.ground, cm);
   for (const b of v.along.between) if (seen(b.x, 160)) between(ctx, p, v, b, X(b.x), u, cm);
   if (seen(v.along.end + 130 * u, 170) && v.along.people.length) { const q = note(v, v.say('noFurther'), 18 * u, 130 * u, 'pencil', u); put(ctx, q, X(v.along.end + 130 * u) - q.w / 2, v.ground + 16 * u); }
+  if (!v.along.people.length && v.quiet) alone(ctx, p, v, u, cm);
   const shown = v.along.people.filter(q => seen(q.x, 190 * u)), cats = v.which === 'ever' ? undefined : catAt(v, shown);
   for (const row of [0, 1] as const) {
     const y = v.ground + (row ? front : v.which === 'ever' ? 8 * u : 0), size = row ? 1 : v.which === 'ever' ? 0.9 : 0.96;
@@ -86,22 +88,37 @@ export function drawStreet(ctx: Ctx, v: StreetView): void {
     for (const q of shown) if (q.row === row && v.which !== 'ever') { const s = slip(v, q.s, u); put(ctx, s, X(q.x) - s.w / 2, y + (row ? 2 : 4) * u); }
   }
   for (const q of shown) if (q.last && !q.bed) { const s = note(v, v.say('goFar'), 17 * u, 118 * u, 'pin', u), y = v.ground - Math.max(1.55 * ppm, Math.min((sceneOf(lookOf(q.s, v.which)).t + 16) * cm, 2.6 * ppm)) - s.h + (q.row ? 0 : -4) - (v.which === 'ever' ? 50 * u : 0); put(ctx, s, X(q.x) - s.w / 2, y); }
-  if (v.slide) slider(ctx, p, v, v.slide, u);
+  ahead(v, u, cm, from);
+  if (v.slide && v.along.people.length) slider(ctx, p, v, v.slide, u);
 }
 
+const seedOf = (s: Sleeper): number => s.id.charCodeAt(s.id.length - 1) * 7 + s.id.charCodeAt(s.id.length - 2);
+/** Which way round he lies is his own affair; now and then, or when somebody taps him, he turns over. The later the night, the more of them have a blanket. */
+function imageOf(v: StreetView, q: Placed, k: number, turns: boolean): Picture {
+  const { s, bed } = q, statue = v.which === 'ever', seed = seedOf(s); return picture(lookOf(s, v.which), bed, !statue && turns !== (seed % 2 === 0), seed, (Math.round(k * 100) / 100) * v.dpr, statue ? 'bronze' : 'full', v.which === 'tonight' && !bed && canCover(s.by) && hash(seed, 9) > 0.35 + 0.65 * v.left);
+}
+/** What will be seen soon is drawn now, for three milliseconds of a picture that had time for it. */
+function ahead(v: StreetView, u: number, cm: number, from: number): void {
+  for (const q of v.along.people) { const x = q.x - v.scroll; if (x < -v.w * 0.7 || x > v.w * 1.9) continue; if (performance.now() - from > 6) return; imageOf(v, q, cm * (q.row ? 1 : v.which === 'ever' ? 0.9 : 0.96), false); if (v.which === 'ever') plinth(v, q.s, u); else slip(v, q.s, u); }
+}
 function lying(ctx: Ctx, p: Pen, v: StreetView, q: Placed, x: number, y0: number, k: number, u: number, t: number): void {
-  const { s, bed } = q, by = lookOf(s, v.which), statue = v.which === 'ever', seed = s.id.charCodeAt(s.id.length - 1) * 7 + s.id.charCodeAt(s.id.length - 2), stir = !statue && (v.stirs(s.id) || (!v.calm && (v.t * 0.11 + seed * 0.37) % 1 < 0.05)) !== (seed % 2 === 0), scene = bed ? BEDS[bed] : sceneOf(by);
-  const wide = (scene.l + scene.r) / 2, fits = Math.min(1, (bed ? 400 : 118) / wide), z = k * fits, img: Picture = picture(by, bed, stir, seed, (Math.round(k * 100) / 100) * v.dpr, statue ? 'bronze' : 'full', !statue && v.which === 'tonight' && !bed && hash(seed, 9) > 0.35 + 0.65 * v.left), mid = (scene.l - scene.r) / 2;
+  const { s, bed } = q, by = lookOf(s, v.which), statue = v.which === 'ever', seed = seedOf(s), scene = bed ? BEDS[bed] : sceneOf(by);
+  const wide = (scene.l + scene.r) / 2, fits = Math.min(1, (bed ? 400 : 118) / wide), z = k * fits, img = imageOf(v, q, k, v.stirs(s.id) || (!v.calm && (v.t * 0.11 + seed * 0.37) % 1 < 0.05)), mid = (scene.l - scene.r) / 2;
   let y = y0; if (statue) { const stone = plinth(v, s, u); put(ctx, stone, x - stone.w / 2, y - stone.h + 4 * u); y -= stone.h - 7 * u; }
   else { ctx.globalAlpha = 0.28; ctx.fillStyle = '#2b2244'; ctx.beginPath(); ctx.ellipse(x, y + 3, wide * z * 0.9, 6 * u, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (s.id === v.me) ring(p, x, (statue ? y0 : y) - (statue ? 20 : Math.min(scene.t * z, 92 * u) * 0.42), statue ? 94 * u : Math.max(wide * z * 1.12, 56 * u), statue ? 50 * u : Math.max(48 * u, Math.min(scene.t * z, 92 * u) * 0.72), u);
   const breath = v.calm || statue ? 0 : Math.sin(t * 1.4 + seed) * 0.014; ctx.save(); ctx.translate(x + mid * z, y); ctx.scale(z, z * (1 + breath)); ctx.drawImage(img.c, img.x, img.y, img.w, img.h);
   const words = v.lang === 'fa'; if (!statue) for (const i of words ? [0, 1.5] : [0, 1, 2]) { // in Persian a snore is a word, and two of them are enough
-    const f = v.calm ? 0.25 + 0.25 * i : (t * 0.3 + i / 3 + seed * 0.17) % 1; ctx.globalAlpha = Math.min(1, 5 * f, 3 * (1 - f)); drawText(ctx, 'z', img.z[0] + f * 30 + Math.sin(f * 7 + seed) * 5, img.z[1] - f * 62, (24 + 22 * f) * (words ? 0.72 : 1), { weight: 0.18, color: v.which === 'tonight' ? '#fff3c4' : INK, seed: i }); }
+    const f = v.calm ? 0.25 + 0.25 * i : (t * 0.3 + i / 3 + seed * 0.17) % 1; ctx.globalAlpha = Math.min(1, 5 * f, 3 * (1 - f)); drawText(ctx, 'z', img.z[0] + f * 30 + Math.sin(f * 7 + seed) * 5, img.z[1] - f * 62, (24 + 22 * f) * (words ? 0.72 : 1), { weight: 0.18, color: v.which === 'tonight' ? '#fff3c4' : INK, seed: Math.ceil(i) }); }
   else if (seed % 3 === 0 || s.rank < 4) pigeon(ctx, p, img.z[0] - 30, img.z[1] + 34, t + seed, v.calm);
   ctx.restore(); ctx.globalAlpha = 1;
-  if (bed) { ctx.save(); const side = bed === 1 ? -1 : 1; drawCrew(p, { n: bed, lang: v.lang, x: x + side * (wide * z - 8 * u) - (bed === 1 ? -14 * u : 0), y: y + 1, h: 46 * u, mood: 'proud', t, seed: bed }); ctx.restore(); }
+  if (bed) { ctx.save(); const side = bed === 1 ? -1 : 1; drawCrew(p, { n: bed, lang: v.lang, x: x + side * (wide * z + (bed === 1 ? 2 : 20) * u), y: y + 1, h: 46 * u, mood: 'proud', t, seed: bed }); ctx.restore(); }
   if (bed === 1) { const px = x + wide * z + 26 * u; ctx.save(); ctx.translate(px, y); ctx.scale(k, k); p.amp = 0.4; p.begin(4); p.halo = 0; drawPreben(p, 4.3, t, v.calm); ctx.restore(); const s = note(v, v.say(v.which === 'week' ? 'polish' : 'mine'), 17 * u, 110 * u, 'say', u); put(ctx, s, px - s.w * 0.5, y - 158 * k - s.h); }
+}
+/** Nobody is out, or nobody answers. Then it is his again, and he is pleased. */
+function alone(ctx: Ctx, p: Pen, v: StreetView, u: number, cm: number): void {
+  const x = v.w * 0.62 - v.scroll, k = cm * 0.82, o = { key: 1, id: 'hammock' as const, x: 0, w: 2.4, lo: 1.05, hi: 5, t: v.calm ? 0.4 : v.t, act: 0 }; ctx.save(); ctx.translate(x - 120 * k, v.ground); ctx.scale(k, k); p.halo = 1.6; p.paper = '#fff'; p.begin(12); drawObstacle(p, o, env(o.t, v.calm)); p.halo = 0; p.begin(12); drawObstacle(p, o, env(o.t, v.calm)); ctx.restore();
+  for (const i of v.lang === 'fa' ? [0, 1.5] : [0, 1, 2]) { const f = v.calm ? 0.25 + 0.25 * i : (v.t * 0.3 + i / 3) % 1; ctx.globalAlpha = Math.min(1, 5 * f, 3 * (1 - f)); drawText(ctx, 'z', x - 44 * u + f * 24, v.ground - 1.62 * 100 * cm - f * 46, (17 + 13 * f) * (v.lang === 'fa' ? 0.72 : 1), { weight: 0.18, color: '#fff3c4', seed: Math.ceil(i) }); ctx.globalAlpha = 1; }
 }
 /** Chalk, drawn round him twice. */
 function ring(p: Pen, x: number, y: number, rx: number, ry: number, u: number): void {

@@ -95,10 +95,12 @@ function plain(id: ObstacleId): Scene {
 const kept = new Map<string, Scene>();
 export function sceneOf(by: string): Scene { let s = kept.get(by); if (!s) { if (LINEN[by]) return LINEN[by]; const id = (Object.hasOwn(SIZE, by) ? by : 'bin') as ObstacleId; s = SCENES[id] ?? plain(id); kept.set(by, s); } return s; }
 
+/** Not over somebody who hangs, floats, or is only a hat. */
+export const canCover = (by: string): boolean => sceneOf(by).t < 116 && !['undrawn', 'cement', 'sprinkler', 'puddle', 'hammock', 'gnomes', 'bikes'].includes(by);
 /** Somebody has been round with blankets. */
 function blanket(k: Rest, s: Scene): void {
-  const y = Math.max(-46, -s.t * 0.5), cols = [['#7a4be0', '#ffd400'], ['#12a5a0', '#fff'], ['#ff7a00', '#fff3cf']][k.key % 3]!;
-  k.p.shape(spline([[-52, y + 12, 1], [-20, y - 4], [20, y + 2], [46, y + 12, 1], [58, 0], [52, 4, 1], [20, 1], [-14, 5], [-58, 3, 1], [-60, -8]], true), cols[0]!, k.lw); if (k.p.halo <= 0) for (const f of [0.35, 0.68]) k.p.line({ closed: false, p: [-55, y * (1 - f) + 5, -10, y * (1 - f) - 2, 54, y * (1 - f) + 6] }, k.lw * 1.5, cols[1]!);
+  const sits = s.z[0] < 0, top = sits ? -30 : -50, from = sits ? -34 : -78, to = sits ? 44 : 2, cols = [['#7a4be0', '#ffd400'], ['#12a5a0', '#fff'], ['#ff7a00', '#fff3cf']][k.key % 3]!; k.c.save(); if (k.stir) k.c.scale(-1, 1); // up to his chin, and his face looks out
+  k.p.shape(spline([[from + 4, top * 0.55, 1], [from + 22, top], [(from + to) / 2, top - 3], [to - 4, top + 2, 1], [to + 4, top * 0.5], [to - 2, 3, 1], [(from + to) / 2, 1], [from - 6, 4, 1], [from - 2, top * 0.3]], true), cols[0]!, k.lw); if (k.p.halo <= 0) for (const f of [0.34, 0.68]) k.p.line({ closed: false, p: [from, top * (1 - f) * 0.62 + 2, (from + to) / 2, top * (1 - f) - 1, to, top * (1 - f) * 0.9] }, k.lw * 1.5, cols[1]!); k.c.restore();
 }
 
 // ---------- the beds of the first three ----------

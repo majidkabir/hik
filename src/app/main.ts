@@ -53,7 +53,7 @@ const motor = phone?.haptics ?? browserHaptics;
 
 // Tonight's street (docs/BOARD.md): the same phone, the same thumb, another street. `game` is whichever of the two is being walked. ?board=47&mood=away: a pretended one, for the pictures
 const letters = (key: string): number => [...tr(key)].length, pretended = new URLSearchParams(location.search).get('board');
-const board: Board = pretended === null ? createBoard({ letters }) : await import('./board-pretend').then(m => m.createPretendBoard({ letters }, { people: +pretended || 0, mood: (new URLSearchParams(location.search).get('mood') ?? 'well') as 'well', slow: 0.2 }));
+const board: Board = pretended === null ? createBoard({ letters }) : await import('./board-pretend').then(m => m.createPretendBoard({ letters }, { people: +pretended || 0, seed: Number(new URLSearchParams(location.search).get('crowd') ?? 5), mood: (new URLSearchParams(location.search).get('mood') ?? 'well') as 'well', slow: 0.2 }));
 const tonight = createTonight({ own, board, save, frame, stage, audio, lang, calm, screens: () => screens, keep: remember, firm: () => { if (settings.vibration) motor.firm(); }, begin: () => { audio.unlock(); screens.show(undefined); stage.between(); audio.resume(); loop.start(now()); } });
 const game = tonight.game;
 

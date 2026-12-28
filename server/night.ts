@@ -17,12 +17,14 @@ export interface Held { metres: number; by: string; steps: number; touches: stri
 interface Person extends Standing { print: string; nonce: string; busy: number; held: number; wrong: number; out: boolean; changed: number; last?: { nonce: string; steps: number; state: Ended['state'] } }
 const PUSH = 300_000, KEEPS = 9 * 86_400_000, FRESH = 5000, BATCH = 400; // ms: news for ever; until the night is thrown away; a list is made again. People in one piece of news
 const WRONG = 3;                    // walks that do not end as the phone said, and this phone is out for tonight
+const LOST = 500;                   // walks that did not count, written down in a night: enough to see what is wrong, and no way to fill the place
 const PRINTED = 16;                 // touches: the same ones by chance? Not so many
 
 export function createNight(name: string, host: Host, settings: Settings): Thing {
   const [night, rules] = name.split('.').map(Number) as [number, number], { sql } = host, ends = nightBegins(night + 1), over = ends + KEEPS;
   sql.run('CREATE TABLE IF NOT EXISTS people (kid TEXT PRIMARY KEY, id TEXT, roll INTEGER, metres REAL, fell TEXT, steps INTEGER, touches TEXT, at INTEGER, print TEXT, nonce TEXT, busy INTEGER, held TEXT, out INTEGER, changed INTEGER) WITHOUT ROWID');
   sql.run('CREATE INDEX IF NOT EXISTS lately ON people (changed)');
+  sql.run('CREATE TABLE IF NOT EXISTS lost (at INTEGER, id TEXT, why TEXT, steps INTEGER, hint REAL, behind REAL)');
   sql.run('CREATE TABLE IF NOT EXISTS notes (what TEXT PRIMARY KEY, n REAL) WITHOUT ROWID');
   const people = new Map<string, Person>(), ids = new Map<string, string>(), prints = new Map<string, string>(), under = new Set<string>(), watched = new Set<string>();
   const note = (what: string): number => Number(sql.all('SELECT n FROM notes WHERE what = ?', what)[0]?.n ?? 0);
@@ -104,6 +106,9 @@ export function createNight(name: string, host: Host, settings: Settings): Thing
     },
     drop({ id }: { id: string }) { const kid = ids.get(id), p = kid ? people.get(kid) : undefined; if (!p) return { error: 'nowhere' }; p.out = true; order.drop(p.kid); stale = true; write(p); return {}; },
     async measure({ touches, steps }: { touches: string; steps: number }) { const from = host.now(), result = await judge.judge({ night, rules, touches, steps, strict: false, others: [] }), ms = host.now() - from; return { ms, slice: judge.slice, result }; },
+    /** A walk that did not count, and why: so that somebody whose best one is missing can be told. The last ones only, without the walk itself. */
+    async lost({ kid, why, steps, hint, behind }: { kid: string; why: string; steps: number; hint: number; behind: number }) { const n = note('lost') + 1; if (n <= LOST) { sql.run('INSERT INTO lost VALUES (?, ?, ?, ?, ?, ?)', host.now(), await idOf(kid), why, steps, hint, behind); sql.run('INSERT OR REPLACE INTO notes VALUES (\'lost\', ?)', n); } return {}; },
+    losses: () => sql.all('SELECT * FROM lost ORDER BY at DESC LIMIT 100'),
     state: () => ({ night, rules, people: people.size, shown: order.size, busy: judge.busy, slice: judge.slice, tenth, level }),
   };
 

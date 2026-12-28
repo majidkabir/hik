@@ -82,23 +82,8 @@ export function createDoor(o: DoorOptions): (request: Request, address: string) 
     },
     async end(body): Promise<Ended | No> {
       const { kid, form } = await signed('end', body), t = await opened(form.ticket, kid); isOpen();
-      const bytes = toBytes(form.touches), list = bytes && read(bytes); if (!list || (list.at(-1)?.step ?? 0) >= form.steps) return refuse('form');
-      const tape = await hash(form.touches); let at = o.now();
-      if (form.seen) { const s = await sealer.open('seen', form.seen); if (!s || s[0] !== t.nonce || s[1] !== form.steps || s[2] !== tape || at - (s[3] as number) > SEEN) return refuse('ticket'); at = s[3] as number; }
-      const seen: Seen[] = [];
-      for (const slip of form.marks) {
-        const m = await sealer.open('mark', slip); if (!m || m[0] !== t.nonce) return refuse('marks');
-        const [, steps, bytesThen, was, when, pause] = m as [string, number, number, string, number, number]; // what he had done by then cannot be anything else now
-        const then = bytes.slice(0, bytesThen), before = bytesThen <= bytes.length ? read(then) : undefined;
-        if (!before || await hash(then) !== was || (before.at(-1)?.step ?? 0) > steps || (list[before.length]?.step ?? Infinity) < steps) return refuse('marks');
-        seen.push({ steps, at: when, pause: !!pause });
-      }
-      const wrong = untimely(t.issued, seen, { steps: form.steps, at }); if (wrong) refuse(wrong);
-      const offer: Offer = { kid, roll: form.roll, nonce: t.nonce, issued: t.issued, steps: form.steps, touches: form.touches, hint: form.hint };
-      let answer: Ended | No;
-      try { answer = await ask<Ended | No>('night', `${t.night}.${t.rules}`, 'offer', offer); } catch (e) { if (!(e instanceof Refusal)) throw e; answer = e.no; }
-      if (!('error' in answer)) return { ...answer, ticket: await ticketFor(kid, nightOf(o.now()), t.rules) }; // for the next walk, if it begins soon
-      return answer.error === 'busy' || answer.error === 'closed' ? { ...answer, seen: form.seen ?? await sealer.seal('seen', [t.nonce, form.steps, tape, at]) } : answer; // come again: it was here in time
+      let why: Refused | undefined; try { const answer = await ending(kid, form, t); if ('error' in answer) why = answer.error; return answer; } catch (e) { if (e instanceof Refusal) why = e.no.error; throw e; }
+      finally { if (why && level === 'open') await ask('night', `${t.night}.${t.rules}`, 'lost', { kid, why, steps: form.steps, hint: form.hint, behind: Math.round((o.now() - t.issued) / 10 - form.steps / TIME.steps * 100) / 100 }).catch(() => {}); }
     },
     async around(body): Promise<Around> {
       const { kid, form } = await signed('around', body); isOpen(); if (!Object.hasOwn(BOOKS, form.rules)) refuse('rules');
@@ -113,6 +98,26 @@ export function createDoor(o: DoorOptions): (request: Request, address: string) 
       await Promise.all([...new Set([...nights, `${t.night}.${t.rules}`])].map(n => ask('night', n, 'forget', { kid }))); await ask('ever', 'ever', 'forget', { kid }); lists.clear(); return {};
     },
   };
+  /** The end of a walk whose phone and ticket are in order. */
+  async function ending(kid: string, form: NonNullable<ReturnType<typeof readForm<typeof FORMS.end>>>, t: Awaited<ReturnType<typeof opened>>): Promise<Ended | No> {
+    const bytes = toBytes(form.touches), list = bytes && read(bytes); if (!list || (list.at(-1)?.step ?? 0) >= form.steps) return refuse('form');
+    const tape = await hash(form.touches); let at = o.now();
+    if (form.seen) { const s = await sealer.open('seen', form.seen); if (!s || s[0] !== t.nonce || s[1] !== form.steps || s[2] !== tape || at - (s[3] as number) > SEEN) return refuse('ticket'); at = s[3] as number; }
+    const seen: Seen[] = [];
+    for (const slip of form.marks) {
+      const m = await sealer.open('mark', slip); if (!m || m[0] !== t.nonce) return refuse('marks');
+      const [, steps, bytesThen, was, when, pause] = m as [string, number, number, string, number, number]; // what he had done by then cannot be anything else now
+      const then = bytes.slice(0, bytesThen), before = bytesThen <= bytes.length ? read(then) : undefined;
+      if (!before || await hash(then) !== was || (before.at(-1)?.step ?? 0) > steps || (list[before.length]?.step ?? Infinity) < steps) return refuse('marks');
+      seen.push({ steps, at: when, pause: !!pause });
+    }
+    const wrong = untimely(t.issued, seen, { steps: form.steps, at }); if (wrong) refuse(wrong);
+    const offer: Offer = { kid, roll: form.roll, nonce: t.nonce, issued: t.issued, steps: form.steps, touches: form.touches, hint: form.hint };
+    let answer: Ended | No;
+    try { answer = await ask<Ended | No>('night', `${t.night}.${t.rules}`, 'offer', offer); } catch (e) { if (!(e instanceof Refusal)) throw e; answer = e.no; }
+    if (!('error' in answer)) return { ...answer, ticket: await ticketFor(kid, nightOf(o.now()), t.rules) }; // for the next walk, if it begins soon
+    return answer.error === 'busy' || answer.error === 'closed' ? { ...answer, seen: form.seen ?? await sealer.seal('seen', [t.nonce, form.steps, tape, at]) } : answer; // come again: it was here in time
+  }
   async function recent(ticket: string, kid: string): ReturnType<typeof opened> { const t = await opened(ticket, kid); if (o.now() - t.issued > OLD) refuse('ticket'); return t; }
 
   /** The same for everybody, and so kept here for some seconds: most who ask never reach an object. */
@@ -138,7 +143,7 @@ export function createDoor(o: DoorOptions): (request: Request, address: string) 
     if (!o.admin || o.admin.length < 24) refuse('nowhere');
     let q: { secret?: unknown; night?: unknown; what?: unknown; data?: unknown }; try { q = JSON.parse(body) as typeof q; } catch { return refuse('form'); }
     const { secret } = q; if (typeof secret !== 'string') return refuse('sign'); if (await hash(secret, 43) !== await hash(o.admin!, 43)) refuse('sign');
-    const { what, night } = q, data = q.data ?? {}; if (typeof what !== 'string' || typeof night !== 'string' || !['held', 'let', 'drop', 'measure', 'state'].includes(what) || !(night === 'ever' || isRecent(night, nightOf(o.now())))) return refuse('form');
+    const { what, night } = q, data = q.data ?? {}; if (typeof what !== 'string' || typeof night !== 'string' || !['held', 'let', 'drop', 'measure', 'state', 'losses'].includes(what) || !(night === 'ever' || isRecent(night, nightOf(o.now())))) return refuse('form');
     return night === 'ever' ? ask('ever', 'ever', what, data) : ask('night', night, what, data);
   }
   const json = (body: string, status = 200, long = 0): Response => new Response(body, { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': long ? `public, max-age=${Math.round(long / 1000)}` : 'no-store', 'x-content-type-options': 'nosniff' } });

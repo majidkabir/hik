@@ -9,6 +9,7 @@ It runs as one Cloudflare Worker with SQLite-backed Durable Objects. The same co
 | `door.ts` | the Worker: form, signature, ticket, clock, rate limits, lists kept for some seconds. It writes nothing down; tickets are sealed and carried by the phone |
 | `night.ts` | one object per night and rules version: who lies where |
 | `ever.ts` | one object: the week, ever, and what the day has cost |
+| `pages.ts`, `order.ts` | everybody in a few big rows, because the free plan counts every row that is read; everybody in order |
 | `replay.ts` | a few objects that walk walks again, in slices |
 | `src/core/shared.ts`, `tape.ts`, `hands.ts` | the street of a night, the recording, the look at the thumb |
 | `src/app/board-wire.ts`, `board.ts` | what phone and server say to each other; the phone's side |
@@ -23,6 +24,15 @@ It runs as one Cloudflare Worker with SQLite-backed Durable Objects. The same co
 5. **Measure:** `BOARD_ADMIN=... node tools/board-measure.mjs https://hik-board.majidkabir.workers.dev`. It says whether a long walk can be walked again in one go. If Cloudflare stops a slice, the server tries again with slices an eighth as long; `SLICE` (steps, a plain variable) sets where it begins.
 
 `PLAN` is `free` or `paid`. On `free` the server uses at most half of the account's daily allowances, because other Workers share them: from 70% of that half it asks phones to ask less, from 90% it says "no board tonight" until 00:00 UTC. `REPLAYS`: how many objects walk walks again (4).
+
+## What it can carry, and what it costs
+
+Worked out from a day of ten walks for each player, of which three are better than the one before (only those are sent), four lists and one look at the neighbours: about 17 requests, 7 questions to objects, 10 written rows.
+
+- **Free, half of the allowances:** about 2,600 players a day. Requests to Workers run out first. The whole account would carry about 5,300.
+- **Paid, 100,000 players a day:** about $25 a month: $5 for the plan, $12 for 51 million requests, $3 for 22 million questions to objects, $2 for their time.
+
+These are sums, with Cloudflare's prices as they were given to us in December 2026, and not a bill. `node tools/board-load.mjs [players] [minutes] [lying]` plays the evening peak (four times the average) of so many players a day against this code in Node.
 
 ## The owner's door
 

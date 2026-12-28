@@ -9,10 +9,10 @@ import { createNight } from './night';
 import { createReplay } from './replay';
 
 export function openSql(file = ':memory:'): Sql & { close(): void } {
-  const db = new DatabaseSync(file), ready = new Map<string, StatementSync>(); let rows = 0;
+  const db = new DatabaseSync(file), ready = new Map<string, StatementSync>(); let written = 0, read = 0;
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL');
   const of = (q: string): StatementSync => { let s = ready.get(q); if (!s) ready.set(q, s = db.prepare(q)); return s; };
-  return { all: (q, ...v) => of(q).all(...v) as Row[], run(q, ...v) { rows += Number(of(q).run(...v).changes); }, written() { const n = rows; rows = 0; return n; }, close: () => db.close() };
+  return { all(q, ...v) { const list = of(q).all(...v) as Row[]; read += list.length; return list; }, run(q, ...v) { written += Number(of(q).run(...v).changes); }, rows() { const n = { written, read }; written = read = 0; return n; }, close: () => db.close() };
 }
 export interface LocalOptions extends Partial<Omit<DoorOptions, 'ask'>> { secret: string; settings?: Partial<Settings>; folder?: string; /** Lets the alarms ring by themselves. In tests `ring` does it. */ alarms?: boolean; replay?: (job: unknown) => Promise<unknown> }
 export interface Local { fetch(request: Request, address?: string): Promise<Response>; ask(kind: Kind, name: string, what: string, data?: unknown): Promise<Answer>; /** Every alarm that is due. */ ring(): Promise<void>; /** As if the object had been put away: what it did not write down is gone. */ forget(kind: Kind, name: string): void; close(): void }

@@ -10,12 +10,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), WALKS = 10, PEAK = 4, READS = 4; // a day, of one player; times the average; lists that he fetches in a day
 async function load(dir) {
-  const files = ['server/node', 'src/core/shared', 'src/core/bot', 'src/core/tape'], b = await rolldown({ input: 'entry', platform: 'node', logLevel: 'silent', plugins: [{ name: 'entry', resolveId: id => (id === 'entry' ? join(root, 'server/entry.ts') : null), load: id => (id === join(root, 'server/entry.ts') ? files.map(f => `export * from ${JSON.stringify(join(root, f))};`).join('\n') : null) }] });
+  const files = ['server/node', 'server/pages', 'src/core/shared', 'src/core/bot', 'src/core/tape'], b = await rolldown({ input: 'entry', platform: 'node', logLevel: 'silent', plugins: [{ name: 'entry', resolveId: id => (id === 'entry' ? join(root, 'server/entry.ts') : null), load: id => (id === join(root, 'server/entry.ts') ? files.map(f => `export * from ${JSON.stringify(join(root, f))};`).join('\n') : null) }] });
   await b.write({ file: join(dir, 'board.mjs'), format: 'esm' }); await b.close(); return import(pathToFileURL(join(dir, 'board.mjs')).href);
 }
 
 if (process.argv[2] === 'serve') {
-  const dir = process.argv[3], { createLocal, listen } = await import(pathToFileURL(join(dir, 'board.mjs')).href), server = await listen(createLocal({ secret: 'only for the load test, only for it', folder: join(dir, 'db'), alarms: true, settings: { requests: 0, objects: 0, rows: 0 } }), 0, '127.0.0.1', q => String(q.headers['x-phone'])); // every phone has an address of its own here
+  const dir = process.argv[3], { createLocal, listen } = await import(pathToFileURL(join(dir, 'board.mjs')).href), server = await listen(createLocal({ secret: 'only for the load test, only for it', folder: join(dir, 'db'), alarms: true, settings: { requests: 0, objects: 0, rows: 0, reads: 0 } }), 0, '127.0.0.1', q => String(q.headers['x-phone'])); // every phone has an address of its own here
   process.send({ port: server.address().port }); let most = 0; setInterval(() => { most = Math.max(most, process.memoryUsage().rss); }, 500).unref();
   process.on('message', m => { if (m === 'how') { const { user, system } = process.cpuUsage(); process.send({ cpu: (user + system) / 1000, rss: Math.max(most, process.memoryUsage().rss) }); } else process.exit(0); });
 } else {
@@ -27,8 +27,9 @@ if (process.argv[2] === 'serve') {
   const mean = walks.reduce((n, w) => n + w.steps / 120, 0) / walks.length; console.log(`walks of ${mean.toFixed(0)} s on average, ${(walks.reduce((n, w) => n + w.touches.length, 0) / walks.length).toFixed(0)} letters of touches`);
   { // the people who are there already
     const seedling = m.createLocal({ secret: 'x'.repeat(32), folder: join(dir, 'db') }); await seedling.ask('night', `${night}.${m.RULES}`, 'list'); await seedling.ask('ever', 'ever', 'state'); seedling.close();
-    for (const [file, sql] of [[`night.${night}.${m.RULES}`, 'INSERT INTO people (kid, id, roll, metres, fell, steps, touches, at, print, nonce, busy, out, changed) VALUES (?, ?, 0, ?, \'bin\', 9000, ?, 1, \'\', \'\', 0, 0, 0)'], ['ever.ever', `INSERT INTO people (kid, id, roll, metres, fell, touches, at, night, rules, steps, nights, out, seen) VALUES (?, ?, 0, ?, 'bin', ?, 1, ${night}, 1, 9000, '{"${night}.1":50}', 0, ${Date.now()})`]]) {
-      const db = m.openSql(join(dir, 'db', `${file}.db`)); db.run('BEGIN'); for (let i = 0; i < lying; i++) db.run(sql, `seed${String(i).padStart(18, '0')}`, `s${String(i).padStart(11, '0')}`, 5 - 120 * Math.log(1 - (i + 0.5) / lying), walks[i % walks.length].touches); db.run('COMMIT'); db.close();
+    const { createPages } = m, metres = i => 5 - 120 * Math.log(1 - (i + 0.5) / lying), kid = i => `seed${String(i).padStart(18, '0')}`, id = i => `s${String(i).padStart(11, '0')}`, person = i => ({ kid: kid(i), id: id(i), roll: 0, metres: metres(i), by: 'bin', at: 1 }), all = Array.from({ length: lying }, (_, i) => kid(i));
+    for (const [file, sql, of] of [[`night.${night}.${m.RULES}`, 'INSERT INTO people (kid, steps, touches, changed) VALUES (?, 9000, ?, 0)', i => ({ ...person(i), print: '', nonce: '', busy: 0, held: 0, wrong: 0, out: false, changed: 0 })], ['ever.ever', 'INSERT INTO tapes VALUES (?, 9000, ?)', i => ({ ...person(i), night, rules: m.RULES, nights: { [`${night}.${m.RULES}`]: 50 }, out: 0, seen: Date.now() })]]) {
+      const db = m.openSql(join(dir, 'db', `${file}.db`)); db.run('BEGIN'); for (let i = 0; i < lying; i++) db.run(sql, kid(i), walks[i % walks.length].touches); createPages(db, k => of(Number(k.slice(4)))).save(all); db.run('COMMIT'); db.close();
     }
   }
   const size = () => readdirSync(join(dir, 'db')).reduce((n, f) => n + statSync(join(dir, 'db', f)).size, 0), child = fork(fileURLToPath(import.meta.url), ['serve', dir]), next = () => new Promise(r => child.once('message', r)), { port } = await next(), how = async () => { const p = next(); child.send('how'); return p; };

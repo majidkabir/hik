@@ -6,6 +6,8 @@ import { nightBegins, rerun, RULES, type Walk } from '../../src/core/shared';
 import { read, toBytes } from '../../src/core/tape';
 import { untimely } from '../../server/clock';
 import { createOrder, type Standing } from '../../server/order';
+import { openSql } from '../../server/node';
+import { createPages } from '../../server/pages';
 import { createRandom } from '../../src/core/random';
 import { ask, aWalk, look, mark, NIGHT, phone, town } from './phone';
 
@@ -44,8 +46,8 @@ describe('a walk', () => {
 
 it('the week adds up the best of each night, and ever keeps the furthest', async () => {
   const t = town(), a = await phone(t), first = aWalk(1), second = aWalk(4, { night: NIGHT + 1 });
-  await a.walk(first); t.wait(130); await t.server.ring();
-  t.clock.now = nightBegins(NIGHT + 1) + 1000; await a.walk(second); t.wait(130); await t.server.ring(); t.wait(20);
+  await a.walk(first); t.wait(330); await t.server.ring();
+  t.clock.now = nightBegins(NIGHT + 1) + 1000; await a.walk(second); t.wait(330); await t.server.ring(); t.wait(20);
   const sum = first.ending!.metres + second.ending!.metres, most = Math.max(first.ending!.metres, second.ending!.metres);
   expect((await look(t, '/v1/list/week')).top![0]!.metres).toBeCloseTo(sum, 1); expect((await look(t, '/v1/list/ever')).top![0]!.metres).toBeCloseTo(most, 1);
   expect(await a.post<Around>('around', { list: 'week', rules: RULES })).toMatchObject({ rank: 1, out: 1 });
@@ -56,8 +58,12 @@ it('anybody can watch how somebody fell', async () => {
   const { id } = (await look(t, `/v1/list/tonight/${RULES}`)).top![0]!, seen = await look<Watched>(t, `/v1/walk/${NIGHT}.${RULES}/${id}`);
   expect(rerun(seen.night!, seen.rules!, seen.touches!, seen.steps!)).toMatchObject({ ok: true, metres: w.ending!.metres });
 });
+it('one is forgotten, and the others stay, also after everything was put away', async () => {
+  const t = town(), a = await phone(t), b = await phone(t); await a.walk(aWalk(1)); await b.walk(aWalk(2)); t.wait(330); await t.server.ring(); await a.post('forget', { ticket: await a.ticket() });
+  t.server.forget('night', `${NIGHT}.${RULES}`); t.server.forget('ever', 'ever'); t.wait(400); for (const path of [`tonight/${RULES}`, 'week', 'ever']) expect((await look(t, `/v1/list/${path}`)).top!.map(s => s.metres), path).toEqual([far(2)]);
+});
 it('another name, and forgotten', async () => {
-  const t = town(), a = await phone(t); await a.walk(aWalk(1)); t.wait(130); await t.server.ring();
+  const t = town(), a = await phone(t); await a.walk(aWalk(1)); t.wait(330); await t.server.ring();
   expect((await a.post('name', { ticket: await a.ticket(), roll: 7 })).status).toBe(200); t.wait(20);
   for (const path of [`tonight/${RULES}`, 'ever']) expect((await look(t, `/v1/list/${path}`)).top![0]!.name).toEqual(nameOf(a.kid, 7));
   expect((await a.post('forget', { ticket: await a.ticket() })).status).toBe(200); t.wait(400); await t.server.ring(); t.wait(400);
@@ -65,7 +71,7 @@ it('another name, and forgotten', async () => {
 });
 it('what an object has written down is there when it comes back, and the news is told', async () => {
   const t = town(), a = await phone(t), w = aWalk(1); await a.walk(w); t.server.forget('night', `${NIGHT}.${RULES}`); t.wait(20);
-  expect((await look(t, `/v1/list/tonight/${RULES}`)).out).toBe(1); t.wait(130); await t.server.ring(); t.server.forget('ever', 'ever'); t.wait(20); expect((await look(t, '/v1/list/ever')).out).toBe(1);
+  expect((await look(t, `/v1/list/tonight/${RULES}`)).out).toBe(1); t.wait(330); await t.server.ring(); t.server.forget('ever', 'ever'); t.wait(20); expect((await look(t, '/v1/list/ever')).out).toBe(1);
   t.wait(20 * 86_400); await t.server.ring(); expect((await t.server.ask('night', `${NIGHT}.${RULES}`, 'state')).data).toMatchObject({ people: 0 }); // nights are thrown away
 });
 
@@ -80,7 +86,7 @@ describe('when it is too much', () => {
   });
   it('near the end of the day\'s allowance it says so and asks nobody any more, until midnight', async () => {
     const t = town({ requests: 60 }), a = await phone(t); await a.walk(aWalk(1)); for (let i = 0; i < 60; i++) await t.server.fetch(new Request('http://board/v1/list/ever'), `198.51.100.${i}`);
-    t.wait(130); await t.server.ring(); t.wait(400); await look(t, '/v1/list/week');
+    t.wait(330); await t.server.ring(); t.wait(400); await look(t, '/v1/list/week');
     const no = await a.post('ticket', { night: NIGHT, rules: RULES }); expect(no).toMatchObject({ status: 503, error: 'closed' }); expect(no.again).toBeGreaterThan(0);
     expect((await look(t, '/v1/list/ever')).status).toBe(200); // the old list is better than none
     t.clock.now += 86_400_000; await look(t, '/v1/list/ever'); await expect(a.ticket()).resolves.toBeTruthy();
@@ -104,6 +110,11 @@ it('the clock: real time, with patience for phones and networks and none for any
   for (const [steps, seconds, is] of [[60 * s, 60, undefined], [60 * s, 58, undefined], [60 * s, 56, 'early'], [60 * s, 74, undefined], [60 * s, 80, 'late'], [s, 1e6, 'late'], [(TIME.between + 1) * s, TIME.between + 1, 'marks']] as const) expect(untimely(0, [], end(steps, seconds)), `${steps} in ${seconds}`).toBe(is);
   expect(untimely(0, [{ steps: 30 * s, at: 30_000, pause: true }], end(60 * s, 118))).toBeUndefined(); expect(untimely(0, [{ steps: 30 * s, at: 70_000, pause: true }], end(60 * s, 70))).toBe('early'); // stood still, and then ran
   expect(untimely(0, [{ steps: 30 * s, at: 30_000 }, { steps: 20 * s, at: 31_000 }], end(60 * s, 60))).toBe('marks'); expect(MARKS * TIME.mark).toBeGreaterThan(3600);
+});
+it('everybody in a few big rows, also after some have gone', () => {
+  const sql = openSql(), all = new Map(Array.from({ length: 95 }, (_, i) => [`k${i}`, { kid: `k${i}`, n: i }])), a = createPages(sql, k => all.get(k), 10); a.save(all.keys());
+  for (const k of ['k3', 'k4', 'k94']) { all.delete(k); a.save([k]); } all.set('new', { kid: 'new', n: -1 }); a.save(['new']); all.get('k50')!.n = 1000; sql.rows(); a.save(['k50']); expect(sql.rows().written).toBe(1);
+  const by = (l: { kid: string }[]): unknown => l.sort((p, q) => (p.kid < q.kid ? -1 : 1)); expect(by(createPages<{ kid: string }>(sql, () => undefined, 10).load())).toEqual(by([...all.values()])); expect(sql.rows().read).toBeLessThanOrEqual(10);
 });
 it('people in order, however they come and go', () => {
   const r = createRandom(4), all = new Map<string, Standing>(), o = createOrder();

@@ -62,6 +62,7 @@ const loop = createLoop(() => { play(); game.step(); });
 if (test.bot) void import('../core/bot').then(({ createBot, PERFECT }) => { play = createBot(game, { ...PERFECT, brave: true }, seed).play; });
 if (test.far) void import('./farhand').then(({ createFarhand }) => { play = createFarhand(game, test.far!).play; });
 if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
+{ const far = new URLSearchParams(location.search).get('farf'); if (far) void import('./farhand-f').then(({ createFarhand }) => { play = createFarhand(game, far).play; }); } // and of band F, from 2500 m: ?dist=2600&farf=walkway
 { const far = new URLSearchParams(location.search).get('farc'); if (far) void import('./farhand-c').then(({ createFarhand }) => { play = createFarhand(game, far).play; }); } // for the pictures of band B from 1310 m: ?dist=1400&farc=squeak (tools/far-shots-c.py)
 
 const screens = createScreens(frame, save, { pause: () => { session.stop(now()); if (tonight.on) board.paused(); }, street: tonight.street, plate: tonight.plate, get plateName() { return save.progress.excuses.length ? streetText(lang(), 'street') : ''; }, carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, silent: hearing.silent, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });

@@ -11,7 +11,7 @@ import { createStreet, type Street } from '../src/core/street';
 import { freshFrom, type Stretch } from '../src/core/stretch';
 import { runs, type Thing } from '../src/core/things';
 import { Pace } from '../src/core/pace';
-import { DOG, PAIR_GAP, PIGEONS } from '../src/core/tuning';
+import { BAND_F, DOG, PAIR_GAP, PIGEONS } from '../src/core/tuning';
 import { BODY, CAT, FRESH, FRESH_IDS, HIC, KINDER, NEW, PROOF, SKATE, SPRINKLER, STEP } from '../src/core/tuning';
 import { spraying, type Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, until } from './play';
@@ -56,10 +56,10 @@ describe('further out: who meets what, and where', () => {
     for (let seed = 1; seed <= SEEDS.length || (seed <= 100 && !sooner()); seed++) for (const t of thingsOf(seed <= SEEDS.length ? streetOf(seed, 'met') : createStreet(seed, { later: true, rows: true, known: FRESH_IDS }), seed <= SEEDS.length ? FAR : 1000)) if (t.id in FRESH) {
       expect(t.x, t.id).toBeGreaterThanOrEqual(Math.max(NEW.never, FRESH[t.id]!.from - NEW.sooner)); first[t.id] = Math.min(first[t.id] ?? Infinity, t.x);
     }
-    for (const id of FRESH_IDS) expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200));
+    for (const id of near) expect(freshFrom(id, [id])).toBe(Math.max(300, FRESH[id]!.from - 200));
     for (const id of near) expect(first[id], id).toBeLessThan(FRESH[id]!.from); // and it does come sooner. What begins beyond 1000 m is looked at in the tests of its own band
   });
-  it.each(FRESH_IDS.filter(id => FRESH[id]!.from < 2000))('the first %s that a save meets stands alone, with room before and after', id => {
+  it.each(FRESH_IDS.filter(id => FRESH[id]!.from < 2000).filter(id => !BAND_F.includes(id)))('the first %s that a save meets stands alone, with room before and after', id => {
     let n = 0;
     const late = FRESH[id]!.from >= 1760, still = FRESH_IDS.filter(q => FRESH[q]!.from >= FRESH[id]!.from); // so far out nobody meets forty things for the first time on one walk: there it is somebody who has met what comes before it
     for (const seed of late ? SEEDS.slice(0, 6) : SEEDS) {

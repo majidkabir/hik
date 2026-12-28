@@ -1,7 +1,7 @@
 // The same server in Node, with node:sqlite: for the tests, for the load test (tools/board-load.mjs), and for a machine of one's own one day. Each object has a database of its own, as at Cloudflare.
 /// <reference types="node" />
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { createDoor, ORIGINS, type DoorOptions } from './door';
 import { createEver } from './ever';
 import { SETTINGS, type Answer, type Kind, type Row, type Settings, type Sql, type Thing } from './host';
@@ -9,10 +9,10 @@ import { createNight } from './night';
 import { createReplay } from './replay';
 
 export function openSql(file = ':memory:'): Sql & { close(): void } {
-  const db = new DatabaseSync(file), ready = new Map<string, StatementSync>(); let rows = 0;
+  const db = new DatabaseSync(file), ready = new Map<string, StatementSync>(); let written = 0, read = 0;
   if (file !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL');
   const of = (q: string): StatementSync => { let s = ready.get(q); if (!s) ready.set(q, s = db.prepare(q)); return s; };
-  return { all: (q, ...v) => of(q).all(...v) as Row[], run(q, ...v) { rows += Number(of(q).run(...v).changes); }, written() { const n = rows; rows = 0; return n; }, close: () => db.close() };
+  return { all(q, ...v) { const list = of(q).all(...v) as Row[]; read += list.length; return list; }, run(q, ...v) { written += Number(of(q).run(...v).changes); }, rows() { const n = { written, read }; written = read = 0; return n; }, close: () => db.close() };
 }
 export interface LocalOptions extends Partial<Omit<DoorOptions, 'ask'>> { secret: string; settings?: Partial<Settings>; folder?: string; /** Lets the alarms ring by themselves. In tests `ring` does it. */ alarms?: boolean; replay?: (job: unknown) => Promise<unknown> }
 export interface Local { fetch(request: Request, address?: string): Promise<Response>; ask(kind: Kind, name: string, what: string, data?: unknown): Promise<Answer>; /** Every alarm that is due. */ ring(): Promise<void>; /** As if the object had been put away: what it did not write down is gone. */ forget(kind: Kind, name: string): void; close(): void }
@@ -38,11 +38,11 @@ export function createLocal(o: LocalOptions): Local {
     close() { for (const c of clocks.values()) clearTimeout(c); for (const s of stores.values()) s.close(); },
   };
 }
-export function listen(local: Local, port: number, host = '127.0.0.1'): Promise<Server> {
+export function listen(local: Local, port: number, host = '127.0.0.1', addressOf: (q: IncomingMessage) => string = q => q.socket.remoteAddress ?? ''): Promise<Server> {
   const server = createServer((q, s) => {
     const parts: Buffer[] = []; let size = 0;
     q.on('data', (b: Buffer) => { size += b.length; if (size < 100_000) parts.push(b); else q.destroy(); });
-    q.on('end', () => { void local.fetch(new Request(`http://${q.headers.host ?? 'board'}${q.url}`, { method: q.method, headers: q.headers as Record<string, string>, body: parts.length ? Buffer.concat(parts) : undefined }), q.socket.remoteAddress ?? '').then(async r => { s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer())); }); });
+    q.on('end', () => { void local.fetch(new Request(`http://${q.headers.host ?? 'board'}${q.url}`, { method: q.method, headers: q.headers as Record<string, string>, body: parts.length ? Buffer.concat(parts) : undefined }), addressOf(q)).then(async r => { s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer())); }); });
   });
   return new Promise(done => server.listen(port, host, () => done(server)));
 }

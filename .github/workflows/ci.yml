@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Do the rules still have the right number (tools/board-bundle.mjs)
+        run: node tools/board-bundle.mjs && node tools/board-bundle.mjs check
       - run: npm run build
       - name: Size budget (3 MB)
         run: |

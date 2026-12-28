@@ -12,7 +12,7 @@ export const NIGHT = nightOf(Date.UTC(2027, 0, 13, 20)); // a Wednesday
 export interface Town { server: Local; clock: { now: number }; wait(seconds: number): void }
 export function town(settings: Partial<Settings> = {}, more: Partial<Parameters<typeof createLocal>[0]> = {}): Town {
   const clock = { now: nightBegins(NIGHT) + 3_600_000 };
-  return { clock, wait(s) { clock.now += s * 1000; }, server: createLocal({ secret: SECRET, admin: ADMIN, now: () => clock.now, settings: { requests: 0, objects: 0, rows: 0, ...settings }, ...more }) };
+  return { clock, wait(s) { clock.now += s * 1000; }, server: createLocal({ secret: SECRET, admin: ADMIN, now: () => clock.now, settings: { requests: 0, objects: 0, rows: 0, reads: 0, ...settings }, ...more }) };
 }
 export type Answer<T> = { status: number } & Partial<T> & Partial<No>;
 export interface Phone {

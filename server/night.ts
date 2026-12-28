@@ -4,6 +4,7 @@ import { nameOf, TIME } from '../src/app/board-wire';
 import { nightBegins } from '../src/core/shared';
 import { hash, idOf } from './crypto';
 import type { Answer, Host, Settings, Thing, Row } from './host';
+import { createPages } from './pages';
 import { createOrder, type Standing } from './order';
 import { createJudge } from './replay';
 
@@ -14,19 +15,21 @@ export interface News { kid: string; id: string; roll: number; metres: number; b
 export interface Held { metres: number; by: string; steps: number; touches: string; reasons: string[]; numbers: Record<string, number>; at: number }
 
 interface Person extends Standing { print: string; nonce: string; busy: number; held: number; wrong: number; out: boolean; changed: number; last?: { nonce: string; steps: number; state: Ended['state'] } }
-const PUSH = 120_000, KEEPS = 9 * 86_400_000, FRESH = 5000, BATCH = 400; // ms: news for ever; until the night is thrown away; a list is made again. People in one piece of news
+const PUSH = 300_000, KEEPS = 9 * 86_400_000, FRESH = 5000, BATCH = 400; // ms: news for ever; until the night is thrown away; a list is made again. People in one piece of news
 const WRONG = 3;                    // walks that do not end as the phone said, and this phone is out for tonight
 const PRINTED = 16;                 // touches: the same ones by chance? Not so many
 
 export function createNight(name: string, host: Host, settings: Settings): Thing {
   const [night, rules] = name.split('.').map(Number) as [number, number], { sql } = host, ends = nightBegins(night + 1), over = ends + KEEPS;
   sql.run('CREATE TABLE IF NOT EXISTS people (kid TEXT PRIMARY KEY, id TEXT, roll INTEGER, metres REAL, fell TEXT, steps INTEGER, touches TEXT, at INTEGER, print TEXT, nonce TEXT, busy INTEGER, held TEXT, out INTEGER, changed INTEGER) WITHOUT ROWID');
+  sql.run('CREATE INDEX IF NOT EXISTS lately ON people (changed)');
   sql.run('CREATE TABLE IF NOT EXISTS notes (what TEXT PRIMARY KEY, n REAL) WITHOUT ROWID');
   const people = new Map<string, Person>(), ids = new Map<string, string>(), prints = new Map<string, string>(), under = new Set<string>(), watched = new Set<string>();
   const note = (what: string): number => Number(sql.all('SELECT n FROM notes WHERE what = ?', what)[0]?.n ?? 0);
   let pushed = note('pushed'), tenth = note('tenth'), level: Level = 'open', rung = 0, made: { list: List; at: number } | undefined, stale = true;
   const tally = { requests: 0, objects: 0 };
-  for (const r of sql.all('SELECT kid, id, roll, metres, fell, at, print, nonce, busy, json_extract(held, \'$.metres\') AS held, out, changed FROM people')) keep(personOf(r));
+  const pages = createPages<Person>(sql, k => people.get(k)); for (const p of pages.load()) keep(p); // everybody as at the last news, and who has changed since
+  for (const r of sql.all('SELECT kid, id, roll, metres, fell, at, print, nonce, busy, json_extract(held, \'$.metres\') AS held, out, changed FROM people WHERE changed > ?', pushed)) keep(personOf(r));
   const order = createOrder([...people.values()].filter(p => p.metres > 0 && !p.out)), judge = createJudge(host, settings.replays, settings.slice);
   function personOf(r: Row): Person { return { kid: r.kid as string, id: r.id as string, roll: r.roll as number, metres: r.metres as number, by: r.fell as string, at: r.at as number, print: r.print as string, nonce: r.nonce as string, busy: r.busy as number, held: Number(r.held ?? 0), wrong: 0, out: !!r.out, changed: r.changed as number }; }
   function keep(p: Person): void { people.set(p.kid, p); ids.set(p.id, p.kid); if (p.print) prints.set(p.print, p.kid); }
@@ -48,7 +51,7 @@ export function createNight(name: string, host: Host, settings: Settings): Thing
       if (result === 'busy') return { error: 'busy', again: 30 };
       p = people.get(o.kid) ?? { kid: o.kid, id: await idOf(o.kid), roll: o.roll, metres: 0, by: '', at: 0, print: '', nonce: '', busy: 0, held: 0, wrong: 0, out: false, changed: 0 };
       p.nonce = o.nonce; p.busy = o.issued + o.steps / TIME.steps * 1000; keep(p);
-      if (!result.ok || Math.abs(result.ending.metres - o.hint) > 0.001) { if (++p.wrong >= WRONG) { p.out = true; order.drop(p.kid); stale = true; write(p, true); } }
+      if (!result.ok || Math.abs(result.ending.metres - o.hint) > 0.001) { if (++p.wrong >= WRONG) { p.out = true; order.drop(p.kid); stale = true; write(p); } }
       if (!result.ok) return { error: 'wrong' };
       const { ending, look } = result, print = await hash(o.touches), whose = prints.get(print);
       if (p.out) return { error: 'out' };
@@ -74,11 +77,11 @@ export function createNight(name: string, host: Host, settings: Settings): Thing
       p.kid, p.id, p.roll, p.metres, p.by, steps, touches, p.at, p.print, p.nonce, p.busy, p.changed);
     ringAt(host.now() + PUSH);
   }
-  function write(p: Person, news: boolean): void {
-    if (news) { p.changed = host.now(); ringAt(host.now() + PUSH); }
+  function write(p: Person): void {
+    p.changed = host.now(); ringAt(host.now() + PUSH);
     sql.run('INSERT INTO people (kid, id, roll, metres, fell, steps, touches, at, print, nonce, busy, out, changed) VALUES (?, ?, ?, 0, \'\', 0, \'\', 0, \'\', ?, ?, ?, ?) ON CONFLICT (kid) DO UPDATE SET roll = excluded.roll, nonce = excluded.nonce, busy = excluded.busy, out = excluded.out, changed = excluded.changed', p.kid, p.id, p.roll, p.nonce, p.busy, Number(p.out), p.changed);
   }
-  function hold(p: Person, held: Held): void { write(p, false); sql.run('UPDATE people SET held = ? WHERE kid = ?', JSON.stringify(held), p.kid); }
+  function hold(p: Person, held: Held): void { write(p); sql.run('UPDATE people SET held = ? WHERE kid = ?', JSON.stringify(held), p.kid); }
   const heldOf = (kid: string): Held | undefined => { const h = sql.all('SELECT held FROM people WHERE kid = ?', kid)[0]?.held; return typeof h === 'string' ? JSON.parse(h) as Held : undefined; };
 
   const answers: Record<string, (data: never) => unknown> = {
@@ -90,16 +93,16 @@ export function createNight(name: string, host: Host, settings: Settings): Thing
       const [r] = sql.all('SELECT steps, touches FROM people WHERE kid = ?', p.kid); if (watched.size < 200) watched.add(p.kid);
       return { night, rules, steps: r!.steps as number, touches: r!.touches as string, metres: p.metres, by: p.by, name: nameOf(p.kid, p.roll) };
     },
-    name({ kid, roll }: { kid: string; roll: number }) { const p = people.get(kid); if (p && p.roll !== roll) { p.roll = roll; if (order.rank(kid)) { order.put(p); stale = true; } write(p, true); } return {}; },
-    forget({ kid }: { kid: string }) { const p = people.get(kid); if (p) { order.drop(kid); people.delete(kid); ids.delete(p.id); prints.delete(p.print); watched.delete(kid); stale = true; made = undefined; sql.run('DELETE FROM people WHERE kid = ?', kid); } return {}; },
+    name({ kid, roll }: { kid: string; roll: number }) { const p = people.get(kid); if (p && p.roll !== roll) { p.roll = roll; if (order.rank(kid)) { order.put(p); stale = true; } write(p); } return {}; },
+    forget({ kid }: { kid: string }) { const p = people.get(kid); if (p) { order.drop(kid); people.delete(kid); ids.delete(p.id); prints.delete(p.print); watched.delete(kid); stale = true; made = undefined; sql.run('DELETE FROM people WHERE kid = ?', kid); pages.save([kid]); } return {}; },
     // for the owner
     held: () => [...people.values()].filter(p => p.held > 0).slice(0, 100).map(p => { const h = heldOf(p.kid)!; return { id: p.id, name: nameOf(p.kid, p.roll), shown: p.metres, ...h }; }),
     async let({ id }: { id: string }) {
       const kid = ids.get(id), p = kid ? people.get(kid) : undefined, h = p && heldOf(p.kid); if (!p || !h) return { error: 'nowhere' };
       p.held = 0; if (h.metres > p.metres) { Object.assign(p, { metres: h.metres, by: h.by, at: h.at, print: await hash(h.touches) }); show(p, h.steps, h.touches); }
-      sql.run('UPDATE people SET held = NULL WHERE kid = ?', p.kid); return {};
+      sql.run('UPDATE people SET held = NULL WHERE kid = ?', p.kid); write(p); return {};
     },
-    drop({ id }: { id: string }) { const kid = ids.get(id), p = kid ? people.get(kid) : undefined; if (!p) return { error: 'nowhere' }; p.out = true; order.drop(p.kid); stale = true; write(p, true); return {}; },
+    drop({ id }: { id: string }) { const kid = ids.get(id), p = kid ? people.get(kid) : undefined; if (!p) return { error: 'nowhere' }; p.out = true; order.drop(p.kid); stale = true; write(p); return {}; },
     async measure({ touches, steps }: { touches: string; steps: number }) { const from = host.now(), result = await judge.judge({ night, rules, touches, steps, strict: false, others: [] }), ms = host.now() - from; return { ms, slice: judge.slice, result }; },
     state: () => ({ night, rules, people: people.size, shown: order.size, busy: judge.busy, slice: judge.slice, tenth, level }),
   };
@@ -107,13 +110,13 @@ export function createNight(name: string, host: Host, settings: Settings): Thing
   /** News for the week and for ever, in pieces. What was pushed and what was not can be told from the times, also after the object was away. */
   async function push(): Promise<void> {
     const list = sql.all('SELECT kid, id, roll, metres, fell, steps, touches, at, out, changed FROM people WHERE changed > ? ORDER BY changed LIMIT ?', pushed, BATCH), last = list.at(-1)?.changed as number | undefined;
-    const news = list.map((r): News & { out: boolean } => ({ kid: r.kid as string, id: r.id as string, roll: r.roll as number, metres: r.metres as number, by: r.fell as string, steps: r.steps as number, touches: r.touches as string, at: r.at as number, out: !!r.out }));
-    const counts = { requests: tally.requests, objects: tally.objects + judge.asked, rows: sql.written() }; tally.requests = tally.objects = 0;
+    const news = list.filter(r => (r.metres as number) > 0 || r.out).map((r): News & { out: boolean } => ({ kid: r.kid as string, id: r.id as string, roll: r.roll as number, metres: r.metres as number, by: r.fell as string, steps: r.steps as number, touches: r.touches as string, at: r.at as number, out: !!r.out }));
+    const counts = { requests: tally.requests, objects: tally.objects + judge.asked, rows: sql.rows() }; tally.requests = tally.objects = 0;
     const { data, level: now } = await host.ask('ever', 'ever', 'news', { night, rules, news, counts }); level = now;
     const { out, tenth: t } = data as { out: string[]; tenth: number }; if (t !== tenth) { tenth = t; sql.run('INSERT OR REPLACE INTO notes VALUES (\'tenth\', ?)', t); }
-    for (const kid of out) { const p = people.get(kid); if (p && !p.out) { p.out = true; order.drop(kid); stale = true; write(p, false); } }
+    for (const kid of out) { const p = people.get(kid); if (p && !p.out) { p.out = true; order.drop(kid); stale = true; write(p); } }
     if (last === undefined) return;
-    pushed = list.length === BATCH ? last - 1 : last; sql.run('INSERT OR REPLACE INTO notes VALUES (\'pushed\', ?)', pushed); // the same moment may go on in the next piece
+    pushed = list.length === BATCH ? last - 1 : last; pages.save(list.map(r => r.kid as string)); sql.run('INSERT OR REPLACE INTO notes VALUES (\'pushed\', ?)', pushed); // the same moment may go on in the next piece
     if (list.length === BATCH) ringAt(host.now() + 1000); else if ([...people.values()].some(p => p.changed > pushed)) ringAt(host.now() + PUSH);
   }
   if ([...people.values()].some(p => p.changed > pushed)) ringAt(host.now() + PUSH); // it was away in between, and does not know what the alarm was set to

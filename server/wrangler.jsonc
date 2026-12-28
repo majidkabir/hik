@@ -1,0 +1,11 @@
+// For later, when somebody would rather say `npx wrangler deploy -c server/wrangler.jsonc` than upload the bundle. The same as server/out/metadata.json.
+{
+  "name": "hik-board",
+  "main": "cloudflare.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": { "PLAN": "free" }, // "paid": no daily limits of our own any more
+  "durable_objects": { "bindings": [{ "name": "NIGHT", "class_name": "NightObject" }, { "name": "EVER", "class_name": "EverObject" }, { "name": "REPLAY", "class_name": "ReplayObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NightObject", "EverObject", "ReplayObject"] }]
+  // secrets, never in here: BOARD_SECRET (needed), BOARD_ADMIN (for the owner's door)
+}

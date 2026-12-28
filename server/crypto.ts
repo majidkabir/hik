@@ -26,13 +26,14 @@ export type Sealed = readonly (string | number)[];
 export interface Sealer { seal(kind: string, what: Sealed): Promise<string>; open(kind: string, slip: string): Promise<Sealed | undefined>; mark(text: string): Promise<string> }
 export function createSealer(secret: string): Sealer {
   if (secret.length < 32) throw new Error('BOARD_SECRET is missing or shorter than 32 letters');
-  const key = crypto.subtle.importKey('raw', bytesOf(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
-  const sign = async (text: string): Promise<string> => toText(new Uint8Array(await crypto.subtle.sign('HMAC', await key, bytesOf(text))));
+  let ready: CryptoKey | undefined; // the key, never a promise of it: in a Worker one request must not wait for what another has begun
+  const key = async (): Promise<CryptoKey> => ready ??= await crypto.subtle.importKey('raw', bytesOf(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  const sign = async (text: string): Promise<string> => toText(new Uint8Array(await crypto.subtle.sign('HMAC', await key(), bytesOf(text))));
   return {
     async seal(kind, what) { const text = toText(bytesOf(JSON.stringify([kind, ...what]))); return `${text}.${await sign(text)}`; },
     async open(kind, slip) {
       const [text, seal, more] = slip.split('.'), mac = seal && toBytes(seal);
-      if (!text || !mac || more !== undefined || !await crypto.subtle.verify('HMAC', await key, own(mac), bytesOf(text))) return undefined;
+      if (!text || !mac || more !== undefined || !await crypto.subtle.verify('HMAC', await key(), own(mac), bytesOf(text))) return undefined;
       const [is, ...what] = JSON.parse(new TextDecoder().decode(toBytes(text)!)) as [string, ...Sealed];
       return is === kind ? what : undefined;
     },

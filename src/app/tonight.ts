@@ -31,6 +31,7 @@ export interface Tonight {
   street(page: HTMLElement): void; plate(page: HTMLElement, head: HTMLElement): void;
   paint(now: number): void;
 }
+const cutOff = typeof document !== 'undefined' && !!document.querySelector('meta[name="hik-street"][content="off"]'); // a page that may not talk to the street (the copy inside Claude) does not show the way there
 const SIGN = { comes: 0.9, meant: 0.6 }, CARD = 1.15; // seconds after a fall: the sign, and when a finger can mean it; the card
 interface After { t: number; metres: number; by: string; said?: { first: string; second: string; big?: string; under?: string; bed?: 0 | 1 | 2 | 3 }; at?: number }
 
@@ -99,7 +100,7 @@ export function createTonight(o: TonightParts): Tonight {
 
   let signed = '', carded = '';
   function tend(v: GameView | undefined): void {
-    view = v; const known = save.progress.excuses.length > 0 && !street.off, fell = v?.hik.fall?.t, shown = !!v && v.paused === undefined && !v.home && known && (on ? fell !== undefined && fell > SIGN.comes + 1 : fell !== undefined ? fell > SIGN.comes : !own.run.touched);
+    view = v; const known = save.progress.excuses.length > 0 && !street.off && !cutOff, fell = v?.hik.fall?.t, shown = !!v && v.paused === undefined && !v.home && known && (on ? fell !== undefined && fell > SIGN.comes + 1 : fell !== undefined ? fell > SIGN.comes : !own.run.touched);
     sign.hidden = !shown; if (shown) {
       if (!on && street.opened && board.there && clock() - asked > 60_000) { asked = clock(); void board.list('tonight'); } // the small sign of life. Not before he has been through the gate
       const { w, h } = stage.page, lang = o.lang(), list = street.opened ? board.last('tonight') : undefined, small = on ? '' : !street.opened ? say('sameForAll') : !board.there ? say('gone') : list ? (list.out > 1 ? say('out', { n: list.out }) : list.out ? say('outOne') : say('outNone')) : say('sameForAll'), low = h < 700 && fell !== undefined, key = [w, h, lang, small, on, low].join();

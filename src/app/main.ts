@@ -1,3 +1,4 @@
+import './steady';
 import '../art/ui.css';
 import '../art/street.css';
 import './style.css';

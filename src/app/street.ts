@@ -8,7 +8,7 @@ import { doorPlate, meSticker, tornFrame } from '../art/signs';
 import { drawStreet, halfOf, isTall, rowsOf, setTop, type StreetView, whoIsAt } from '../art/street';
 import type { Board, Sleeper, Which } from './board';
 import { along, type Along, nearestTo } from './along';
-import type { Look, Stage } from './stage';
+import type { Look, Page, Stage } from './stage';
 
 export interface StreetParts {
   board: Board; stage: Stage; lang(): Lang; calm(): boolean; dpr(): number;
@@ -94,13 +94,14 @@ export function openStreet(page: HTMLElement, o: StreetParts, start: Which = 'to
   }
   function leave(): void { if (!shown) return; stirred.set(shown.who.id, clock); shown = undefined; film.hidden = true; page.classList.remove('showing'); o.playing(undefined); for (const e of [head, touch, plain, foot, bar]) e.inert = false; }
   function back(): boolean { if (!shown) return false; const { who } = shown; leave(); const q = plan.people.find(z => z.s.id === who.id); if (q && Math.abs(q.x - scroll - stage.page.w / 2) > stage.page.w * 0.4) to(who, 'once'); return true; }
+  const holeOf = ({ w, h, ground, safeTop, safeBottom }: Page): { x: number; y: number; w: number; h: number } => ({ x: 12, y: safeTop + 74, w: w - 24, h: Math.max(ground + 70, h - safeBottom - 104) - safeTop - 74 });
   function playOn(dt: number, look: Look): boolean {
-    const s = shown!, show = s.show; if (!show) return false; const { w, h, ground, safeTop, safeBottom } = stage.page, hole = { x: 12, y: safeTop + 104, w: w - 24, h: Math.max(ground + 70, h - safeBottom - 104) - safeTop - 104 };
+    const s = shown!, show = s.show; if (!show) return false;
     if (!show.ready) { const until = performance.now() + 9; while (!show.ready && performance.now() < until) show.work(40); if (!show.ready) return false; }
     if (!s.t) { line.textContent = ''; o.playing({ view: () => show.view(1), events: () => show.drainEvents() }); }
     s.t += dt; s.owed = Math.min(s.owed + dt, 0.1); while (s.owed >= STEP) { show.step(); s.owed -= STEP; }
-    if (show.over && s.fell === undefined) { s.fell = s.t; feet.classList.remove('waits'); const why = `fall.${s.by ?? s.who.by}.1`; if (isTextKey(why)) { line.textContent = one(why); o.tell(line.textContent); } }
-    const since = s.fell === undefined ? undefined : s.t - s.fell; stage.draw(show.view(s.owed / STEP), look, (ctx, p) => tornFrame(ctx, p, hole, Math.min(1, (s.t + 0.3) / 10), since, o.calm())); return true;
+    if (show.over && s.fell === undefined) { s.fell = s.t; feet.classList.remove('waits'); const why = `fall.${s.by ?? s.who.by}.1`; if (isTextKey(why)) o.tell(one(why)); }
+    const since = s.fell === undefined ? undefined : s.t - s.fell; stage.draw(show.view(s.owed / STEP), look, (ctx, p) => tornFrame(ctx, p, holeOf(p), Math.min(1, (s.t + 0.3) / 10), since, o.calm())); return true;
   }
 
   go(start);
@@ -114,8 +115,8 @@ export function openStreet(page: HTMLElement, o: StreetParts, start: Which = 'to
       if (document.activeElement !== slide || !slide.matches(':active')) { const at = String(Math.round(1000 * (scroll + w / 2) / Math.max(1, plan.wide))); if (slide.value !== at) { slide.value = at; const q = nearestTo(plan.people, scroll + w / 2); if (q) slide.setAttribute('aria-valuetext', lineOf(q.s)); } }
       if (clock - eyed > 3) eyes += ((me ? ((plan.people.find(q => q.s.id === me!.id)?.x ?? 0) - scroll) / w : 0.4) - eyes) * Math.min(1, dt * 2);
       setTop(safeTop); const streetW = 6.2, camX = 40 + scroll / (w / streetW);
-      scene = { which, t: clock, calm, lang, w, h, ground, safeBottom, dpr, scroll, along: plan, me: me?.id, name: s => halves(lang, s.name), say: (key, n) => say(key, { n: n ?? 0 }), left: Math.min(1, Math.max(0, (board.ends - Date.now()) / NIGHT)), nights: o.nights(), today: o.today(), days: say('nights'), top, quiet: state !== 'counting', stirs: id => clock - (stirred.get(id) ?? -9) < 1.6, slide: slot };
-      const s = scene; stage.draw(bare(which, clock, camX, streetW, Math.min(1.4, Math.max(-0.4, eyes))), look, ctx => drawStreet(ctx, s));
+      scene = { which, t: clock, calm, lang, w, h, ground, safeBottom, dpr, scroll, along: plan, me: me?.id, name: s => halves(lang, s.name), say: (key, n) => say(key, { n: n ?? 0 }), left: Math.min(1, Math.max(0, (board.ends - Date.now()) / NIGHT)), nights: o.nights(), today: o.today(), days: say('nights'), top, quiet: state !== 'counting', stirs: id => clock - (stirred.get(id) ?? -9) < 1.6, slide: shown ? undefined : slot };
+      const s = scene; stage.draw(bare(which, clock, camX, streetW, Math.min(1.4, Math.max(-0.4, eyes))), look, (ctx, p) => { drawStreet(ctx, s); if (shown) tornFrame(ctx, p, holeOf(p), 0, undefined, calm); });
       if (hint && clock - hint.at < 2.4) { if (words.dataset.said !== hint.text) { words.dataset.said = hint.text; words.replaceChildren(hint.text); } } else if (hint) { hint = undefined; say2(); }
     },
   };

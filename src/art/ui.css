@@ -71,13 +71,13 @@
 .page > footer { position: absolute; left: 0; right: 0; top: calc(71.5vh + 46px); top: calc(71.5cqh + 46px); display: flex; justify-content: center; gap: 16px; transform: rotate(-2deg); }
 .page > footer button { font-size: 25px; padding: 8px 18px 10px; background: var(--paper); clip-path: polygon(0 10%, 9% 3%, 18% 9%, 30% 2%, 44% 8%, 57% 1%, 71% 8%, 85% 2%, 100% 9%, 98% 92%, 86% 98%, 70% 91%, 52% 99%, 36% 92%, 20% 99%, 2% 93%); }
 
-@media (max-height: 700px) { .carry-on { padding: 24px 20px 26px; gap: 0 18px; } .carry-on h1 { font-size: 50px; } .carry-on > canvas { width: 74px !important; height: 74px !important; } .page button.big { font-size: 28px; padding: 6px 18px 8px; }
+@media (max-height: 700px) and (max-aspect-ratio: 19/25) { .carry-on { padding: 24px 20px 26px; gap: 0 18px; } .carry-on h1 { font-size: 50px; } .carry-on > canvas { width: 74px !important; height: 74px !important; } .page button.big { font-size: 28px; padding: 6px 18px 8px; }
   .page > footer { top: calc(71.5vh + 30px); top: calc(71.5cqh + 30px); } .page > footer button { font-size: 23px; padding: 6px 16px 8px; } /* the metres stand under them, and need their hats */
   /* 640 high: everything inside the front door in one look, Privacy too */
   .page[data-screen='settings'] > header { padding-bottom: 24px; margin-bottom: 2px; } .page[data-screen='settings'] h1 { font-size: 40px; }
   .page[data-screen='settings'] .rows { min-height: calc(100% - 88px); padding-bottom: 10px; } .page[data-screen='settings'] .row { min-height: 76px; padding: 2px 0; } .page[data-screen='settings'] .row[data-key]::before { width: 66px; height: 66px; }
   .page[data-screen='settings'] div.row { margin-top: 6px; padding-top: 25px; } .page[data-screen='settings'] .row > button { min-height: 78px; padding-top: 46px; background-size: min(100%, 140px) auto; } .page[data-screen='settings'] button.row:not([data-key]) { min-height: 48px; } }
-@media (max-height: 600px) { .page > footer { top: calc(71.5vh + 22px); top: calc(71.5cqh + 22px); } .page[data-screen='settings'] .row { min-height: 64px; } .page[data-screen='settings'] .row[data-key]::before { width: 58px; height: 58px; } }
+@media (max-height: 600px) and (max-aspect-ratio: 19/25) { .page > footer { top: calc(71.5vh + 22px); top: calc(71.5cqh + 22px); } .page[data-screen='settings'] .row { min-height: 64px; } .page[data-screen='settings'] .row[data-key]::before { width: 58px; height: 58px; } }
 
 /* the fridge: enamel, magnets, and a very patient marriage */
 .page[data-screen='fridge'] { background: linear-gradient(90deg, #dfe8ea 0 12px, var(--ink) 12px 15px, #f3f7f6 15px calc(100% - 8px), var(--ink) calc(100% - 8px) calc(100% - 5px), #dfe8ea calc(100% - 5px)); }
@@ -144,7 +144,7 @@
 [dir='rtl'] .page button.big { font-size: 33px; line-height: 1.2; } [dir='rtl'] .page .row > button:not(.chosen), [dir='rtl'] .page .row > button { line-height: 1.1; }
 [dir='rtl'] .facts { padding: 0 26px 10px 28px; } [dir='rtl'] .slip { font-size: 20px; line-height: 1.24; hyphens: none; } [dir='rtl'] .wants { font-size: 23px; line-height: 1.26; }
 [dir='rtl'] .carry-on h1 { font-size: 60px; white-space: nowrap; padding-bottom: .2em; } /* one line, and half a letter of paper under the dots of یه (docs/PERSIAN.md) */
-@media (max-height: 700px), (max-width: 345px) { [dir='rtl'] .carry-on h1 { font-size: 50px; } } @media (max-width: 370px) { [dir='rtl'] .page h1 { font-size: 38px; } [dir='rtl'] .carry-on h1 { font-size: 50px; } }
+@media (max-height: 700px) and (max-aspect-ratio: 19/25), (max-width: 345px) { [dir='rtl'] .carry-on h1 { font-size: 50px; } } @media (max-width: 370px) { [dir='rtl'] .page h1 { font-size: 38px; } [dir='rtl'] .carry-on h1 { font-size: 50px; } }
 @media (max-width: 370px) { [dir='rtl'] .page .row { font-size: 26px; } [dir='rtl'] .slip { font-size: 18.5px; } }
 
 /* "Show off": the button after a fall (boast.ts says where), with the metres standing on it. Bigger after a new record */

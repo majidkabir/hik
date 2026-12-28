@@ -36,3 +36,9 @@ export function listen(surface: HTMLElement, fingers: Fingers): void {
   surface.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   surface.addEventListener('contextmenu', e => e.preventDefault());
 }
+
+/** Where on this page that is, in the page's own pixels: in a low window on a desk the whole frame is shown smaller (stage.ts). */
+export function within(page: HTMLElement, x: number, y: number): { x: number; y: number; k: number } {
+  const r = page.getBoundingClientRect(), k = page.offsetWidth ? r.width / page.offsetWidth || 1 : 1;
+  return { x: (x - r.left) / k, y: (y - r.top) / k, k };
+}

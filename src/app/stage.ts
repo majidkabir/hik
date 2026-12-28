@@ -9,6 +9,7 @@ import { createQuality, SHARP, SHARP_KEY, sharpAtStart } from './quality';
 import { createSamples } from './samples';
 
 const WIDEST = 0.76, FRAME = 9 / 16; // a tablet held upright fills the screen; anything wider gets a portrait frame
+const LEAST = 730; // a window on a desk may be lower than any phone. The frame is then laid out as high as a phone and shown smaller, so that no page loses its edges
 const kept = (): string | null => { try { return localStorage.getItem(SHARP_KEY); } catch { return null; } };
 const keep = (level: number): void => { try { localStorage.setItem(SHARP_KEY, String(level)); } catch { /* full, or private browsing: it is learnt again */ } };
 
@@ -43,8 +44,9 @@ export function createStage(frame: HTMLElement, { boxes, fps }: { boxes: boolean
   const sharpness = (): number => Math.min(quality.sharpness, window.devicePixelRatio || 1);
 
   function fit(): void {
-    const { innerWidth: W, innerHeight: H } = window, dpr = sharpness(), safe = getComputedStyle(frame);
-    size.w = W / H <= WIDEST ? W : Math.round(H * FRAME); size.h = H;
+    const { innerWidth: W, innerHeight } = window, wide = W / innerHeight > WIDEST, H = wide ? Math.max(LEAST, innerHeight) : innerHeight, shrink = innerHeight / H, dpr = sharpness() * shrink, safe = getComputedStyle(frame);
+    size.w = wide ? Math.round(H * FRAME) : W; size.h = H;
+    frame.style.transformOrigin = 'top'; frame.style.transform = shrink < 1 ? `scale(${shrink})` : '';
     size.safeTop = parseFloat(safe.paddingTop) || 0; size.safeBottom = parseFloat(safe.paddingBottom) || 0;
     frame.style.width = `${size.w}px`; frame.style.height = `${H}px`;
     canvas.width = Math.round(size.w * dpr); canvas.height = Math.round(H * dpr);

@@ -9,6 +9,7 @@ import { drawStreet, halfOf, isTall, rowsOf, setTop, type StreetView, whoIsAt } 
 import type { Board, Sleeper, Which } from './board';
 import { along, type Along, nearestTo } from './along';
 import type { Look, Page, Stage } from './stage';
+import { within } from './input';
 
 export interface StreetParts {
   board: Board; stage: Stage; lang(): Lang; calm(): boolean; dpr(): number;
@@ -49,9 +50,9 @@ export function openStreet(page: HTMLElement, o: StreetParts, start: Which = 'to
     const id = typeof where === 'object' ? where.id : where === 'me' ? me?.id : undefined, q = plan.people.find(z => z.s.id === id); if (id && !q) return;
     const x = hold(where === 'gate' ? 0 : where === 'beds' ? most() : (q?.x ?? 0) - stage.page.w / 2); speed = 0; if (once || o.calm()) { scroll = x; aim = undefined; } else aim = x;
   }
-  touch.addEventListener('pointerdown', e => { held = { id: e.pointerId, x: e.clientX, from: scroll, y: e.clientY, at: e.timeStamp, far: 0 }; speed = 0; aim = undefined; settled = true; try { touch.setPointerCapture(e.pointerId); } catch { /* one that is made up, in a test */ } });
-  touch.addEventListener('pointermove', e => { if (held?.id !== e.pointerId) return; const d = held.x - e.clientX, x = held.from + d, dt = Math.max(1, e.timeStamp - held.at); held.far = Math.max(held.far, Math.abs(d), Math.abs(e.clientY - held.y)); const free = hold(x), was = scroll; scroll = free + (x - free) * 0.3; speed = speed * 0.4 + 0.6 * (scroll - was) / dt * 1000; held.at = e.timeStamp; eyes = e.clientX / stage.page.w; eyed = clock; });
-  const let_go = (e: PointerEvent): void => { if (held?.id !== e.pointerId) return; const { far, at } = held; held = undefined; if (e.timeStamp - at > 80) speed = 0; if (e.type === 'pointerup' && far < 9 && scene) { speed = 0; const r = page.getBoundingClientRect(), q = whoIsAt(scene, e.clientX - r.left, e.clientY - r.top); if (q) tap(q.s); } };
+  touch.addEventListener('pointerdown', e => { const at = within(page, e.clientX, e.clientY); held = { id: e.pointerId, x: at.x, from: scroll, y: at.y, at: e.timeStamp, far: 0 }; speed = 0; aim = undefined; settled = true; try { touch.setPointerCapture(e.pointerId); } catch { /* one that is made up, in a test */ } });
+  touch.addEventListener('pointermove', e => { if (held?.id !== e.pointerId) return; const now = within(page, e.clientX, e.clientY), d = held.x - now.x, x = held.from + d, dt = Math.max(1, e.timeStamp - held.at); held.far = Math.max(held.far, Math.abs(d), Math.abs(now.y - held.y)); const free = hold(x), was = scroll; scroll = free + (x - free) * 0.3; speed = speed * 0.4 + 0.6 * (scroll - was) / dt * 1000; held.at = e.timeStamp; eyes = now.x / stage.page.w; eyed = clock; });
+  const let_go = (e: PointerEvent): void => { if (held?.id !== e.pointerId) return; const { far, at } = held; held = undefined; if (e.timeStamp - at > 80) speed = 0; if (e.type === 'pointerup' && far < 9 && scene) { speed = 0; const spot = within(page, e.clientX, e.clientY), q = whoIsAt(scene, spot.x, spot.y); if (q) tap(q.s); } };
   touch.addEventListener('pointerup', let_go); touch.addEventListener('pointercancel', let_go);
   touch.addEventListener('wheel', e => { scroll = hold(scroll + e.deltaX + e.deltaY); aim = undefined; }, { passive: true });
   slide.addEventListener('input', () => { aim = undefined; speed = 0; settled = true; scroll = hold(+slide.value / 1000 * plan.wide - stage.page.w / 2); });
@@ -83,7 +84,7 @@ export function openStreet(page: HTMLElement, o: StreetParts, start: Which = 'to
     const at = scene && plan.people.length ? nearestTo(plan.people, scroll + w / 2) : undefined, off = at ? scroll - at.x : 0; plan = along(which, list, out, { half: halfOf(w, which), slip: 78 * u, single: rowsOf(h, ground, safeBottom).single, tall: isTall(which), unit: u }, me?.rank);
     const same = at && plan.people.find(q => q.s.id === at.s.id); if (same) scroll = hold(same.x + off); if (!settled && state === 'here' && list.length) { settled = true; to(me ? 'me' : 'gate', 'once'); }
     if (state === 'here') { plain.replaceChildren(...[...plan.people].reverse().map(q => el('li', '', which === 'week' ? lineOf(q.s) : button(`${lineOf(q.s)} ${say('watch')}`, '', () => begin(q.s))))); } else plain.replaceChildren();
-    say2(); const s = slide.getBoundingClientRect(), r = page.getBoundingClientRect(); slot = { x: s.left - r.left + 12, y: s.top - r.top + s.height / 2 + 5, w: s.width - 24 }; top = words.getBoundingClientRect().bottom - r.top;
+    say2(); const s = slide.getBoundingClientRect(), from = within(page, s.left, s.top + s.height / 2); slot = { x: from.x + 12, y: from.y + 5, w: s.width / from.k - 24 }; top = within(page, 0, words.getBoundingClientRect().bottom).y;
   }
   let slot = { x: 0, y: 0, w: 0 }, top = 0;
 

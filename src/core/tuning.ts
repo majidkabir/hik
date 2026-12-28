@@ -161,6 +161,16 @@ export const SIZE: Record<ObstacleId, Size> = {
   scooters: { w: 0.75, lo: 0, hi: 0.55 }, // one of three children on scooters, crouched low: they come towards him one after another
   blower: { w: 4.8, lo: 0, hi: 1.5 }, // a man with a leaf blower at the far end of his wind, beside the way. Nothing of it is solid: BLOWER
   stairs: { w: 3.6, lo: 0, hi: 0.18 }, // six steps up and six down, painted like a glockenspiel. Nothing of them is in the way: he goes up and down them, slower (STAIRS)
+  musician: { w: 0.9, lo: 0, hi: 1.85 }, // band I. A one-man band on his case, beside the way
+  zebra: { w: 2.8, lo: 0, hi: 1.6 }, // band I. A zebra crossing, with a zebra on it from 0.6 to 2.3 m, beside his line. Nothing of it is solid: it kicks (ZEBRA)
+  gum: { w: 0.3, lo: 0, hi: 0.05 }, // band I. Chewing gum, flat. Only the middle of his feet counts
+  marathon: { w: 1.7, lo: 0, hi: 1.25 }, // band I. Five runners of the marathon, close together, from the front
+  arcade: { w: 1.5, lo: 0, hi: 3 }, // band I. The mouth of an arcade. How long it is: ARCADE. Nothing of it is in his way
+  neon: { w: 3.6, lo: 0, hi: 0.7 }, // band I. A neon sign, over the houses. Only its letters are ever in the way, once they come down (NEON)
+  queue: { w: 3.5, lo: 0, hi: 1.6 }, // band I. Six people outside the bakery. Nothing of them is solid: he joins them, or goes over them
+  owl: { w: 0.5, lo: 0, hi: 1.8 }, // band I. An owl on a post, beside the way
+  cold: { w: 1.4, lo: 0, hi: 0.3 }, // band I. A corner where it is winter, beside the way
+  scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
   bags: { w: 0.7, lo: 0, hi: 1.6 }, // the neighbour with her shopping. She stands beside the way
@@ -219,7 +229,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'otherhik+bin' | 'swing+undrawn' | 'paperboy+paperboy+paperboy' | 'paperboy+paperboy+paperboy+paperboy' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'otherhik+bin' | 'swing+undrawn' | 'paperboy+paperboy+paperboy' | 'paperboy+paperboy+paperboy+paperboy' | 'marathon+marathon+marathon+marathon+marathon+marathon' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
   | 'balloons+undrawn' | 'blower+undrawn' | 'scooters+scooters+scooters'
   | 'band+band' | 'band+band+band' | 'bubble+bin' | 'walkway+bin' // band C // band F
   | 'moles+undrawn'; // band G
@@ -313,7 +323,7 @@ export const ROOM: Partial<Record<ObstacleId, { entry: number; exit: number; lea
   swing: { entry: 0.65, exit: 1.65 }, // behind it: as far as it throws him
   steam: { entry: 0.45, exit: 1.3 }, // behind it: the highest jump there is
   otherhik: { entry: 0.5, exit: 0.75 }, // behind him: the hop that he did not choose
-  bus: { entry: 1.1, exit: 0.3 }, // before it: time to have hiccuped, and for the doors to have opened again
+  bus: { entry: 1.1, exit: 0.7 }, // behind it: he comes out of it in the air, or just down from his own, and has to see what is next. before it: time to have hiccuped, and for the doors to have opened again
   drone: { entry: 0.6, exit: 0.35 }, // before it: time to come down from a big one
   hose: { entry: 0.35, exit: 0.45, lead: 3 },
   yawn: { entry: 0.3, exit: 1.1, lead: 3.5 }, // behind him: until the yawn is over
@@ -421,6 +431,35 @@ Object.assign(FRESH, {
   otherhik: { from: 2300, first: 'otherhik', then: ['otherhik+bin'] },
   bus: { from: 2400, first: 'bus' },
 } satisfies Partial<Record<ObstacleId, Fresh>>);
+/**
+ * Band I, 4000 to 4950 m, for masters (things-100.md, 81 to 90). Added to the lists above here, so that the bands do not write in each other's lines. Their numbers are at the end of this file, their rules in far-i.ts.
+ */
+const BAND_I = {
+  marathon: { from: 4000, first: 'marathon+marathon+marathon+marathon+marathon+marathon' },
+  arcade: { from: 4150, first: 'arcade' },
+  zebra: { from: 4250, first: 'zebra' },
+  neon: { from: 4350, first: 'neon' },
+  musician: { from: 4450, first: 'musician' },
+  gum: { from: 4550, first: 'gum' },
+  owl: { from: 4650, first: 'owl' },
+  cold: { from: 4750, first: 'cold' },
+  scarecrow: { from: 4850, first: 'scarecrow' },
+  queue: { from: 4950, first: 'queue' },
+} satisfies Partial<Record<ObstacleId, Fresh>>;
+Object.assign(FRESH, BAND_I); WORDED.push(...Object.keys(BAND_I) as ObstacleId[]);
+{ const never: ObstacleId[] = ['arcade', 'musician', 'gum', 'owl', 'cold', 'scarecrow', 'queue'], nobody: ObstacleId[] = ['arcade', 'musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never, 'zebra'); NOBODYS.push(...nobody); }
+Object.assign(ROOM, {
+  musician: { entry: 0.3, exit: 0.3 },
+  zebra: { entry: 0.2, exit: 0.35, lead: 2.4 }, // in front of it: as far as it hears, and a moment
+  gum: { entry: 0.3, exit: 0.4 },
+  marathon: { entry: 0.9, exit: 0.7 },
+  arcade: { entry: 0.2, exit: 0.8 }, // behind its mouth: until he is up on the ceiling
+  neon: { entry: 0.75, exit: 0.45 },
+  queue: { entry: 1.1, exit: 0.4 }, // before it: the longest hold there is
+  owl: { entry: 0.45, exit: 0.3, lead: 3.4 }, // in front of it: as far as its hoot reaches
+  cold: { entry: 0.4, exit: 0.1 },
+  scarecrow: { entry: 0.3, exit: 0.3 },
+} satisfies typeof ROOM);
 /**
  * Band G, 3000 to 3500 m (things-100.md, 66 to 73): for masters. Each is added to the lists above here.
  * A snail. It comes up from behind (`from` metres behind his heels when his toes are at its mark), goes past at `speed`, a third faster than he walks out there, and that is all. A hiccup less than `near` metres from it and it is
@@ -622,7 +661,7 @@ export const LEAD = { long: 0.75, dog: 0.42, collar: 0.2, low: 0.3, hand: 1.7, h
 /** Whoever has met one of these sees nothing for a second. The street behind it is never drawn closer together, as it is behind anything else towards a door: what comes next is seen 0.45 s before it asks for anything. */
 export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
 /** Band D: and these throw him so far that the street behind them is not drawn closer together either. */
-export const THROWS: ObstacleId[] = ['steam', 'swing'];
+export const THROWS: ObstacleId[] = ['steam', 'swing', 'garage'];
 /** Band F, from 2500 m (core/far-f.ts, core/belts.ts, tests/far-f.test.ts). The house has a word about each, once in a walk, when he has got past it, or on to it. */
 export const BAND_F: ObstacleId[] = ['bubble', 'band', 'castle', 'carpet', 'feather', 'plank', 'revolving', 'fountain', 'springs', 'walkway'];
 /** Only the middle of his feet counts for these. */
@@ -816,7 +855,7 @@ export const GNOMES = { n: 6, apart: 0.5, low: 0.4, hears: 5, spare: 0.3, each: 
  */
 export const FOG = { sees: 3, pings: 5.6, shows: 1.1, fades: 2.5, first: [['bin', 8], ['lamp', 15.5]] as [ObstacleId, number][], then: [['lamp', 6], ['bin', 11.5], ['bin', 17.5]] as [ObstacleId, number][] };
 /** Band D: what is so long that the street has to look whether there is room for it at all, and how many seconds of street in front of it and behind it are reckoned with then. */
-export const LONG: ObstacleId[] = ['drone', 'fog'];
+export const LONG: ObstacleId[] = ['drone', 'fog', 'marathon'];
 export const LONG_ROOM = 1.7;
 export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
@@ -934,6 +973,61 @@ export const HOME = {
 };
 /** What the street has noticed. */
 export const NOTICED = { woken: 5, lids: 25, startled: 10, metres: 25000, falls: 3 };
+
+/**
+ * Band I, from 4850 m. A scarecrow in a front garden that looks exactly like him. When his toes are `sees` metres from it the neighbours greet it, not him, for `greets` seconds. Nothing to do, and nothing in the way.
+ */
+export const SCARECROW = { sees: 3.6, greets: 1.9 };
+/**
+ * Band I, from 4450 m. A street musician, a one-man band, on his case beside the way. When Hik's toes are `ready` metres from him he takes a breath; when Hik is past he is up in `up` seconds, falls in, his back edge `behind` metres behind him,
+ * and plays along with whoever is playing (src/audio/world.ts: a little nearer, and a drum on every step) for as long as Hik does not fall. Then he stops, in `stops` seconds. Nothing of him is in the way. `glad`: seconds that he is glad of a hiccup. `blames`: for so long he is an excuse.
+ */
+export const MUSICIAN = { ready: 2.5, up: 0.2, behind: 1.18, stops: 0.8, glad: 0.5, blames: 8 };
+/**
+ * Band I, from 4650 m. An owl on a post beside the way. When his toes are `from` metres from it, it fills up for `fills` seconds, and hoots (`hoots` seconds of that): it scares the hiccups out of him. For `lasts` seconds none comes by itself, no aftershock either;
+ * only the thumb makes him jump. Then he waits as long as after any landing. `made`: what the street puts up in that time, one thing at a time. `end`: metres that are left before a gate.
+ */
+export const OWL = { from: 2.9, fills: 0.45, hoots: 0.7, lasts: 5, end: 4, made: ['kerb', 'bin', 'lamp', 'cone'] as ObstacleId[] };
+/**
+ * Band I, from 4750 m. A cold corner. From when he is at it no hiccup comes by itself for `lasts` seconds: three breaths, one a second, which count for him, and then two at once: a small one, and as his feet touch another.
+ * In the air by then: both come when his feet touch. With a finger down there are none, and a finger that comes down between the two swallows the second. From `free` to `after` seconds after that moment nothing stands: he is in the air twice, and has to see again. `end`: metres before a gate.
+ */
+export const COLD = { lasts: 3, breath: 1, free: 0.25, after: 1.85, end: 4, made: ['kerb', 'bin', 'lamp', 'cone'] as ObstacleId[] };
+/**
+ * Band I, from 4250 m. A zebra crossing with a zebra on it. It waits, beside his line, with its back to him: nothing of it is solid. But from `hears` metres behind its hind legs (`legs` metres along) until he is past them by `past`, any hiccup that comes out, his own too, and it kicks, in `kicks` seconds:
+ * it kicks the air, and his hat, and he sits down. Whoever is in the air already has had his. Hiccup before it, or hold until its tail is behind him. Announced: the last moment to press is well before it. Nobody is hurt.
+ */
+export const ZEBRA = { hears: 2, legs: 0.6, past: 0.35, wary: 0.45, kicks: 0.45 };
+/**
+ * Band I, from 4550 m. Chewing gum. Whoever treads in it (the middle of his feet, on the pavement) has it under his shoe, and the next hiccup, whichever it is, starts `late` seconds late, on a string. Once: then it lets go, in `snaps` seconds.
+ * The x and the o know. A hop over it is free of it. For `lasts` seconds behind it only what everybody knows stands there.
+ */
+export const GUM = { late: 0.2, snaps: 0.35, lasts: 2.4, end: 4, made: ['kerb', 'bin', 'cone', 'barrier'] as ObstacleId[] };
+OWN_RULE.push('zebra'); BAND_B.push('zebra'); COMING.notice.zebra = 0.5;
+/**
+ * Band I, from 4950 m. The queue at the bakery: six people, SIZE.queue long. Nobody ends a walk there. Whoever comes to it on his feet joins it, and shuffles along at `slow` of his pace; a hiccup jumps the queue, at the pace he always has in the air, and they tut for `tuts` seconds.
+ * The longest hiccup goes over all six from the pavement in front of them to the pavement behind: that is the way that is proved. Announced.
+ */
+export const QUEUE = { slow: 0.4, tuts: 1.1, apart: 0.6, steps: 3.2 };
+/**
+ * Band I, from 4350 m. A neon sign that spells his name, and lets go of its letters one after another, H, I, K, `every` seconds apart: each flickers for `flick` seconds, falls for `falls` seconds from `up` metres, and stays where it lands: `at` metres along the sign, `wide` metres wide, as high as SIZE.neon.
+ * Its round begins when his toes are `wakes` metres away, at one of `lands` (seconds from when he would be at the H until it is down), so that it is the same for whoever walks at his pace: the H is down and the others come down behind him, a small hop; or H and I are down, a longer one; or all of them wait until he is by.
+ * Whoever is under one that falls is bonked; one that is down is stumbled over. The way-finder knows where each letter is at any moment (lettersAt in far-i.ts). The first time it is the small hop.
+ */
+export const NEON = { wakes: 12, every: 1.3, flick: 0.45, falls: 0.3, up: 2.5, at: [0.7, 1.8, 2.9] as const, wide: [0.5, 0.2, 0.5] as const, lands: [-0.3, -1.55, 0.6] as const };
+/**
+ * Band I, from 4000 m. The marathon comes through from the front: thirty runners in six bunches of five (SIZE.marathon each, a runner every `apart` metres), at the jogger's pace, one bunch after another (BLOCK_GAPS). Hop a bunch, come down in the gap. Nobody is hurt: whoever meets a runner sits down, and the runner goes on.
+ * `awe`: seconds that a bunch looks up after him.
+ */
+export const MARATHON = { bunch: 5, apart: 0.3, awe: 0.7 };
+Object.assign(RUNS, { marathon: JOGGER } satisfies typeof RUNS);
+BLOCK_GAPS['marathon+marathon+marathon+marathon+marathon+marathon'] = [1.55, 1.75, 1.45, 1.75, 1.55];
+OWN_RULE.push('neon', 'marathon'); BAND_B.push('neon', 'marathon'); COMING.notice.queue = 0.6; COMING.notice.marathon = 0.55;
+/**
+ * Band I, from 4150 m. An arcade, `long` metres of it, and he walks on its ceiling, `up` metres over the pavement: a strip of pavement lifts off, turns over once and takes him there (`ribbon` metres), and another brings him down. Nothing about the rules changes, and nothing in src/core/way.ts knows about it:
+ * whatever stands in there stands on the ceiling, and his hiccups throw him downwards. It is a matter of drawing (src/art/index.ts, vaulted). On the two ribbons nothing stands. `made`: what the street puts up in there, one thing at a time. `eases`: from this high a hop is drawn lower than it is, so that he does not go through the pavement.
+ */
+export const ARCADE = { long: 18, up: 3, ribbon: 2.4, end: 4, eases: 1.7, part: 0.4, made: ['kerb', 'bin', 'cone'] as ObstacleId[] };
 
 /** Band H, from 3570 m (far-h.ts). Each is added to the lists above here, so that the bands do not write in each other's lines. */
 export const BAND_H_IDS = Object.keys(BAND_H) as ObstacleId[];

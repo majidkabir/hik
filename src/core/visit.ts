@@ -21,7 +21,7 @@ export const passing = (v?: Visit): boolean => v?.since !== undefined && !v.land
 export function arrive(run: Run, s: Session, door: number): void {
   run.visit = { door, gag: run.justYou ? 'overRoof' : run.gag, from: run.body.x, hicAt: 0, climb: climbOf(run.doors) };
   if (!run.first && run.touched) run.mercy = 0; // from here on he is himself again
-  run.body.afters = 0;
+  run.body.afters = 0; run.body.gum = run.body.late = run.body.lateHic = undefined;
   run.body.limit = HIC.limit; // nerves: water does not help here
   if (isWrong(run, door)) { run.visit.wrong = -STEP; return; } // he does not even get nervous
   s.emit({ type: 'gate' });

@@ -67,7 +67,7 @@ export function play(seed: number, who: Player, far: number): Game {
 /** The touches of the way that the generator found, played on the real game; the last release may be `off` seconds early or late. As tests/long/fair.test.ts does it. */
 export function replay(street: Street, { start: from, things, treats }: Stretch, way: Foothold, off = 0): string | undefined {
   const g = emptyStreet(5), { run } = g, list: { press: number; release: number }[] = [];
-  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) list.unshift({ press: f.press, release: f.hop.t });
+  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) list.unshift({ press: f.press, release: f.hop.t - (f.hop.late ?? 0) });
   if (off && list.length) list[list.length - 1]!.release += off;
   run.street = street; run.live = things.map(wake); run.touched = true;
   for (const t of [...things, ...treats]) run.seen.add(t.key);

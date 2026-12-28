@@ -299,6 +299,23 @@ export const KIT = {
   // the doors of a bus: a dry clapper three times for warning, then air let out, and rubber on rubber
   busdoor: () => M(...[0, 0.14, 0.28].map((t): [Buf, number, number] => [tick(1500, 1900, 0.016), t, 0.7]), [air(0.32, [0, 0, 0.08, 1, 0.5, 0.5, 1, 0], [0, 3600, 1, 1900], 0.9), 0.43, 0.5], [hit(0.09, [[170, 1, 0.03], [310, 0.5, 0.02]], 0.002), 0.56, 0.9]),
   // a drone that has found somebody: small rotors, near, and it settles over him. Air and flutter, no tone
+  // the arcade: a big sheet of paper that is turned over with somebody on it
+  pageturn: () => M([air(0.42, [0, 0, 0.35, 0.8, 0.6, 1, 1, 0], [0, 900, 0.5, 2600, 1, 1300], 0.7, 60), 0, 0.8], [hit(0.07, [[230, 1, 0.025], [410, 0.5, 0.015]], 0.003), 0.36, 0.6]),
+  // a whole queue tuts: six tongues, none of them together
+  tuts: () => M(...Array.from({ length: 6 }, (_, i): [Buf, number, number][] => { const t = 0.02 + i * 0.075 + between(0, 0.03), f = between(1500, 2300); return [[tick(f, f * 1.2, 0.014), t, 0.8 - i * 0.05], [tick(f, f * 1.2, 0.014), t + between(0.14, 0.2), 0.6]]; }).flat()),
+  // a letter of a neon sign, down on the pavement: tin and glass tube, short; and the current that is still in it. Too rough to be notes
+  clang: () => M([hit(0.22, by(IRON, 0.83, 0.35)), 0, 0.9], [hit(0.07, [[205, 1, 0.03], [345, 0.6, 0.02]], 0.002), 0, 0.7], [air(0.16, [0, 0, 0.2, 1, 1, 0], [0, 3400, 1, 2500], 2, 108), 0.08, 0.35]),
+  zap: () => M([air(0.12, [0, 0, 0.1, 1, 0.5, 0.2, 0.7, 1, 1, 0], [0, 3000, 1, 2300], 2.2, 108), 0, 0.7], [air(0.09, [0, 0, 0.2, 1, 1, 0], [0, 2600, 1, 3200], 2.2, 108), 0.2, 0.6]),
+  // two hind hooves against nothing at all, and one of them on stone afterwards
+  clop: () => M([air(0.12, [0, 0, 0.3, 1, 1, 0], [0, 700, 1, 1600], 1.2), 0, 0.6], [hit(0.09, by(WOOD, 1.55, 0.6)), 0.1, 1], [hit(0.08, by(WOOD, 1.42, 0.6)), 0.19, 0.6]),
+  // chewing gum: it stretches, longer and higher, and lets go
+  stretch: () => M([u(creak(HI, 0.2, [0, 90, 0.7, 170, 1, 260], [0, 0, 0.3, 0.8, 1, 0], [[520, 1, 0.012], [1300, 0.6, 0.008]], 0.3)), 0, 0.55], [say(0.16, [0, 520, 0.25, 300, 1, 150], [[0, 1200, 1, 500], 1900], [0, 0, 0.05, 1, 0.5, 0.5, 1, 0], { oq: 0.6 }), 0.2, 0.8], [tick(900, 1300, 0.012), 0.2, 0.6]),
+  // an owl, once: a short one and a long one, round, from the bottom of a jug. Both slide down, so neither is a note
+  hoot: () => { const one = (f: number, d: number): Buf => say(d, [0, f * 0.94, 0.2, f, 1, f * 0.86], [[0, 380, 1, 330], 760], [0, 0, 0.2, 1, 0.6, 0.8, 1, 0], { oq: 0.8, tilt: 900, br: 0.08 }); return M([one(348, 0.16), 0, 0.7], [one(338, 0.42), 0.24, 1]); },
+  // a corner where it is winter: four winds that meet, and somebody's teeth
+  shiver: () => M([air(0.9, [0, 0, 0.25, 1, 0.6, 0.5, 1, 0], [0, 900, 0.3, 1500, 0.6, 1100, 1, 1700], 3), 0, 0.7], ...[0.3, 0.37, 0.44, 0.52, 0.59].map((t, i): [Buf, number, number] => [tick(2200, 3200, 0.011), t + between(0, 0.012), 0.42 - i * 0.05])),
+  // band I. A concertina that takes a long breath: leather and reeds that are not sounding yet. It slides, so it is no note
+  wheeze: () => M([air(0.5, [0, 0, 0.3, 0.7, 0.8, 1, 1, 0], [0, 700, 1, 1500], 1.1, 52), 0, 0.6], [u(creak(HI, 0.4, [0, 120, 1, 175], [0, 0, 0.4, 1, 1, 0], [[640, 1, 0.012], [1500, 0.5, 0.008]], 0.4)), 0.05, 0.4]),
   hover: () => M([air(1.5, [0, 0, 0.15, 0.9, 0.35, 0.6, 0.8, 0.5, 1, 0], [0, 900, 0.2, 1250, 0.5, 1080, 1, 1300], 1.5, 88), 0, 0.6], [air(1.5, [0, 0, 0.2, 0.8, 0.8, 0.5, 1, 0], [0, 260, 0.3, 330, 1, 290], 1.2, 44), 0, 0.45]),
   // a garage door on its way: a slow motor, and the slats going over the roll one after the other. Not a note
   roller: () => M([u(creak(HI, 1.1, [0, 34, 0.5, 40, 1, 33], [0, 0, 0.1, 1, 0.8, 0.8, 1, 0], [[310, 1, 0.012], [760, 0.6, 0.01], [1700, 0.3, 0.006]], 0.35)), 0, 0.8], [air(1.1, [0, 0, 0.12, 1, 0.8, 0.7, 1, 0], [0, 210, 0.5, 260, 1, 200], 1.4, 34), 0, 0.4]),

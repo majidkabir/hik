@@ -18,6 +18,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
   | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' // band D, from 2050 m
+  | 'scarecrow' | 'musician' | 'owl' | 'cold' | 'zebra' | 'gum' | 'queue' | 'neon' | 'marathon' | 'arcade' // band I, from 4000 m
   | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving' | 'springs' // band F, from 2500 m (core/far-f.ts)
   | 'drum' | 'wind' | 'roofs' | 'followers' | 'icecream' | 'skates' | 'film' // band H, from 3570 m
   | BandG; // 3000 to 3500 m
@@ -90,6 +91,7 @@ export interface Told {
 export type HikMode = 'walk' | 'air' | 'fall' | 'sit' | 'asleep' | 'cured' | 'visit';
 
 export interface HikView {
+  breath?: { n: 1 | 2 | 3; k: number; burst?: number }; // band I: his breath in the cold: the first, second or third, 0..1 through it; burst: 0..1, the third lets the two out
   homing?: boolean;      // this hold cannot slip any more (3.3): from now on he stops shaking, and no x is drawn
   shoes?: boolean;       // he has been home: both shoes
   carry?: FetchId;       // in his free hand until the next door
@@ -266,6 +268,14 @@ export interface ObstacleView {
   stays?: number;        // drone: seconds that it still means to stay over his head. bonk: 1..0 since he jumped into it. leaves: 0..1 through flying off
   bonk?: number; leaves?: number;
   roll?: { gap: number; dir: 1 | -1 }; // garage: how high its underside is, metres, and whether it is going up or coming down
+  queue?: { join: number; tut: number; step: number }; // band I: 0..1 he stands behind them; 0..1 they turn and tut; 0..1 they move up one place
+  neon?: { drop: [number, number, number]; flick: [number, number, number] }; // band I: H, I, K: 0..1 down; 0..1 about to go
+  nth?: number; awe?: number; // band I, marathon: which of the six bunches, from 0; 0..1 they look up after him
+  gum?: { foot: { x: number; y: number }; tight: number; snap?: number }; // band I, gum: a string from the spot to his shoe (metres from the spot, and up); 0..1 it holds him; 0..1 it lets go. Not there: nobody has trodden in it
+  kick?: number;         // band I, zebra: 0..1 through the kick. act: 0..1 it has heard him behind it
+  owl?: { breath: number; hoot?: number; after: number }; // band I, owl: 0..1 it fills up; 0..1 through the hoot; 0..1 pleased with itself
+  busker?: { on: boolean; ready: number; beat?: number; glad?: number; stop?: number }; // band I, musician. on: he walks behind Hik and plays along (otherwise he sits on his case, ready 0..1); beat: in beats; glad, stop: 0..1
+  greet?: number;        // band I, scarecrow: 0..1, a neighbour lifts a hat to it
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out
   post?: { want: number; eat?: number; give?: number; full?: boolean; from: [x: number, y: number] }; // letterbox. want 0..1: it has seen his hat. eat 0..1: the hat goes in. full: it has one inside. give 0..1: the hat comes out of this one and flies back to him. from: where his hat is, metres from its front edge and up
   burst?: number;        // leaves (the wheelbarrow): 1..0 after he touched it; 0 from then on, and it is empty

@@ -1,6 +1,6 @@
 // One step of the walk: he moves, the street answers, and then we see who met whom.
 import { hypot } from './exact';
-import { wash, bark, joinIn, drink, forget, goToBed, letOut, onDrum, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
+import { heldUp, wash, bark, joinIn, drink, forget, goToBed, letOut, onDrum, press, shake, stepBody, throwHigh, throwOn, weighed, topOf, untilOwn, type Hic } from './body';
 import { camera, sinceDoor } from './camera';
 import { walkOver } from './chalk';
 import { inItsEar, nearly, noticedNothing, noticeOf, overNothing, stepNearly } from './nearly';
@@ -18,6 +18,7 @@ import { echoes, grabs, lift, takesBags, takesRoad } from './far-c';
 import { squeaking, stepSqueak } from './squeak';
 import { stepPost } from './post';
 import { stepBoy, stepFog } from './band-d';
+import { stepFarI } from './far-i';
 import { heardH, onSet, passedH, stepH } from './far-h';
 import { stepKite } from './kite';
 import { stepCure } from './cure';
@@ -32,7 +33,7 @@ import { arrive, dropSandwich, gateOf, land, missDoor, passing, stepVisit, visit
 
 /** A hic comes out, on the street or at the door, and everything near hears it. */
 export function comeOut(run: Run, s: Session, hic: Hic): void {
-  const { body, visit } = run;
+  const { body, visit } = run; if (!visit && heldUp(body, hic)) { s.emit({ type: 'thing', id: 'gum', what: 'tight' }); if (run.gum) run.gum.tight = STEP; return; } // band I: it starts late, on a string
   run.hicX = body.x; run.hicY = lift(body, body.x) + raise(run.live, body.x) || undefined; if (body.road?.at === 'low' && !body.road.cars && !(visit && visit.since === undefined)) { run.planks = { t: 0, x: body.x }; s.emit({ type: 'thing', id: 'scaffold', what: 'knock' }); } // band C: he has hit the deck with his hat
   if (run.ride) stepOff(run, s, true); // it takes him off the board
   if (visit && visit.since === undefined) { missDoor(run, s, hic); wakes(run, HOUSE.high); return; }
@@ -49,7 +50,7 @@ function tell(run: Run, s: Session, { how, height, plain }: Hic, lid?: Live): vo
   heardH(run, s, height);
   if (how !== 'echo' && echoes(run.live, run.body.x)) { run.body.echo = UNDERPASS.after; run.rung = { t: 0, x: run.body.x }; } // band C: it will be back
   for (const q of run.live) if (catches(q, lid, plain)) hear(q, run.body.x + BODY.half, s.emit, height);
-  const baby = run.live.find(q => q.id === 'pram' && q.caught === 0);
+  const baby = run.live.find(q => (q.id === 'pram' || q.id === 'zebra') && q.caught === 0); if (baby?.id === 'zebra' && !run.fallen && !run.visit) { s.emit({ type: 'thing', id: 'zebra', what: 'kick' }); if (!run.hatOff && !run.hat) { run.hatOff = STEP; s.emit({ type: 'hat' }); } } // band I: it kicks the air, and his hat
   if (baby && !run.fallen && !(run.visit && !run.visit.landed)) { if (run.sandwich) saveWithSandwich(run, s, baby); else if (forgiving(run)) baby.harmless = true; else fall(run, s, baby); } // band B: he has woken the baby. Nobody is hurt; every window opens
   const lamp = run.live.find(q => q.ear);
   if (lamp) { lamp.ear = undefined; s.emit({ type: 'startle' }); inItsEar(run, s, lamp); }
@@ -69,7 +70,7 @@ export function step(run: Run, s: Session): void {
   for (const n of run.lids) n.t += STEP;
   run.lids = run.lids.filter(n => n.t < LID.shows);
   if (run.fallen) {
-    stepFallen(run, s); rubOut(run);
+    stepFallen(run, s); rubOut(run); if (run.busker) run.busker.stop = (run.busker.stop ?? 0) + STEP;
     for (const q of run.sights) { q.t += STEP; if (q.hic !== undefined) q.hic += STEP; }
     for (const q of run.live) {
       q.wasX = q.x; q.wasY = q.y;
@@ -111,7 +112,7 @@ export function step(run: Run, s: Session): void {
   if (run.leaves) run.leaves = Math.max(0, run.leaves - STEP);
   stepKite(run, s);
   stepCure(run, s);
-  stepDuckling(run, s); snaps(run, s);
+  stepDuckling(run, s); snaps(run, s); stepFarI(run, s);
   takeSnacks(run, s);
   meetThings(run, s);
   if (run.ride && (run.fallen || (run.stairs && !onSofa(run.ride)) || !carry(run.ride, run.body, run.live) || run.body.flying || (run.visit && !run.visit.landed))) stepOff(run, s, run.body.flying); // the ride is over, or his own gate is
@@ -510,7 +511,7 @@ function leaveBehind(run: Run, s: Session, q: Live): void {
 /** He has met it: the save knows from now on. Band B: when he has got past one, or on to it, the house or the artist has a word about it, once in a walk. */
 function meets(run: Run, s: Session, q: Live): void {
   getToKnow(s, q.id);
-  if ((BAND_B.includes(q.id) || BAND_F.includes(q.id)) && !q.away && !(q.id === 'scooters' && q.kid !== 2)) note(run, q.id); // when all three are behind him
+  if ((BAND_B.includes(q.id) || BAND_F.includes(q.id)) && !q.away && !(q.id === 'scooters' && q.kid !== 2) && !(q.id === 'marathon' && (q.nth ?? 0) < 5)) note(run, q.id); // when all three are behind him
 }
 /** Where he is now: another place, inside a trick, past his record. */
 function notice(run: Run, s: Session): void {

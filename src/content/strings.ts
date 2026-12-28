@@ -75,6 +75,8 @@ const TEXT = {
   noteWho: ['who is this?', 'hvem er det her?', 'این کیه؟'],
   noteList: ['milk, liver pâté, a new red pencil', 'mælk, leverpostej, en ny rød blyant', 'شیر، گوشت چرخ‌کرده، یه مداد قرمز نو'],
   shoved: ['Sorry. I\'ll stand over there.', 'Undskyld. Jeg stiller mig derover.', 'ببخشید. می‌رم اون‌ور وای‌میسم.'],
+  owlSays: ['Who?', 'Uhu.', 'هو هو.'], // band I
+  greets: ['Evening, Hik.', 'Godaften, Hik.', 'شب بخیر هیک.'], // band I: the neighbours, to the scarecrow
   joggerSays: ['Morning!', 'Godmorgen!', 'صبح بخیر!'],
   doormat: ['WELCOME', 'VELKOMMEN', 'خوش آمدید'],
 

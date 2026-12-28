@@ -4,6 +4,7 @@ import { wayOf } from '../core/otherway';
 import { crewWidth, drawCrew } from './crew';
 import type { Cam } from './ground';
 import { canvas, Pen, poly } from './pen';
+import { vaultAt } from './further-i';
 import { culpritOf, ringOf, settle } from './ring';
 import { SLIP } from './wishes';
 
@@ -22,6 +23,7 @@ export function boastSpot(v: GameView, o: { w: number; h: number }, ground: numb
   const t = v.hik.fall?.t ?? 0; if (t < COMES || v.home) return undefined;
   const sits = settle(v); if (sits.pan > 0.001) v = { ...v, camX: v.camX - sits.pan }; // the page has slid, and what the ring is round with it
   const u = Math.min(o.w / 390, o.h / 700), ppm = o.w / v.streetW, cam: Cam = { ref: o.w / 6.2, w: o.w, h: o.h, ppm, ground, camX: v.camX, dpr: 1, bottom: 0, calm: true, step: 0 }, q = culpritOf(v), ring = q && ringOf(q, cam, (v.hik.x + sits.dx - v.camX) * ppm);
+  if (q && ring) { const a = v.obstacles.find((o) => o.id === 'arcade'), up = a && vaultAt(a.w, q.x + q.w / 2 - a.x); if (up && up.turn < 0) ring.y = 2 * ground - up.y * ppm - ring.y; } // band I: he was on the ceiling, and so was the bin
   const right = o.w - 10 * u, low = ground - 12 * u, top = v.wishes?.length ? ground - SLIP * ppm + 7 * u : ground - 4 * ppm;
   // A lamp is more than what the ring is round: its post stands to the right of that, and the card lay across it. So: clear of the post and with air round the ring; where that leaves no button a thumb can hit, as close to the ring as before
   const spots = (wide: number, air: number, post: number): Spot[] => {

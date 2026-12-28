@@ -1,7 +1,7 @@
 // He never walks slower or faster because of the player, so where he is at any time is known in advance.
 import { cos, sin } from './exact';
 import { smooth } from './physics';
-import { ALARM, BAGS, HIC, LEAN, STEP, UNDERPASS } from './tuning';
+import { GUM, SIZE, ALARM, BAGS, HIC, LEAN, STEP, UNDERPASS } from './tuning';
 import type { Zone } from './things';
 import type { Belt } from './belts';
 
@@ -37,6 +37,16 @@ export class Pace {
   /** Where he carries somebody's shopping, and any hiccup is so much smaller. */
   loads: [from: number, to: number][] = [];
   part(t: number): number { const x = this.loads.length ? this.xAt(t) : 0; return this.loads.some(([a, b]) => x >= a && x < b) ? BAGS.part : 1; }
+  /** Band I: where, or when, a calm begins in which none of his own comes, how long it is, and whether two come at once when it is over. */
+  calms: { x?: number; wait?: number; t?: number; lasts: number; two?: boolean }[] = [];
+  calmFrom(c: Pace['calms'][number]): number { return c.t ?? this.timeAt(c.x!) + (c.wait ?? 0); }
+  /** Can it be told whether his own, due at t, comes before a calm or not at all; and whether he has let go at t before the two come, or not? */
+  told(t: number, margin: number, own = false): boolean { return !this.calms.some(c => { const from = this.calmFrom(c); return own ? Math.abs(t - from) <= margin : !!c.two && Math.abs(t - from - c.lasts) <= margin + 2 * STEP; }); }
+  /** Band I: where chewing gum lies, front edges. stuck: whoever has stood since `land` has some under his shoe at t, and his next hiccup is so many seconds late. `now`: he has some already. */
+  gums: number[] = []; gumNow = false;
+  stuck(land: number, t: number): number { return (this.gumNow && land <= 0 && t > 0) || this.gums.some(x => t > this.timeAt(x) && land < this.timeAt(x + SIZE.gum.w)) ? GUM.late : 0; }
+  /** Can it be told, also when he is so much early or late? */
+  clean(land: number, t: number, margin: number): boolean { return !this.gums.some(x => Math.abs(t - this.timeAt(x)) <= margin + 2 * STEP && land < this.timeAt(x + SIZE.gum.w)); }
   /** Where a hiccup comes back: underpasses, from their mouths. */
   tunnels: number[] = [];
   echoes(t: number): boolean { const x = this.tunnels.length ? this.xAt(t) : 0; return this.tunnels.some(m => x > m && x < m + UNDERPASS.long); }

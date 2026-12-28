@@ -25,7 +25,7 @@ const stretches = function* (st: Street, to = TO): Generator<Stretch> { for (let
 /** The touches of the way that the generator found, played on the real game; the last release may be `off` seconds early or late (as further.test.ts does it). */
 function replay(st: Street, { start: from, things: list, treats }: Stretch, way: Foothold, off = 0): string | undefined {
   const g = emptyStreet(5), { run } = g, plan: { press: number; release: number }[] = [];
-  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) plan.unshift({ press: f.press, release: f.hop.t });
+  for (let f: Foothold | undefined = way; f?.before; f = f.before) if (!f.own) plan.unshift({ press: f.press, release: f.hop.t - (f.hop.late ?? 0) });
   if (off && plan.length) plan[plan.length - 1]!.release += off;
   run.street = st; run.live = list.map(wake); run.touched = true;
   for (const t of [...list, ...treats]) run.seen.add(t.key);

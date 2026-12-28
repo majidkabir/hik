@@ -31,6 +31,16 @@ const WALKING: ReadonlySet<HikMode> = new Set(['walk', 'air', 'visit']);
 
 /** What it sounds like to walk into each thing. */
 const INTO: Record<ObstacleId, Rung[]> = {
+  arcade: [[0, 'pageturn']],
+  marathon: [[0, 'tomp'], [0.12, 'tomp', -3]],
+  neon: [[0, 'clang'], [0.09, 'zap', -4]],
+  queue: [[0, 'tuts']],
+  gum: [[0, 'stretch']],
+  zebra: [[0, 'clop']],
+  cold: [[0, 'shiver']],
+  owl: [[0, 'hoot']],
+  musician: [[0, 'wheeze']],
+  scarecrow: [[0, 'rustle']],
   // band F, from 2500 m
   walkway: [[0, 'belt']], carpet: [[0, 'unroll']], plank: [[0, 'twang'], [0.3, 'curb', -4]], bubble: [[0, 'pop']], band: [[0, 'pah'], [0.12, 'tomp', -4]], fountain: [[0, 'jet'], [0.1, 'splish', -3]], castle: [[0, 'bouncy']], feather: [[0, 'flutter']], revolving: [[0, 'pane']], springs: [[0, 'boink']], /*Fi*/
   kerb: [[0, 'curb'], [0.02, 'scuff', -3]], bin: [[0, 'bin', 2]], lamp: [[0, 'gong', 2]], washing: [[0, 'cloth', 2], [0.12, 'cloth']],
@@ -105,6 +115,16 @@ const ALWAYS: Name[] = ['crossed', 'gasp', 'flutter', 'strokelet', 'crowd', 'cla
 const SORRY = { trip: 0.72, bonk: 1.05, woken: 1.15, out: 2.4 };
 /** What may be heard of a thing, ordered when it comes alive, well before he gets there. */
 const THINGS: Record<ObstacleId, Name[]> = {
+  arcade: ['pageturn'],
+  marathon: ['tomp', 'morning'],
+  neon: ['clang', 'zap'],
+  queue: ['tuts'],
+  gum: ['stretch'],
+  zebra: ['clop'],
+  cold: ['shiver'],
+  owl: ['hoot', 'flutter'],
+  musician: ['wheeze'],
+  scarecrow: ['rustle'],
   // band F, from 2500 m
   walkway: ['belt'], carpet: ['unroll'], plank: ['twang', 'tock'], bubble: ['blop', 'pop'], band: ['pah', 'tomp'], fountain: ['jet', 'splish'], castle: ['bouncy'], feather: ['tehee', 'flutter'], revolving: ['revolve', 'tock'], springs: ['boink'], /*Ft*/
   kerb: ['curb', 'scuff', 'stagger', 'whoa', 'sorryWood'], bin: ['bin', 'lidBin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'ahem', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
@@ -434,6 +454,22 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'geese': if (what === 'honk' && budget.fair('honk', 3)) hit('honk', T - 3, { pan: 0.25, rate: 0.94 + 0.12 * rnd() }); break;
       // A street photographer: a shutter, and seldom the paper of the picture
       case 'photo': if (what === 'flash') hit('click', T - 4, { pan: 0.3 }); if (what === 'new' && budget.fair('photoPaper', 10)) hit('paper', T - 9, { t: 0.35, pan: 0.3, rate: 1.2 }); break;
+      // Band I, from 4000 m. The street musician: his concertina takes a breath. From then on he is one of the band (world.ts)
+      case 'musician': if (what === 'breath') hit('wheeze', T - 7, { pan: 0.3 }); break;
+      // The arcade: the page is turned, with him on it, once up and once down
+      case 'arcade': if (what === 'up' || what === 'down') hit('pageturn', T - 7, { pan: 0.1, rate: what === 'up' ? 1.06 : 0.92 }); break;
+      // The marathon: feet, and now and again one of them says it. The neon sign: current, and tin on the pavement. The queue tuts
+      case 'marathon': if (what === 'come') { hit('tomp', T - 12, { pan: 0.6, rate: 1.1 }); hit('tomp', T - 13, { t: 0.13, pan: 0.6, rate: 1.25 }); if (budget.fair('marathonHi', 4)) hit('morning', T - 6, { t: 0.2, pan: 0.6, rate: 0.9 + 0.25 * rnd() }); } break;
+      case 'neon': if (what === 'flick') hit('zap', T - 9, { pan: 0.35, rate: 0.95 + 0.1 * rnd() }); if (what === 'down') hit('clang', T - 5, { pan: 0.2, rate: 0.94 + 0.12 * rnd() }); break;
+      case 'queue': if (what === 'tut' && budget.fair('tuts', 1.5)) hit('tuts', T - 5, { pan: 0.1 }); break;
+      // The zebra has views on that; and chewing gum, which holds him for as long as it takes to say so
+      case 'zebra': if (what === 'kick') hit('clop', T, { t: 0.04, pan: 0.2 }); break;
+      case 'gum': if (what === 'tight') hit('stretch', T - 5, { pan: -0.1, rate: 0.95 + 0.1 * rnd() }); break;
+      // The owl, once; and a corner where it is winter
+      case 'owl': if (what === 'hoot') hit('hoot', T - 1, { pan: 0.3, rate: 0.97 + 0.06 * rnd() }); break;
+      case 'cold': if (what === 'cold') hit('shiver', T - 7, { pan: 0.15 }); break;
+      // The scarecrow: straw, and a hat that is lifted to it
+      case 'scarecrow': if (what === 'greet') hit('rustle', T - 11, { pan: 0.35, rate: 1.25 }); break;
       // Band D. Another Hik: his hiccup, on top of ours, from where he is
       case 'otherhik': if (what === 'meet') hit('otherhic', T - 2, { t: 0.05, pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;
       // The paper boy: a small bell behind him, and then every bundle as it comes down, which is the beat to hop in

@@ -18,10 +18,18 @@ It runs as one Cloudflare Worker with SQLite-backed Durable Objects. The same co
 ## Putting it up
 
 1. `node tools/board-bundle.mjs` writes `server/out/hik-board.mjs`, `metadata.json` (first upload, with the migration) and `metadata-next.json` (every later one).
-2. Upload both as the Worker `hik-board` (`PUT /accounts/<account>/workers/scripts/hik-board`, multipart: `metadata`, and the module as `hik-board.mjs` with type `application/javascript+module`), and switch on its workers.dev address.
-3. Two secrets, never in the repository: `BOARD_SECRET` (`openssl rand -base64 48`; without it the server answers 503 to everything) and `BOARD_ADMIN` (24 letters or more; without it there is no owner's door). Changing `BOARD_SECRET` only makes the tickets of that moment useless.
+2. Upload it, and switch on its workers.dev address:
+   ```
+   API=https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/hik-board
+   curl -X PUT "$API" -H "Authorization: Bearer $TOKEN" -F 'metadata=@server/out/metadata.json;type=application/json' -F 'hik-board.mjs=@server/out/hik-board.mjs;type=application/javascript+module'
+   curl -X POST "$API/subdomain" -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"enabled":true}'
+   ```
+   Later uploads: the same with `metadata-next.json`. It keeps the secrets, and has no migration, because the objects are there already.
+3. Two secrets, never in the repository, each set with `PUT $API/secrets` and `{"name":"...","text":"...","type":"secret_text"}`:
+   - `BOARD_SECRET`: `openssl rand -base64 48`. It seals the tickets. Without it the server answers 503 to everything. Changing it only makes the tickets of that moment useless.
+   - `BOARD_ADMIN`: `openssl rand -base64 33`. It opens the owner's door, and the measuring needs it. Without it there is no such door.
 4. `curl https://hik-board.majidkabir.workers.dev/health`
-5. **Measure:** `BOARD_ADMIN=... node tools/board-measure.mjs https://hik-board.majidkabir.workers.dev`. It says whether a long walk can be walked again in one go. If Cloudflare stops a slice, the server tries again with slices an eighth as long; `SLICE` (steps, a plain variable) sets where it begins.
+5. **Measure:** `BOARD_ADMIN=... node tools/board-measure.mjs https://hik-board.majidkabir.workers.dev`. It says whether a long walk can be walked again in one go. The line for 600 s must say `the same last digit`. If Cloudflare stops a slice, the server tries again with slices an eighth as long; `SLICE` (steps, a plain variable) sets where it begins.
 
 `PLAN` is `free` or `paid`. On `free` the server uses at most half of the account's daily allowances, because other Workers share them: from 70% of that half it asks phones to ask less, from 90% it says "no board tonight" until 00:00 UTC. `REPLAYS`: how many objects walk walks again (4).
 

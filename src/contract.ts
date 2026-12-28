@@ -17,7 +17,8 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'bags'
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
-  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog'; // band D, from 2050 m
+  | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' // band D, from 2050 m
+  | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving' | 'springs'; // band F, from 2500 m (core/far-f.ts)
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -113,6 +114,7 @@ export interface HikView {
   cart?: { key: number; t: number }; // band B: he sits in a shopping trolley, the obstacle with this key, for so many seconds. His y stays 0: draw him in its basket, 0.5 m along and 0.4 m up, between its far side and its near side. Nothing that hangs can touch him there
   bus?: number;          // band D: the key of the bus that he is walking through. He is drawn in it
   sofa?: { key: number; t: number }; // band B: he sits on the removal men's sofa, the obstacle with this key, for so many seconds, and they carry him. His y stays 0: draw him on its seat, 1.3 m along and 0.95 m up, behind its arms
+  springs?: { left: number; bounce?: number }; // band F: he has spring shoes on, for so many seconds yet; 0..1 through the bounce that they add to a landing
   due?: number;          // version 1.3: seconds until his own hiccup comes by itself, and only in the last 0.6 s of that. Not there while he holds, has drunk water, is cured, flies, is at a door, or wherever else none can come. He feels it: the drawing shows it on his body, not on the pavement
   bare?: boolean;        // band B: his hat is in the post (a letterbox ate it): draw him without it
   lift?: number;         // band C: metres that whatever he walks on is above the pavement here (the stairs). His y is counted from there. skip: 0..1 through the small hiccup that a tap is on them
@@ -122,6 +124,17 @@ export interface HikView {
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
 }
 
+/** Band F, from 2500 m: what the things there are doing (core/far-f.ts says it, art/far-f.ts draws it). `act` of the thing is 1 while he is on it, or in it. */
+export interface FarF {
+  len?: number;          // carpet: metres of it that are unrolled
+  hikX?: number; wobble?: number; // plank: where he walks on it, metres from its near end; 0..1, how much it swings after somebody hiccuped on it
+  who?: 'flute' | 'drum' | 'tuba'; awe?: number; beat?: number; // band: which of them this is; 1 once he has gone over; seconds, the same for all of them, so that they are in step
+  spot?: 0 | 1 | 2; press?: number; done?: number; // castle: the star he came down on last, 0..1 how deep it is pressed, and how many of the three are used
+  tickle?: number;       // feather: 1 while it is at his nose. `from`, `y`: where it is, metres from the window's left edge and above the pavement
+  turn?: number; far?: number; in?: boolean; spat?: number; wrong?: boolean; // revolving: radians; 1 while the arrow is lit (tap now); he is in it; 1..0 after it has put him out; and that was the wrong side
+  jets?: [number, number, number]; // fountain, for each frog: up to 0.2 it fills its cheeks, above that its jet, which is in the way
+  y?: number; pop?: number; from?: number; // bubble, once it has taken him up: metres from the pavement to its underside; 0..1 through popping; where its pot stands, metres from its front edge now
+}
 export interface ObstacleView {
   nearly?: NearlyView;   // it is happening with this one
   guest?: number;        // hammock: the same 0..1 while he lies in it. When it has thrown him, squash 1..0 as for every lid
@@ -201,6 +214,7 @@ export interface ObstacleView {
   wary?: number;         // geese: 0..1, she keeps an eye on him; `act` 0..1: she has turned on him, neck flat, and the children run on. They walk to the right, away from him, so x moves
   shot?: { count: 0 | 1 | 2 | 3; flash?: number; got?: number }; // photo: fingers in the air (3, 2, 1), 0..1 through the flash, 0..1 through holding the picture up
   home?: number;         // duckling, its mother: 0..1, it runs the last metre to her and is under her wing. Not there: it is the lost one
+  f?: FarF;              // band F, from 2500 m
   // Band B, from 1310 m
   both?: number;         // otherhik: 0..1 through the hiccup that they share. act: 0..1 he has seen him. y: off the ground
   boy?: { wind: number; beat: number }; // paperboy: the boy himself, beside the way. wind: 0..1 his arm goes back, -1..0 it has thrown. beat: 0..1 through one beat

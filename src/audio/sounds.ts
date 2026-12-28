@@ -274,6 +274,26 @@ export const KIT = {
   roller: () => M([u(creak(HI, 1.1, [0, 34, 0.5, 40, 1, 33], [0, 0, 0.1, 1, 0.8, 0.8, 1, 0], [[310, 1, 0.012], [760, 0.6, 0.01], [1700, 0.3, 0.006]], 0.35)), 0, 0.8], [air(1.1, [0, 0, 0.12, 1, 0.8, 0.7, 1, 0], [0, 210, 0.5, 260, 1, 200], 1.4, 34), 0, 0.4]),
   // a robot lawn-mower drives out: a small electric motor, soft and rough, with a click of its wheels at each end. Not a note: it wanders
   whirr: () => M([u(creak(HI, 0.5, [0, between(120, 135), 0.3, between(165, 180), 0.8, between(150, 165), 1, between(95, 110)], [0, 0, 0.12, 1, 0.75, 0.8, 1, 0], [[640, 1, 0.01], [1500, 0.5, 0.008], [2700, 0.25, 0.006]], 0.3)), 0, 0.8], [tick(1300, 1700, 0.01), 0.02, 0.4], [tick(1100, 1500, 0.01), 0.46, 0.3]),
+  // band F, from 2500 m. A moving walkway: rubber going over rollers, for as long as it has him
+  belt: () => M([air(1.0, [0, 0, 0.1, 1, 0.8, 0.8, 1, 0], [0, 260, 0.5, 330, 1, 280], 1.2, 70), 0, 0.8], ...Array.from({ length: 8 }, (_, i): [Buf, number, number] => [hit(0.035, [[between(620, 760), 1, 0.014], [between(1300, 1500), 0.4, 0.009]], 0.002), 0.06 + i * 0.112 + between(0, 0.012), 0.35])),
+  // a red carpet that unrolls: soft thumps, quicker and quicker, and the end of it laid down
+  unroll: () => M(...Array.from({ length: 9 }, (_, i): [Buf, number, number] => [hit(0.07, [[between(105, 125), 1, 0.045], [between(210, 240), 0.5, 0.03]], 0.006), i * 0.13 - i * i * 0.004, 0.5 + i * 0.05]), [air(0.9, [0, 0, 0.3, 0.5, 0.9, 1, 1, 0], [0, 420, 1, 900], 1.1, 60), 0, 0.35], [air(0.12, [0, 1, 1, 0], [0, 1500, 1, 700], 1), 0.88, 0.5]),
+  // a plank over a hole lets go of somebody: wood that swings, slower and slower
+  twang: () => M(...[0, 0.11, 0.23, 0.37].map((t, i): [Buf, number, number] => [knock(1.25 - i * 0.12), t, 0.9 - i * 0.2])),
+  // a soap bubble takes him up: something wet and round that goes up without a sound of its own, nearly
+  blop: () => M([say(0.16, [0, 210, 1, 520], [[0, 420, 1, 900], 1500], [0, 0, 0.25, 1, 1, 0], { oq: 0.75, br: 0.05 }), 0, 0.8], [air(0.35, [0, 0, 0.3, 1, 1, 0], [0, 900, 1, 2400], 2.2), 0.08, 0.3]),
+  // a marching band is coming: boots, a drum, and somebody who only has two notes and slides between them
+  pah: () => M(...[0, 0.34, 0.68].map((t, i): [Buf, number, number] => [hit(0.12, [[between(88, 98), 1, 0.08], [176, 0.4, 0.05]], 0.004), t, 0.9 - i * 0.1]), ...[0.17, 0.51].map((t, i): [Buf, number, number] => [say(0.12, [0, 128 - i * 9, 1, 104 - i * 9], [[0, 380, 1, 300], 900, 1700], [0, 0, 0.15, 1, 0.8, 0.8, 1, 0], { oq: 0.4, tilt: 1500 }), t, 0.6]), ...[0, 0.34, 0.68].map((t): [Buf, number, number] => [air(0.05, [0, 1, 1, 0], [0, 1500, 1, 800], 1), t, 0.25])),
+  // a bouncy castle takes him: air that is pressed together, and thinks better of it
+  bouncy: () => M([u(creak(HI, 0.3, [0, 46, 0.35, 78, 1, 52], [0, 0, 0.12, 1, 0.6, 0.7, 1, 0], [[185, 1, 0.03], [390, 0.6, 0.02], [820, 0.3, 0.012]], 0.12)), 0, 0.9], [air(0.24, [0, 0, 0.2, 1, 1, 0], [0, 300, 1, 700], 1), 0.02, 0.4]),
+  // a feather has found his nose: somebody who does not want to laugh, three times
+  tehee: () => { const f = between(300, 330); return M(...[0, 0.13, 0.25].map((t, i): [Buf, number, number] => [say(0.09, [0, f * (1.25 + i * 0.12), 1, f * (1 + i * 0.1)], [[0, 420, 1, 340], 1900, 2900], [0, 0, 0.2, 1, 1, 0], { br: 0.4, oq: 0.6 }), t, 0.8 - i * 0.12])); },
+  // a revolving door: one wing after another goes past, with felt along its edge
+  revolve: () => M(...[0, 0.3, 0.6].map((t, i): [Buf, number, number] => [air(0.2, [0, 0, 0.5, 1, 1, 0], [0, 380, 0.5, 760, 1, 420], 1.1), t, 0.8 - i * 0.12]), [knock(0.75), 0.02, 0.3]),
+  // a stone frog lets go of what it had in its cheeks
+  jet: () => M([air(0.6, [0, 0, 0.08, 1, 0.7, 0.8, 1, 0], [0, 1600, 0.3, 3400, 1, 2500], 0.7, 340), 0, 0.8], [hit(0.05, [[310, 1, 0.03], [520, 0.5, 0.02]], 0.004), 0, 0.4]),
+  // a shoe with a spring under it: wire that is pressed together and jumps out again. It slides all the way, so it is no note
+  boink: () => M([u(creak(HI, 0.26, [0, between(210, 235), 0.2, between(330, 360), 1, between(150, 170)], [0, 0, 0.06, 1, 0.4, 0.5, 1, 0], [[980, 1, 0.02], [1730, 0.6, 0.015], [2900, 0.3, 0.01]], 0.18)), 0, 0.7], [tick(1500, 2000, 0.01), 0, 0.4]),
   // a lamp post that has been shouted at stands up straight and clears its throat
   ahem: () => { const k = between(0.95, 1.1), f = 205 * k; return M([u(creak(HI, 0.16, [0, 70, 1, 260], [0, 0, 0.3, 1, 1, 0], by(LAMP, 1.3, 0.25), 0.2)), 0, 0.7], [hit(0.3, by(LAMP, 1.6, 0.35)), 0.15, 0.25],
     [u(through(HI, M([say(0.09, [0, f * 1.1, 1, f * 0.95], mm, [0, 0.2, 0.2, 1, 1, 0], { br: 0.35, tr: [38, 0.6] }), 0, 0.8], [say(0.2, [0, f * 1.25, 0.6, f * 1.2, 1, f], [[0, 420, 1, 280], 1100, 2300], [0, 0.2, 0.15, 1, 0.7, 0.8, 1, 0], { br: 0.25, tr: [44, 0.35] }), pick([0.13, 0.17]), 1]), LAMP.map(([a, b]) => [a, b, 0.05]), 0.5)), between(0.4, 0.5), 1]); },

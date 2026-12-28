@@ -15,6 +15,7 @@ import { alarmSign, bellSign, bunchOf, floating, laden, shopping, blindfold, lyi
 import { inCart, onTheSofa, withHim } from './further-b';
 import { fogOver, inTheBus } from './further-e';
 import { leavesOver, shoeOn } from './further-c';
+import { inDoor, liftF, onSprings, poseF, skin, SPRUNG } from './far-f';
 import { drawText, measureText, script, turned } from './lettering';
 import { nightly } from './eve-colours';
 import { eveBehind, eveFront, flameAt, lightOf } from './eves';
@@ -136,6 +137,7 @@ export function createArt(): Art {
       if (dance && ob.id === 'jogger' && ob.nearly) return; // she is drawn with him
       if (h.cart && !h.fall && ob.key === h.cart.key) return; // band B: so is the trolley that he sits in
       if (h.bus && ob.key === h.bus) return; // band D: and the bus that he walks through
+      if (ob.id === 'revolving' && ob.f?.in && !h.fall) return;
       if (h.sofa && !h.fall && ob.key === h.sofa.key) return; // and the sofa that he is carried on
       if (ob.nearly?.id === 'belly' && ob.nearly.p < 1 && ob.id !== 'crossout') ob = { ...ob, squash: 1 - ob.nearly.p };
       if (ob.gone && ob.id !== 'balloons') { if (ride && ride.t < 0.055 && Math.abs(ob.x + ob.w / 2 - h.x) < 0.8) ob = { ...ob, gone: false, squash: 1 }; else return; } const x = sx(cam, ob.x), w = ob.w * ppm;
@@ -189,17 +191,19 @@ export function createArt(): Art {
     if (h.wind && !h.fall) { pose.lean += 0.14 + (still ? 0 : Math.sin(v.t * 23) * 0.02); pose.hat = [pose.hat[0] - 3, pose.hat[1] + (still ? 1 : 1 + Math.sin(v.t * 31) * 1.5), pose.hat[2] - 0.32]; } // band C: he leans into it, and holds nothing on to his hat
     if (h.duckling !== undefined) pose.duckling = { t: h.duckling, air: h.mode === 'air' ? Math.sin(Math.min(1, h.airT) * Math.PI) : 0, calm: still }; // band C
     pose.squeak = shoeOn(h); pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
-    const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };
+    const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else { if (h.springs && !h.fall && h.mode !== 'visit') onSprings(p, h, pose, lw, still); drawHik(p, pose, lw); } };
     let hikY = h.y, front: (() => void) | undefined, hide = false, hikDx = fallDx, cut: number | undefined;
     if (h.lift) hikY += h.lift; if (h.skip !== undefined && !h.fall) hikY += 0.16 * Math.sin(Math.PI * h.skip); // band C: he is on the stairs
     if (h.board && !h.fall) { hikY += 0.12; onBoard(pose, h.board, v.t, still); } // version 1.4: he stands on it
     if (h.laden !== undefined && !h.fall) laden(pose, h.laden);
     if (h.bunch && !h.fall) floating(pose, h.bunch, v.t, still);
+    if (!h.fall && h.mode !== 'visit') { hikY += liftF(v) + (h.springs ? SPRUNG : 0); poseF(pose, v, still); } // band F: he stands on a moving walkway; he walks on a red carpet
     const cart = h.cart && !h.fall ? v.obstacles.find((q) => q.key === h.cart!.key) : undefined; if (cart) inCart(pose, h.cart!, v.t, still); // band B: he sits in it
     const bus = h.bus ? v.obstacles.find((q) => q.key === h.bus) : undefined; // band D: he is seen through its windows
     const couch = h.sofa && !h.fall ? v.obstacles.find((q) => q.key === h.sofa!.key) : undefined; if (couch) inCart(pose, h.sofa!, v.t, still); // or on it
     if (h.yawn && !h.fall) yawning(pose, h.yawn, v.t, still);
     if (h.slides && !h.fall && h.mode === 'walk') sliding(pose, h.slides, v.t, still);
+    const indoors = h.fall ? undefined : v.obstacles.find((q) => q.id === 'revolving' && q.f?.in); // band F: he is in the revolving door
     const over = h.lies && !h.fall ? lying(pose, h.lies, still) : 0; // version 1.5: he lies on a mattress
     if (v.house && v.house.phase !== 'behind' && !asleep) {
       if (home) there = himAt(v, pose); const q = home ? { y: there!.y, dx: there!.x + v.house.x - h.x, hide: !there!.pose || there!.inside, cut: undefined } : visitPose(pose, v, v.house, still); hikY = q.y; hikDx = q.dx; hide = q.hide; cut = q.cut; if (eve === 'swapped') { hikY = h.y; hikDx = fallDx; hide = false; cut = undefined; }
@@ -226,6 +230,7 @@ export function createArt(): Art {
       if (dance && partner) atM(dance.x + dance.w / 2 + (h.x - dance.x - dance.w / 2) * smooth(dance.p), 0, () => twice(hl, true, 501 + step * 29, () => waltz(p, dance, pose, lw, still, (turned, arms) => { const c = p.ctx; c.save(); if (turned) c.scale(-1, 1); c.translate(-25, 0); inHerPen(() => jogger(p, partner, { ...env(hl), t: partner.t }, arms)); c.restore(); }, inHerPen)));
       else if (bus) atM(bus.x, 0, () => twice(hl, true, 501 + step * 29, () => inTheBus(p, bus, { ...env(hl), t: bus.t }, h.x - bus.x, hikY, self)));
       else if (couch) atM(couch.x, 0, () => twice(hl, true, 501 + step * 29, () => onTheSofa(p, couch, env(hl), h.sofa!.t, h.x - couch.x, self)));
+      else if (indoors) atM(indoors.x, 0, () => twice(hl, true, 501 + step * 29, () => inDoor(p, indoors, env(hl, indoors), h.x - indoors.x, () => { ctx.translate(0, -hikY * 100); self(); })));
       else if (cart) atM(cart.x, 0, () => twice(hl, true, 501 + step * 29, () => withHim(p, cart, env(hl), self))); // the far side of the basket, he, the near side
       else atM(h.x + hikDx, hikY, () => twice(hl, true, 501 + step * 29, () => { if (h.board?.back && !h.fall) ctx.scale(-1, 1); if (over) { ctx.translate(0, -13 * Math.abs(over)); if (over < 0) ctx.scale(-1, 1); ctx.rotate(over); } self(); }, h.big ? 3.2 : 0)); // backwards: he looks where he has been
       if (v.hat && !h.fall) { const fl = v.hat; atM(fl.x, fl.y, () => twice(hl, true, 83 + step * 7, () => hatThief(p, fl, lw, still, () => hatOn(p, lw, 0)))); }
@@ -234,7 +239,7 @@ export function createArt(): Art {
       if (h.strain > 0.05 && h.holding && !h.big) steam(p, cam, hx, hg - 1.0 * ppm, h.strain, step);
     };
     const fallOut = (t: number): void => { // off the bottom of the paper; a hand comes up and puts the hat on the pavement
-      const pit = v.obstacles.find((q) => q.id === 'undrawn' && h.x > q.x - 0.6 && h.x < q.x + q.w + 0.6), cx = pit ? clamp(h.x, pit.x + 0.32, pit.x + pit.w - 0.32) : h.x, drop = -h.y;
+      const pit = v.obstacles.find((q) => (q.id === 'undrawn' || q.id === 'plank') && h.x > q.x - 0.6 && h.x < q.x + q.w + 0.6), cx = pit ? clamp(h.x, pit.x + 0.32, pit.x + pit.w - 0.32) : h.x, drop = -h.y;
       if (drop < 3.4) { ctx.save(); if (drop > 0.15) { ctx.beginPath(); ctx.rect(pit ? sx(cam, pit.x) : 0, 0, pit ? pit.w * ppm : o.w, cam.ground + holeDepth(cam)); ctx.clip(); } atM(cx, -drop, () => twice(hl, true, 501, () => self())); ctx.restore(); }
       t -= LOOKS; const k = smooth((t - 1.0) / 0.35), side = pit ? pit.x - 0.34 : cx - 0.7;
       if (k > 0) { const put = smooth((t - 1.4) / 0.35), gx = pit ? pit.x + 0.22 : cx; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, o.w, cam.ground + holeDepth(cam) * 0.94); ctx.clip(); ctx.translate(sx(cam, gx), cam.ground); ctx.scale(ppm / 100, ppm / 100); const gone = h.mode === 'asleep'; twice(hl, true, 77, () => { const ax = (side - gx) * 100 * put, ay = -34 * k + 34 * put * 0.45; if (gone) { p.ctx.save(); p.ctx.translate(ax, ay); hatOn(p, lw, h.hats); p.ctx.restore(); return; } p.tube({ closed: false, p: [6, 170, 10, 100, 8 + ax * 0.2, 40 + (1 - k) * 90, ax * 0.6, ay * 0.6 + (1 - k) * 120, ax, ay + (1 - k) * 150] }, 7, HC.pink, lw * 0.8); p.ctx.save(); p.ctx.translate(ax, ay + (1 - k) * 150); hatOn(p, lw, h.hats); p.ctx.restore(); }); if (gone) for (const i of [0, 1, 2]) { const f = still ? 0.3 + i * 0.3 : (v.t * 0.35 + i * 0.33) % 1; ctx.globalAlpha = Math.min(1, 3 * (1 - f)); drawText(ctx, 'z', 22 + i * 7 + f * 16, 30 - f * 95, 20 + f * 26, { weight: 0.17, color: hl === 3 && f > 0.3 ? '#fff8ea' : f < 0.3 ? '#fff' : INK, seed: i }); } ctx.globalAlpha = 1; ctx.restore(); }
@@ -250,10 +255,11 @@ export function createArt(): Art {
     if (h.bunch && (!h.fall || h.bunch.off !== undefined)) { const bu = h.bunch, at = bu.off === undefined; atM((at ? h.x + hikDx : bu.x) - 0.26, (at ? hikY : bu.y) + 1.02, () => twice(lookAt(sx(cam, h.x)), true, 89 + step * 3, () => bunchOf(p, bu, lw, v.t, still, step))); }
     if (h.paper && !h.fall) { const pa = h.paper; atM(h.x + hikDx, hikY, () => twice(lookAt(sx(cam, h.x)), true, 87 + step * 3, () => paperOn(p, pa, lw, v.t, still))); } // version 1.5: yesterday's paper, on his face
     if (v.blind && !h.fall) blindfold(ctx, sx(cam, h.x + 0.75), o.w, o.h, v.blind);
+    for (const q of v.obstacles) if ((q.id === 'bubble' || q.id === 'feather') && q.f?.y !== undefined) atM(q.x, 0, () => twice(lookAt(sx(cam, q.x)), false, 93 + step * 13, () => skin(p, q, env(hl, q)))); // band F: the bubble is all round him, and the feather is in front of his nose
     pickups(true); // thrown after him, in front of everything
     if (v.house?.phase === 'approach' && v.house.keyCm !== undefined && v.house.keyCm <= 170) dimension(ctx, p, cam, v.house!.keyCm!, sx(cam, v.house!.x) - (v.house!.keyCm! / 100) * ppm, sx(cam, v.house!.x), cam.ground - 1.3 * ppm);
     if (!h.fall && v.boo < 0.5) { // a sign stays until the thing itself is in the picture
-      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'sofa' || q.id === 'lead' || q.id === 'geese' || q.id === 'scooters' || q.id === 'bus' || q.id === 'otherhik' || q.id === 'gnomes') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
+      const seen = v.coming?.[0], edge = v.camX + v.streetW, inside = seen ? undefined : v.obstacles.find((q) => (q.id === 'crossout' || q.id === 'barrier' || q.id === 'jogger' || q.id === 'ducks' || q.id === 'sprinkler' || q.id === 'dog' || q.id === 'parrot' || q.id === 'gate' || q.id === 'pram' || q.id === 'crossing' || q.id === 'sofa' || q.id === 'lead' || q.id === 'geese' || q.id === 'scooters' || q.id === 'bus' || q.id === 'otherhik' || q.id === 'gnomes' || q.id === 'band' || q.id === 'fountain') && !q.word && q.ghost === undefined && q.x <= edge && q.x > edge - 0.8);
       const bike = v.obstacles.find((q) => q.id === 'cyclist' && q.act > 0 && q.x + q.w < v.camX + 0.2); // version 1.5: she has rung, behind him. Her bell hangs at the left edge until she is in the picture
       if (bike) atM(v.camX + 0.5, 1.45, () => twice(lookAt(sx(cam, v.camX + 0.5)), false, 91 + step * 5, () => bellSign(p, lw, bike.act, v.t, still)));
       if (h.loud && !v.obstacles.some((q) => q.id === 'alarm' && q.x + q.w > v.camX + 0.5)) atM(v.camX, 1.0, () => twice(lookAt(sx(cam, v.camX + 0.3)), false, 95 + step * 5, () => alarmSign(p, lw, h.loud!, v.t, still)));

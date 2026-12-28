@@ -52,7 +52,8 @@ describe('what is said on tonight\'s street', () => {
 describe('what the save keeps of tonight\'s street', () => {
   const store = (): Storage => { let v: string | null = null; return { getItem: () => v, setItem: (_: string, t: string) => { v = t; } } as unknown as Storage; };
   it('comes back as it was, and nothing is there before he has been through the gate', () => {
-    const at = store(), save = load(at); expect(save.street).toBeUndefined(); save.street = { opened: true, lain: true, nights: [[20815, 88.5], [20816, 120]] }; keep(save, at); expect(load(at).street).toEqual(save.street); save.street = { off: true, nights: [] }; keep(save, at); expect(load(at).street).toEqual({ off: true, nights: [] });
+    const at = store(), save = load(at); expect(save.street).toBeUndefined(); for (const here of [true, false]) { save.street = { opened: true, lain: true, here, nights: [[20815, 88.5], [20816, 120]] }; keep(save, at); expect(load(at).street).toEqual(save.street); }
+    save.street = { opened: true, lain: true, nights: [] }; keep(save, at); expect(load(at).street?.here).toBe(true); // from 1.11.3 or before: whoever has lain there wants to go on there save.street = { off: true, nights: [] }; keep(save, at); expect(load(at).street).toEqual({ off: true, nights: [] });
   });
   it('is not believed when somebody has written in it', () => {
     const at = store(), save = load(at); keep(save, at); const raw = JSON.parse(at.getItem('hik')!) as Record<string, unknown>; for (const nonsense of [7, 'x', { nights: 9 }, { nights: [[1], ['a', 2], [3, -4], null, [5, 1e400]], opened: 'yes' }]) { at.setItem('hik', JSON.stringify({ ...raw, tonight: nonsense })); expect(load(at).street?.nights ?? []).toEqual([]); expect(load(at).street?.opened).toBeUndefined(); }

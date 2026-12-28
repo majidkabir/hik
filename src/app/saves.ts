@@ -80,7 +80,7 @@ function read(raw: unknown): Save {
   };
   if (raw.lost !== undefined) save.lost = readLost(raw.lost);
   if (isBeat(raw.beat)) save.beat = raw.beat;
-  if (isRecord(raw.tonight)) { const o = raw.tonight; save.street = { ...(o.off === true && { off: true }), ...(o.opened === true && { opened: true }), ...(o.lain === true && { lain: true }), ...({ here: typeof o.here === 'boolean' ? o.here : o.lain === true }), nights: (Array.isArray(o.nights) ? o.nights : []).filter((n): n is [number, number] => Array.isArray(n) && n.length === 2 && n.every(count)).slice(-7) }; }
+  if (isRecord(raw.tonight)) { const o = raw.tonight; save.street = { ...(o.off === true && { off: true }), ...(o.opened === true && { opened: true }), ...(o.lain === true && { lain: true }), ...(typeof o.here === 'boolean' ? { here: o.here } : o.lain === true && { here: true }), nights: (Array.isArray(o.nights) ? o.nights : []).filter((n): n is [number, number] => Array.isArray(n) && n.length === 2 && n.every(count)).slice(-7) }; }
   if (count(raw.asked)) save.asked = count(raw.asked);
   return save;
 }

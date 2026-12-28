@@ -107,8 +107,11 @@ it('the owner can see what is held, let it go, and take somebody off', async () 
 
 it('the clock: real time, with patience for phones and networks and none for anything else', () => {
   const s = 120, end = (steps: number, seconds: number): Parameters<typeof untimely>[2] => ({ steps, at: seconds * 1000 });
-  for (const [steps, seconds, is] of [[60 * s, 60, undefined], [60 * s, 58, undefined], [60 * s, 56, 'early'], [60 * s, 74, undefined], [60 * s, 80, 'late'], [s, 1e6, 'late'], [(TIME.between + 1) * s, TIME.between + 1, 'marks']] as const) expect(untimely(0, [], end(steps, seconds)), `${steps} in ${seconds}`).toBe(is);
+  for (const [steps, seconds, is] of [[60 * s, 60, undefined], [60 * s, 53, undefined], [60 * s, 51, 'early'], [60 * s, 74, undefined], [60 * s, 80, 'late'], [s, 1e6, 'late'], [(TIME.between + 1) * s, TIME.between + 1, 'marks']] as const) expect(untimely(0, [], end(steps, seconds)), `${steps} in ${seconds}`).toBe(is);
   expect(untimely(0, [{ steps: 30 * s, at: 30_000, pause: true }], end(60 * s, 118))).toBeUndefined(); expect(untimely(0, [{ steps: 30 * s, at: 70_000, pause: true }], end(60 * s, 70))).toBe('early'); // stood still, and then ran
+  const rings = (n: number, long: number): Parameters<typeof untimely>[1] => Array.from({ length: n * 2 }, (_, i) => ({ steps: (Math.floor(i / 2) + 1) * s, at: ((Math.floor(i / 2) + 1) + Math.ceil(i / 2) * long) * 1000, ...(i % 2 === 0 && { pause: true }) }));
+  expect(untimely(0, rings(1, 600), end(60 * s, 660))).toBeUndefined(); expect(untimely(0, rings(5, 100), end(60 * s, 560))).toBeUndefined(); expect(untimely(0, rings(9, 100), end(60 * s, 960))).toBe('late'); // the telephone rings, five times; whoever stops nine times is thinking
+  expect(untimely(0, rings(1, 4000), end(60 * s, 4060))).toBe('late'); expect(untimely(0, rings(1, 600), end(60 * s, 700))).toBe('late'); // and what is no pause is not forgiven
   expect(untimely(0, [{ steps: 30 * s, at: 30_000 }, { steps: 20 * s, at: 31_000 }], end(60 * s, 60))).toBe('marks'); expect(MARKS * TIME.mark).toBeGreaterThan(3600);
 });
 it('everybody in a few big rows, also after some have gone', () => {

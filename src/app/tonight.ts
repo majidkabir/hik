@@ -25,6 +25,7 @@ export interface Tonight {
   /** Whichever street is being walked, for the session. */
   readonly game: Game; readonly on: boolean; readonly page: StreetPage | undefined;
   walk(): void;
+  again(): void;
   dress(view: GameView): GameView; look(look: Look): Look; over(ctx: CanvasRenderingContext2D, page: Page): void;
   /** Every picture: the sign and the card, for a finger. Nothing while a page is open. */
   tend(view: GameView | undefined): void;
@@ -49,12 +50,14 @@ export function createTonight(o: TonightParts): Tonight {
     get homeward() { return now().homeward; }, get over() { return now().over; }, get progress() { return now().progress; }, get run() { return now().run; },
   };
   function start(): void {
-    street.opened = true; o.keep(); on = true; after = undefined; news = undefined; walk = undefined; shared = board.play(ended); audio.events([{ type: 'restart' }]); o.begin();
+    street.opened = street.here = true; o.keep(); on = true; after = undefined; news = undefined; walk = undefined; shared = board.play(ended); audio.events([{ type: 'restart' }]); o.begin();
   }
-  function home(): void { on = false; if (own.run.fallen) own.restart(); after = undefined; o.begin(); }
+  /** The app has been opened again: he is on the street where he was last. Without a sound, for nobody has touched anything yet. */
+  function again(): void { if (street.here && street.opened && !street.off && !cutOff && board.there) { on = true; shared = board.play(ended); } }
+  function home(): void { on = false; street.here = false; o.keep(); if (own.run.fallen) own.restart(); after = undefined; o.begin(); }
 
   function ended(e: Outcome): void {
-    if (e.state !== 'alone') { const night = board.night, had = street.nights.find(n => n[0] === night); if (had) had[1] = Math.max(had[1], e.metres); else street.nights = [...street.nights, [night, e.metres] as [number, number]].slice(-7); }
+    if (e.state !== 'alone') { const { night } = e, had = street.nights.find(n => n[0] === night); if (had) had[1] = Math.max(had[1], e.metres); else street.nights = [...street.nights, [night, e.metres] as [number, number]].slice(-7); }
     const said = tell(e); if (e.state === 'shown') street.lain = true; o.keep();
     const end = shared?.walk.ending; if (end && Math.abs(end.metres - e.metres) < 0.02) { after ??= { t: 0, metres: end.metres, by: end.by }; after.said = said; } else news = { text: said.under ?? said.first, from: -1 }; // he is walking again already
   }
@@ -118,7 +121,7 @@ export function createTonight(o: TonightParts): Tonight {
 
   const nights = (): (number | undefined)[] => { const from = firstNightOf(weekOf(board.night)); return Array.from({ length: 7 }, (_, i) => street.nights.find(n => n[0] === from + i)?.[1]); };
   return {
-    game, get on() { return on; }, get page() { return page; }, dress, look, over, tend, walk: start, paint: at => page?.paint(at),
+    game, get on() { return on; }, get page() { return page; }, dress, look, over, tend, walk: start, again, paint: at => page?.paint(at),
     street(element) {
       street.opened = true; const back = (): void => o.screens().back();
       page = openStreet(element, { board, stage, lang: o.lang, calm: o.calm, dpr: () => Math.min(3, window.devicePixelRatio || 1), sticker: stage.sticker, tell: o.screens().tell, back, walk: start, nights, today: () => board.night - firstNightOf(weekOf(board.night)), playing: s => { showing = s; } });

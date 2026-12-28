@@ -19,7 +19,7 @@ export interface DoorOptions {
 /** The pages of the game: in the iPhone's app, in Android's, and in the browser. */
 export const ORIGINS = ['capacitor://localhost', 'https://localhost', 'https://majidkabir.github.io'];
 const SIZE = 24_000, TOUCHES = 16_000;             // letters: of a question, of a tape. An hour of quick thumbs is about 8000
-const FRESH = { open: 15_000, slow: 300_000, closed: 300_000 }, OLD = 600_000, SEEN = 3_600_000; // ms: a list; a ticket for anything but a walk; the proof that an end was in time
+const FRESH = { open: 5_000, slow: 300_000, closed: 300_000 }, OLD = 600_000, SEEN = 3_600_000; // ms: a list; a ticket for anything but a walk; the proof that an end was in time
 const CROWD = 50_000;                              // phones and addresses that are counted in a minute; more than that is no evening, it is an attack
 const OFTEN = { kid: 40, address: 900 };           // questions in a minute. Many phones share one address
 const STATUS: Record<Refused, number> = { size: 413, form: 400, origin: 403, sign: 401, nowhere: 404, ticket: 409, night: 409, rules: 409, twice: 409, two: 409, early: 422, late: 422, marks: 422, wrong: 422, out: 403, often: 429, busy: 503, closed: 503 };
@@ -112,7 +112,7 @@ export function createDoor(o: DoorOptions): (request: Request, address: string) 
       seen.push({ steps, at: when, pause: !!pause });
     }
     const wrong = untimely(t.issued, seen, { steps: form.steps, at }); if (wrong) refuse(wrong);
-    const offer: Offer = { kid, roll: form.roll, nonce: t.nonce, issued: t.issued, steps: form.steps, touches: form.touches, hint: form.hint };
+    const offer: Offer = { kid, roll: form.roll, nonce: t.nonce, issued: t.issued, steps: form.steps, touches: form.touches, hint: form.hint, at };
     let answer: Ended | No;
     try { answer = await ask<Ended | No>('night', `${t.night}.${t.rules}`, 'offer', offer); } catch (e) { if (!(e instanceof Refusal)) throw e; answer = e.no; }
     if (!('error' in answer)) return { ...answer, ticket: await ticketFor(kid, nightOf(o.now()), t.rules) }; // for the next walk, if it begins soon

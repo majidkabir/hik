@@ -16,7 +16,7 @@ export function nameOf(kid: string, roll: number): Name {
 }
 
 /** Seconds. A walk may take as long as its steps, and so much less (a slow request at the beginning) or more (a phone that stutters, a slow request at the end; and a part of the walk). */
-export const TIME = { steps: 120, early: 3, late: 15, part: 0.03, pauses: 60, between: 300, mark: 240 };
+export const TIME = { steps: 120, early: 8, late: 15, part: 0.03, pauses: 60, between: 300, mark: 240, stands: 3600, stops: 5 }; // pauses: where only their beginning was told. stands: at most, all together, where the end was told as well; and so many of those: a telephone rings, but nobody may stop to think before every hiccup
 export const MARKS = 24;            // at most, in a walk
 
 /** Somebody asleep on the pavement. `metres`: where; in the week: the nights added up. `id`: for watching how he fell. */

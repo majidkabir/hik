@@ -8,7 +8,7 @@ import { createPages } from './pages';
 import { createOrder, type Order, type Standing } from './order';
 
 /** nights: metres in each of the last nights, by `night.rules`. It is also how we know where to look when somebody wants to be forgotten. */
-interface Person extends Standing { night: number; rules: number; nights: Record<string, number>; out: number; seen: number }
+interface Person extends Standing { night: number; rules: number; nights: Record<string, number>; out: number; seen: number; lately?: string }
 export interface Told { night: number; rules: number; news: (News & { out: boolean })[]; counts: { requests: number; objects: number; rows: { written: number; read: number } } }
 const DAY = 86_400_000, FRESH = 10_000, KEPT = 10; // ms; nights in `nights`: as long as a night is kept
 const FAR = 1000, GONE = 400, SHORT = 60;          // whoever is not among so many and has not come for so many nights is forgotten; everybody after so many
@@ -31,7 +31,7 @@ export function createEver(host: Host, settings: Settings): Thing {
     for (const [key, m] of Object.entries(p.nights)) { const n = parseInt(key, 10); if (n >= from && n < from + 7) best[n] = Math.max(best[n] ?? 0, m); }
     return Object.values(best).reduce((a, b) => a + b, 0);
   }
-  function ofWeek(p: Person): Standing { return { kid: p.kid, id: p.id, roll: p.roll, metres: sum(p), by: p.by, at: p.seen }; }
+  function ofWeek(p: Person): Standing { return { kid: p.kid, id: p.id, roll: p.roll, metres: sum(p), by: p.lately ?? p.by, at: p.seen }; }
   function newWeek(): void { week = weekNow(); weekly = createOrder([...people.values()].filter(shows).map(ofWeek).filter(p => p.metres > 0)); made.clear(); }
   function level(): Level {
     const part = Math.max(...(['requests', 'objects', 'rows', 'reads'] as const).map(k => (settings[k] ? (spent[k] + (k === 'requests' || k === 'objects' ? waiting[k] : 0)) / settings[k] : 0)));
@@ -48,7 +48,7 @@ export function createEver(host: Host, settings: Settings): Thing {
       const was = people.get(n.kid), p: Person = was ?? { kid: n.kid, id: n.id, roll: n.roll, metres: 0, by: '', at: 0, night, rules, nights: {}, out: 0, seen: 0 }, before = JSON.stringify([p.roll, p.metres, p.nights, p.out]);
       p.roll = n.roll;
       if (n.out) { if (p.nights[key] !== -1) { p.nights[key] = -1; p.out++; } } // that night does not count, and it is remembered
-      else if (n.metres > (p.nights[key] ?? 0) && p.nights[key] !== -1) { p.nights[key] = n.metres; p.seen = n.at; }
+      else if (n.metres > (p.nights[key] ?? 0) && p.nights[key] !== -1) { p.nights[key] = n.metres; p.seen = n.at; p.lately = n.by; }
       for (const k of Object.keys(p.nights)) if (parseInt(k, 10) <= night - KEPT) delete p.nights[k];
       const further = !n.out && n.metres > p.metres; if (further) Object.assign(p, { metres: n.metres, by: n.by, at: n.at, night, rules });
       if (p.out >= OUTS) out.push(p.kid);
@@ -56,7 +56,7 @@ export function createEver(host: Host, settings: Settings): Thing {
       if (before !== JSON.stringify([p.roll, p.metres, p.nights, p.out]) || !was) changed.push(p.kid);
       if (further) sql.run('INSERT OR REPLACE INTO tapes VALUES (?, ?, ?)', p.kid, n.steps, n.touches);
     }
-    pages.save(changed);
+    pages.save(changed); if (changed.length) made.clear();
     return { out, tenth: ever.at(10) };
   }
   function count(c: Told['counts']): void {
@@ -84,7 +84,7 @@ export function createEver(host: Host, settings: Settings): Thing {
       const [r] = sql.all('SELECT steps, touches FROM tapes WHERE kid = ?', p.kid);
       return { night: p.night, rules: p.rules, steps: Number(r?.steps ?? 0), touches: String(r?.touches ?? ''), metres: p.metres, by: p.by, name: nameOf(p.kid, p.roll) };
     },
-    name({ kid, roll }: { kid: string; roll: number }) { const p = people.get(kid); if (p && p.roll !== roll) { p.roll = roll; place(p); pages.save([kid]); } return {}; },
+    name({ kid, roll }: { kid: string; roll: number }) { const p = people.get(kid); if (p && p.roll !== roll) { p.roll = roll; place(p); pages.save([kid]); made.clear(); } return {}; },
     nights: ({ kid }: { kid: string }) => Object.keys(people.get(kid)?.nights ?? {}),
     forget: ({ kid }: { kid: string }) => { forget(kid); return {}; },
     state: () => ({ people: people.size, week, level: level(), spent }),

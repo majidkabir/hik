@@ -67,8 +67,10 @@ export function openStreet(page: HTMLElement, o: StreetParts, start: Which = 'to
   }
   function take(w: Which, turn: number, a: Awaited<ReturnType<Board['list']>>, near: Awaited<ReturnType<Board['around']>>): void {
     if (turn !== asked || w !== which || !page.isConnected) return; if (!a) { state = 'away'; made = ''; return; }
-    const all = new Map<string, Sleeper>(); for (const s of [...a.along, ...a.top, ...(near?.around ?? [])]) all.set(s.id, s); const him = near?.rank ? near.around.find(s => s.rank === near.rank) : undefined;
-    me = him && { ...him, name: mine }; if (me) all.set(me.id, me); list = [...all.values()]; out = Math.max(a.out, near?.out ?? 0, list.length); state = 'here'; made = ''; 
+    let all = new Map<string, Sleeper>(); for (const s of [...a.along, ...a.top, ...(near?.around ?? [])]) all.set(s.id, s); const { id } = board; let him = (near?.rank ? near.around.find(s => s.rank === near.rank) : undefined) ?? (id ? all.get(id) : undefined); out = Math.max(a.out, near?.out ?? 0, all.size);
+    const nights = o.nights().map(m => m ?? 0), own = w === 'tonight' ? board.best?.metres ?? 0 : w === 'week' ? nights.reduce((p, m) => p + m, 0) : Math.max(...nights); // the phone knows of a walk some seconds before the week and for ever do
+    if (id && own > (him?.metres ?? 0) + 0.011 && all.size >= out) { him = { by: board.best?.by ?? 'kerb', rank: 0, ...him, id, name: mine, metres: Math.floor(own * 100) / 100 }; all.set(id, him); all = new Map([...all.values()].sort((p, q) => q.metres - p.metres).map((s, i) => [s.id, { ...s, rank: i + 1 }])); him = all.get(id); out = all.size; }
+    me = him && { ...him, name: mine }; if (me) all.set(me.id, me); list = [...all.values()]; state = 'here'; made = ''; 
   }
   function go(w: Which): void {
     leave(); which = w; page.dataset.which = w; list = []; me = undefined; out = 0; state = 'counting'; scroll = 0; aim = undefined; speed = 0; made = ''; settled = false; tabs.forEach((b, i) => { const on = WHICH[i] === w; b.setAttribute('aria-selected', String(on)); b.classList.toggle('chosen', on); }); void fetch(w, ++asked); say2();

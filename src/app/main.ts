@@ -68,7 +68,7 @@ if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play
 
 const screens = createScreens(frame, save, { pause: () => { session.stop(now()); if (tonight.on) board.paused(); }, street: tonight.street, plate: tonight.plate, get plateName() { return save.progress.excuses.length ? streetText(lang(), 'street') : ''; }, carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, silent: hearing.silent, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
 const session = createSession({
-  game, audio, loop, screens, keep: remember, between: stage.between, door: stage.door,
+  goesOn: () => { if (tonight.on) board.resumed(); }, game, audio, loop, screens, keep: remember, between: stage.between, door: stage.door,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); }, touch: () => { if (settings.vibration) motor.touch(); } }),
   words: createAloud(tr),
 });
@@ -156,5 +156,6 @@ function draw(at: number): void {
 }
 stage.surface.setAttribute('role', 'button'); stage.surface.tabIndex = 0;
 applySettings();
+if (!test.leavesNoTrace && pretended === null) tonight.again();
 loop.start(now());
 requestAnimationFrame(draw);

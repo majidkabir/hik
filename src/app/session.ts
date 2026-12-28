@@ -9,6 +9,7 @@ export interface Parts {
   screens: Pick<Screens, 'show' | 'back' | 'top' | 'tell' | 'open' | 'deep' | 'pausing'> & { readonly lively?: boolean }; // lively: that page moves (src/app/street.ts)
   feel(events: GameEvent[], view: GameView): void;
   keep(): void;                     // the save
+  goesOn?(): void;                  // after a pause, before the next step
   between(): void;                  // a new walk begins
   door?(): void;                    // he has come to a door: nothing is in the way for a moment
   words(events: GameEvent[], view: GameView): string | undefined; // what a screen reader says now, if anything
@@ -30,7 +31,7 @@ export interface Session {
 const DOZING = 3; // seconds after a fall, when only his z's still move
 export const SITTING = 30 * 60 * 1000; // ms away after which he has got up from the game: the chalk line of "this sitting" starts again (src/core/chalk.ts)
 
-export function createSession({ game, audio, loop, screens, feel, keep, between, door, words }: Parts): Session {
+export function createSession({ game, audio, loop, screens, feel, keep, between, door, words, goesOn }: Parts): Session {
   let left: number | undefined; // when the game was put away, by the clock on the wall
   let stopped = 0, gone = false; // gone: the app was left while he was on his way in. No page comes up; the street waits until somebody is back
 
@@ -47,7 +48,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     if (screens.open || game.run.fallen || game.homeward) return; // after a fall there is nothing to pause, not even while he is still falling, and on the way in nothing that can
     stopped = now; screens.show('pause'); audio.suspend();
   }
-  function back(now: number): void { gone = false; audio.resume(); loop.start(now); }
+  function back(now: number): void { gone = false; audio.resume(); if (!screens.open) goesOn?.(); loop.start(now); }
   return {
     down(at) {
       audio.unlock();
@@ -72,7 +73,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
     },
     stop,
     carryOn(now, finger = false) {
-      screens.show(undefined); audio.resume(); loop.resume(now);
+      screens.show(undefined); audio.resume(); goesOn?.(); loop.resume(now);
       if (!finger) game.release();
     },
     away(now, clock = now) {

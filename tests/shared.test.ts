@@ -64,18 +64,18 @@ describe('a tape', () => {
   });
 });
 
-describe('walked again, it ends at the same last digit', () => {
+describe('walked again, it ends at the same last digit', () => { // some; the 400 are in tests/long/shared.test.ts
   const again = (seed: number, bot?: typeof CLUMSY): void => {
     const { walk } = walkIt(NIGHT + seed % 7, { bot, seed, most: 36_000 });
     if (!walk.ending) return;
     expect(rerun(walk.night, RULES, walk.touches, walk.steps), `${seed}`).toEqual({ ok: true, ...walk.ending });
   };
-  it('bots, with pauses, lost fingers and slow pictures', () => { for (let i = 1; i <= 24; i++) again(i, i % 2 ? CLUMSY : PRACTISED); });
-  it('thumbs that do anything', () => { for (let i = 1; i <= 60; i++) again(i); });
+  it('bots, with pauses, lost fingers and slow pictures', () => { for (let i = 1; i <= 10; i++) again(i, i % 2 ? CLUMSY : PRACTISED); });
+  it('thumbs that do anything', () => { for (let i = 1; i <= 30; i++) again(i); });
   it('also when many walk on one and the same street, and none of them changes anything on it', () => {
     const freeze = (o: unknown): void => { if (typeof o === 'object' && o !== null && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } }, open = keepStreets(), { street } = open(NIGHT).run;
     for (let x = 0; x < 2600; x += 20) freeze(street.at(x));
-    for (const seed of [71, 72, 73, 74, 75, 76, 77, 78]) { const { walk } = walkIt(NIGHT, { bot: seed % 2 ? PRACTISED : CLUMSY, seed, most: 60_000 }); if (walk.ending) expect(rerun(NIGHT, RULES, walk.touches, walk.steps, open)).toEqual({ ok: true, ...walk.ending }); }
+    for (const seed of [71, 72, 73, 74]) { const { walk } = walkIt(NIGHT, { bot: seed % 2 ? PRACTISED : CLUMSY, seed, most: 60_000 }); if (walk.ending) expect(rerun(NIGHT, RULES, walk.touches, walk.steps, open)).toEqual({ ok: true, ...walk.ending }); }
     expect(open(NIGHT).run.street).toBe(street);
   });
   it('also on a phone whose sine is a little different', () => {

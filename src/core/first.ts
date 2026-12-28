@@ -97,9 +97,9 @@ function firstTouch(way: Foothold): Foothold | undefined {
  * `next`: what comes after it, so that he does not come down in that. Nothing if he gets past without a touch, or if no plain way is left. Somebody who is holding already is shown where to let go, plain or not.
  */
 function touchFor(run: Run, q: Live, next?: Live): Foothold | undefined {
-  const b = run.body, at = meet(new Pace(b.x, run.street.speed), q), middle = (at.from + at.to) / 2, under = hangs(q) && q.lo >= BODY.stand;
-  const plain = (f: Foothold): boolean => f.press <= at.to && (q.id === 'bikes' ? f.hop.t <= at.from : under || f.land >= at.from);
-  const off = (f: Foothold): number => (q.id === 'bikes' ? f.hop.t : hangs(q) ? f.hop.hold : Math.abs(f.hop.t + airTime(f.hop.height) / 2 - middle));
+  const b = run.body, at = meet(new Pace(b.x, run.street.speed), q), middle = (at.from + at.to) / 2, under = hangs(q) && q.lo >= BODY.stand, light = q.id === 'torch'; // band G: held in for as long as it is on him, or out in good time before
+  const plain = (f: Foothold): boolean => f.press <= at.to && (q.id === 'bikes' ? f.hop.t <= at.from : under || light || f.land >= at.from);
+  const off = (f: Foothold): number => (q.id === 'bikes' ? f.hop.t : hangs(q) || light ? f.hop.hold : Math.abs(f.hop.t + airTime(f.hop.height) / 2 - middle));
   for (const known of next ? [[q, next], [q]] : [[q]]) for (const margin of HELP.margins) {
     const ways = waysPast(run, known, margin);
     if (!ways.length) continue;

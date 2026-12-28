@@ -59,7 +59,7 @@ function still(run: Run): Live['id'] | undefined {
   if ((run.squeak ?? 0) > 0) return 'squeak'; // the shoe told them he was coming
   if (run.cure && !run.cure.did && run.cure.t < CURE.blames) return 'cure'; // he was given advice, and took it badly
   if ((run.leaves ?? 0) > 0) return 'leaves'; // there were leaves in his eyes
-  if (run.posted && run.posted.back === undefined) return 'letterbox'; // his hat is in the post
+  if (run.posted && run.posted.back === undefined) return run.posted.swept ? 'sweeper' : 'letterbox'; // his hat is in the post
   if (run.calmed) return run.calmed; // band I: he had no hiccup to walk with
   if (run.busker && run.busker.t < MUSICIAN.blames) return 'musician'; // band I: he had a musician of his own
   if (fogOf(run)) return 'fog'; // band D: he could not see it

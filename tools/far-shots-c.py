@@ -4,7 +4,7 @@
 import sys, io, os
 from playwright.sync_api import sync_playwright
 from PIL import Image
-args = sys.argv[1:]; opt = {'--from': '0.5', '--every': '0.2', '--n': '8', '--port': '5393', '--out': '/tmp/lane-c', '--crop': '0.47,0.83', '--langs': 'en,fa', '--cols': '4', '--q': '', '--dist': '1400', '--left': '0', '--right': '1', '--w': '390', '--param': 'farc'}
+args = sys.argv[1:]; opt = {'--from': '0.5', '--every': '0.2', '--n': '8', '--port': '5393', '--out': '/tmp/lane-c', '--crop': '0.47,0.83', '--langs': 'en,fa', '--cols': '4', '--q': '', '--dist': '1400', '--what': 'farc', '--left': '0', '--right': '1', '--w': '390'}
 pos = []
 while args:
     a = args.pop(0)
@@ -17,7 +17,7 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=3, has_touch=True, locale={'en': 'en-GB', 'fa': 'fa-IR', 'da': 'da-DK'}[lang])
         pg = ctx.new_page(); pg.on('pageerror', lambda e: print('ERR', e))
         pg.clock.install(time=0)
-        pg.goto(f"http://127.0.0.1:{opt['--port']}/?dist={opt['--dist']}&{opt['--param']}={what}&seed=7{opt['--q']}", timeout=30000)
+        pg.goto(f"http://127.0.0.1:{opt['--port']}/?dist={opt['--dist']}&{opt['--what']}={what}&seed=7{opt['--q']}", timeout=30000)
         pg.clock.pause_at(1000); pg.wait_for_timeout(2500)
         was = pg.evaluate('document.documentElement.dataset.far')
         for _ in range(400):

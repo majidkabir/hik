@@ -3,6 +3,7 @@ import type { FallKind, FetchId, GagId, NearlyId, GameEvent, GameView, LineEvent
 import type { Body } from './body';
 import type { Ride } from './skate';
 import type { Flown } from './pigeons';
+import type { Train } from './far-h';
 import { createDeck, type Deck } from './evening';
 import type { Live } from './live';
 import type { Sight } from './sights';
@@ -100,7 +101,7 @@ export interface Run {
   calmed?: 'owl' | 'cold'; thawed?: number; // band I: what keeps his own hiccups away now; seconds since the cold let go of the two
   busker?: { t: number; x: number; stop?: number }; // band I: the street musician walks behind him, for so long, and sat there. stop: seconds since Hik fell
   boy?: { t: number; xs: number[] }; // band D: the paper boy has rung, so many seconds ago, and his bundles will lie there
-  posted?: { t: number; back?: number }; // band B: his hat is in the post, for so many seconds; back: seconds since a letterbox gave it back, on its way to his head
+  posted?: { t: number; back?: number; swept?: boolean }; // band B: his hat is in the post, for so many seconds; back: seconds since a letterbox gave it back, on its way to his head
   stamped?: boolean;                // and the house has had its say about that in this walk
   leaves?: number;                  // band B: seconds left with leaves over the whole picture
   raked?: boolean;                  // and the house has had its say about them in this walk
@@ -109,6 +110,9 @@ export interface Run {
   squeak?: number;                  // band B: seconds left of the squeaky shoe. Not there, or 0: he has none on
   shod?: boolean;                   // and the house has had its say about it in this walk
   stairs?: { q: Live; played: number[]; taps: number; beat: number; t: number }; // band C: the stairs he is on, the beats that he has played, and seconds since his last tap
+  cut?: { t: number; q: Live; done?: boolean }; // band H: he has spoiled a take, so many seconds ago. done: and is back on the mark
+  sprinkles?: number;               // band H: on his hat, of four
+  train?: Train;                    // band H: who walks behind him
   duckling?: { from: number; t: number; mother?: Live }; // band C: a lost duckling is on his hat, since where and for how many seconds; and its mother, once she is there
   nears: { x: number; y: number; cm: number; t: number }[];
   after?: GameView['after'];        // where the next go will begin

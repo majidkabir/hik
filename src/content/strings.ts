@@ -108,6 +108,7 @@ const TEXT = {
 
   // Pick-ups
   water: ['A glass of water. Thank you, whoever you are.', 'Et glas vand. Tak, hvem du end er.', 'یه لیوان آب. دستت درد نکنه، هرکی هستی.'],
+  wordTake: ['TAKE', 'TAGNING', 'برداشت'], filmQuiet: ['Quiet on set!', 'Ro på settet!', 'سکوت! می‌گیریم!'], // band H, the film shoot: the word on the board, and what she says through her megaphone
   booSheet: ['BOO', 'BØH', 'پخ'],
   cured: ['They\'ve gone.', 'Det gik over.', 'بند اومد.'],
   curedEnd: ['Oh. No.', 'Nå. Nej.', 'نه. بند نیومد.'],

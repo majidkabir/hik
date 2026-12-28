@@ -35,6 +35,9 @@ jobs:
       - run: npm ci
       - run: npx vitest run tests/server
         if: ${{ !inputs.ask }}
+      - name: Do released phones still walk the same street
+        if: ${{ !inputs.ask }}
+        run: node tools/board-bundle.mjs check
       - run: node tools/board-bundle.mjs
         if: ${{ !inputs.ask }}
       - name: A key for this run

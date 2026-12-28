@@ -1,4 +1,4 @@
-// Tonight's street (docs/BOARD.md): one street a night, the same for everybody in the world, and a walk on it that can be walked again to the last digit.
+// Tonight's street (server/README.md): one street a night, the same for everybody in the world, and a walk on it that can be walked again to the last digit.
 import type { GameEvent, GameView, TonightId } from '../contract';
 import { TONIGHT } from '../content/tonight';
 import { carried } from './ending';
@@ -9,8 +9,8 @@ import type { Street } from './street';
 import { put, read, START, toBytes, toText, type Place, type Touch } from './tape';
 import { FALL, GAG_ORDER, STEP } from './tuning';
 
-/** The number of the rules. It must go up with every release in which a walk could end anywhere else than before: `node server/rules.mjs check` says so (server/README.md). */
-export const RULES = 1;
+/** The number of the rules. It must go up with every release in which a walk could end anywhere else than before: `node tools/board-bundle.mjs check` says so (server/README.md). */
+export const RULES: number = 1;
 /** Steps after which a walk is no longer kept. An hour. */
 export const LONGEST = 3600 / STEP;
 

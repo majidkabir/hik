@@ -1,4 +1,4 @@
-// Tonight's street, from the phone's side (docs/BOARD.md). No drawing in here. It takes tickets, sends the end of a walk that is his best of tonight, and fetches lists.
+// Tonight's street, from the phone's side (server/README.md). No drawing in here. It takes tickets, sends the end of a walk that is his best of tonight, and fetches lists.
 // Nothing in here ever holds up the game, throws, or shows an error: without a network, or with a server that is tired, every question is answered with `undefined`, and the walk goes on as a walk of his own.
 // Nothing is sent before somebody has opened tonight's gate: only `play`, `list`, `around`, `watch`, `rename` and `forget` talk to the server.
 import { createShared, createShow, nightBegins, nightOf, RULES, type SharedGame, type Show, type Walk } from '../core/shared';

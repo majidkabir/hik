@@ -1,7 +1,7 @@
 // The same server in Node, with node:sqlite: for the tests, for the load test (tools/board-load.mjs), and for a machine of one's own one day. Each object has a database of its own, as at Cloudflare.
 /// <reference types="node" />
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { createDoor, ORIGINS, type DoorOptions } from './door';
 import { createEver } from './ever';
 import { SETTINGS, type Answer, type Kind, type Row, type Settings, type Sql, type Thing } from './host';
@@ -38,11 +38,11 @@ export function createLocal(o: LocalOptions): Local {
     close() { for (const c of clocks.values()) clearTimeout(c); for (const s of stores.values()) s.close(); },
   };
 }
-export function listen(local: Local, port: number, host = '127.0.0.1'): Promise<Server> {
+export function listen(local: Local, port: number, host = '127.0.0.1', addressOf: (q: IncomingMessage) => string = q => q.socket.remoteAddress ?? ''): Promise<Server> {
   const server = createServer((q, s) => {
     const parts: Buffer[] = []; let size = 0;
     q.on('data', (b: Buffer) => { size += b.length; if (size < 100_000) parts.push(b); else q.destroy(); });
-    q.on('end', () => { void local.fetch(new Request(`http://${q.headers.host ?? 'board'}${q.url}`, { method: q.method, headers: q.headers as Record<string, string>, body: parts.length ? Buffer.concat(parts) : undefined }), q.socket.remoteAddress ?? '').then(async r => { s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer())); }); });
+    q.on('end', () => { void local.fetch(new Request(`http://${q.headers.host ?? 'board'}${q.url}`, { method: q.method, headers: q.headers as Record<string, string>, body: parts.length ? Buffer.concat(parts) : undefined }), addressOf(q)).then(async r => { s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer())); }); });
   });
   return new Promise(done => server.listen(port, host, () => done(server)));
 }

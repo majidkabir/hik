@@ -70,4 +70,5 @@ jobs:
         env: { ASK: "${{ inputs.ask }}", NIGHT: "${{ inputs.night }}", WHOM: "${{ inputs.id }}" }
         run: |
           python3 -c "import json,os;e=os.environ;print(json.dumps({'secret':e['BOARD_ADMIN'],'night':e['NIGHT'],'what':e['ASK'],'data':{'id':e['WHOM']} if e['WHOM'] else {}}))" > ask.json
-          curl -sS --fail-with-body -X POST "$ADDRESS/v1/admin" -d @ask.json
+          for i in $(seq 15); do curl -sS -o answer.json -X POST "$ADDRESS/v1/admin" -d @ask.json; grep -q '"error":"sign"' answer.json || break; sleep 5; done # a new key takes a moment to get everywhere
+          echo "ANSWER $(cat answer.json)"

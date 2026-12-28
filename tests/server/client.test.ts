@@ -11,7 +11,7 @@ const shelf = (): Storage => { const m = new Map<string, string>(); return { get
 interface Handset { board: Board; calls: string[]; store: Storage; off: { now: boolean; next: number }; done: Outcome[] }
 function handset(t: Town, more: BoardOptions = {}): Handset {
   const calls: string[] = [], off = { now: false, next: 0 }, store = more.store ?? shelf(), done: Outcome[] = [];
-  const board = createBoard({ address: 'http://board', now: () => t.clock.now, store, wait: (ms, then) => { if (ms < 9000) setTimeout(() => { t.wait(ms / 1000); then(); }, 0); }, fetch: async (url, init) => { calls.push(new URL(String(url)).pathname); if (off.now || off.next-- > 0) throw new TypeError('no network'); flying++; try { return await t.server.fetch(new Request(url as string, init)); } finally { flying--; } }, ...more });
+  const board = createBoard({ address: 'http://board', now: () => t.clock.now, store, wait: (ms, then) => { if (![9000, 15_000, 30_000].includes(ms)) setTimeout(() => { t.wait(ms / 1000); then(); }, 0); }, fetch: async (url, init) => { calls.push(new URL(String(url)).pathname); if (off.now || off.next-- > 0) throw new TypeError('no network'); flying++; try { return await t.server.fetch(new Request(url as string, init)); } finally { flying--; } }, ...more });
   return { board, calls, store, off, done };
 }
 let flying = 0;

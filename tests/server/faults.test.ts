@@ -10,7 +10,7 @@ vi.spyOn(console, 'error').mockImplementation(() => {});
 const shelf = (): Storage => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } } as Storage; };
 const calm = (ms = 80): Promise<void> => new Promise(r => setTimeout(r, ms));
 function app(t: Town, store = shelf()): { board: Board; done: Outcome[]; store: Storage } {
-  const done: Outcome[] = [], board = createBoard({ address: 'http://board', now: () => t.clock.now, store, wait: (ms, then) => { if (ms < 9000) setTimeout(() => { t.wait(ms / 1000); then(); }, 0); }, fetch: ((u: string, i?: RequestInit) => { const { signal: _, ...rest } = i ?? {}; return t.server.fetch(new Request(u, rest as RequestInit)); }) as never });
+  const done: Outcome[] = [], board = createBoard({ address: 'http://board', now: () => t.clock.now, store, wait: (ms, then) => { if (![9000, 15_000, 30_000].includes(ms)) setTimeout(() => { t.wait(ms / 1000); then(); }, 0); }, fetch: ((u: string, i?: RequestInit) => { const { signal: _, ...rest } = i ?? {}; return t.server.fetch(new Request(u, rest as RequestInit)); }) as never });
   return { board, done, store };
 }
 /** Walks until he falls, and until it is said what became of it. */

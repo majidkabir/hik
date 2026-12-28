@@ -19,7 +19,7 @@ The writer and art director may beat these ideas, not water them down.
 ## Hard rules
 - **Never reward drinking.** Drinking is never a power-up, goal, currency or advice. Good pick-ups are things that help you home: water, food, keys, the lost shoe. His mug is a burden and a joke. No driving, no vomiting, no violence to people or animals, nobody mocked for who they are. (App Store guideline 1.4.3 rejects apps that encourage excessive drinking; and it is funnier this way.)
 - Original work only. No resemblance to an existing game's characters, levels or look. No real brands.
-- No ads, no tracking, no accounts, no network, no purchases in version 1. Works offline.
+- No ads, no tracking, no accounts, no purchases. Works offline. The network is used for one thing only: tonight's street, where everybody sleeps where he fell (server/README.md).
 - One-thumb portrait play. 60 fps on a mid-range phone. Whole web build under 3 MB.
 - Accessible: reduced-motion setting (also follows the system), sound and vibration switches, nothing told by colour alone, readable text.
 - English, Danish and Persian.

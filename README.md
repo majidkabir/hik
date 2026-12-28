@@ -6,7 +6,7 @@
 
 English, Danish and Persian. No ads, no account, nothing collected.
 
-A drunk doodle tries to walk home and keeps missing his own front door. One thumb, no end, no internet. TypeScript and canvas, one web build, wrapped by Capacitor for iPhone and Android.
+A drunk doodle tries to walk home and keeps missing his own front door. One thumb, no end. It plays without internet; only tonight's street, which is the same for everybody, needs it. TypeScript and canvas, one web build, wrapped by Capacitor for iPhone and Android.
 
 What it is and why: [docs/PRODUCT.md](docs/PRODUCT.md). Rules and texts: [docs/STORY.md](docs/STORY.md).
 

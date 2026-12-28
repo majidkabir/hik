@@ -14,7 +14,7 @@ const config: CapacitorConfig = {
   android: { allowMixedContent: false, includePlugins: ['@capacitor/app', '@capacitor/filesystem', '@capacitor/haptics', '@capacitor/preferences', '@capacitor/share'] },
   plugins: {
     SystemBars: { hidden: true, animation: 'NONE', insetsHandling: 'native', initialViewportFitValueHint: 'cover' },
-    // Part of Capacitor, never used here. The game does not talk to anybody.
+    // Part of Capacitor, never used here. Tonight's street (src/app/board.ts) talks through the web view itself.
     CapacitorHttp: { disabled: true },
     CapacitorCookies: { disabled: true },
   },

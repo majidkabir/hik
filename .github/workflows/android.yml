@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       try_it:
-        description: "Also start the game on an emulator, without internet permission, and keep a picture"
+        description: "Also start the game on an emulator and keep a picture"
         type: boolean
         default: true
   push:
@@ -52,11 +52,11 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
 
-      - name: The app must not ask for the internet
+      - name: The app asks for the internet and the motor, and for nothing else
         run: |
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$aapt2" dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee permissions.txt
-          ! grep -E "INTERNET|NETWORK|AD_ID" permissions.txt
+          ! grep "uses-permission" permissions.txt | grep -vE "permission\.(INTERNET|VIBRATE)'|DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
       - uses: actions/upload-artifact@v4
         with:

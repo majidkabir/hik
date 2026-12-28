@@ -124,22 +124,34 @@ export function createShared(night: number, o: SharedOptions = {}): SharedGame {
 }
 
 export type Rerun = ({ ok: true } & Ending) | { ok: false; why: 'rules' | 'night' | 'steps' | 'touches' | 'fellBefore' | 'stillWalking' };
-/** Walks a walk again. `touches`: the tape, as text or as bytes. `open`: keepStreets(), for many. `each`: is asked before every step, for whoever wants to watch (hands.ts). */
-export function rerun(night: number, rules: number, touches: string | Uint8Array, steps: number, open: (night: number) => Game = openStreet, each?: (game: Game, step: number, now: readonly Touch[]) => void): Rerun {
-  if (rules !== RULES) return { ok: false, why: 'rules' };
-  if (!Number.isSafeInteger(night) || Math.abs(night) > 1e6) return { ok: false, why: 'night' };
-  if (!Number.isSafeInteger(steps) || steps < 1 || steps > LONGEST) return { ok: false, why: 'steps' };
+/** Whoever looks on while a walk is walked again (hands.ts): before every step, and what the thumb does in it. */
+export type Watch = (game: Game, step: number, now: readonly Touch[]) => void;
+/** A walk that is being walked again, so many steps at a time: `go` says how it ended, or nothing yet. `open`: keepStreets(), for many. */
+export interface Rerunning { go(most: number): Rerun | undefined; readonly step: number }
+export function startRerun(night: number, rules: number, touches: string | Uint8Array, steps: number, open: (night: number) => Game = openStreet, watch?: Watch): Rerunning {
+  const never = (why: Exclude<Rerun, { ok: true }>['why']): Rerunning => ({ step: 0, go: () => ({ ok: false, why }) });
+  if (rules !== RULES) return never('rules');
+  if (!Number.isSafeInteger(night) || Math.abs(night) > 1e6) return never('night');
+  if (!Number.isSafeInteger(steps) || steps < 1 || steps > LONGEST) return never('steps');
   const bytes = typeof touches === 'string' ? toBytes(touches) : touches, list = bytes && read(bytes);
-  if (!list || (list.length && list[list.length - 1]!.step >= steps)) return { ok: false, why: 'touches' };
-  const game = open(night);
-  for (let step = 0, i = 0; step < steps; step++) {
-    const from = i;
-    while (i < list.length && list[i]!.step === step) apply(game, list[i++]!);
-    each?.(game, step, from === i ? NONE : list.slice(from, i));
-    game.step(); game.drainEvents(); game.drainLines();
-    if (game.run.fallen && step + 1 < steps) return { ok: false, why: 'fellBefore' };
-  }
-  const ending = endingOf(game);
-  return ending ? { ok: true, ...ending } : { ok: false, why: 'stillWalking' };
+  if (!list || (list.length && list[list.length - 1]!.step >= steps)) return never('touches');
+  const game = open(night); let step = 0, i = 0;
+  return {
+    get step() { return step; },
+    go(most) {
+      for (const until = Math.min(steps, step + most); step < until;) {
+        const from = i;
+        while (i < list.length && list[i]!.step === step) apply(game, list[i++]!);
+        watch?.(game, step, from === i ? NONE : list.slice(from, i));
+        game.step(); game.drainEvents(); game.drainLines(); step++;
+        if (game.run.fallen && step < steps) return { ok: false, why: 'fellBefore' };
+      }
+      if (step < steps) return undefined;
+      const ending = endingOf(game);
+      return ending ? { ok: true, ...ending } : { ok: false, why: 'stillWalking' };
+    },
+  };
 }
+/** Walks a walk again, all of it. `touches`: the tape, as text or as bytes. */
+export const rerun = (night: number, rules: number, touches: string | Uint8Array, steps: number, open?: (night: number) => Game): Rerun => startRerun(night, rules, touches, steps, open).go(Infinity)!;
 const NONE: readonly Touch[] = [];

@@ -1,0 +1,6 @@
+// The rules of every version that phones out there still have. The newest is src/core itself. Before a release that changes a rule, `node tools/board-bundle.mjs freeze` puts the ones that were into server/rules/, and a line is added here (server/README.md).
+import * as now from '../src/core/referee';
+
+export type Referee = typeof now;
+export const BOOKS: Readonly<Record<number, Referee>> = { [now.RULES]: now };
+export { now };

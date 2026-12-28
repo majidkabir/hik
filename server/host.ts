@@ -1,0 +1,25 @@
+// What an object needs of the place it runs in: a small database of its own, a clock, an alarm, and a way to ask another object. Cloudflare's Durable Objects are one such place (cloudflare.ts), node:sqlite another (node.ts).
+import type { Level } from '../src/app/board-wire';
+
+export type Value = string | number | null | Uint8Array;
+export type Row = Record<string, Value>;
+export interface Sql { all(query: string, ...values: Value[]): Row[]; run(query: string, ...values: Value[]): void; /** Rows written since the last time that somebody asked. */ written(): number }
+export type Kind = 'night' | 'ever' | 'replay';
+export interface Host {
+  sql: Sql; now(): number;
+  alarm(at: number): void;          // one only: the last that was asked for
+  wipe(): void;                     // everything that this object has kept
+  ask: Ask;
+}
+/** Every question carries how many requests the asker has had since it last asked, and every answer how much is left of the day (tally in ever.ts). */
+export type Ask = (kind: Kind, name: string, what: string, data: unknown, requests?: number) => Promise<Answer>;
+export interface Answer { data: unknown; level: Level }
+export interface Thing { ask(what: string, data: unknown, requests: number): Promise<Answer>; ring(): Promise<void> }
+/** From the environment. */
+export interface Settings {
+  /** What the plan allows in a day; 0: no end. On the free plan each is 100,000. */
+  requests: number; objects: number; rows: number;
+  replays: number;                  // objects that walk walks again
+  slice: number;                    // steps in one go; less if the place does not allow so much
+}
+export const SETTINGS: Settings = { requests: 100_000, objects: 100_000, rows: 100_000, replays: 4, slice: 60_000 };

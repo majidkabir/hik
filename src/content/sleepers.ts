@@ -140,7 +140,7 @@ export const NAMES = { who: WHO, how: HOW };
 
 const TEXT = {
   street: ['Tonight\'s street', 'Nattens vej', 'کوچه‌ی امشب'],
-  sameForAll: ['The same one for everybody', 'Den samme til alle', 'واسه همه همونه'],
+  sameForAll: ['The same one for everybody', 'Den samme til alle', 'واسه همه یکیه'],
   ownStreet: ['Your own street', 'Din egen vej', 'کوچه‌ی خودت'],
   out: ['{n} people are out tonight', '{n} er ude i nat', '{n} نفر امشب بیرونن'],
   outOne: ['One person is out tonight', 'Der er én ude i nat', 'یه نفر امشب بیرونه'],
@@ -152,7 +152,7 @@ const TEXT = {
   plateAgain: ['This is what your door says.', 'Det her står der på din dør.', 'رو در خونه‌ت اینو نوشتن.'],
   notMe: ['That\'s not me', 'Det er ikke mig', 'این من نیستم'],
   me: ['That\'s me', 'Det er mig', 'خودمم'],
-  sent: ['The street gets your touches, this made-up name and a made-up number, so that you are you tomorrow too. Nothing else.', 'Vejen får dine tryk på skærmen, det her opdigtede navn og et opdigtet nummer, så du også er dig i morgen. Ikke andet.', 'کوچه فقط اینا رو می‌گیره: لمس‌های انگشتت، این اسم الکی، و یه شماره‌ی الکی که فردا هم بشناسدت. دیگه هیچی.'],
+  sent: ['The street gets your touches, this made-up name and a made-up number, so that you are you tomorrow too. Nothing else.', 'Vejen får dine tryk på skærmen, det her opdigtede navn og et opdigtet nummer, så du også er dig i morgen. Ikke andet.', 'کوچه فقط اینا رو می‌گیره: لمس‌های انگشتت، این اسم الکی، و یه شماره‌ی الکی که فردا هم بشناستت. دیگه هیچی.'],
   shown: ['Tonight\'s street', 'Nattens vej', 'کوچه‌ی امشب'],
   forget: ['Forget me', 'Glem mig', 'فراموشم کن'],
   forgetSure: ['Sure? Your place goes too.', 'Sikker? Din plads ryger også.', 'مطمئنی؟ جات هم می‌پره.'],
@@ -180,7 +180,7 @@ const TEXT = {
   goFar: ['He will go far.', 'Han skal nok nå langt.', 'آینده‌ش روشنه.'],
   mine: ['That is my hammock.', 'Det er min hængekøje.', 'اونجا جای منه.'],
   polish: ['Nobody asked me.', 'Mig har ingen spurgt.', 'از من کسی نپرسید.'],
-  counting: ['Counting them', 'Tæller dem', 'داره می‌شمردشون'],
+  counting: ['Counting them', 'Tæller dem', 'دارن می‌شمرنشون'],
   empty: ['Nobody here yet. You could be first. And last.', 'Her er ingen endnu. Du kan blive nummer et. Og sidst.', 'هنوز هیچ‌کس نیست. می‌تونی هم اول بشی، هم آخر.'],
   away: ['The street isn\'t answering. It has probably gone to bed too.', 'Vejen svarer ikke. Den er nok også gået i seng.', 'کوچه جواب نمی‌ده. لابد اونم خوابیده.'],
   notYou: ['You are not here yet.', 'Du er her ikke endnu.', 'تو هنوز اینجا نیستی.'],
@@ -189,7 +189,7 @@ const TEXT = {
 
   // How somebody fell
   watch: ['How did you fall?', 'Hvordan faldt du?', 'چی شد افتادی؟'],
-  getsUp: ['Hang on. He is getting up to show you.', 'Lige et øjeblik. Han rejser sig og viser det.', 'یه لحظه. پا شده نشونت بده.'],
+  getsUp: ['Hang on. He is getting up to show you.', 'Lige et øjeblik. Han rejser sig og viser det.', 'یه لحظه. داره پا می‌شه نشونت بده.'],
   forgot: ['He can\'t remember how it happened.', 'Han kan ikke huske, hvordan det gik til.', 'یادش نیست چی شد.'],
   adding: ['Shh. He is adding it up.', 'Sch. Han lægger sammen.', 'هیس. داره جمع می‌زنه.'],
   once: ['Once more', 'En gang til', 'یه بار دیگه'],

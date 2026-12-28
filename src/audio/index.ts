@@ -48,6 +48,15 @@ const INTO: Record<ObstacleId, Rung[]> = {
   underpass: [[0, 'dripdrop']],
   bags: [[0, 'bagful']],
   scaffold: [[0, 'clonk']],
+  // band G into
+  snail: [[0, 'slither']],
+  sweeper: [[0, 'bristles']],
+  moles: [[0, 'popup']],
+  drawbridge: [[0.6, 'splish']],
+  crystal: [[0, 'tomp'], [0.08, 'tut']],
+  torch: [[0, 'torchclick'], [0.25, 'tut']],
+  yesterday: [[0, 'dulltumble']],
+  wedding: [[0, 'plates'], [0.1, 'cloth', -3]],
   // band C into
   duckling: [[0, 'peep']],
   photo: [[0, 'click']],
@@ -57,6 +66,13 @@ const INTO: Record<ObstacleId, Rung[]> = {
   blower: [[0, 'blow']],
   stairs: [[0, 'curb']],
   fog: [[0, 'foglow', -2]],
+  followers: [[0, 'mrow', -4]],
+  icecream: [[0, 'bin', -2, 0.7]],
+  wind: [[0, 'gust']],
+  skates: [[0, 'clatter', -5]],
+  drum: [[0, 'thump']],
+  roofs: [[0, 'bin', -3, 0.75]],
+  film: [[0, 'slate']],
   gnomes: [[0, 'tock', 1, 0.7], [0.07, 'tock', -2, 0.62]],
   swing: [[0, 'tock', 0, 0.8], [0.08, 'swoosh', -5]],
   steam: [[0, 'puff']],
@@ -105,6 +121,15 @@ const THINGS: Record<ObstacleId, Name[]> = {
   underpass: ['dripdrop'],
   bags: ['bagful'],
   scaffold: ['clonk'],
+  // band G things
+  snail: ['slither'],
+  sweeper: ['bristles', 'splish', 'hat1'],
+  moles: ['popup'],
+  drawbridge: ['tolling', 'splish'],
+  crystal: ['glassgone', 'tut', 'tomp'],
+  torch: ['torchclick'],
+  yesterday: ['dulltumble'],
+  wedding: ['plates'],
   // band C things
   duckling: ['peep', 'quack'],
   photo: ['click', 'paper'],
@@ -114,6 +139,13 @@ const THINGS: Record<ObstacleId, Name[]> = {
   blower: ['blow', 'flutter'],
   stairs: ['curb', 'tock'],
   fog: ['foglow', 'foghigh'],
+  followers: ['mrrp', 'peep', 'tock'],
+  icecream: ['jimmies', 'bin'],
+  wind: ['gust', 'flutter'],
+  skates: ['casters', 'clatter'],
+  drum: ['thump'],
+  roofs: ['tinroof', 'bin'],
+  film: ['slate', 'tut'],
   gnomes: ['topple', 'tock'],
   swing: ['swoosh', 'tock'],
   steam: ['puff', 'lidrattle'],
@@ -370,6 +402,22 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'bags': if (what === 'take' || what === 'back') hit('bagful', T - 6, { pan: what === 'take' ? 0.1 : 0.2, rate: what === 'take' ? 1 : 1.1 }); break;
       // Scaffolding: one plank that is not quite fast
       case 'scaffold': if (what !== 'end' && budget.fair('clonk', 3)) hit('clonk', T - 7, { pan: 0.05, rate: what === 'up' ? 1 : 0.85 }); break;
+      // Band G. A wedding: he is on the table, and the plates have noticed
+      case 'wedding': if (what !== 'past' && budget.fair('plates', 1.5)) hit('plates', T - 7, { pan: 0.1, rate: 0.95 + 0.1 * rnd() }); break;
+      // Band G. Yesterday's Hik falls over again, exactly as he did
+      case 'yesterday': if (what === 'falls') hit('dulltumble', T - 8, { pan: 0.25 }); break;
+      // Band G. The neighbour's torch: its switch, when the light has found him
+      case 'torch': if (what === 'light') hit('torchclick', T - 7, { pan: 0.4 }); else if (what === 'ok' && budget.fair('mmHm', 20)) hit('mmHm', T - 7, { pan: 0.4, rate: 0.85 }); break;
+      // Band G. The crystal shop: one piece less
+      case 'crystal': if (what === 'glass') hit('glassgone', T - 7, { pan: 0.35, rate: 0.95 + 0.1 * rnd() }); else if (budget.fair('tut', 8)) hit('tut', T - 6, { pan: 0.35, rate: 0.85 }); break;
+      // Band G. A drawbridge: its bell, before it opens
+      case 'drawbridge': if (what === 'bell' && budget.fair('tolling', 3)) hit('tolling', T - 9, { pan: 0.4 }); break;
+      // Band G. Molehills: earth, and a helmet, each a little higher than the one before
+      case 'moles': if (what === 'pop') hit('popup', T - 7, { pan: 0.05, rate: 0.9 + 0.2 * rnd() }); break;
+      // Band G. The street sweeper: its brushes when it is behind him, once more half-way; and the wash
+      case 'sweeper': if (what === 'comes') hit('bristles', T - 8, { pan: -0.6 }); else if (what === 'gulp') { hit('bristles', T - 5, { rate: 0.85 }); hit('splish', T - 6, { t: 0.35 }); } break;
+      // Band G. A snail goes past: one small wet slide, from left to right, and it is not sorry
+      case 'snail': if (what === 'level' && budget.fair('slither', 8)) hit('slither', T - 9, { pan: 0.05, rate: 0.95 + 0.1 * rnd() }); break;
       case 'alarm': if (what === 'off' && budget.fair('weeoo', 10)) hit('weeoo', T - 5, { pan: 0.35 }); break;
       // Band C, from 1760 m. A lost duckling: one peep when it is up there; and when it is home, its mother, once
       case 'duckling': if (what === 'up') hit('peep', T - 5, { pan: 0.1, rate: 1.05 }); if (what === 'home') { hit('peep', T - 7, { pan: 0.25, rate: 1.15 }); if (budget.fair('duckHome', 20)) hit('quack', T - 6, { t: 0.45, pan: 0.35, rate: 1.05 }); } break;
@@ -396,6 +444,20 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'swing': if (what === 'throw') hit('swoosh', T - 2, { pan: 0.1, rate: 0.95 + 0.1 * rnd() }); break;
       // The gnomes: one on the next, as fast as he walks
       case 'gnomes': if (what === 'tip') hit('topple', T - 3, { pan: 0.3, rate: 0.96 + 0.08 * rnd() }); break;
+      // Band H. Who walks behind him: the cat asks, the duckling peeps, the snail has wheels; and the duckling again, twice, when there is a hole
+      case 'followers': if (what === 'cat') hit('mrrp', T - 5, { pan: -0.4, rate: 0.97 + 0.06 * rnd() }); if (what === 'duckling') hit('peep', T - 8, { pan: -0.45 }); if (what === 'snail') hit('tock', T - 12, { pan: -0.5, rate: 1.6 }); if (what === 'hole') for (const t of [0, 0.13]) hit('peep', T - 7, { t, pan: -0.35, rate: 1.1 }); break;
+      // The ice-cream van: four small bells in the key of whoever is playing, never the home note; and sprinkles for a hiccup on one of them
+      case 'icecream': if (what.startsWith('note')) light(nearest([93, 90, 88, 90][Number(what[4])]!, world.key), T - 9, 0, 0.35); if (what === 'hit') hit('jimmies', T - 7, { t: 0.05 }); if (what === 'all') light(nearest(95, world.key), T - 8, 0.05, 0.1); break;
+      // The wind gets up; and turns: the flags first
+      case 'wind': if (what === 'blows' || what === 'turns') { if (budget.fair('gust', 1.5)) hit('gust', T - 6, { pan: what === 'turns' ? -0.2 : 0.3, rate: 0.93 + 0.12 * rnd() }); hit('flutter', T - 11, { pan: 0.4 }); } break;
+      // The roller skates: when he has them on, and when he comes down on them
+      case 'skates': if (what === 'on') hit('casters', T - 6, { rate: 0.95 + 0.1 * rnd() }); if (what === 'land' && budget.fair('casters', 1.4)) hit('casters', T - 11, { rate: 1.1 }); if (what === 'off') hit('casters', T - 10, { pan: 0.5, rate: 1.25 }); break;
+      // The big drum: a beat for every landing, and one step brighter for each that he was on
+      case 'drum': { const n = Number(what.at(-1)); if (what === 'on') hit('thump', T - 6, { rate: 0.9 }); if (what.startsWith('beat') || what.startsWith('throw')) hit('thump', T - 3 + n * 0.5, { rate: 0.94 + n * 0.11, pan: 0.05 }); break; }
+      // The parked cars: he is up on the first bonnet, or walks by
+      case 'roofs': if (what === 'up') hit('tinroof', T - 4, { t: 0.2, rate: 0.95 + 0.1 * rnd() }); if (what === 'end') hit('tinroof', T - 12, { pan: -0.3, rate: 1.1 }); break;
+      // The film: the board, once for every take; and somebody who had asked for quiet
+      case 'film': if (what === 'clap') hit('slate', T - 5, { pan: 0.45, rate: 0.96 + 0.08 * rnd() }); if (what === 'spoiled') hit('tut', T - 6, { t: 0.25, pan: 0.4 }); if (what === 'again') hit('slate', T - 9, { rate: 0.85 }); break;
       // Fog: whatever is in it, once: low for what stands, high for what hangs, from where it is
       case 'fog': if (what === 'low') hit('foglow', T, { pan: 0.35 }); if (what === 'high') hit('foghigh', T, { pan: 0.35 }); break;
       // The night bus: its bell, and 0.45 s later both doors

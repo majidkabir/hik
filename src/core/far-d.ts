@@ -7,11 +7,12 @@ import { did, note } from './step';
 import { untilOwn, type Body } from './body';
 import { ASIDE, BLOWER, BODY, DUCKLING, HIC, LAMP, PHOTO, SIZE, STAIRS, STEP } from './tuning';
 import { gateOf } from './visit';
+import { gusts, pacesOf, paceAt, type Blow, type Stood } from './band-h';
 
 /** The wind of a leaf blower: what is left of a hiccup that comes out at x. */
-export const windAt = (live: readonly Live[], x: number): number | undefined => (live.some(q => q.id === 'blower' && !q.away && x >= q.x && x < q.x + BLOWER.reach) ? BLOWER.part : undefined);
+export const windAt = (live: readonly Live[], x: number): number | undefined => live.flatMap(q => (q.id === 'wind' && !q.away ? gusts(q) : [])).find(([a, b]) => x >= a && x < b)?.[2] ?? (live.some(q => q.id === 'blower' && !q.away && x >= q.x && x < q.x + BLOWER.reach) ? BLOWER.part : undefined);
 /** Where there is wind, for whoever reckons ahead. */
-export const windsOf = (things: readonly { id: string; x: number; away?: boolean }[]): [number, number][] => things.filter(q => q.id === 'blower' && !q.away).map(q => [q.x, q.x + BLOWER.reach]);
+export const windsOf = (things: readonly Stood[]): Blow[] => things.filter(q => !q.away).flatMap(q => (q.id === 'blower' ? [[q.x, q.x + BLOWER.reach, BLOWER.part]] : q.id === 'wind' ? gusts(q) : []));
 /** The leaf blower: he is in its wind, or out of it again. */
 export function stepWind(run: Run, s: Session): void {
   const b = run.body;
@@ -25,11 +26,11 @@ export function stepWind(run: Run, s: Session): void {
 /** Band C: the stairs that he is on, if he is on any. From above, too: they are nothing to jump over. */
 export const stairsAt = (live: readonly Live[], x: number): Live | undefined => live.find(q => q.id === 'stairs' && !q.away && x >= q.x && x < q.x + q.w);
 /** How much of his pace is left to him on them. */
-export const climbing = (live: readonly Live[], x: number): number => (stairsAt(live, x) ? STAIRS.pace : 1);
+export const climbing = (live: readonly Live[], x: number): number => (stairsAt(live, x) ? STAIRS.pace : paceAt(live, x));
 /** For as long as he is on them nothing comes out of him that is a real hiccup. Before his own step, for the walk and for the copy of him that looks ahead. */
 export function hushed(live: readonly Live[], b: Body): void { if (!stairsAt(live, b.x)) return; if (!b.yawn) { b.hold = 0; b.waiting = 0; b.afters = 0; b.echo = undefined; } b.yawn = STEP * 1.6; }
 /** Where he is slower, for whoever reckons ahead. */
-export const slowsOf = (things: readonly { id: string; x: number; w: number; away?: boolean }[]): [number, number, number][] => things.filter(q => q.id === 'stairs' && !q.away).map(q => [q.x, q.x + q.w, STAIRS.pace]);
+export const slowsOf = (things: readonly (Stood & { w: number })[]): Blow[] => [...things.filter(q => q.id === 'stairs' && !q.away).map(q => [q.x, q.x + q.w, STAIRS.pace] as const), ...pacesOf(things)];
 /** How high the stairs are under him: from step to step on his feet, and a slope in the air. */
 export function stairsUnder(live: readonly Live[], x: number, flying: boolean): number {
   const q = live.find(o => o.id === 'stairs' && !o.away && x >= o.x - STAIRS.tread && x < o.x + o.w + STAIRS.tread); if (!q) return 0;

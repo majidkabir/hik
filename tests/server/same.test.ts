@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLUMSY, createBot, PRACTISED } from '../../src/core/bot';
 import { createRandom } from '../../src/core/random';
-import { createShared, rerun, type Walk } from '../../src/core/shared';
+import { createShared, rerun, RULES, type Walk } from '../../src/core/shared';
 import { NIGHT } from './phone';
 
 const N = Number(process.env.WALKS ?? 24);
@@ -21,7 +21,7 @@ describe('the same end on the phone and on the server', () => {
           if (random() < 0.0004) g.leave(); if (random() < 0.0003) { g.bank(); g.newSitting(); }
           g.step();
         }
-        const end = { ...walk.ending }, again = rerun(night, 1, walk.touches, walk.steps); walks++;
+        const end = { ...walk.ending }, again = rerun(night, RULES, walk.touches, walk.steps); walks++;
         if (!again.ok || again.metres !== end.metres || again.by !== end.by) bad.push({ seed, go, night, steps: walk.steps, end, again });
         const way = Math.floor(random() * 3), wait = Math.floor(random() * 300); // again: with a finger that stays, one that lets go at once, or one that was too early
         if (way === 2) { g.press(); for (let k = 0; k < 400 && g.walk === walk; k++) g.step(); g.release(); } else { for (let k = 0; k < 200 + wait; k++) { g.step(); g.view(0.5); } g.press(); if (way) g.release(); }

@@ -48,7 +48,7 @@ export interface Keys { get(): Promise<CryptoKeyPair>; drop(): Promise<void> }
 
 const PLACE = 'hik.board', FRESH = 60_000, SOON = 8000, PATIENCE = 9000, LONG = 30_000, HOUR = 3_600_000, MARK = TIME.mark * TIME.steps, STEPS_MORE = 5, LATE = 45_000, SIGNED = 15_000; // LONG: walking an hour again takes a while. LATE: so long after a walk has begun its ticket may still come
 /** told: the name that the server knows. */
-interface Kept { roll: number; told?: number; night?: number; metres?: number; rank?: number; by?: string }
+interface Kept { roll: number; told?: number; rules?: number; night?: number; metres?: number; rank?: number; by?: string }
 
 export function createBoard(o: BoardOptions = {}): Board {
   const { address = ADDRESS, letters, changed = () => {} } = o, now = o.now ?? Date.now, ask = o.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), random = o.random ?? Math.random;
@@ -59,7 +59,7 @@ export function createBoard(o: BoardOptions = {}): Board {
 
   const night = (): number => nightOf(now()) + shift, there = (): boolean => !!address && now() >= quiet;
   function keep(change: Partial<Kept>): void { kept = { ...kept, ...change }; try { store?.setItem(PLACE, JSON.stringify(kept)); } catch { /* full, or private */ } }
-  const mine = (): { metres: number; rank?: number; by?: string } | undefined => (kept.night === night() && kept.metres ? { metres: kept.metres, rank: kept.rank, by: kept.by } : undefined), rest = (ms: number): Promise<void> => new Promise(r => { if (ms > 0) wait(ms, r); else r(); });
+  const mine = (): { metres: number; rank?: number; by?: string } | undefined => (kept.night === night() && (kept.rules ?? 1) === RULES && kept.metres ? { metres: kept.metres, rank: kept.rank, by: kept.by } : undefined), rest = (ms: number): Promise<void> => new Promise(r => { if (ms > 0) wait(ms, r); else r(); });
   function who(): NonNullable<typeof me> {
     return me ??= (async () => { const pair = await keys.get(), raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)), key = toText(raw); const kid = await hash(key); mineIs = (await hash(`id.${kid}`)).slice(0, 12); return { pair, key, kid }; })().catch(e => { me = undefined; throw e; });
   }
@@ -121,7 +121,7 @@ export function createBoard(o: BoardOptions = {}): Board {
         const a = await post<Ended>('end', { ...form, ...(seen && { seen }) }, LONG);
         if (a && !('error' in a)) {
           if (a.ticket) spare = { t: a.ticket, at: now() };
-          if (a.state !== 'held' && !(kept.night === t.night && (kept.metres ?? 0) > a.metres)) keep({ night: t.night, metres: a.metres, rank: a.rank, by: a.by, ...(a.state === 'shown' && { told: form.roll }) });
+          if (a.state !== 'held' && !((mine()?.metres ?? 0) > a.metres && kept.night === t.night)) keep({ rules: RULES, night: t.night, metres: a.metres, rank: a.rank, by: a.by, ...(a.state === 'shown' && { told: form.roll }) });
           near.set('tonight', { list: 'tonight', rank: a.rank, out: a.out, around: a.around }); for (const l of lists.values()) l.at = -Infinity; // the lists that are here do not know of it yet
           changed(); done({ ...a, night: t.night }); void tell(); return;
         }
@@ -182,7 +182,7 @@ export const rankOn = (l: List, metres: number): number => { const i = Math.min(
 async function hash(data: string | Uint8Array): Promise<string> { return toText(new Uint8Array(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? new TextEncoder().encode(data) : new Uint8Array(data)))).slice(0, 22); } // as in server/crypto.ts
 function storage(): Storage | undefined { try { return globalThis.localStorage; } catch { return undefined; } }
 function readKept(store?: Storage): Kept {
-  try { const k = JSON.parse(store?.getItem(PLACE) ?? 'null') as Partial<Kept> | null, whole = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0; if (k && whole(k.roll) && k.roll <= ROLLS) return { roll: Math.floor(k.roll), ...(whole(k.told) && { told: k.told }), ...(typeof k.by === 'string' && { by: k.by }), ...(whole(k.night) && whole(k.metres) && { night: k.night, metres: k.metres, rank: whole(k.rank) ? k.rank : undefined }) }; } catch { /* not one of ours */ }
+  try { const k = JSON.parse(store?.getItem(PLACE) ?? 'null') as Partial<Kept> | null, whole = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0; if (k && whole(k.roll) && k.roll <= ROLLS) return { roll: Math.floor(k.roll), ...(whole(k.told) && { told: k.told }), ...(typeof k.by === 'string' && { by: k.by }), ...(whole(k.rules) && { rules: k.rules }), ...(whole(k.night) && whole(k.metres) && { night: k.night, metres: k.metres, rank: whole(k.rank) ? k.rank : undefined }) }; } catch { /* not one of ours */ }
   return { roll: 0 };
 }
 

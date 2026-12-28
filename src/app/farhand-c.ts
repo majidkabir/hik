@@ -51,6 +51,21 @@ const SCENES: Record<string, Scene> = {
   'bus.shut': { things: [['bus', 8]], touches: [[1.0, 0.1]] }, // a hiccup in front of it: bell, and the doors
   drone: { things: [['drone', 5], ['kerb', 11.6], ['kerb', 20]], touches: [[2.35, 0.1], [4.12, 0.1]] }, // two small taps under it
   'drone.bonk': { things: [['drone', 5]], touches: [[2, 0.6]] },
+  // band H, from 3570 m: ?dist=3680&farc=followers
+  followers: { things: [['followers', 5], ['bin', 9], ['bin', 14.5], ['bin', 20]], touches: [[1.42, 0.3], [2.6, 0.3], [3.78, 0.3]] }, // three quiet passes, and it walks behind him
+  'followers.all': { things: [['pigeons', 9], ['undrawn', 17]], touches: [[3.45, 0.4]], set: (_, game) => { game.run.train = { who: 3, quiet: 0, loud: false, joined: [9, 9, 0], helped: [9, 9, 9] }; } }, // and what they are good for
+  drum: { things: [['drum', 7]], touches: [[1.0, 0.24], [1.98, 0.08], [2.47, 0.08], [2.96, 0.08]] }, // down on it, and a tap on each beat
+  'drum.none': { things: [['drum', 7]], touches: [[1.0, 0.24]] },
+  'drum.into': { things: [['drum', 7]] },
+  roofs: { things: [['roofs', 6], ['lamp', 11.3], ['lamp', 12.4], ['bin', 10.6]], touches: [[0.62, 0.4], [1.95, 0.95]], set: ([, a, b, c]) => { a!.level = b!.level = 'up'; a!.deck = b!.deck = 1.35; c!.level = 'low'; } }, // up on the bonnet, and duck along the roofs
+  'roofs.low': { things: [['roofs', 6], ['lamp', 11.3], ['lamp', 12.4], ['bin', 10.6]], touches: [[1.75, 0.35]], set: ([, a, b, c]) => { a!.level = b!.level = 'up'; a!.deck = b!.deck = 1.35; c!.level = 'low'; } }, // or past them
+  film: { things: [['film', 3], ['undrawn', 18]], touches: [[2.7, 0.75], [6.9, 0.2]] }, // a loud one, and take 2
+  'film.quiet': { things: [['film', 3], ['undrawn', 18]], touches: [[3.55, 0.2]] },
+  wind: { things: [['wind', 4], ['undrawn', 10], ['bin', 23]], touches: [[1.38, 0.62], [4.2, 0.3]] }, // short jumps, and then long ones
+  'wind.tail': { things: [['wind', 4], ['bin', 10]], touches: [[1.6, 0.25]], set: ([q]) => { q!.tail = true; } },
+  skates: { things: [['skates', 4], ['bin', 13], ['undrawn', 24]], touches: [[1.75, 0.35], [3.55, 0.6]] }, // on, and jump everything
+  icecream: { things: [['icecream', 7]], touches: [0, 1, 2, 3].map(i => [0.385 + 1 + i * 0.82 - 0.14, 0.14] as [number, number]) }, // four taps on the beat
+  'icecream.walk': { things: [['icecream', 7]] },
   // band D, from 2050 m: ?dist=2175&farc=garage (two places meet at 2280 m, and it wants 30 m)
   garage: { things: [['garage', 9]], touches: [[1.72, 0.7]], set: ([q]) => { q!.beat = 4.4 / 2 - 0.35 - 8 / 4.7; } }, // coming down: he ducks under it
   'garage.up': { things: [['garage', 9]], set: ([q]) => { q!.beat = 4.4 - 0.75; } }, // going up: he walks through

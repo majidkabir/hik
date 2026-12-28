@@ -18,7 +18,21 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'scaffold' // band C: 1500 to 1730 m
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
   | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' // band D, from 2050 m
-  | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving' | 'springs'; // band F, from 2500 m (core/far-f.ts)
+  | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving' | 'springs' // band F, from 2500 m (core/far-f.ts)
+  | 'drum' | 'wind' | 'roofs' | 'followers' | 'icecream' | 'skates' | 'film' // band H, from 3570 m
+  | BandG; // 3000 to 3500 m
+/** Band G, 3000 to 3500 m (things-100.md, 66 to 73), a line each. */
+export type BandG =
+  | 'sweeper'
+  | 'moles'
+  | 'drawbridge'
+  | 'crystal'
+  | 'torch'
+  | 'yesterday'
+  | 'wedding'
+  | 'snail'
+  ;
+export type Follower = 'cat' | 'duckling' | 'snail'; // band H
 export type TrickId = 'oneEye' | 'dejaVu' | 'catching' | 'words' | 'lean';
 export type PlaceId = 1 | 2 | 3 | 4 | 5;
 /** Things she would like him to bring (docs/FUN.md 3.1). As a pick-up (PickupView.fetch): milk, postcard and bread hang low (y 2.1), pate, pencil and bulb high (y 3.3). */
@@ -106,6 +120,8 @@ export interface HikView {
   yawn?: number;         // version 1.5: seconds for which he still yawns, and cannot hiccup at all
   bunch?: { t: number; off?: number; x: number; y: number; strain: number }; // band C: balloons in his left hand, for `t` seconds; strain 0..1 they carry him. off 0..1: they have let go of him at x, y, and are away
   laden?: number;        // band C: he has a shopping bag in each hand. 0..1: how much they pull at him
+  washed?: number;       // band G: 0..1, he is in the belly of the street sweeper, which draws what can be seen of him
+  floor?: number;        // band G: so many metres of y are what he walks on: a table, a deck, the half of a bridge
   road?: 'up' | 'low';  // band C: he is on a scaffold (y counts from the street, as always), or under it
   loud?: number;         // band C: seconds for which a car alarm still doubles his own hiccups
   slides?: number;       // version 1.5: metres that he still slides, out of a puddle. His feet are together and he leans back
@@ -121,6 +137,10 @@ export interface HikView {
   skip?: number;
   wind?: boolean;        // band C: he is in a leaf blower's wind, and leans into it. A hiccup in there throws him only 0.7 as high
   duckling?: number;     // band C: a lost duckling sits on his hat, for so many seconds
+  tail?: boolean;        // band H: the wind is behind him, and a hiccup throws him 1.3 times as high
+  wheels?: { roll: number; left: number }; // band H: he has roller skates on: metres that they have rolled, 1..0 of the way that they stay. He cannot bend his knees. His y stays 0: draw him 0.09 m up, on them
+  sprinkles?: number;    // band H: 0..4 lots of sprinkles on his hat; with all four a cherry
+  train?: { who: Follower; behind: number; up: number; join: number; help: number }[]; // band H: who walks behind him, so many metres, and how high (the snail rides on the cat). join 0..1: it falls in. help 0..1..0: it does its bit (the cat clears pigeons, the duckling peeps at a hole)
   squeak?: number;       // band B: seconds left of the squeaky shoe (20 at first). It is on the foot that had only a sock, and everything hears him coming
 }
 
@@ -180,6 +200,20 @@ export interface ObstacleView {
   // balloons: `gone` he has them, and the railing stands there alone
   // underpass: `w` all of it, `act` 0..1 while a hic is on its way back, `at` where it came out
   // bags (a neighbour): `act` 0 she holds them out, 0.5 he has them, 1 she is at her own door further on; `off` 0..1 there: she has them back
+  // wedding: `at` how far along the table he runs, `act` 0..1 rice in the air, `off` 0..1 he ran into the cake
+  pale?: { stride: number; trip: number; fall: number; seen: number; fade: number };
+  // yesterday: `pale`: his walk, the stumble before he falls, how far down he is, how far he has lifted his hat to the one who passes, how far gone he is
+  beam?: { spot: number; on: number; ok: number; not: number };
+  // torch: `beam`: where the light falls (metres from the front edge, minus is towards him), on 0..1 it is on him, ok 0..1 he looked as if nothing was the matter, not 0..1 he did not
+  shop?: { ring: number; broken: number; out: number };
+  // crystal: `shop`: ring 0..1 the pieces hear him holding, broken 0 or more pieces gone, out 0..1 the shopkeeper comes out (about 0.35: he stays in the door)
+  bridge?: { gap: number; warn: number; boat?: number };
+  // drawbridge: `bridge`: gap = metres of open water between its halves (in the middle), warn 0..1 it is about to move, boat 0..1 a tug on its way through
+  hills?: { x: number; crack: number; pop: number; load: number }[];
+  // moles: `hills`: one for each, `x` its front edge in metres from the front of the first, crack 0..1 it is coming, pop 0..1 it is out, load 0..1 he is on it
+  sweep?: { near: number; gulp: number };
+  // sweeper: `sweep`: near 0..1 close behind him, gulp 0..1 it has him
+  // snail: `off` 0..1 it is level with him, and then past; `squash` 1..0 it is in its shell, because he hiccuped beside it
   // scaffold: `squash` 1..0 the planks give, `at` where. What stands on its deck has `y`
   // alarm (a parked car): `act` 1 while its alarm is going (it fades at the end), `off` 0..1 afterwards: it is sorry
   // football: `act` 0..1 while the child's leg goes back (the tell), then -1..0 while it is through. The thing itself is the piece of wall that the child stands on
@@ -215,6 +249,13 @@ export interface ObstacleView {
   shot?: { count: 0 | 1 | 2 | 3; flash?: number; got?: number }; // photo: fingers in the air (3, 2, 1), 0..1 through the flash, 0..1 through holding the picture up
   home?: number;         // duckling, its mother: 0..1, it runs the last metre to her and is under her wing. Not there: it is the lost one
   f?: FarF;              // band F, from 2500 m
+  gale?: { blows: number; turn?: number; len?: number }; // wind: -1 against him, 1 from behind. A pole with flags, or (`len`) so many metres of the wind itself. turn: 0..1 it is about to turn
+  rolls?: number;        // skates: 0..1 through rolling on without him. Not there: they stand there and wait for somebody
+  skin?: { spot: 0 | 1 | 2; hit: number; level: number; done: number }; // drum: the star that he was on last, 0..1 through that landing, 0..3 beats that he was on, 0..3 stars behind him
+  set?: { take: number; clap: number; quiet: number; loud: number }; // film: the number on the board; 0..1 it shuts; 0..1 the scene runs; 0..1 he has spoiled it
+  deck?: number;         // a lamp post beside the parked cars: how high the road is that it bends down over. `lo` is its underside, from the pavement
+  parked?: { kind: 0 | 1 | 2; awake: number; press: number; at: number }; // roofs: one of three parked cars. awake 0..1: he is on it; press 0..1: it dips under him, `at` metres along it
+  tune?: { note?: 0 | 1 | 2 | 3; beat: number; hit: number; roll: number }; // icecream: the note that sounds, 0..1 through its beat, a bit (1, 2, 4, 8) for each that he was on, and how far its wheels have turned, radians
   // Band B, from 1310 m
   both?: number;         // otherhik: 0..1 through the hiccup that they share. act: 0..1 he has seen him. y: off the ground
   boy?: { wind: number; beat: number }; // paperboy: the boy himself, beside the way. wind: 0..1 his arm goes back, -1..0 it has thrown. beat: 0..1 through one beat
@@ -262,6 +303,7 @@ export interface PavementText { key: string; vars?: Record<string, string | numb
 }
 
 export interface GameView {
+  cut?: number;            // band H: 0..1..0, the page shuts like a clapperboard while he is put back to the beginning of a film scene
   leaves?: number;         // band B: 0..1 through the second in which leaves lie over the whole picture (0: all of them, 1: the last have slid off)
   told?: Told;             // from the fall on
   beat?: { n: number; since?: number }; // somebody else got so many metres (?beat=397, src/app/beat.ts): a flag stands there. since: seconds since he passed it, once
@@ -349,6 +391,14 @@ export type GameEvent =
    *  balloons: 'grab', 'away' (his feet are on the pavement, and they are off).
    *  underpass: 'in', 'out'.
    *  bags: 'take', 'back'.
+   *  wedding: 'up' (he is on the table), 'plates' (he comes down on it), 'past' (the cake is behind him).
+   *  yesterday: 'walks', 'falls' (where the last walk ended), 'past'.
+   *  torch: 'light' (it is on him), 'ok', 'not' (he hiccuped in it).
+   *  crystal: 'glass' (a loud hic broke one), 'out' (the shopkeeper is on his way), 'door' (there was no time for that: he shouts from the door).
+   *  drawbridge: 'bell' (it is about to open), 'over' (he has jumped the water), 'dry' (he has walked across).
+   *  moles: 'pop' (one comes up under his feet, and lifts him), 'over' (it was the last).
+   *  sweeper: 'comes' (it is behind him), 'gulp' (he stumbled, and it has him), 'out' (he is out at the back, clean, without his hat), 'gone'.
+   *  snail: 'level' (it is beside him, and going past).
    *  scaffold: 'up', 'low' (which road he took), 'knock' (his hat on the planks), 'end'.
    *  alarm: 'off' (a loud hic set it off: his own hiccups are twice as high), 'over'.
    *  football: 'windup' (the leg goes back), 'kick', 'header' (he jumped into it, and it flies back), 'miss' (it went past him: nothing). */

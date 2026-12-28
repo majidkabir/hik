@@ -3,7 +3,8 @@ import { cos, hypot, square, tan } from './exact';
 import { hitHeight, type Body } from './body';
 import type { Live } from './live';
 import { clamp, smooth } from './physics';
-import { BAGS, BALL, BALLOONS, BODY, BOOM, SCAFFOLD, TRAMPOLINE, UNDERPASS } from './tuning';
+import { carsAt, ontoCars, overCars } from './band-h';
+import { BAGS, BALL, BALLOONS, BODY, BOOM, ROOFS, SCAFFOLD, TRAMPOLINE, UNDERPASS } from './tuning';
 
 /** Metres of air under a beach ball whose front is `ahead` metres in front of his toes. `tall`: it is at the top of a high bounce where they meet; otherwise of a low one. */
 export function ballY(ahead: number, tall: boolean): number {
@@ -50,12 +51,22 @@ export function takesBags(q: Live, b: Body): boolean {
 
 /** A scaffold: he is at the foot of the plank. With his knees bent he goes under it, otherwise up. */
 export function takesRoad(q: Live, b: Body): 'up' | 'low' | undefined {
+  if (q.id === 'roofs') return takesCars(q, b);
   if (q.id !== 'scaffold' || q.harmless || q.away || b.x < q.x || b.nearly) return undefined;
   q.harmless = true; b.road = { at: b.holding && !b.flying ? 'low' : 'up', from: q.x, to: q.x + q.w };
   return b.road.at;
 }
 /** How high the walk goes over the street, x metres along the scaffold: up the plank, along the deck, down the other plank. */
 export const deckAt = (d: number, long: number): number => (d <= 0 || d >= long ? 0 : SCAFFOLD.h * Math.min(1, d / SCAFFOLD.ramp, (long - d) / SCAFFOLD.ramp));
-export const lift = ({ road }: Body, x: number): number => (road?.at === 'up' ? deckAt(x - road.from, road.to - road.from) : 0);
+export const lift = ({ road, flying, airT, airFor }: Body, x: number): number => (road?.at === 'up' && road.cars ? flying ? overCars(x - road.from, road.cars.h0, road.cars.t0, airT, airFor) : carsAt(x - road.from) : road?.at === 'up' ? deckAt(x - road.from, road.to - road.from) : 0);
+/** Band H, the parked cars: he is at the first bonnet. Over it, and he comes down on it: his flight is counted from there from now on. */
+function takesCars(q: Live, b: Body): 'up' | 'low' | undefined {
+  if (q.harmless || q.away || b.x < q.x || b.nearly) return undefined;
+  q.harmless = true;
+  const { bonnet } = ROOFS, height = b.y0 + b.v0 * b.v0 / (2 * b.g), up = b.flying && !b.bed && !b.lying && !b.drum ? ontoCars(height, Math.sqrt(2 * height / b.g) - (b.v0 / b.g - b.airT), b.g) : undefined;
+  b.road = { at: up === undefined ? 'low' : 'up', from: q.x, to: q.x + q.w, cars: { h0: bonnet, t0: b.airT } };
+  if (up !== undefined) { b.y0 -= bonnet; b.y -= bonnet; b.airFor = Math.max(b.airT + 1e-6, (b.v0 + Math.sqrt(Math.max(0, b.v0 * b.v0 + 2 * b.g * b.y0))) / b.g); }
+  return b.road.at;
+}
 /** Is this on the other road? */
 export const elsewhere = (q: { level?: 'up' | 'low' }, b: Body): boolean => q.level !== undefined && q.level !== b.road?.at;

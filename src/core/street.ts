@@ -71,7 +71,9 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
   /** One thing further. True when a stretch is finished. */
   function build(): boolean {
     const last = made[made.length - 1], from = last ? last.door : o.begins ? spot(o.begins).from : 0, starts = last || o.begins ? from + HOUSE.landing : 0;
+
     work ??= buildStretch(spot(from), starts, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(starts, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
+
     const { done, value } = work.next();
     if (!done) return false;
     made.push(value); work = undefined;

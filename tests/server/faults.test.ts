@@ -64,6 +64,10 @@ describe('what a network does', () => {
   });
   it('and slowly is not a pause', async () => { const t = town(), p = await phone(t), w = aWalk(5), ticket = await p.ticket(); t.wait(w.steps / 120 * 1.6 + 20); expect((await p.end(ticket, w)).error).toBe('late'); });
 });
+it('a new version of the game has another street tonight: what he had on the old one does not stand in the way of the new one', async () => {
+  const t = town(), store = shelf(), a = app(t, store); store.setItem('hik.board', JSON.stringify({ roll: 4, told: 4, night: NIGHT, metres: 5000, rank: 1 })); const b = app(t, store); expect(b.board.best).toBeUndefined(); void a;
+  const g = b.board.play(o => b.done.push(o)); await walk(t, b, g, 1, 2000); expect(b.done[0]!.state).toBe('shown'); expect(b.board.best!.metres).toBeLessThan(5000);
+});
 it('the owner can see why a walk did not count, and nobody else', async () => {
   const t = town(), p = await phone(t), w = aWalk(5), ticket = await p.ticket(); t.wait(w.steps / 120 + 60); expect((await p.end(ticket, w)).error).toBe('late');
   const [l] = await (await ask(t, 'losses')).json() as Record<string, unknown>[]; expect(l).toMatchObject({ why: 'late', steps: w.steps }); expect(l!.behind).toBeCloseTo(60, 0); expect(JSON.stringify(l)).not.toContain(p.kid); expect((await ask(t, 'losses', {}, undefined, 'x'.repeat(30))).status).toBe(401);

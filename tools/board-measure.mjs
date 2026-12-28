@@ -14,6 +14,7 @@ const night = m.nightOf(Date.now()), ask = async (what, data) => (await fetch(`$
 for (const seconds of [60, 250, 600]) { // the perfect player walks so far, and then takes his thumb away
   const g = m.createShared(night), bot = m.createBot(g, m.PERFECT, 1); while (!g.walk.ending) { if (g.walk.steps < seconds * 120) bot.play(); else if (g.run.finger) g.release(); g.step(); g.drainEvents(); }
   const { ms, slice, result, error } = await ask('measure', { touches: g.walk.touches, steps: g.walk.steps });
+  if (error || !result?.ok || result.ending.metres !== g.walk.ending.metres) process.exitCode = 1; // so that a job that asks turns red
   console.log(`${(g.walk.steps / 120).toFixed(0)} s: ${error ?? `${ms} ms there and back, in pieces of at most ${slice} steps, ${result?.ok ? (result.ending.metres === g.walk.ending.metres ? 'the same last digit' : 'ANOTHER RESULT') : `NOT DONE (${JSON.stringify(result)})`}`}`);
 }
 console.log('state', await ask('state', {}));

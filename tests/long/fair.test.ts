@@ -65,7 +65,7 @@ describe('there is always a way through', () => {
         if (!f.own) ride = 0;
       }
     }
-  });
+  }, 900_000); // like the one above: two minutes on a good machine of GitHub's, six on a slow one
   it('further out, from 1500 to 2200 m, for a save that has met everything and for one to whom some of it is new: sixty streets, also 0.04 s early and late', () => {
     const wrong: string[] = []; // all of them at once: it takes a while
     for (let seed = 1; seed <= 60; seed++) {

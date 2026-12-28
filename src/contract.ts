@@ -291,6 +291,11 @@ export interface GameView {
   /** Version 1.5: 0..1, a newspaper is on his face and the street ahead of him cannot be seen. */
   fog?: { thick: number; sees: number; pings: { x: number; y: number; k: number }[] }; // band D: he is in the fog and sees so many metres. pings: where a sound came from, metres, and 0..1 through its ring
   blind?: number;
+  /** Tonight's street (docs/BOARD.md): whoever else fell on it, asleep on the pavement below the line that he walks on, small and in grey-blue. A picture and nothing else: no rule knows them. x: metres. name: both halves. tag: the one just ahead of his own best has his name beside him.
+   *  since: seconds since he walked past; then he turns over once. */
+  others?: { x: number; by: string; key: number; tag?: readonly [string, string]; since?: number }[];
+  proud?: number;        // seconds since he walked past one of them: his chin goes up, as over his own chalk
+  nobody?: boolean;      // the street without him, for the picture of everybody (src/art/street.ts)
 }
 
 export type GameEvent =

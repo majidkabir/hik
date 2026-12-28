@@ -9,7 +9,7 @@ import { LANGUAGES } from './language';
 import type { Save, Settings } from './saves';
 import type { Spot } from '../art/boast';
 
-export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge' | 'lost' | 'record';
+export type Screen = 'pause' | 'settings' | 'privacy' | 'fridge' | 'lost' | 'record' | 'street' | 'plate';
 export interface Actions {
   pause(): void;
   carryOn(): void;
@@ -22,6 +22,9 @@ export interface Actions {
   crew(at: Boast): HTMLElement;                       // the record, on its feet, for that button
   poster(page: HTMLElement): void;                    // fills the page with the poster that was asked for last (src/app/lost.ts)
   record(page: HTMLElement): void;                    // fills the page with the best ever, ready to be sent (src/app/record.ts)
+  street(page: HTMLElement): void;                    // tonight's street, and everybody on it (src/app/tonight.ts)
+  plate(page: HTMLElement, head: HTMLElement): void;  // the door plate
+  plateName: string;                                  // what the settings call it: '' as long as he has not heard of it
   posters(open: () => void): HTMLElement[];           // the ones on the fridge
 }
 export interface Screens {
@@ -37,6 +40,8 @@ export interface Screens {
   boast(at: Boast | undefined): void;
   readonly open: boolean;
   readonly pausing: boolean;                          // the street can be seen behind it
+  readonly lively: boolean;                           // a page on which something moves
+  readonly at: Screen | undefined;
   readonly deep: boolean;                             // a page behind which there is another
 }
 
@@ -70,11 +75,13 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
   /** While a page is open, the street and the buttons behind it are closed to a screen reader and to the keyboard. Pause is a strip across the street and stays in its frame; every other page may be as wide as a phone where the frame is not (style.css). */
   function shut(open: boolean): void {
     for (const e of root.children) if (e !== page && e !== live) (e as HTMLElement).inert = open;
-    root.classList.toggle('paged', open && current !== 'pause');
+    root.classList.toggle('paged', open && current !== 'pause' && current !== 'street'); root.classList.toggle('on-street', open && current === 'street');
   }
   function draw(screen: Screen): void {
     current = screen; page.hidden = false; page.dataset.screen = screen; page.scrollTop = 0; shut(true);
-    page.replaceChildren(...{ pause, settings, privacy, fridge, lost, record }[screen]());
+    page.replaceChildren(...{ pause, settings, privacy, fridge, lost, record, street: () => [], plate: () => [] }[screen]());
+    if (screen === 'street') act.street(page);
+    if (screen === 'plate') act.plate(page, head(act.plateName));
     if (screen === 'lost') act.poster(page);
     if (screen === 'record') act.record(page);
     page.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
@@ -115,6 +122,7 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       row('vibration', s.vibration, () => change({ vibration: !s.vibration })),
       row('calm', act.calm(), () => change({ calm: !act.calm() })),
       languages,
+      ...(act.plateName ? [button(act.plateName, () => go('plate'), 'row')] : []),
       button(tr('privacy'), () => go('privacy'), 'row'))];
   }
   const lost = (): Child[] => [el('header', '', button(tr('back'), back, 'icon', 'back'), el('h1', 'unseen', tr('makePoster')))];
@@ -190,8 +198,10 @@ export function createScreens(root: HTMLElement, save: Save, act: Actions): Scre
       boast.replaceChildren(act.crew(at), ...(at.fresh || at.row ? [] : [el('i', '', tr('bestWord'))]), el('span', '', tr('showOff'), act.plane(at.h * (at.row ? 0.38 : 0.26)))); boast.setAttribute('aria-label', `${tr('showOff')}. ${tr('best', { n: at.n })}`);
     },
     tell(text) { live.textContent = text; },
-    again() { if (current !== 'settings') return; const key = (document.activeElement as HTMLElement | null)?.dataset?.key, at = page.scrollTop; draw('settings'); page.scrollTop = at; if (key) page.querySelector<HTMLElement>(`[data-key=${key}]`)?.focus(); },
+    again() { if (current === 'plate') { draw('plate'); return; } if (current !== 'settings') return; const key = (document.activeElement as HTMLElement | null)?.dataset?.key, at = page.scrollTop; draw('settings'); page.scrollTop = at; if (key) page.querySelector<HTMLElement>(`[data-key=${key}]`)?.focus(); },
     get open() { return !!current; },
+    get lively() { return current === 'street'; },
+    get at() { return current; },
     get pausing() { return current === 'pause'; },
     get deep() { return trail.length > 0; },
   };

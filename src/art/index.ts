@@ -36,6 +36,7 @@ import { HAT_SIZE, hatFace, Hats, hit, isBig, punch, rideOf, scraps } from './ju
 import { cheer, contact, dust, EVERY, fallHit, fallKick, FEAT, featKick, Feats, recoil, tally, tallyOf, tape } from './feats';
 import { clearChalk, drawChalk } from './chalk';
 import { carried } from './slip';
+import { passing } from './passing';
 
 const CHALK = '#ffe9c4', SOOT = '#14102a'; // the power cut: white pencil on black paper
 type Opts = Parameters<Art['render']>[2];
@@ -105,10 +106,11 @@ export function createArt(): Art {
     // what he fell over, and he falls to the left of it, so that both can be seen
     let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { culprit = culpritOf(v); fallDx = sits.dx * smooth(h.fall.t / 0.3); } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
     const hx = sx(cam, h.x + fallDx);
-    if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.28, 0.3, 1)); // the higher he is, the smaller: at the top of a big one a third
+    if (h.fall?.kind !== 'out' && !v.nobody) shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.28, 0.3, 1)); // the higher he is, the smaller: at the top of a big one a third
     const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length, h.fall ? 1 : 0, h.fall ? scoreWords(o.tr) : '') : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
     // Something to be proud of has the pavement to itself: from a third of a second before a record or another 500 m until its words have gone, nothing else is written there
     const pace = Math.max(0.5, h.speed), ahead = v.best !== undefined ? (v.best - v.dist) / pace : -1, mileIn = v.dist > EVERY * 0.5 ? (EVERY - (v.dist % EVERY)) / pace : 9, alone = !h.fall && feat !== undefined && feat.t < FEAT.words[feat.kind], soon = !h.fall && !alone && ((ahead > 0 && ahead < FEAT.alone) || mileIn < FEAT.alone);
+    if (v.others && !home) passing(ctx, p, cam, v, gy);
     const shifts = home ? undefined : drawChalk(ctx, p, cam, v, gy, lookAt, holes);
     let notes: (() => void) | undefined, boxes: Box[] = []; if (v.wished && !h.fall && !alone) wished(ctx, p, cam, v.wished, o.tr, lookAt(o.w * 0.3)); else if (v.paused === undefined && !home) boxes = drawTexts(ctx, p, cam, v.texts, lookAt(o.w * 0.4), h.fall?.kind === 'out', holes, !!v.thumb && !h.fall, o.tr, culprit ? Math.max(0, gy(culprit.x + culprit.w / 2) - cam.ground) : 0, crew && crew.top - (h.fall ? (/[59]/.test(String(metresOf(v))) ? 0.26 : 0.08) : 0.56) * crew.h, { alone, soon, shifts });
     if (!h.fall && !home && v.paused === undefined && v.boo < 0.5 && !v.thumb) { // and its words. A few metres before, the picture of them is made, so that the moment itself is cheap
@@ -183,14 +185,14 @@ export function createArt(): Art {
     if (h.mode === 'walk' && h.sinceLand < 0.34 && !h.nearly && !h.stumble && v.boo < 0.5 && v.paused === undefined) dust(p, cam, sx(cam, h.x - h.speed * h.sinceLand), hg, h.sinceLand, clamp((h.sinceHic - h.sinceLand) / 0.93, 0.35, 1), hl); // landings have weight
 
     // 4. the house, and him
-    const family = hl === 3 ? nearest(v) : 0, count = tallyOf(v, ride), least = (a: number | undefined, t: number | undefined): number | undefined => (t !== undefined && (a === undefined || t < a) ? t : a), pose = poseOf(h, still, step, { oneEye: v.tricks.includes('oneEye') && h.holding, family, face: clamp(1 + (64 - ppm * 390 / o.w) / 60, 1, 1.2), paused: v.paused, ride, join, near: count?.cm ? count.t : undefined, proud: v.texts.reduce<number | undefined>((a, q) => (q.style === 'last' || q.style === 'sitting' ? least(a, q.passed) : a), undefined), feat: feat?.t }); if (h.hats && h.fall) { // they fly on over what he fell over, and wait on the other side. Where that is too wide they stay behind him
+    const family = hl === 3 ? nearest(v) : 0, count = tallyOf(v, ride), least = (a: number | undefined, t: number | undefined): number | undefined => (t !== undefined && (a === undefined || t < a) ? t : a), pose = poseOf(h, still, step, { oneEye: v.tricks.includes('oneEye') && h.holding, family, face: clamp(1 + (64 - ppm * 390 / o.w) / 60, 1, 1.2), paused: v.paused, ride, join, near: count?.cm ? count.t : undefined, proud: v.texts.reduce<number | undefined>((a, q) => (q.style === 'last' || q.style === 'sitting' ? least(a, q.passed) : a), v.proud), feat: feat?.t }); if (h.hats && h.fall) { // they fly on over what he fell over, and wait on the other side. Where that is too wide they stay behind him
       const me = h.x + fallDx, at = culprit && culprit.x + culprit.w > me ? culprit.x + culprit.w + 0.5 : me + 0.85; if (at + 0.75 < v.camX + v.streetW) pose.layAt = (at - me) * 100; else { pose.layAt = -39; pose.layStep = -18; } }
     const trip = h.stumble; if (trip !== undefined && trip > 0 && trip < 1) stumble(pose, trip);
     if (h.wind && !h.fall) { pose.lean += 0.14 + (still ? 0 : Math.sin(v.t * 23) * 0.02); pose.hat = [pose.hat[0] - 3, pose.hat[1] + (still ? 1 : 1 + Math.sin(v.t * 31) * 1.5), pose.hat[2] - 0.32]; } // band C: he leans into it, and holds nothing on to his hat
     if (h.duckling !== undefined) pose.duckling = { t: h.duckling, air: h.mode === 'air' ? Math.sin(Math.min(1, h.airT) * Math.PI) : 0, calm: still }; // band C
     pose.squeak = shoeOn(h); pose.specs = eve === 'glasses'; if (eve === 'other' && other.justIn && h.mode === 'walk' && !h.holding) { pose.eyes = 'pop'; pose.lookY = -1; pose.lookX = 0.3; pose.mouth = 'dots'; } // so it can be done
     const self = (): void => { if (eve === 'swapped') houseWalks(p, h, env(hl), ride); else drawHik(p, pose, lw); };
-    let hikY = h.y, front: (() => void) | undefined, hide = false, hikDx = fallDx, cut: number | undefined;
+    let hikY = h.y, front: (() => void) | undefined, hide = !!v.nobody, hikDx = fallDx, cut: number | undefined;
     if (h.lift) hikY += h.lift; if (h.skip !== undefined && !h.fall) hikY += 0.16 * Math.sin(Math.PI * h.skip); // band C: he is on the stairs
     if (h.board && !h.fall) { hikY += 0.12; onBoard(pose, h.board, v.t, still); } // version 1.4: he stands on it
     if (h.laden !== undefined && !h.fall) laden(pose, h.laden);

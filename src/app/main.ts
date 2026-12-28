@@ -1,4 +1,5 @@
 import '../art/ui.css';
+import '../art/street.css';
 import './style.css';
 import type { GameView, Lang } from '../contract';
 import { createAudio } from '../audio/index';
@@ -20,6 +21,9 @@ import { createScreens } from './screens';
 import { createSession } from './session';
 import { pngOf, sendFromBrowser } from './share';
 import { createStage } from './stage';
+import { createBoard, type Board } from './board';
+import { streetText } from '../content/sleepers';
+import { createTonight } from './tonight';
 import { mayAsk, ROUND } from './stars';
 import { testOptions } from './testing';
 
@@ -44,8 +48,14 @@ const now = (): number => performance.now();
 const hearing = watchSound(globalThis, () => screens.again()); // before the sound asks for anything
 const frame = document.getElementById('frame')!, stage = createStage(frame, test), audio = createAudio();
 const seed = test.seed ?? Math.floor(Math.random() * 2 ** 31);
-const game = createGame({ seed, firstRun: !save.progress.firstDone && !test.skipFirst, save: save.progress, dist: test.dist, trick: test.trick, tonight: test.tonight, rare: test.rare, letters: key => [...tr(key)].length });
+const own = createGame({ seed, firstRun: !save.progress.firstDone && !test.skipFirst, save: save.progress, dist: test.dist, trick: test.trick, tonight: test.tonight, rare: test.rare, letters: key => [...tr(key)].length });
 const motor = phone?.haptics ?? browserHaptics;
+
+// Tonight's street (docs/BOARD.md): the same phone, the same thumb, another street. `game` is whichever of the two is being walked. ?board=47&mood=away: a pretended one, for the pictures
+const letters = (key: string): number => [...tr(key)].length, pretended = new URLSearchParams(location.search).get('board');
+const board: Board = pretended === null ? createBoard({ letters }) : await import('./board-pretend').then(m => m.createPretendBoard({ letters }, { people: +pretended || 0, mood: (new URLSearchParams(location.search).get('mood') ?? 'well') as 'well', slow: 0.2 }));
+const tonight = createTonight({ own, board, save, frame, stage, audio, lang, calm, screens: () => screens, keep: remember, firm: () => { if (settings.vibration) motor.firm(); }, begin: () => { audio.unlock(); screens.show(undefined); stage.between(); audio.resume(); loop.start(now()); } });
+const game = tonight.game;
 
 let play = (): void => {};
 const loop = createLoop(() => { play(); game.step(); });
@@ -54,7 +64,7 @@ if (test.far) void import('./farhand').then(({ createFarhand }) => { play = crea
 if (test.nearly) void import('./stagehand').then(({ createStagehand }) => { play = createStagehand(game, test.nearly!).play; });
 { const far = new URLSearchParams(location.search).get('farc'); if (far) void import('./farhand-c').then(({ createFarhand }) => { play = createFarhand(game, far).play; }); } // for the pictures of band B from 1310 m: ?dist=1400&farc=squeak (tools/far-shots-c.py)
 
-const screens = createScreens(frame, save, { pause: () => session.stop(now()), carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, silent: hearing.silent, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
+const screens = createScreens(frame, save, { pause: () => { session.stop(now()); if (tonight.on) board.paused(); }, street: tonight.street, plate: tonight.plate, get plateName() { return save.progress.excuses.length ? streetText(lang(), 'street') : ''; }, carryOn: () => { session.carryOn(now()); askForStars(); }, changed: applySettings, learn, sticker: stage.sticker, calm, lang, silent: hearing.silent, poster: fillPoster, posters, record: fillRecord, crew: at => stage.crew(at, lang()), plane: stage.plane });
 const session = createSession({
   game, audio, loop, screens, keep: remember, between: stage.between, door: stage.door,
   feel: createFeel({ tick: () => { if (settings.vibration) motor.tick(); }, firm: () => { if (settings.vibration) motor.firm(); }, thump: () => { if (settings.vibration) motor.thump(); }, touch: () => { if (settings.vibration) motor.touch(); } }),
@@ -74,6 +84,7 @@ function posters(open: () => void): HTMLElement[] {
   return [list];
 }
 function withPoster(view: GameView): GameView {
+  if (tonight.on) return view; // posters are for his own street
   album.look(view);
   if (!view.hik.fall) hung = undefined;
   else if (!hung && view.told && view.told.far >= LEAST && game.run.touched) { const shots = album.shots(); if (shots.length) { hung = hangUp(save.lost!, view.told, shots); remember(); void import('./lost'); } }
@@ -87,7 +98,7 @@ function fillRecord(page: HTMLElement): void {
 }
 function boast(view: GameView): void {
   const { fallen, touched, bestWas } = game.run, n = save.progress.best, fresh = n > bestWas;
-  if (!fallen || !touched || !n) { screens.boast(undefined); return; }
+  if (!fallen || !touched || !n || tonight.on) { screens.boast(undefined); return; }
   if (fallen.t > 0.6) void import('./record'); // so that it is there when somebody taps
   screens.boast(stage.boast(view, n, fresh));
 }
@@ -123,19 +134,21 @@ frame.addEventListener('pointerdown', e => { // in a pause a touch anywhere but 
   e.preventDefault(); session.carryOn(e.timeStamp, true); fingers.forget(); fingers.down(e.pointerId, e.timeStamp);
 });
 frame.addEventListener('click', e => { if ((e as PointerEvent).pointerId === carriedOn) e.stopPropagation(); }, true);
-window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (screens.open) screens.back(); else session.stop(now()); } });
-const away = (): void => { fingers.forget(); session.away(now(), Date.now()); };
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { if (screens.at === 'street' && tonight.page?.back()) return; if (screens.open) screens.back(); else session.stop(now()); } });
+const away = (): void => { fingers.forget(); if (tonight.on) board.paused(); session.away(now(), Date.now()); };
 window.addEventListener('blur', away);
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else session.here(now(), Date.now()); });
 window.addEventListener('focus', () => session.here(now(), Date.now()));
-phone?.listen({ away, here: () => session.here(now(), Date.now()), back: () => session.back(now()) });
+phone?.listen({ away, here: () => session.here(now(), Date.now()), back: () => (screens.at === 'street' && tonight.page?.back()) || session.back(now()) });
 
 function draw(at: number): void {
   requestAnimationFrame(draw);
   if (!stage.due(at, session.resting)) return;
   session.tick(at);
-  const seen = session.view(at), view = seen && beat.look(withPoster(seen), game.run.touched);
-  if (view) stage.draw(view, { calm: calm(), lang: lang(), tr });
+  if (screens.at === 'street') { tonight.paint(at); tonight.tend(undefined); screens.boast(undefined); screens.spot(undefined, () => {}); return; }
+  const seen = session.view(at), view = seen && tonight.dress(tonight.on ? seen : beat.look(withPoster(seen), game.run.touched));
+  tonight.tend(view);
+  if (view) stage.draw(view, tonight.look({ calm: calm(), lang: lang(), tr }), tonight.over);
   if (view) boast(view); else screens.boast(undefined);
   screens.spot(view && stage.poster(view), () => { chosen = hung; screens.show('lost'); });
 }

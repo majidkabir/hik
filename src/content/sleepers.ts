@@ -172,9 +172,11 @@ const TEXT = {
   placeAlone: ['You have it to yourself', 'Du har den for dig selv', 'کل کوچه مال خودته'],
   weekHow: ['The best of every night, added up', 'Hver nats bedste tur, lagt sammen', 'بهترین هر شب، رو هم'],
   weekYours: ['Your week: {n} m', 'Din uge: {n} m', 'هفته‌ی تو: {n} متر'],
-  everHow: ['Nobody has walked further', 'Længere er ingen gået', 'از اینا دورتر کسی نرفته'],
+  everHow: ['Everybody\'s furthest walk', 'Alles længste tur', 'دورترین راهی که هرکی رفته'],
   nights: ['MTWTFSS', 'MTOTFLS', 'دسچپجشی'],
   nobodyFor: ['Nobody for {n} m', 'Ingen i {n} m', '{n} متر هیچ‌کس'],
+  metres: ['{n} m', '{n} m', '{n} متر'],
+  more: ['and {n} more', 'og {n} til', 'و {n} نفر دیگه'],
   goFar: ['He will go far.', 'Han skal nok nå langt.', 'آینده‌ش روشنه.'],
   mine: ['That is my hammock.', 'Det er min hængekøje.', 'اونجا جای منه.'],
   polish: ['Nobody asked me.', 'Mig har ingen spurgt.', 'از من کسی نپرسید.'],
@@ -201,7 +203,8 @@ const TEXT = {
   pastMany: ['Past {n} at once. On tiptoe.', 'Forbi {n} på én gang. På tæer.', 'یهو از {n} نفر جلو زدی. رو نوک پا.'],
   noFurther: ['Nobody has been here tonight.', 'Her har ingen været i nat.', 'امشب کسی تا اینجا نیومده.'],
   furthest: ['Furthest tonight', 'Længst ude i nat', 'امشب از همه جلوتر'],
-  firstLay: ['{name} got this far', 'Så langt nåede {name}', '{name} تا اینجا اومده بود'],
+  firstLay: ['Nobody got further', 'Længere er ingen nået', 'از این جلوتر کسی نرفته'],
+  yourBest: ['Your best tonight', 'Din bedste i nat', 'رکورد امشبت'],
 
   // After a fall
   fell: ['You are {nth} of {n}.', 'Du er nummer {k} af {n}.', 'از {n} نفر، نفر {k} شدی.'],

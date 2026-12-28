@@ -35,14 +35,14 @@ export function hikStands(p: Pen, h: HouseView, v: GameView, e: Env): void {
 }
 
 /** Preben, upright. He is not angry. walk: radians; arms: 0 down, 1 straight out in front, as they do. */
-export function preben(p: Pen, w: number, o: { walk?: number; arms?: number; awake?: boolean; gown?: string; look?: number; face?: 1 | -1 }): void {
+export function preben(p: Pen, w: number, o: { walk?: number; arms?: number; awake?: boolean; gown?: string; look?: number; face?: 1 | -1; folded?: boolean }): void { // folded: his arms are, and he does not smile
   const c = p.ctx, s = o.walk === undefined ? 0 : Math.sin(o.walk), a = o.arms ?? 0, gown = o.gown ?? '#ffd400'; c.save(); c.scale(o.face ?? 1, 1);
   for (const k of [s, -s]) { p.tube(noodle(0, -40, k * 17, -6 - Math.max(0, k) * 5, 5), 8, gown, w * 0.85); p.shape(moved(S('-8,-5 4,-7 17,-3 17,4! -9,4! z'), k * 17, -4 - Math.max(0, k) * 5), '#c98a5a', w * 0.8); }
   p.shape(spline([[-19, -84], [0, -92], [19, -84], [27, -52], [23, -32, 1], [-24, -32, 1], [-27, -54]], true), gown, w); L(p, '-4,-66 3,-61', w * 0.8); L(p, '3,-66 -4,-61', w * 0.8); if (o.gown) { p.line(S('-24,-52 0,-49 26,-53'), w * 2, '#fff'); p.line(S('2,-90 -2,-70 1,-34'), w * 0.9); }
-  for (const k of [-7, 7]) p.tube(noodle(k, -78, lerp(k + 22 * Math.sign(k), 44 + k * 0.6, a), lerp(-46, -79 + k * 0.5, a), 3), 7, gown, w * 0.85), p.shape(circle(lerp(k + 22 * Math.sign(k), 49 + k * 0.6, a), lerp(-42, -79 + k * 0.5, a), 6), '#c98a5a', w * 0.75);
+  if (!o.folded) for (const k of [-7, 7]) p.tube(noodle(k, -78, lerp(k + 22 * Math.sign(k), 44 + k * 0.6, a), lerp(-46, -79 + k * 0.5, a), 3), 7, gown, w * 0.85), p.shape(circle(lerp(k + 22 * Math.sign(k), 49 + k * 0.6, a), lerp(-42, -79 + k * 0.5, a), 6), '#c98a5a', w * 0.75);
   c.translate(3, -110); p.shape(S('-19,2 -16,-14 0,-20 16,-13 19,3 12,18 -10,19 z'), '#c98a5a', w); p.shape(S('-20,4 -8,8 6,7 20,4 18,22 2,34 -16,24 z'), '#fff', w * 0.9); p.shape(circle(3, 3, 5.4, 4.6), '#e8885a', w * 0.7);
   if (o.awake) for (const x of [-6, 9]) { p.shape(circle(x, -5, 4.8), '#fff', w * 0.6); p.fill(circle(x + (o.look ?? 0) * 2, -4, 2), p.ink); } else { L(p, '-11,-5 -6,-2 -2,-5', w * 0.8); L(p, '5,-5 9,-2 14,-5', w * 0.8); }
-  L(p, o.awake ? '-5,14 1,17 7,13' : '-3,14 3,14', w * 0.9); p.shape(S('-19,-9 0,-15 18,-8! 12,-26 -8,-40 -34,-30 -20,-24 z'), '#2742e8', w * 0.9); p.shape(circle(-35, -28, 5.4), '#fff', w * 0.7); c.restore();
+  L(p, o.folded ? '-6,17 1,13.5 8,17' : o.awake ? '-5,14 1,17 7,13' : '-3,14 3,14', w * 0.9); p.shape(S('-19,-9 0,-15 18,-8! 12,-26 -8,-40 -34,-30 -20,-24 z'), '#2742e8', w * 0.9); p.shape(circle(-35, -28, 5.4), '#fff', w * 0.7); c.restore();
 }
 const L = (p: Pen, s: string, w: number): void => p.line(S(s), w);
 /** No hiccups tonight: ruler lines, a key that goes in, and the wrong house. Origin: its left wall. t: seconds since the key went in. */

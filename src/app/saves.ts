@@ -18,7 +18,10 @@ export const KEY = 'hik';
 const VERSION = 1;
 
 export interface Settings { sound: boolean; music: boolean; vibration: boolean; calm?: boolean; language?: Lang } // not set: as the phone has it
-export interface Save { progress: Progress; settings: Settings; lost?: Lost; beat?: number; asked?: number } // lost: once there has been a poster. beat: what somebody else got, until it has been passed
+export interface Save { progress: Progress; settings: Settings; lost?: Lost; beat?: number; asked?: number; street?: OnStreet } // lost: once there has been a poster. beat: what somebody else got, until it has been passed
+
+/** Tonight's street (src/app/tonight.ts). off: he does not want to see it. opened: he has been through its gate, so the phone may ask how many are out. lain: he has been on the board. nights: his best of the last seven, by the number of the night. */
+export interface OnStreet { off?: boolean; opened?: boolean; lain?: boolean; nights: [night: number, metres: number][] }
 
 const fresh = (): Save => ({ progress: createProgress(), settings: { sound: true, music: true, vibration: true } });
 
@@ -30,9 +33,9 @@ export function isSave(text: string | null): boolean {
   try { const raw: unknown = JSON.parse(text ?? 'null'); return isRecord(raw) && raw.version === VERSION; } catch { return false; }
 }
 /** Returns what it wrote, or would have written, so that a copy can be kept elsewhere. */
-export function keep({ progress: p, settings, lost, beat, asked }: Save, store: Storage | undefined = storage()): string {
+export function keep({ progress: p, settings, lost, beat, asked, street }: Save, store: Storage | undefined = storage()): string {
   const text = JSON.stringify({
-    version: VERSION, asked, best: p.best, last: p.last, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, photos: p.photos, beat,
+    version: VERSION, asked, tonight: street, best: p.best, last: p.last, closest: p.closest, missed: p.missed, excuses: p.excuses, notes: p.notes, firstDone: p.firstDone, chain: p.chain, lids: p.lids, walks: p.walks, evenings: p.deck, sights: p.seen, wishes: p.wishes, list: p.list, thought: p.thought, home: p.home, street: p.memory, settings, lost, nearly: p.nearly, met: p.met, photos: p.photos, beat,
   });
   try { store?.setItem(KEY, text); } catch { /* full, or private browsing */ }
   return text;
@@ -77,6 +80,7 @@ function read(raw: unknown): Save {
   };
   if (raw.lost !== undefined) save.lost = readLost(raw.lost);
   if (isBeat(raw.beat)) save.beat = raw.beat;
+  if (isRecord(raw.tonight)) { const o = raw.tonight; save.street = { ...(o.off === true && { off: true }), ...(o.opened === true && { opened: true }), ...(o.lain === true && { lain: true }), nights: (Array.isArray(o.nights) ? o.nights : []).filter((n): n is [number, number] => Array.isArray(n) && n.length === 2 && n.every(count)).slice(-7) }; }
   if (count(raw.asked)) save.asked = count(raw.asked);
   return save;
 }

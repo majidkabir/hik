@@ -14,11 +14,14 @@ const keep = (level: number): void => { try { localStorage.setItem(SHARP_KEY, St
 
 export type Translate = Parameters<Art['render']>[2]['tr'];
 export interface Look { calm: boolean; lang: Lang; tr: Translate }
+export interface Page { w: number; h: number; safeTop: number; safeBottom: number; ground: number; dpr: number }
 export interface Stage {
+  readonly page: Page;
   readonly surface: HTMLElement;
   /** Is it time for another picture? `rest`: nothing much is moving, half as many will do. */
   due(now: number, rest: boolean): boolean;
-  draw(view: GameView, look: Look): void;
+  /** over: something that belongs on top of this picture. */
+  draw(view: GameView, look: Look, over?: (ctx: CanvasRenderingContext2D, page: Page) => void): void;
   /** Between two walks: the only moment when redrawing everything at another sharpness is not seen. */
   between(): void;
   /** At a door, where nothing is in the way: a phone that cannot keep up does not have to wait for a fall to draw less sharply. */
@@ -68,9 +71,11 @@ export function createStage(frame: HTMLElement, { boxes, fps }: { boxes: boolean
       if (yes) show?.frame(now, sharpness());
       return yes;
     },
-    draw(view, look) {
+    get page() { return { ...size, ground: Math.round(size.h * PAVEMENT), dpr: canvas.width / size.w }; },
+    draw(view, look, over) {
       const from = performance.now();
       if (boxes) drawBoxes(ctx, view, size.w, size.h, look.tr); else art.render(ctx, view, { ...size, ...look });
+      over?.(ctx, this.page);
       const ms = performance.now() - from;
       quality.worked(ms); show?.work(ms);
     },

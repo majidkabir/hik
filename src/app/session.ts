@@ -6,7 +6,7 @@ import type { Screens } from './screens';
 
 export interface Parts {
   game: Game; audio: GameAudio; loop: Loop;
-  screens: Pick<Screens, 'show' | 'back' | 'top' | 'tell' | 'open' | 'deep' | 'pausing'>;
+  screens: Pick<Screens, 'show' | 'back' | 'top' | 'tell' | 'open' | 'deep' | 'pausing'> & { readonly lively?: boolean }; // lively: that page moves (src/app/street.ts)
   feel(events: GameEvent[], view: GameView): void;
   keep(): void;                     // the save
   between(): void;                  // a new walk begins
@@ -96,7 +96,7 @@ export function createSession({ game, audio, loop, screens, feel, keep, between,
       if (screens.pausing) return { ...game.view(loop.part), paused: (now - stopped) / 1000 };
       return screens.open ? undefined : game.view(loop.part);
     },
-    get resting() { const { fallen, home } = game.run; return screens.open || (!!fallen && fallen.t > DOZING) || (home?.phase === 'hic' && home.t > DOZING * 2); },
+    get resting() { const { fallen, home } = game.run; return screens.open ? !screens.lively : (!!fallen && fallen.t > DOZING) || (home?.phase === 'hic' && home.t > DOZING * 2); },
   };
 }
 const worthKeeping = (e: GameEvent): boolean => e.type === 'fall' || e.type === 'wish' || e.type === 'homeIn' || (e.type === 'gag' && e.phase === 'turn');

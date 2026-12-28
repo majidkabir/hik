@@ -269,6 +269,8 @@ export const KIT = {
   // the doors of a bus: a dry clapper three times for warning, then air let out, and rubber on rubber
   busdoor: () => M(...[0, 0.14, 0.28].map((t): [Buf, number, number] => [tick(1500, 1900, 0.016), t, 0.7]), [air(0.32, [0, 0, 0.08, 1, 0.5, 0.5, 1, 0], [0, 3600, 1, 1900], 0.9), 0.43, 0.5], [hit(0.09, [[170, 1, 0.03], [310, 0.5, 0.02]], 0.002), 0.56, 0.9]),
   // a drone that has found somebody: small rotors, near, and it settles over him. Air and flutter, no tone
+  // the arcade: a big sheet of paper that is turned over with somebody on it
+  pageturn: () => M([air(0.42, [0, 0, 0.35, 0.8, 0.6, 1, 1, 0], [0, 900, 0.5, 2600, 1, 1300], 0.7, 60), 0, 0.8], [hit(0.07, [[230, 1, 0.025], [410, 0.5, 0.015]], 0.003), 0.36, 0.6]),
   // a whole queue tuts: six tongues, none of them together
   tuts: () => M(...Array.from({ length: 6 }, (_, i): [Buf, number, number][] => { const t = 0.02 + i * 0.075 + between(0, 0.03), f = between(1500, 2300); return [[tick(f, f * 1.2, 0.014), t, 0.8 - i * 0.05], [tick(f, f * 1.2, 0.014), t + between(0.14, 0.2), 0.6]]; }).flat()),
   // a letter of a neon sign, down on the pavement: tin and glass tube, short; and the current that is still in it. Too rough to be notes

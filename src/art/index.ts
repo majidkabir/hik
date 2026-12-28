@@ -13,7 +13,7 @@ import { drawObstacle, drawPickup, jogger, drips, type Env, wordHeight } from '.
 import { hatThief, onBoard } from './further';
 import { alarmSign, bellSign, bunchOf, floating, laden, shopping, blindfold, lying, paperOn, sliding, yawning } from './far-a';
 import { inCart, onTheSofa, withHim } from './further-b';
-import { breathAt } from './further-i';
+import { breathAt, eased, vaultAt } from './further-i';
 import { fogOver, inTheBus } from './further-e';
 import { leavesOver, shoeOn } from './further-c';
 import { drawText, measureText, script, turned } from './lettering';
@@ -71,6 +71,10 @@ export function createArt(): Art {
     ctx.save(); const kick = still ? 0 : punch(v, ride) + featKick(feat) + fallKick(v); if (Math.abs(kick) > 0.0005) { const X = (v.hik.x - v.camX) * ppm; ctx.translate(X, cam.ground); ctx.scale(1 + Math.abs(kick), 1 + Math.abs(kick)); ctx.translate(-X, -cam.ground); }
 
     const gy = (x: number): number => cam.ground - v.slopeAt(x) * ppm;
+    // band I, the arcade: what is in there stands on its ceiling. Whatever is drawn about x (metres), as if on the pavement, is drawn up there with its feet up; only what is written stays as it is
+    const arcade = v.obstacles.find((q) => q.id === 'arcade'), vaultOf = (x: number): { y: number; turn: number } => (arcade ? vaultAt(arcade.w, x - arcade.x) : { y: 0, turn: 1 });
+    const standing = (x: number, py: number): number => { const { y, turn } = vaultOf(x); return y <= 0 ? py : cam.ground - y * ppm + turn * (py - cam.ground); }; // where that is on the page, for what is written
+    const vaulted = (x: number, f: () => void): void => { const { y, turn } = vaultOf(x); if (y <= 0) { f(); return; } ctx.save(); ctx.translate(0, cam.ground - y * ppm); ctx.scale(1, Math.abs(turn) < 0.06 ? 0.06 : turn); ctx.translate(0, -cam.ground); try { f(); } finally { ctx.restore(); } };
     const env = (look: Look, ob?: { x: number; w: number }): Env => ({ lw, t: v.t, step, calm: still, look, night: look === v.nextPlace && look !== v.place ? v.nextNight ?? v.night : v.night, hikDx: ob ? clamp((ob.x + ob.w / 2 - v.hik.x) / 2, -1, 1) : 0, tr: words, ink: chalk ? CHALK : isBiro(look) ? BIRO : INK, biro: isBiro(look) || chalk, pal: PAL[look], paused: v.paused });
     const setPen = (look: Look, halo: boolean, own = false): void => { // in the dark, a thin scratched rim; by day a sliver of missed paper on one side
       p.amp = still ? 0 : 0.55 * px; p.paper = isBiro(look) ? '#fff' : PAL[look].knock; p.ink = isBiro(look) && !own ? BIRO : INK; p.mono = isBiro(look) && !own ? BIRO : ''; if (chalk && !own) { p.ink = p.mono = CHALK; p.paper = SOOT; p.halo = 0; return; }
@@ -92,7 +96,7 @@ export function createArt(): Art {
     }
     if (v.house?.climb === 5 && !v.home) { const k = v.house.phase === 'approach' ? smooth(v.house.p * 2.4) : v.house.phase === 'turn' ? 1 - v.house.p : 0; veil(ctx, cam, 0.4 * k, 0.86 * k); } // the whole street holds its breath
     const home = v.home; let there: There | undefined; if (home) { if (nightOf(home) === 0) panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, false, o.tr, lookAt(o.w * 0.4)); }
-    said.listen(v, ride); if (v.boo < 0.5 && !home) said.draw(ctx, v, cam, lookAt, gy);
+    said.listen(v, ride); if (v.boo < 0.5 && !home) said.draw(ctx, v, cam, lookAt, (x) => gy(x) - (vaultOf(x).turn < 0 ? 1.1 * ppm : 0));
 
     // 2. on the pavement: shadows, writing, x and o. A shadow stops at the edge of a hole
     const holes = v.obstacles.filter((q) => q.id === 'undrawn' && !q.word).map((q): [number, number] => [sx(cam, q.x) - 7, sx(cam, q.x + q.w) + 7]);
@@ -101,12 +105,12 @@ export function createArt(): Art {
       const q = holes.find(([a, b]) => a < x + w && b > x - 26); if (!q) { shadow(ctx, cam, look, x, w, y, k); return; }
       for (const [a, b] of [[-60, q[0]], [q[1], o.w + 60]]) { ctx.save(); ctx.beginPath(); ctx.rect(a, 0, Math.max(0, b - a), o.h); ctx.clip(); shadow(ctx, cam, look, x, w, y, k); ctx.restore(); }
     };
-    for (const ob of v.obstacles) { if (ob.id === 'undrawn' && !ob.word && !ob.plank && v.hitStop < 0.3) undrawnNote(ctx, cam, ob, o.tr('noteUndrawn'), lookAt(sx(cam, ob.x + ob.w / 2)), eve === 'bed' || eve === 'glasses'); if (ob.ghost !== undefined || ob.id === 'undrawn' || ob.id === 'underpass' || ob.id === 'scaffold' || ob.id === 'fog' || ob.id === 'gum' || ob.id === 'neon' || ob.word || ob.gone) continue; const x = sx(cam, ob.x), w = ob.w * ppm; if (x > o.w + 60 || x + w < -60) continue; const air = ob.y ?? 0; shade(lookAt(x), x, w, gy(ob.x), air ? 0.7 : ob.lo > 0.4 && ob.id !== 'lamp' ? 0.9 : 1); }
+    for (const ob of v.obstacles) { if (ob.id === 'undrawn' && !ob.word && !ob.plank && v.hitStop < 0.3) undrawnNote(ctx, cam, ob, o.tr('noteUndrawn'), lookAt(sx(cam, ob.x + ob.w / 2)), eve === 'bed' || eve === 'glasses'); if (ob.ghost !== undefined || ob.id === 'undrawn' || ob.id === 'underpass' || ob.id === 'scaffold' || ob.id === 'fog' || ob.id === 'gum' || ob.id === 'neon' || ob.id === 'arcade' || vaultOf(ob.x + ob.w / 2).turn < 0 || ob.word || ob.gone) continue; const x = sx(cam, ob.x), w = ob.w * ppm; if (x > o.w + 60 || x + w < -60) continue; const air = ob.y ?? 0; shade(lookAt(x), x, w, gy(ob.x), air ? 0.7 : ob.lo > 0.4 && ob.id !== 'lamp' ? 0.9 : 1); }
     const h = v.hik, hg = gy(h.x), hl = lookAt(sx(cam, h.x));
     // what he fell over, and he falls to the left of it, so that both can be seen
     let culprit: ObstacleView | undefined, fallDx = 0; if (h.fall) { culprit = culpritOf(v); fallDx = sits.dx * smooth(h.fall.t / 0.3); } // or to the right of it, where there is no room for him. She runs on, and he does not go with her
     const hx = sx(cam, h.x + fallDx);
-    if (h.fall?.kind !== 'out') shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.28, 0.3, 1)); // the higher he is, the smaller: at the top of a big one a third
+    if (h.fall?.kind !== 'out' && vaultOf(h.x).y <= 0) shade(hl, hx - 0.3 * ppm, 0.6 * ppm, hg, clamp(1 - h.y * 0.28, 0.3, 1)); // the higher he is, the smaller: at the top of a big one a third
     const crew = crewIsOut(v) ? crewSpot(cam, script.lang, String(metresOf(v)).length, h.fall ? 1 : 0, h.fall ? scoreWords(o.tr) : '') : undefined, metres = (): void => { if (!crew) return; const look = lookAt(o.w * 0.35); setPen(look, false); p.halo = 0; const b = walkCrew(ctx, p, cam, v, [hx, hg - (h.y + 0.6) * ppm], o.tr); if (b && h.fall) boxes.push({ key: 'crew', ...b, base: b.y + b.h }); };
     // Something to be proud of has the pavement to itself: from a third of a second before a record or another 500 m until its words have gone, nothing else is written there
     const pace = Math.max(0.5, h.speed), ahead = v.best !== undefined ? (v.best - v.dist) / pace : -1, mileIn = v.dist > EVERY * 0.5 ? (EVERY - (v.dist % EVERY)) / pace : 9, alone = !h.fall && feat !== undefined && feat.t < FEAT.words[feat.kind], soon = !h.fall && !alone && ((ahead > 0 && ahead < FEAT.alone) || mileIn < FEAT.alone);
@@ -117,7 +121,7 @@ export function createArt(): Art {
       if (what) featWords(ctx, cam, what, feat ? feat.t : -1, FEAT.words[what], what === 'record' ? o.tr('newBest') : o.tr('score', { n }).split(' ').slice(0, 2).join(' '), crew ? crew.top - 0.42 * crew.h - 2 : cam.ground + (o.h - cam.ground) * 0.6, pace);
     }
     if (v.boo < 0.5 && !h.fall && v.paused === undefined) notes = () => houseNotes(ctx, p, cam, v.texts, lookAt(o.w * 0.5), h.sandwich && h.mode !== 'visit' && !v.obstacles.some((q) => q.lo > 0.05 && q.x + q.w > h.x - 0.6 && q.x < h.x + 4) ? [hx - 0.42 * ppm, hg - (h.y + 0.84) * ppm] : undefined, o.tr);
-    if (v.rare?.id !== 'late') metres(); p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } const [xDown, oUp] = apart(cam, v.marks); for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) drawMark(ctx, p, cam, m, gy(m.x), m.edge ? 0 : m.kind === 'x' ? xDown : m.kind === 'o' ? oUp : 0);
+    if (v.rare?.id !== 'late') metres(); p.mono = ''; if (v.thumb) { if (h.fall) again(ctx, p, cam, v.t + h.fall.t, o.tr('again'), boxes); else thumb(ctx, p, cam, v.thumb, v.t); } const [xDown, oUp] = apart(cam, v.marks); for (const m of v.marks) if ((m.y === undefined || m.kind === 'coneX') && !(h.homing && m.kind !== 'coneX')) vaulted(m.x, () => drawMark(ctx, p, cam, m, gy(m.x), m.edge ? 0 : m.kind === 'x' ? xDown : m.kind === 'o' ? oUp : 0));
 
     const houseAt = (hs: NonNullable<GameView['house']>, look: Look, layer: 'back' | 'front'): void => { if (v.nextDoor !== undefined) { if (layer === 'back') nextDoor(p, v.nextDoor, env(look)); } else if (home) { if (layer === 'back') { const q = herPose(v, still), at = there; if (at?.inside && at.pose) q.inside = () => { const c = p.ctx, mono = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(at.x * 100, 0); c.scale(at.scale, at.scale); drawHik(p, at.pose!, lw); c.restore(); p.mono = mono; p.ink = ink; }; houseBody(p, q, env(look)); } } else if (eve !== 'swapped') { drawHouse(p, hs, v, env(look), layer); if (layer === 'back') { hatsOnHouse(p, v, lw, still); if (p.halo <= 0) visitorIn(p, v); } } else if (layer === 'back') hikStands(p, hs, v, env(look)); };
     if (v.beat && !home && v.boo < 0.5) drawFlag(ctx, p, cam, v, o, lookAt);
@@ -143,6 +147,7 @@ export function createArt(): Art {
       if (x > o.w + 90) { if (early && x < o.w * 2.2 && v.boo < 0.5) { const look = bx < o.w + 20 || (v.nextPlace && ob.x > v.camX + v.streetW && v.placeBlend > 0) ? next : v.place, e = env(look, ob), key = stillLife(ob, e); if (key && !sprite(undefined, ob, look, e, key)) early = false; } return; }
       if (x + w < -90) return;
       if (ob.id === 'underpass') { const look = lookAt(clamp(x + w / 2, 0, o.w)); atM(ob.x, 0, () => twice(look, false, 197, () => drawObstacle(p, ob, { ...env(look, ob), t: ob.t, seen: [v.camX - ob.x - 0.3, v.camX + v.streetW - ob.x + 0.3] }))); return; } // band C: what he walks through
+      if (ob.id === 'arcade') { const look = lookAt(clamp(x + w / 2, 0, o.w)); atM(ob.x, 0, () => { setPen(look, false); p.begin(211 + step * 13); drawObstacle(p, ob, { ...env(look, ob), t: ob.t, seen: [v.camX - ob.x, v.camX + v.streetW - ob.x] }); }); return; } // band I: one pass, for it is big
       const look = lookAt(x + w / 2), e = env(look, ob), side = ob.aside ?? 0; if (ob.wet) e.lw *= 1.5; e.t = ob.t; if (ob.id === 'hammock' && ob.guest !== undefined) e.guest = () => { const c = p.ctx, was = p.mono, ink = p.ink; p.mono = ''; p.ink = INK; c.save(); c.translate(ob.w * 44, -ob.lo * 100 - 22); c.rotate(1.36); drawHik(p, { ...stand(), legs: 20, body: 66, eyes: ob.guest! < 0.35 ? 'squeeze' : 'pop', mouth: ob.guest! < 0.35 ? 'wavy' : 'dots', lookX: -0.4, lookY: 0.7, handL: [-22, 22], handR: [16, 18], footL: [-9, 4, 0.5], footR: [11, 8, 0.4], hat: [1, 5, 0.1], mug: 0.2 }, lw); c.restore(); p.mono = was; p.ink = ink; };
       const drift = ob.ghost !== undefined ? 0.1 : 0; // the one that is not there does not quite touch the ground
       const gives = h.fall && ob === culprit && ob.id !== 'jogger' && ob.id !== 'lead' && ob.id !== 'geese' && ob.id !== 'scooters' && ob.id !== 'marathon' ? recoil(h.fall.kind, h.fall.t, still) : 0;
@@ -170,18 +175,18 @@ export function createArt(): Art {
     if (v.rare?.id === 'friend' && !(v.house && (v.house.phase === 'tag' || v.house.phase === 'done'))) atM(v.rare.x, 0, () => { const f = (): void => sleepwalker(p, v, lw, still); twice(lookAt(sx(cam, v.rare!.x)), true, 61 + step, f); });
     if (v.rare?.id === 'hand' && v.rare.phase !== 'rub') artist(ctx, p, cam, v, lookAt(o.w * 0.5));
     const order = [...v.obstacles].sort((a, b) => (a.id === 'washing' || a.id === 'hammock' ? 0 : 1) - (b.id === 'washing' || b.id === 'hammock' ? 0 : 1));
-    const around = (ob: ObstacleView): boolean => ob.id === 'underpass' || ob.id === 'scaffold'; // band C: behind everything that stands in it, or on it
+    const around = (ob: ObstacleView): boolean => ob.id === 'underpass' || ob.id === 'scaffold' || ob.id === 'arcade'; // band C: behind everything that stands in it, or on it
     for (const ob of order) if (around(ob)) obstacle(ob);
-    for (const ob of order) if (!around(ob)) obstacle(ob);
+    for (const ob of order) if (!around(ob)) vaulted(ob.x + ob.w / 2, () => obstacle(ob));
     if (v.fog && !h.fall) { setPen(lookAt(o.w / 2), false); p.begin(61 + step * 13); fogOver(p, v.fog, { left: v.camX, w: v.streetW, ground: cam.ground, ppm, hik: [h.x, h.y + 0.6] }, v.t, lw, still); } // band D
     const pickups = (flying: boolean): void => { for (const k of v.pickups) { if (k.taken >= 1 || (k.id === 'sandwich') !== flying) continue; const look = lookAt(sx(cam, k.x)), e = env(look); e.t = k.t; const from = flying && v.house ? 1 - smooth(k.t / 0.35) : 0; atM(k.x + (v.house && from ? (v.house.x + 2.22 - k.x) * from : 0), k.y + (2.05 - k.y) * from, () => { if (flying && !still) ctx.rotate(k.t * 7); twice(look, false, k.key * 31 + step * 7, () => drawPickup(p, k, e)); }); } };
     pickups(false);
-    const onLid = v.marks.find((m) => m.kind === 'o' && m.y !== undefined); if (onLid) { const at = v.obstacles.find((q) => onLid.x > q.x - 0.4 && onLid.x < q.x + q.w + 0.4)?.key ?? 1; if (at !== lidKey) { lidKey = at; lidT = v.t; } lidMark(ctx, p, cam, onLid, gy(onLid.x), v.t - lidT); } else lidKey = 0;
-    for (const m of v.marks) if (m.kind === 'x' && m.y !== undefined) lidMark(ctx, p, cam, m, gy(m.x), 1);
-    if (ride && v.boo < 0.5) hit(p, sx(cam, h.x - h.speed * ride.t), gy(h.x) - ride.y * ppm, ride, ppm, lw * ppm / 100, hl, still);
-    if (v.lids?.length && v.boo < 0.5) scraps(ctx, p, v.lids, cam, gy, lookAt, lw * ppm / 100);
+    const lidded = (x: number, f: () => void): void => vaulted(x, f), onLid = v.marks.find((m) => m.kind === 'o' && m.y !== undefined); if (onLid) { const at = v.obstacles.find((q) => onLid.x > q.x - 0.4 && onLid.x < q.x + q.w + 0.4)?.key ?? 1; if (at !== lidKey) { lidKey = at; lidT = v.t; } lidded(onLid.x, () => lidMark(ctx, p, cam, onLid, gy(onLid.x), v.t - lidT)); } else lidKey = 0;
+    for (const m of v.marks) if (m.kind === 'x' && m.y !== undefined) lidded(m.x, () => lidMark(ctx, p, cam, m, gy(m.x), 1));
+    if (ride && v.boo < 0.5) vaulted(h.x, () => hit(p, sx(cam, h.x - h.speed * ride.t), gy(h.x) - ride.y * ppm, ride, ppm, lw * ppm / 100, hl, still));
+    if (v.lids?.length && v.boo < 0.5) vaulted(h.x, () => scraps(ctx, p, v.lids!, cam, gy, lookAt, lw * ppm / 100));
     if (feat && v.boo < 0.5 && (feat.kind === 'record' || h.y < 0.3)) cheer(ctx, p, cam, feat, hx, hg, lw * ppm / 100, hl); // a record has a line to cross, also from the air; 500 m has none
-    if (h.mode === 'walk' && h.sinceLand < 0.34 && !h.nearly && !h.stumble && v.boo < 0.5 && v.paused === undefined) dust(p, cam, sx(cam, h.x - h.speed * h.sinceLand), hg, h.sinceLand, clamp((h.sinceHic - h.sinceLand) / 0.93, 0.35, 1), hl); // landings have weight
+    if (h.mode === 'walk' && h.sinceLand < 0.34 && !h.nearly && !h.stumble && v.boo < 0.5 && v.paused === undefined) vaulted(h.x, () => dust(p, cam, sx(cam, h.x - h.speed * h.sinceLand), hg, h.sinceLand, clamp((h.sinceHic - h.sinceLand) / 0.93, 0.35, 1), hl)); // landings have weight
 
     // 4. the house, and him
     const family = hl === 3 ? nearest(v) : 0, count = tallyOf(v, ride), least = (a: number | undefined, t: number | undefined): number | undefined => (t !== undefined && (a === undefined || t < a) ? t : a), pose = poseOf(h, still, step, { oneEye: v.tricks.includes('oneEye') && h.holding, family, face: clamp(1 + (64 - ppm * 390 / o.w) / 60, 1, 1.2), paused: v.paused, ride, join, near: count?.cm ? count.t : undefined, proud: v.texts.reduce<number | undefined>((a, q) => (q.style === 'last' || q.style === 'sitting' ? least(a, q.passed) : a), undefined), feat: feat?.t }); if (h.hats && h.fall) { // they fly on over what he fell over, and wait on the other side. Where that is too wide they stay behind him
@@ -216,7 +221,8 @@ export function createArt(): Art {
     if (v.paused !== undefined && !h.fall) { // the pause strip is torn across the sky (.carry-on in ui.css). If he is up there he hangs from its edge, so that he can always be seen
       hide = false; cut = undefined; const edge = cam.ground - 0.64 * o.w - (sx(cam, h.x + hikDx) - o.w / 2) * 0.056 - 12, most = (cam.ground - edge) / ppm - 1.2; if (hikY > most) { hikY = most; hang(pose); }
     }
-    const drawHim = (): void => { if (way.turning && !(v.house && ALONG.has(v.house.gag))) apartFrom(ctx, hx, way.him, himself); else himself(); };
+    if (arcade && !home) hikY = lerp(hikY, eased(hikY), clamp(vaultOf(h.x).y / 1.5)); // band I
+    const drawHim = (): void => vaulted(h.x, onHisFeet), onHisFeet = (): void => { if (way.turning && !(v.house && ALONG.has(v.house.gag))) apartFrom(ctx, hx, way.him, himself); else himself(); };
     const himself = (): void => {
       if (hl === 5 && h.mode !== 'fall' && v.boo < 0.5) smell(ctx, p, cam, hx + 0.2 * ppm, hg - (hikY + 0.62) * ppm, v.t);
       if (h.fall?.kind === 'out') { fallOut(h.fall.t); return; }
@@ -242,7 +248,7 @@ export function createArt(): Art {
     };
     if (v.house && front && v.house.phase !== 'approach' && v.house.phase !== 'waiting') { if (h.mode === 'visit') { if (!hide) drawHim(); front(); notes?.(); } else { front(); notes?.(); drawHim(); } } else { front?.(); notes?.(); if (!hide) drawHim(); } // paper goes in front of the house and its tree, and behind him
 
-    if (count && !hide && v.paused === undefined) tally(ctx, p, cam, count, sx(cam, h.x + hikDx) + pose.dx * ppm / 100, gy(h.x) - (hikY + (pose.dy + pose.legs + pose.body + 35 + Math.max(0, pose.hat[1])) / 100 + [0, 0.17, 0.33, 0.46][Math.min(h.hats ?? 0, 3)]!) * ppm); // the red pencil's number rides along, on top of his hat or of the last one on it
+    if (count && !hide && v.paused === undefined) tally(ctx, p, cam, count, sx(cam, h.x + hikDx) + pose.dx * ppm / 100, standing(h.x, gy(h.x) - (hikY + (pose.dy + pose.legs + pose.body + 35 + Math.max(0, pose.hat[1])) / 100 + [0, 0.17, 0.33, 0.46][Math.min(h.hats ?? 0, 3)]!) * ppm)); // the red pencil's number rides along, on top of his hat or of the last one on it
 
     if (home && v.house) { const n = nightOf(home); const an = answered(home); if (an !== undefined) houseNotes(ctx, p, cam, [{ key: 'miss.', x: 0, t: an, style: 'note', still: clamp(an * 0.12, 0, 0.9) }], lookAt(o.w * 0.5), undefined, () => o.tr('thereYouAre')); exhale(p, home, hx, hg - 0.62 * ppm, ppm / 100); if (home.phase === 'lock' && home.t < 2.6) { ctx.globalAlpha = 1 - smooth((home.t - 1.9) / 0.7); dimension(ctx, p, cam, 0, sx(cam, v.house.x), sx(cam, v.house.x), cam.ground - 1.3 * ppm); ctx.globalAlpha = 1; } if (n > 0) { const hx0 = sx(cam, v.house.x - 0.3), hx1 = sx(cam, v.house.x + 3.6), top = cam.ground - 4.3 * ppm; night(ctx, cam, n, sx(cam, v.house.x + 1.6), still, v.t, (x, y) => !(x > hx0 && x < hx1 && y > top));  if (home.phase !== 'out') panes(ctx, p, cam, v, back.panes, v.place); lastWords(ctx, cam, v, true, o.tr, v.place); } const door = v.house.x; atM(door, 0, () => lights(ctx, p, v, lw, still)); ctx.restore(); return; }
     cones.draw(ctx, p, cam, gy, lw, v.t);
@@ -267,8 +273,8 @@ export function createArt(): Art {
     // 5. the red pencil
     if (v.hitStop >= 0 && h.fall && (h.mode === 'fall' || h.mode === 'sit' || h.mode === 'asleep')) {
       const best = culprit;
-      if (best) { const q = ringOf(best, cam, hx); p.mono = ''; redPencil(p, cam, v.hitStop, q.x, gy(best.x) - cam.ground + q.y, q.rx, q.ry);
-        if (v.boo < 0.5) { const at = contact(cam, v, best, sx(cam, h.x), hg); fallHit(ctx, p, cam, h.fall.kind, h.fall.t, at[0], at[1], [hx, hg - (hikY + 0.92) * ppm], lw * ppm / 100, hl); } // every fall has a hit, each kind its own (feats.ts)
+      if (best) { const q = ringOf(best, cam, hx); p.mono = ''; vaulted(best.x + best.w / 2, () => redPencil(p, cam, v.hitStop, q.x, gy(best.x) - cam.ground + q.y, q.rx, q.ry));
+        if (v.boo < 0.5) vaulted(h.x, () => { const at = contact(cam, v, best, sx(cam, h.x), hg); fallHit(ctx, p, cam, h.fall!.kind, h.fall!.t, at[0], at[1], [hx, hg - (hikY + 0.92) * ppm], lw * ppm / 100, hl); }); // every fall has a hit, each kind its own (feats.ts)
       }
     }
     if (v.wishes && h.fall) wishSlip(ctx, p, cam, v.wishes, h.fall.t, o.tr, lookAt(o.w * 0.7));

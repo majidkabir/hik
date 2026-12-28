@@ -41,6 +41,7 @@ export function exitTime(id: ObstacleId, s: Size, v: number): number {
   if (id === 'letterbox') return LETTERBOX.exit;
   if (id === 'leaves') return LEAVES.exit;
   if (id === 'kite') return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare)) + KITE.clear / v; // he has held it from the peg on
+  if (id === 'garage') return GAP.hangExit + airTime(HIC.big); // whoever sees it coming down has his knees bent for long, and comes out of it with the biggest there is
   if (id === 'washing') return GAP.washingExit;
   if (hangs(s)) return GAP.hangExit + airTime(hicHeight((s.w + WIDE) / v + GAP.hangSpare));
   return Math.max(0, airTime(HIC.high) - rise(HIC.high, s) - s.w / closing(id, v));

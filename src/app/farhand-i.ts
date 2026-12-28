@@ -23,6 +23,8 @@ const SCENES: Record<string, Scene> = {
   'neon.two': { things: [['neon', 13]], touches: [[2.05, 0.58]], set: ([q]) => { q!.beat = neonBeat(4.68, 1); } },
   'neon.none': { things: [['neon', 13]], set: ([q]) => { q!.beat = neonBeat(4.68, 2); } },
   marathon: { things: [0, 1, 2, 3, 4, 5].map(i => ['marathon', 11 + i * 10.6] as [ObstacleId, number]), touches: [0, 1, 2, 3, 4].map(i => [1.0 + i * 1.86, 0.72] as [number, number]), set: list => list.forEach((q, i) => { q.nth = i; }) },
+  arcade: { things: [['arcade', 4], ['bin', 10], ['cone', 16.5]], touches: [[1.45, 0.4], [2.95, 0.3]] }, // up on the ceiling, over a bin and a cone, and down again
+  'arcade.hit': { things: [['arcade', 4], ['bin', 11]] },
   scarecrow: { things: [['scarecrow', 6]] },
 };
 const REST = 3.4, ROOM = 30;

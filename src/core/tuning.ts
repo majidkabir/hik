@@ -156,6 +156,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   zebra: { w: 2.8, lo: 0, hi: 1.6 }, // band I. A zebra crossing, with a zebra on it from 0.6 to 2.3 m, beside his line. Nothing of it is solid: it kicks (ZEBRA)
   gum: { w: 0.3, lo: 0, hi: 0.05 }, // band I. Chewing gum, flat. Only the middle of his feet counts
   marathon: { w: 1.7, lo: 0, hi: 1.25 }, // band I. Five runners of the marathon, close together, from the front
+  arcade: { w: 1.5, lo: 0, hi: 3 }, // band I. The mouth of an arcade. How long it is: ARCADE. Nothing of it is in his way
   neon: { w: 3.6, lo: 0, hi: 0.7 }, // band I. A neon sign, over the houses. Only its letters are ever in the way, once they come down (NEON)
   queue: { w: 3.5, lo: 0, hi: 1.6 }, // band I. Six people outside the bakery. Nothing of them is solid: he joins them, or goes over them
   owl: { w: 0.5, lo: 0, hi: 1.8 }, // band I. An owl on a post, beside the way
@@ -381,6 +382,7 @@ Object.assign(FRESH, {
  */
 const BAND_I = {
   marathon: { from: 4000, first: 'marathon+marathon+marathon+marathon+marathon+marathon' },
+  arcade: { from: 4150, first: 'arcade' },
   zebra: { from: 4250, first: 'zebra' },
   neon: { from: 4350, first: 'neon' },
   musician: { from: 4450, first: 'musician' },
@@ -391,12 +393,13 @@ const BAND_I = {
   queue: { from: 4950, first: 'queue' },
 } satisfies Partial<Record<ObstacleId, Fresh>>;
 Object.assign(FRESH, BAND_I); WORDED.push(...Object.keys(BAND_I) as ObstacleId[]);
-{ const never: ObstacleId[] = ['musician', 'gum', 'owl', 'cold', 'scarecrow', 'queue'], nobody: ObstacleId[] = ['musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never, 'zebra'); NOBODYS.push(...nobody); }
+{ const never: ObstacleId[] = ['arcade', 'musician', 'gum', 'owl', 'cold', 'scarecrow', 'queue'], nobody: ObstacleId[] = ['arcade', 'musician', 'owl', 'cold', 'scarecrow']; HARMLESS.push(...never); SOFT.push(...never, 'zebra'); NOBODYS.push(...nobody); }
 Object.assign(ROOM, {
   musician: { entry: 0.3, exit: 0.3 },
   zebra: { entry: 0.2, exit: 0.35, lead: 2.4 }, // in front of it: as far as it hears, and a moment
   gum: { entry: 0.3, exit: 0.4 },
   marathon: { entry: 0.9, exit: 0.7 },
+  arcade: { entry: 0.2, exit: 0.8 }, // behind its mouth: until he is up on the ceiling
   neon: { entry: 0.75, exit: 0.45 },
   queue: { entry: 1.1, exit: 0.4 }, // before it: the longest hold there is
   owl: { entry: 0.45, exit: 0.3, lead: 3.4 }, // in front of it: as far as its hoot reaches
@@ -523,7 +526,7 @@ export const LEAD = { long: 0.75, dog: 0.42, collar: 0.2, low: 0.3, hand: 1.7, h
 /** Whoever has met one of these sees nothing for a second. The street behind it is never drawn closer together, as it is behind anything else towards a door: what comes next is seen 0.45 s before it asks for anything. */
 export const BLINDS: ObstacleId[] = ['newspaper', 'leaves'];
 /** Band D: and these throw him so far that the street behind them is not drawn closer together either. */
-export const THROWS: ObstacleId[] = ['steam', 'swing'];
+export const THROWS: ObstacleId[] = ['steam', 'swing', 'garage'];
 /** Things with a rule of their own where others have a release window: no single hop over them is asked for. Their tests are in tests/further-b.test.ts and tests/further-c.test.ts. */
 export const OWN_RULE: ObstacleId[] = ['gate', 'pram', 'crossing', 'seesaw', 'flowers', 'sofa', 'lead', 'squeak', 'letterbox', 'mower', 'leaves', 'kite', 'cure', 'geese', 'bucket', 'scooters', 'garage', 'bus', 'otherhik', 'steam', 'gnomes', 'fog'];
 export const CAT = { hears: 4, wakes: 0.15, speed: 9, runs: 12, falls: 0.25, seat: 0.34 }; // seat: it sits on the bin that it knocked over, so high. A cone rolls off, and it sits where that stood
@@ -828,3 +831,8 @@ export const MARATHON = { bunch: 5, apart: 0.3, awe: 0.7 };
 Object.assign(RUNS, { marathon: JOGGER } satisfies typeof RUNS);
 BLOCK_GAPS['marathon+marathon+marathon+marathon+marathon+marathon'] = [1.55, 1.75, 1.45, 1.75, 1.55];
 OWN_RULE.push('neon', 'marathon'); BAND_B.push('neon', 'marathon'); COMING.notice.queue = 0.6; COMING.notice.marathon = 0.55;
+/**
+ * Band I, from 4150 m. An arcade, `long` metres of it, and he walks on its ceiling, `up` metres over the pavement: a strip of pavement lifts off, turns over once and takes him there (`ribbon` metres), and another brings him down. Nothing about the rules changes, and nothing in src/core/way.ts knows about it:
+ * whatever stands in there stands on the ceiling, and his hiccups throw him downwards. It is a matter of drawing (src/art/index.ts, vaulted). On the two ribbons nothing stands. `made`: what the street puts up in there, one thing at a time. `eases`: from this high a hop is drawn lower than it is, so that he does not go through the pavement.
+ */
+export const ARCADE = { long: 18, up: 3, ribbon: 2.4, end: 4, eases: 1.7, part: 0.4, made: ['kerb', 'bin', 'cone'] as ObstacleId[] };

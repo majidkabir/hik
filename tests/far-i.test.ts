@@ -6,13 +6,14 @@ import { translate } from '../src/content/strings';
 import { createBot, PERFECT } from '../src/core/bot';
 import { createGame } from '../src/core/game';
 import { topOf } from '../src/core/body';
+import { eased, vaultAt } from '../src/art/further-i';
 import { lettersAt, neonBeat } from '../src/core/far-i';
 import { hicHeight } from '../src/core/physics';
 import { createProgress, MEETS } from '../src/core/run';
 import { createStreet, type Street } from '../src/core/street';
 import type { Stretch } from '../src/core/stretch';
 import type { Thing } from '../src/core/things';
-import { BODY, COLD, FRESH, FRESH_IDS, HIC, KINDER, MARATHON, MUSICIAN, NEON, NEW, OWL, PROOF, QUEUE, SCARECROW, SIZE, STEP, ZEBRA } from '../src/core/tuning';
+import { ARCADE, BODY, COLD, FRESH, FRESH_IDS, HIC, KINDER, MARATHON, MUSICIAN, NEON, NEW, OWL, PROOF, QUEUE, SCARECROW, SIZE, STEP, ZEBRA } from '../src/core/tuning';
 import type { Foothold } from '../src/core/way';
 import { emptyStreet, hics, hold, pass, put, replay, until } from './play';
 
@@ -48,6 +49,7 @@ describe('band I: every street out there is proved', () => {
   });
   it.each(BAND)('%s: not before its distance for somebody new to it, alone the first time, and sooner for whoever knows it', id => {
     let first = Infinity, n = 0;
+    for (let seed = 13; seed <= 40 && first === Infinity; seed++) for (const t of thingsOf(streetOf(seed, 'known'))) if (t.id === id) first = Math.min(first, t.x); // what needs much room is rarer
     for (let seed = 1; seed <= 12; seed++) {
       const street = streetOf(seed, 'fresh'), all = thingsOf(street), i = all.findIndex(t => t.id === id);
       for (const t of thingsOf(streetOf(seed, 'known'))) if (t.id === id) first = Math.min(first, t.x);
@@ -185,5 +187,21 @@ describe('the marathon', () => {
     const g = alone(4030), b = g.run.body, q = put(g, 'marathon', b.x + BODY.half + 8), v = g.run.street.speed(4030); q.nth = 0; const come = pass(g, 0.3); expect(has(come, 'marathon', 'come')).toBe(true); expect(g.view().texts.map(t => t.key)).toContain('seen.marathon');
     const meets = (q.x - b.x - BODY.half) / (v + 1); pass(g, meets - 0.17 - 0.75); hold(g, 0.75); pass(g, 0.45); expect(g.view().obstacles[0]!.awe).toBeGreaterThan(0.5); pass(g, 0.8); expect(g.run.fallen).toBeUndefined();
     const into = alone(4030), r = put(into, 'marathon', into.run.body.x + 6); until(into, () => !!into.run.fallen, 3); expect(into.run.fallen!.by).toBe('marathon'); const x = r.x; pass(into, 0.5); expect(r.x).toBeCloseTo(x - 0.5, 1); expect(excuses(into)).toEqual([expect.stringMatching(/^fall\.marathon\.[123]$/)]);
+  });
+});
+
+describe('the arcade', () => {
+  it('is only a matter of drawing: the rules in there are as on the pavement, and it is over before a gate', () => {
+    const g = alone(4180), b = g.run.body, q = put(g, 'arcade', b.x + 1), v = g.run.street.speed(4180); const up = until(g, () => b.x > q.x + 3, 2); expect(has(up, 'arcade', 'up')).toBe(true); expect(g.view().obstacles[0]).toMatchObject({ id: 'arcade', w: ARCADE.long });
+    const x = b.x; hold(g, 0.3); pass(g, 0.2); expect(topOf(b)).toBeCloseTo(hicHeight(0.3), 1); expect(b.x - x).toBeCloseTo(0.5 * v, 1); b.clock = -9; const down = until(g, () => b.x > q.x + ARCADE.long + 0.1, 5); expect(has(down, 'arcade', 'down')).toBe(true); expect(g.view().texts.map(t => t.key)).toContain('note.arcade'); expect(g.run.fallen).toBeUndefined();
+    const hit = alone(4180); put(hit, 'arcade', hit.run.body.x + 1); put(hit, 'bin', hit.run.body.x + 10); until(hit, () => !!hit.run.fallen, 5); expect(hit.run.fallen!.by).toBe('bin'); expect(excuses(hit)).toEqual([expect.stringMatching(/^fall\.arcade\.[123]$/)]);
+  });
+  it('he comes up on a strip of pavement that turns over once, walks on the ceiling, and comes down on another', () => {
+    const L = ARCADE.long; expect(vaultAt(L, -0.1)).toEqual({ y: 0, turn: 1 }); expect(vaultAt(L, ARCADE.ribbon / 2).turn).toBeCloseTo(0, 5); for (const x of [ARCADE.ribbon, L / 2, L - ARCADE.ribbon]) { expect(vaultAt(L, x).y).toBeCloseTo(ARCADE.up, 5); expect(vaultAt(L, x).turn).toBeCloseTo(-1, 5); } expect(vaultAt(L, L + 0.1)).toEqual({ y: 0, turn: 1 });
+    expect(eased(1.5)).toBe(1.5); expect(eased(HIC.high) + BODY.stand).toBeLessThan(ARCADE.up); // the highest one of an ordinary hold does not go through the pavement
+  });
+  it('what stands in there is plain, is on the ceiling, and nothing stands on the strips', () => {
+    let n = 0; for (let seed = 1; seed <= 12; seed++) for (const who of ['known', 'fresh'] as const) { const street = streetOf(seed, who); for (const s of stretches(street)) for (const t of s.things) if (t.id === 'arcade') { const end = t.x + ARCADE.long; expect(end).toBeLessThan(s.door - 8); for (const o of s.things) if (o !== t && o.x + o.w > t.x && o.x < end) { n++; expect(ARCADE.made).toContain(o.id); expect(o.x).toBeGreaterThan(t.x + ARCADE.ribbon); expect(o.x + o.w).toBeLessThan(end - ARCADE.ribbon); } } }
+    expect(n).toBeGreaterThan(3);
   });
 });

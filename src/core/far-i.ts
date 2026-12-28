@@ -7,7 +7,7 @@ import type { Pace } from './pace';
 import { say, type Run, type Session } from './run';
 import { did, note } from './step';
 import { queues } from './far';
-import { BODY, COLD, GUM, MARATHON, MUSICIAN, NEON, OWL, QUEUE, SCARECROW, SIZE, STEP, TEXT, ZEBRA } from './tuning';
+import { ARCADE, BODY, COLD, GUM, MARATHON, MUSICIAN, NEON, OWL, QUEUE, SCARECROW, SIZE, STEP, TEXT, ZEBRA } from './tuning';
 
 /** The scarecrow. He comes by, and somebody lifts a hat to the other one. */
 function greeted(run: Run, s: Session, q: Live): void {
@@ -97,6 +97,12 @@ function streams(run: Run, s: Session, q: Live): void {
   if (q.running && !q.called && !q.away) { q.called = true; s.emit({ type: 'thing', id: q.id, what: 'come' }); if (!q.nth && run.touched && !run.fallen) say(run, 'note', 'seen.marathon', run.body.x + TEXT.ahead); }
   if (q.off !== undefined) q.off += STEP; else if (run.body.flying && run.body.x > q.x && !q.away) q.off = 0;
 }
+/** The arcade: he goes up, and he comes down again. In between it is his excuse, whatever stops him. */
+function upside(run: Run, s: Session, q: Live): void {
+  const d = run.body.x - q.x; if (q.away || d < 0) return;
+  if (d < ARCADE.long) { if (!q.caught) { q.caught = STEP; did(run, s, q, 'up'); } if (run.blame?.id === q.id) run.blame.t = run.t; return; }
+  if (!q.off) { q.off = 1; s.emit({ type: 'thing', id: q.id, what: 'down' }); note(run, q.id); }
+}
 /** One step of all of them. */
 export function stepFarI(run: Run, s: Session): void {
   if (run.busker) run.busker.t += STEP; stringy(run, s);
@@ -104,6 +110,7 @@ export function stepFarI(run: Run, s: Session): void {
   if (run.calmed && !run.body.calm) { if (run.calmed === 'cold') { run.thawed = 0; s.emit({ type: 'thing', id: 'cold', what: 'two' }); } run.calmed = undefined; }
   for (const q of run.live) {
     if (q.id === 'musician') fallsIn(run, s, q);
+    if (q.id === 'arcade') upside(run, s, q);
     if (q.id === 'queue') queued(run, s, q);
     if (q.id === 'neon') spells(run, s, q);
     if (q.id === 'marathon') streams(run, s, q);
@@ -117,6 +124,7 @@ export function farIView(run: Run, q: Live, x: number): Partial<ObstacleView> {
   if (q.id === 'queue') return { queue: { join: q.act, tut: q.off === undefined ? 0 : clamp(Math.min(q.off / 0.15, (QUEUE.tuts - q.off) / 0.2)), step: clamp((run.t % QUEUE.steps) / 0.8) % 1 } };
   if (q.id === 'neon' && q.caught !== undefined) { const l = lettersAt(q.beat ?? 0, q.caught) as { flick: number; drop: number }[]; return { neon: { drop: [l[0]!.drop, l[1]!.drop, l[2]!.drop], flick: [l[0]!.flick, l[1]!.flick, l[2]!.flick] } }; }
   if (q.id === 'marathon') return { nth: q.nth ?? 0, awe: q.off === undefined ? 0 : clamp(Math.min(q.off / 0.12, (MARATHON.awe - q.off) / 0.2)) };
+  if (q.id === 'arcade') return { w: ARCADE.long, at: x - q.x };
   if (q.id === 'zebra') return { kick: run.fallen?.by === 'zebra' && q.caught !== undefined ? clamp(run.fallen.t / ZEBRA.kicks) : undefined };
   if (q.id === 'musician') return { busker: { on: false, ready: q.act } };
   if (q.id === 'owl' && q.caught !== undefined) return { owl: { breath: q.caught < OWL.fills ? q.caught / OWL.fills : clamp(1 - (q.caught - OWL.fills) / 0.2), hoot: q.caught < OWL.fills ? undefined : clamp((q.caught - OWL.fills) / OWL.hoots), after: clamp((q.caught - OWL.fills - OWL.hoots) / 0.4) } };

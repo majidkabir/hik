@@ -14,7 +14,7 @@ import { steamBeat } from './far-e';
 import { STEAM, DOG, LONG, LONG_ROOM, SPRINKLER, DRONE, AGAIN, GARAGE, BAGS, BALLOONS, BODY, BOO, BOOM, DUCKLINGS, FETCH, FIRST, FRESH, FRESH_IDS, GAP, GHOST, HOUSE, KINDER, LATER, LEAN, LID, NEW, PAIR_GAP, PHRASE, PHRASES, PROOF, RARE, ROW, RUNS, SCAFFOLD, SIZE, TRICK, UNDERPASS, WASHING_HOLE, WASHING_KERB, WATER, WISH, WRONG, type Pick, CROSSING, FLOWERS, MOWER, BLINDS, BLOCK_GAPS, NEWS } from './tuning';
 import { slowsOf, windsOf } from './far-d';
 import { calmsOf, neonBeat } from './far-i';
-import { COLD, GUM, NEON, OWL } from './tuning';
+import { ARCADE, COLD, GUM, NEON, OWL } from './tuning';
 import { meet, ownHicAt, past, spread, startFoothold, type Foothold, type Meeting } from './way';
 
 export interface Stretch extends Spot {
@@ -134,6 +134,9 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   const below = (x = back): boolean => pace.tunnels.some(m => x > m - 1 && x < m + UNDERPASS.long + v()); // in there, or where an echo may still come
   /** Band I: what an owl or a cold corner does to him goes on for so many seconds. What stands there is what everybody knows, one thing at a time. */
   const quietly = (x = back): boolean => s.things.some(t => t.id in LASTS && x > t.x - 0.1 && x < t.x + LASTS[t.id]! * walkSpeed(t.x));
+  /** Band I: in the arcade, where he walks on the ceiling; and on the strips of pavement that take him up and down, where nothing stands. */
+  const vaulted = (x = back): boolean => s.things.some(t => t.id === 'arcade' && x > t.x - 1 && x < t.x + ARCADE.long);
+  const ribboned = (a: number, b: number): boolean => s.things.some(t => t.id === 'arcade' && [t.x, t.x + ARCADE.long - ARCADE.ribbon].some(from => b > from - 0.3 && a < from + ARCADE.ribbon + 0.3));
   /** And where the two come out of him at once, and for a moment after, nothing stands: what is seen from up there is not seen in time. */
   const doubled = (a: number, b: number): boolean => s.things.some(t => { const over = t.id === 'cold' ? pace.xAt(pace.timeAt(t.x) + COLD.lasts) : 0; return over > 0 && b > over + COLD.free * walkSpeed(t.x) && a < over + COLD.after * walkSpeed(t.x); });
   const laden = (x = back): boolean => pace.loads.some(([a, b]) => x > a - 1 && x < b);
@@ -152,7 +155,8 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   function* putFrom(b: Block, x: number, zone?: Zone, limit = end): Work<boolean> {
     for (let i = 0; i < (b.name ? PHRASE.tries : PROOF.tries) && x + width(b) <= limit; i++, x += PROOF.wider * v()) {
       if ((b.ids[0] === 'underpass' && !roomFor(UNDERPASS.long, x)) || (b.ids[0] === 'bags' && !roomFor(BAGS.far, x)) || (b.ids[0]! in LASTS && !roomFor(LASTS[b.ids[0]!]! * walkSpeed(x), x))) return false; // all of it, and nothing drunk in there
-      if (doubled(x, x + width(b))) continue;
+      if (doubled(x, x + width(b)) || ribboned(x, x + width(b))) continue;
+      if (b.ids[0] === 'arcade' && !roomFor(ARCADE.long, x)) return false;
       if (!(yield* put(blockAt(b, x, zone)))) continue;
       leaveAfter(b, x);
       return true;
@@ -260,7 +264,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
       const needs = width(closing, walkSpeed(end)) + walkSpeed(end) * (GAP.notice + PHRASE.settle + entryTime(closing.ids[0]!, worstOf(closing.ids[0]!, spot), walkSpeed(end)));
       if (end - needs > Math.max(back, clear)) {
         yield* walkTo(end - needs, clear);
-        if (tail !== closing.ids[0] && !below() && !laden() /* he may have come to an underpass on the way there */ && !quietly() && (yield* putFrom(closing, Math.max(clear, back + room(closing) + gapTo(enter(closing.ids[0]!)), end - width(closing, walkSpeed(end)) - GAP.last * v())))) { speak(closing); last = tail!; }
+        if (tail !== closing.ids[0] && !below() && !laden() /* he may have come to an underpass on the way there */ && !quietly() && !vaulted() && (yield* putFrom(closing, Math.max(clear, back + room(closing) + gapTo(enter(closing.ids[0]!)), end - width(closing, walkSpeed(end)) - GAP.last * v())))) { speak(closing); last = tail!; }
       }
     }
     yield* walkTo(end, clear);
@@ -284,10 +288,11 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   /** What the place is made of, as far as he can get past it where he is now. */
   function offered(ids: readonly TrickId[]): Pick[] {
     if (below()) return UNDERPASS.made.filter(id => !o.kinder?.includes(id));
+    if (vaulted()) return ARCADE.made.filter(id => !o.kinder?.includes(id)); // band I
     if (quietly()) return (s.things.some(t => t.id === 'gum' && back > t.x - 0.1 && back < t.x + GUM.lasts * v()) ? GUM : OWL).made.filter(id => !o.kinder?.includes(id)); // band I
     if (laden()) return BAGS.made.filter(id => !o.kinder?.includes(id) && (!(id in FRESH) || back >= freshFrom(id, o.known)));
     const slowest = v() * (ids.includes('lean') ? 1 - LEAN.part : 1), pool = [...poolFor(spot, ids, more), ...(ids.length || easy || scripted ? [] : fresh())].filter(p =>
-      (p !== 'underpass' || roomFor(UNDERPASS.long, back + 5)) && (p !== 'bags' || roomFor(BAGS.far, back + 5)) && (!(p in LASTS) || roomFor(LASTS[p as ObstacleId]! * v(), back + 5)) && longEnough(p) && (p !== 'hammock+ducks' || v() >= DUCKLINGS.from) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));
+      (p !== 'underpass' || roomFor(UNDERPASS.long, back + 5)) && (p !== 'bags' || roomFor(BAGS.far, back + 5)) && (p !== 'arcade' || roomFor(ARCADE.long, back + 5)) && (!(p in LASTS) || roomFor(LASTS[p as ObstacleId]! * v(), back + 5)) && longEnough(p) && (p !== 'hammock+ducks' || v() >= DUCKLINGS.from) && idsOf(p).every(id => bestWindow(id, worstOf(id, spot, v()), slowest) >= GAP.window && !(easy && LATER.notYet.includes(id) && !(id === 'washing' && o.evening?.id === 'laundry'))));
     const plain = pool.filter(p => !(ids.length || p.includes('+')) || !idsOf(p).some(id => o.kinder?.includes(id)) || firstTime(p)); // what has to stand alone does not come with a trick, or with something else
     if (plain.length && (ids.length || new Set(plain).size > 1)) return plain;
     return easy && new Set(pool).size < 2 ? [...pool, ...LATER.instead] : pool;
@@ -298,7 +303,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   }
   /** May the street say this here? */
   function sayable(name: string): boolean {
-    if (below() || laden() || quietly()) return false;
+    if (below() || laden() || quietly() || vaulted()) return false;
     const p = PHRASES[name]!, favourite = o.evening?.phrase === name;
     return !!o.later && !easy && (p.places.includes(spot.place) || favourite) && !(p.late && back < (p.late === true ? PHRASE.late : p.late)) && !(p.firstNight && spot.night > 1) && !(p.fast && v() < DUCKLINGS.from)
       && p.ids.every(id => !(id in FRESH) || back >= freshFrom(id, o.known)) && p.ids[0] !== tail && !o.said?.slice(-PHRASE.apart).includes(name) && p.ids.every(id => !o.kinder?.includes(id) && bestWindow(id, worstOf(id, spot, v()), v()) >= GAP.window);
@@ -316,7 +321,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     if (due && introduced < NEW.running && !follows(last, firstOf(due))) { introduced++; return firstOf(due); }
     const owed = introduced >= NEW.running; introduced = 0;
     if (horse && tail !== 'crossout' && offered(ids).includes('crossout')) { horse = false; return 'crossout'; }
-    if (below() || laden() || quietly()) return pickOther(ids);
+    if (below() || laden() || quietly() || vaulted()) return pickOther(ids);
     if (!rowed && back > ROW.from && tail !== rowId && r() < (o.evening?.phrase === 'row' ? 1 : ROW.chance)) { rowed = true; return 'row'; }
     const favourite = o.evening?.phrase;
     if (favourite && favourite in PHRASES && !easy && tail !== PHRASES[favourite]!.ids[0] && r() < PHRASE.favourite) return phraseOf(favourite);

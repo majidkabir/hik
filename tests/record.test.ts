@@ -7,7 +7,7 @@ import { boastSpot, POST } from '../src/art/boast';
 import { settle, settled } from '../src/art/ring';
 import { culpritOf, ringOf } from '../src/art/ring';
 import type { Cam } from '../src/art/ground';
-import { SIZE, WEDDING } from '../src/core/tuning';
+import { SIZE, SOFT, WEDDING } from '../src/core/tuning';
 import { layout, learnPersian } from '../src/art/lettering';
 import { drawRecord, RECORD_SIZE, scenesFor, sceneOf, signature, WHERE } from '../src/art/record';
 import type { Ctx } from '../src/art/pen';
@@ -109,7 +109,7 @@ describe('the button after a fall', () => {
   });
   const SCREENS = [[320, 568], [360, 640], [390, 844], [430, 932], [820, 1180]] as const;
   it('leaves the red ring free, and what is in it, whatever it was, on every screen, with and without her list', () => {
-    for (const by of Object.keys(SIZE) as (keyof typeof SIZE)[]) for (const off of [-0.2, 0.3, 0.7]) for (const streetW of [5.8, 6.8]) for (const list of [true, false]) {
+    for (const by of (Object.keys(SIZE) as (keyof typeof SIZE)[]).filter(id => !SOFT.includes(id)) /* what he never bumps into never ends a walk */) for (const off of [-0.2, 0.3, 0.7]) for (const streetW of [5.8, 6.8]) for (const list of [true, false]) {
       const x = 90, v = { t: 9, camX: x - 0.14 * streetW, streetW, tonight: undefined, wishes: list ? [{ id: 'lid' }] : undefined, hik: { x, y: 0, fall: { kind: 'trip', t: 2, by } }, obstacles: [{ id: by, x: x + off - (by === 'wedding' ? WEDDING.cake.at : 0) /* it is the cake at its end that he runs into */, ...SIZE[by], ...(by === 'drone' ? { w: 0.8 } : {}) /* the picture of it: its size is how far it goes with him */ }] } as unknown as GameView;
       for (const [w, h] of SCREENS) for (const fresh of [false, true]) {
         const ground = Math.round(h * 0.715), at = boastSpot(v, { w, h }, ground, 397, fresh)!, q = ringOf(culpritOf(v)!, { w, h, ground, ppm: w / streetW, camX: v.camX } as Cam, 0.14 * w), what = `${by} ${off} ${streetW} ${w} ${fresh} ${list} ${JSON.stringify(at)}`;

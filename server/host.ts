@@ -17,9 +17,9 @@ export interface Answer { data: unknown; level: Level }
 export interface Thing { ask(what: string, data: unknown, requests: number): Promise<Answer>; ring(): Promise<void> }
 /** From the environment. */
 export interface Settings {
-  /** What the plan allows in a day; 0: no end. On the free plan each is 100,000. */
+  /** What this server may use up in a day; 0: no end. The free plan gives the whole account 100,000 of each, and half of that belongs to its other Workers. */
   requests: number; objects: number; rows: number;
   replays: number;                  // objects that walk walks again
   slice: number;                    // steps in one go; less if the place does not allow so much
 }
-export const SETTINGS: Settings = { requests: 100_000, objects: 100_000, rows: 100_000, replays: 4, slice: 60_000 };
+export const SETTINGS: Settings = { requests: 50_000, objects: 50_000, rows: 50_000, replays: 4, slice: 60_000 };

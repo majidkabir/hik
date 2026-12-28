@@ -79,10 +79,10 @@ export interface SharedOptions {
  * The game for tonight's street, for the app: a Game like any other (session.ts needs not know), but every go is on the same street, and every touch is written down in steps.
  * What happens between two steps is no part of a walk: pauses, a turned screen, a lost finger (which is a finger that goes up) and the app in the background leave nothing on the tape but their touches.
  */
-export function createShared(night: number, o: SharedOptions = {}): SharedGame {
+export function createShared(tonight: number | (() => number), o: SharedOptions = {}): SharedGame {
   let game!: Game, walk!: Walk & { steps: number; ending?: Ending }, touch!: (down: boolean) => void, finger = false, eager = false, rest: GameEvent[] = [];
   function begin(): void {
-    const bytes: number[] = [], at: Place = { ...START }; let sent = 0;
+    const bytes: number[] = [], at: Place = { ...START }, night = typeof tonight === 'number' ? tonight : tonight(); let sent = 0; // asked for each go: at noon the street changes, but not under his feet
     game = openStreet(night, o.letters); eager = false;
     walk = { night, rules: RULES, steps: 0, get touches() { return toText(bytes); }, piece() { const text = toText(bytes.slice(sent)); sent = bytes.length; return text; } };
     touch = down => { const t = { step: walk.steps, down }; put(bytes, at, t); apply(game, t); };
@@ -155,3 +155,16 @@ export function startRerun(night: number, rules: number, touches: string | Uint8
 /** Walks a walk again, all of it. `touches`: the tape, as text or as bytes. */
 export const rerun = (night: number, rules: number, touches: string | Uint8Array, steps: number, open?: (night: number) => Game): Rerun => startRerun(night, rules, touches, steps, open).go(Infinity)!;
 const NONE: readonly Touch[] = [];
+
+/** The end of somebody's walk, to look at: his own touches, played by the game itself. It has to be walked from the beginning; `work` does so, a little at a time, until `ready`. */
+export interface Show { readonly ready: boolean; /** 0..1 */ readonly done: number; work(most?: number): void; step(): void; view(part?: number): GameView; drainEvents(): GameEvent[]; /** He lies there. The rest is his sleep. */ readonly over: boolean }
+export function createShow({ night, touches, steps }: { night: number; touches: string; steps: number }, seconds = 10): Show | undefined {
+  const bytes = toBytes(touches), list = bytes && read(bytes); if (!list || steps > LONGEST) return undefined;
+  const game = openStreet(night), from = Math.max(0, steps - Math.round(seconds / STEP)); let step = 0, i = 0;
+  const go = (): void => { while (i < list.length && list[i]!.step === step) apply(game, list[i++]!); game.step(); step++; };
+  return {
+    get ready() { return step >= from; }, get done() { return from ? Math.min(1, step / from) : 1; }, get over() { return !!game.run.fallen; },
+    work(most = 600) { for (let n = 0; n < most && step < from && !game.run.fallen; n++) { go(); game.drainEvents(); } if (game.run.fallen) step = Math.max(step, from); }, // of a walk that is none there is nothing more to see
+    step() { if (step >= from) go(); }, view: part => ({ ...game.view(part), after: undefined }), drainEvents: () => game.drainEvents(),
+  };
+}

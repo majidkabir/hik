@@ -13,15 +13,17 @@ function app(t: Town, store = shelf()): { board: Board; done: Outcome[]; store: 
   const done: Outcome[] = [], board = createBoard({ address: 'http://board', now: () => t.clock.now, store, wait: (ms, then) => { if (ms < 9000) setTimeout(() => { t.wait(ms / 1000); then(); }, 0); }, fetch: ((u: string, i?: RequestInit) => { const { signal: _, ...rest } = i ?? {}; return t.server.fetch(new Request(u, rest as RequestInit)); }) as never });
   return { board, done, store };
 }
-async function walk(t: Town, g: SharedGame, seed: number, stop: number): Promise<number> {
-  const bot = createBot(g, PRACTISED, seed); await calm(); while (!g.walk.ending) { if (g.walk.steps < stop) bot.play(); else if (g.run.finger) g.release(); g.step(); g.drainEvents(); t.clock.now += 1000 / 120; } await calm(300); return g.walk.ending.metres;
+/** Walks until he falls, and until it is said what became of it. */
+async function walk(t: Town, a: { done: Outcome[] }, g: SharedGame, seed: number, stop: number): Promise<number> {
+  const said = a.done.length;
+  const bot = createBot(g, PRACTISED, seed); await calm(); while (!g.walk.ending) { if (g.walk.steps < stop) bot.play(); else if (g.run.finger) g.release(); g.step(); g.drainEvents(); t.clock.now += 1000 / 120; } for (let i = 0; i < 400 && a.done.length === said; i++) await calm(25); expect(a.done.length).toBe(said + 1); await calm(); return g.walk.ending.metres;
 }
 const lists = async (t: Town): Promise<Record<string, List>> => { t.wait(16); await t.server.ring(); t.wait(16); const of = async (w: string): Promise<List> => await look(t, `/v1/list/${w}`) as unknown as List; return { tonight: await of(`tonight/${RULES}`), week: await of('week'), ever: await of('ever') }; };
 
 describe('a walk is on all three lists at once', () => {
   it('the first person of the night, and every better walk after that', async () => {
     const t = town(), a = app(t), g = a.board.play(o => a.done.push(o)); let best = 0;
-    for (let i = 1; i < 5; i++) { best = Math.max(best, await walk(t, g, i, 1500 * i)); const l = await lists(t); for (const w of ['tonight', 'week', 'ever']) { expect(l[w]!.out, w).toBe(1); expect(l[w]!.top[0]!.metres, w).toBeCloseTo(best, 1); expect(l[w]!.top[0]!.by, w).toBe(l.tonight!.top[0]!.by); } t.wait(20); g.restart(); }
+    for (let i = 1; i < 5; i++) { best = Math.max(best, await walk(t, a, g, i, 1500 * i)); const l = await lists(t); for (const w of ['tonight', 'week', 'ever']) { expect(l[w]!.out, w).toBe(1); expect(l[w]!.top[0]!.metres, w).toBeCloseTo(best, 1); expect(l[w]!.top[0]!.by, w).toBe(l.tonight!.top[0]!.by); } t.wait(20); g.restart(); }
   });
   it('the week adds up the nights, and says how he fell last', async () => {
     const t = town(), a = await phone(t), one = aWalk(3), two = aWalk(5, { night: NIGHT + 1 }); await a.walk(one); await lists(t); t.clock.now = nightBegins(NIGHT + 1) + 1000; await a.walk(two); const l = await lists(t);
@@ -34,15 +36,15 @@ describe('a walk is on all three lists at once', () => {
 });
 describe('one person is one person', () => {
   it('another name: on every list the new one, and nobody twice', async () => {
-    const t = town(), a = app(t), g = a.board.play(o => a.done.push(o)); await walk(t, g, 1, 2000);
-    for (let i = 0; i < 3; i++) { for (let k = 0; k < 3; k++) await a.board.rename(); await calm(400); const l = await lists(t), name = await a.board.name(); for (const w of ['tonight', 'week', 'ever']) { expect(l[w]!.out, w).toBe(1); expect(l[w]!.top[0]!.name, w).toEqual(name); } await a.board.list('tonight'); expect(a.board.sleepers()).toEqual([]); }
+    const t = town(), a = app(t), g = a.board.play(o => a.done.push(o)); await walk(t, a, g, 1, 2000);
+    for (let i = 0; i < 3; i++) { for (let k = 0; k < 3; k++) await a.board.rename(); await calm(1200); const l = await lists(t), name = await a.board.name(); for (const w of ['tonight', 'week', 'ever']) { expect(l[w]!.out, w).toBe(1); expect(l[w]!.top[0]!.name, w).toEqual(name); } await a.board.list('tonight'); expect(a.board.sleepers()).toEqual([]); }
   });
   it('another name on a night when he has not walked yet: the week and for ever know it too', async () => {
-    const t = town(), a = app(t), g = a.board.play(o => a.done.push(o)); await walk(t, g, 1, 2000); await lists(t); t.clock.now = nightBegins(NIGHT + 1) + 1000; await a.board.rename(); await calm(400); const l = await lists(t), name = await a.board.name();
+    const t = town(), a = app(t), g = a.board.play(o => a.done.push(o)); await walk(t, a, g, 1, 2000); await lists(t); t.clock.now = nightBegins(NIGHT + 1) + 1000; await a.board.rename(); await calm(1200); const l = await lists(t), name = await a.board.name();
     expect(l.tonight!.out).toBe(0); for (const w of ['week', 'ever']) { expect(l[w]!.out).toBe(1); expect(l[w]!.top[0]!.name).toEqual(name); }
   });
   it('the app is opened again, others have passed him: he does not meet himself', async () => {
-    const t = town(), a = app(t), g = a.board.play(o => a.done.push(o)); await walk(t, g, 1, 2000); const b = await phone(t, '192.0.2.9'); await b.walk(aWalk(4)); t.wait(20);
+    const t = town(), a = app(t), g = a.board.play(o => a.done.push(o)); await walk(t, a, g, 1, 2000); const b = await phone(t, '192.0.2.9'); await b.walk(aWalk(4)); t.wait(20);
     const again = app(t, a.store); await again.board.list('tonight'); expect(again.board.id).toBeTruthy(); expect(again.board.sleepers()).toHaveLength(1); expect(again.board.sleepers()[0]!.id).not.toBe(again.board.id);
   });
 });

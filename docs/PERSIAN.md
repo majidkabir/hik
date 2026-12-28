@@ -211,3 +211,13 @@ Where he sat down last time, and the best of this sitting. Keys `lastLine`, `sit
 
 
 **«این دور», not «این نشست».** The line for the best walk since the app was opened is «رکورد این دور»: نشست is a meeting with minutes, دور is a round of a game.
+
+## Tonight's street
+
+`src/content/sleepers.ts`. کوچه‌ی امشب، این هفته، تا حالا. No Iranian has read any of it.
+
+- **Names** are a thing and how it is, joined by nothing: عموی یه نفر با یه لنگه کفش. The second half always begins with a preposition or is an adverb, so there is no ezafe between them that would have to be written.
+- **Left out on purpose:** در پشتی (at the beginning of a line it reads as "in"), زیر پتو (with somebody's aunt), کلاه عوضی, شست پا, یه دسته (a mourning procession), بربری without نون, دم رفتن (about to die), کوتوله.
+- الکی is the word for made-up, for the name and for the number: یه اسم الکی, یه شماره‌ی الکی.
+- Passing somebody is از … جلو زدی, never رد شدی.
+- **Unsure:** نفر ۴۶ شدی for a place; دوقلوی سوم and ماه زاپاس as names; آینده‌ش روشنه for the last one at the gate.

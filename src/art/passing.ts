@@ -1,7 +1,7 @@
 // Tonight's street while he walks it: the others lie where they fell (docs/BOARD.md). On the pavement, below the line that he walks on, where his own chalk lies too: nothing there has ever been in his way.
 // Small, and in one grey-blue, so that at no glance they are a thing to jump over. Never more than three in the picture: src/app/tonight.ts chooses.
 import type { GameView } from '../contract';
-import { picture } from './asleep';
+import { picture, sceneOf } from './asleep';
 import { type Cam, pens, sx } from './ground';
 import { drawText, fromRight, layout, script, unturn } from './lettering';
 import { canvas, type Ctx, type Pen, poly, Shelf } from './pen';
@@ -11,9 +11,10 @@ const SMALL = 0.72, LOW = 0.86; // of the size he has; metres below the line
 const tags = new Shelf<{ c: HTMLCanvasElement; w: number; h: number }>(1.5e6);
 export const clearTags = (): void => tags.clear();
 export function passing(ctx: Ctx, p: Pen, c: Cam, v: GameView, gy: (x: number) => number): void {
-  const k = c.ref / 100 * SMALL, z = c.ppm / c.ref; // drawn once, for the closest view
-  for (const o of v.others!) {
-    const X = sx(c, o.x), low = Math.min(LOW * c.ppm, (c.h - c.ground) * 0.34), stir = o.since !== undefined && o.since > 0.25 && o.since < 1.6, q = picture(o.by, 0, stir, o.key, k * c.dpr, 'pale'), y = gy(o.x) + low; if (X + (q.x + q.w) * k * z < -10 || X + q.x * k * z > c.w + 10) continue;
+  const k = c.ref / 100 * SMALL, z0 = c.ppm / c.ref; // drawn once, for the closest view
+  for (const o of v.others!) { // nobody's hat comes above the line: whoever stands too tall is drawn smaller, and whoever is up on something has been taken down and laid beside it
+    const tall = sceneOf(o.by).t, by = tall > 175 ? 'kerb' : o.by, z = z0 * Math.min(1, 116 / sceneOf(by).t);
+    const X = sx(c, o.x), low = Math.min(LOW * c.ppm, (c.h - c.ground) * 0.34), stir = o.since !== undefined && o.since > 0.25 && o.since < 1.6, q = picture(by, 0, stir, o.key, k * c.dpr, 'pale'), y = gy(o.x) + low; if (X + (q.x + q.w) * k * z < -10 || X + q.x * k * z > c.w + 10) continue;
     const br = c.calm ? 0 : Math.sin(v.t * 1.5 + o.key) * 0.012, hop = stir && !c.calm ? Math.sin(Math.min(1, (o.since! - 0.25) / 0.2) * Math.PI) * 5 : 0;
     ctx.save(); ctx.globalAlpha = pens.ink === INK ? 0.8 : 0.5; ctx.translate(X, y - hop); ctx.scale(k * z, k * z * (1 + br)); ctx.drawImage(q.c, q.x, q.y, q.w, q.h);
     if (!stir) for (const i of [0, 1]) { const f = c.calm ? 0.35 + 0.3 * i : (v.t * 0.35 + i * 0.5 + o.key * 0.13) % 1; ctx.globalAlpha = 0.7 * Math.min(1, 4 * f, 3 * (1 - f)); drawText(ctx, 'z', q.z[0] + f * 22, q.z[1] - f * 40, (24 + 14 * f) * (script.lang === 'fa' ? 0.72 : 1), { weight: 0.17, color: '#6f7fa6', seed: i }); }

@@ -82,6 +82,15 @@ Version 1.3. The eye is on him and on the right edge, so nothing that matters is
 - Look at it with `?end=homing@0.6`, `lock@2`, `in@1`, `dark@5`, `hic@1`, `out@2` (with `&strip=`), `?ready=5`, `?climb=3`, `?mem=mats,sign`, `?mem=cushion@bin`, `?list=lid!,milk,near*`, `?wish=closer`, `?carry=milk`, `?pick=pate@2@3.3`.
 - `hik.ts`, `house.ts`, `home.ts`, `juice.ts` and `wishes.ts` import each other: use nothing from another file outside a function, or the game does not start.
 
+## Tonight's street (`asleep.ts`, `street.ts`, `passing.ts`, `signs.ts`; `src/app/street.ts`, `tonight.ts`, `along.ts`, `others.ts`)
+- **There is no table.** The board is painted with the street of the game (a view with `nobody` in it), and everybody sleeps in what felled him: `SCENES` in `asleep.ts` has the ones worth a drawing of their own, `plain()` the rest. Each is a picture made once in two poses; what moves is moved. The caller's row, blanket and ring are never part of it.
+- **Three streets.** Tonight: the evening `moon`, and the night eats the moon from one side until there is another street. The week: `laundry`; whoever is on it is on the line, in the basket or in the pile, because those metres are of several walks and he fell over nothing; his own week is seven socks. Ever: dawn, and statues of how they fell, on stones that get taller.
+- `along.ts` lays them out: order, never metres. Two rows where the pavement is deep enough, tall ones always behind, an empty stretch is one step long and has a lamp, and a crowd too big to draw is hats over the wall.
+- **Nobody out, or no answer:** Preben has his hammock back, and is pleased.
+- **While he walks** the others are grey-blue, on the pavement below the line, and never come above it: nothing there has ever been in his way. At most three in a picture. The slip in the corner under the button announces one at a time and gets a tick; the furthest of tonight is the finishing line of a record, his own best of tonight the thin stroke.
+- After a fall the card hangs from the far side of the street, above the ring. Red letters and paper only for a first time, a bed, and the first place.
+- Look at it: `?board=47` (so many made-up people; `0`, `1`, `3`, `5000`), `&mood=away` or `tired`, `&crowd=3785` (another crowd); `PORT=5471 python3 tools/asleep-sheet.py out.png "by=all&cols=11"` (`stir=1`, `cover=1`, `ink=pale`, `ink=bronze`).
+
 ## Places
 | | Hand | Sky | Pavement | Loud | Lines |
 |---|---|---|---|---|---|

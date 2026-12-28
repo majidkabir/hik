@@ -22,7 +22,7 @@ jobs:
   # Everything that can fail without a Mac fails here, on a cheap machine.
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - name: Check secrets
         env:

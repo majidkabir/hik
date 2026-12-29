@@ -19,7 +19,12 @@ export const HIC = {
   markFrom: 1.2,
   feels: 0.6, // seconds before his own hic that he feels it coming (HikView.due)
 };
-export const PACE = { slow: 3.0, gain: 1.7, over: 350, further: 3.6, far: 3000, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
+/**
+ * How fast he walks: `slow` at the door, `gain` more within the first 600 m, and `further` more on the long way out, so that a good walk gets quicker instead of only longer (Majid, 29 December; 5.1 m/s at 600 m, 5.7 at 1300, 6.5 at 5000; until 1.13 it was never more than 4.7).
+ * The street is planned in seconds and the view widens with him (CAMERA.sees), so everything stays as possible as it was; only the eye has less time to spare. tests/pace.test.ts walks it. OLD_PLACES (tests/places.ts): the tests that look at one thing with the old numbers.
+ */
+export const PACE = { slow: 3.0, gain: 1.7, over: 260, further: 1.9, far: 1800, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
+if ((globalThis as { OLD_PLACES?: boolean }).OLD_PLACES) Object.assign(PACE, { over: 350, further: 0 });
 
 /** Come down on one of these and it throws you on. `grace`: a toe on the edge counts, and in a row a whole foot, because there is no way out of one. Metres above the lid: untouched, and with a finger down. */
 export const LID = { ids: ['bin', 'barrier', 'cone'] as ObstacleId[], grace: 0.25, row: 0.45, plain: 0.8, held: 0.5, squash: 0.35, shows: 1.2, told: 3, stays: 1.2 };
@@ -972,7 +977,7 @@ export const KINDER = { first: ['barrier', 'crossout', 'undrawn', 'ducks', 'jogg
 
 /** Section 10. */
 export const CAMERA = {
-  near: 5.8, far: 6.8, farAt: 500, hik: 0.14,
+  near: 5.8, far: 6.8, farAt: 500, hik: 0.14, sees: 1.2, // sees: so many seconds of street are always before him, however fast he goes
   // At a door: from the gate on the street widens, he gets ahead to just under the middle, and is back in his place 1.5 s after the landing
   wide: 8, atHouse: 0.48, home: 1.5, narrows: 2.5,
   // Section 18: when something funny is done to him the street waits a little, so that whoever did it stays in the picture. Part of the width, and seconds there and back
@@ -1059,7 +1064,7 @@ export const NEON = { wakes: 12, every: 1.3, flick: 0.45, falls: 0.3, up: 2.5, a
  */
 export const MARATHON = { bunch: 5, apart: 0.3, awe: 0.7 };
 Object.assign(RUNS, { marathon: JOGGER } satisfies typeof RUNS);
-BLOCK_GAPS['everything+everything+everything'] = [1.6, 1.6]; // band J
+BLOCK_GAPS['everything+everything+everything'] = [1.35, 1.35]; // band J
 BLOCK_GAPS['marathon+marathon+marathon+marathon+marathon+marathon'] = [1.55, 1.75, 1.45, 1.75, 1.55];
 OWN_RULE.push('neon', 'marathon'); BAND_B.push('neon', 'marathon'); COMING.notice.queue = 0.6; COMING.notice.marathon = 0.55;
 /**

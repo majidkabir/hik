@@ -1,11 +1,11 @@
 // How much street is on the screen, and where Hik stands in it. At his house the street widens, and he gets a little ahead, so that we see her.
-import { clamp, lerp, smooth } from './physics';
+import { clamp, lerp, smooth, walkSpeed } from './physics';
 import type { Run, Visit } from './run';
 import { CAMERA, HOUSE } from './tuning';
 import { doormatOf } from './visit';
 
 /** Between two doors. */
-export const streetWidth = (x: number): number => lerp(CAMERA.near, CAMERA.far, clamp(x / CAMERA.farAt));
+export const streetWidth = (x: number): number => Math.max(lerp(CAMERA.near, CAMERA.far, clamp(x / CAMERA.farAt)), walkSpeed(x) * CAMERA.sees / (1 - CAMERA.hik));
 
 /** World x at the left edge, and how many metres can be seen. */
 export function camera(run: Run): { left: number; width: number } {

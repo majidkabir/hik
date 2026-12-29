@@ -20,10 +20,10 @@ export const HIC = {
   feels: 0.6, // seconds before his own hic that he feels it coming (HikView.due)
 };
 /**
- * How fast he walks: `slow` at the door, `gain` more within the first 600 m, and `further` more on the long way out, so that a good walk gets quicker instead of only longer (Majid, 29 December; 5.1 m/s at 600 m, 5.7 at 1300, 6.5 at 5000; until 1.13 it was never more than 4.7).
+ * How fast he walks: `slow` at the door, `gain` more within the first 600 m, and `further` more on the long way out, so that a good walk gets quicker instead of only longer (Majid, 29 December; 5.2 m/s at 600 m, 5.8 at 1300, 6.7 at 5000; until 1.13 it was never more than 4.7).
  * The street is planned in seconds and the view widens with him (CAMERA.sees), so everything stays as possible as it was; only the eye has less time to spare. tests/pace.test.ts walks it. OLD_PLACES (tests/places.ts): the tests that look at one thing with the old numbers.
  */
-export const PACE = { slow: 3.0, gain: 1.7, over: 260, further: 1.9, far: 1800, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
+export const PACE = { slow: 3.0, gain: 1.7, over: 260, further: 2.1, far: 1800, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
 if ((globalThis as { OLD_PLACES?: boolean }).OLD_PLACES) Object.assign(PACE, { over: 350, further: 0 });
 
 /** Come down on one of these and it throws you on. `grace`: a toe on the edge counts, and in a row a whole foot, because there is no way out of one. Metres above the lid: untouched, and with a finger down. */
@@ -50,7 +50,7 @@ export const PHRASES: Record<string, Phrase> = {
   strike: { ids: ['skateboard', 'bin', 'bin'], gaps: [0.95, 0.95], places: [1, 2, 4], hard: 3 }, // version 1.4: a board, and what it is for. On foot it is a hop and two bins
   shopping: { ids: ['trolley', 'lamp', 'lamp'], gaps: [0.9, 0.12], places: [1, 2, 4], hard: 3 }, // band B: a trolley, and what it is for. On foot it is a hop and two lamp posts to duck under
 };
-export const PHRASE = { chance: 0.55, favourite: 0.5, breath: 0.2, late: 140, apart: 2, tries: 4, settle: 0.6 };
+export const PHRASE = { chance: 0.55, favourite: 0.5, breath: 0.2, late: 140, apart: 2, tries: 4, settle: 0.6, harder: { from: 600, over: 900, most: 0.8 } }; // harder: from there on two sentences come to mind, and more and more often it is the harder one that is said
 export const HATS = 3;
 /** Room for two: from above he can come down in Preben's hammock. It swings once and throws him on. Metres above the pavement, and above the bed. */
 export const HAMMOCK = { from: 1.5, least: 1.8, y: 1.27, middle: 0.44, time: 0.5, settles: 0.12, throws: 2.2 };
@@ -904,6 +904,7 @@ export const GAP = {
   notice: 0.05, spread: 0.15, slack: 0.38, slackOver: 220, early: 0.75, earlyOver: 30, // the first 60 m are kind
   rising: [[0.25, 1.05], [0.6, 0.85], [1, 0.7]] as const, // and so is the first part after a door: how far, and times the slack
   floor: 0.7, // the tightest there is, just before a door. What stands there has been proved like everything else
+  tighter: { part: 0.2, from: 500, over: 900, floor: 0.6 }, // and from `from` metres on it all gets tighter, by up to this part, and `floor` is the tightest far out. Majid at 1229 m, 29 December: "not hard, can be a little harder"
   window: 0.16, spare: 0.1, coneSpare: 0.2, coneAgain: 0.15, // a cone after a cone: he is thinking of cones already
  
   hangExit: 0.1, hangSpare: 0.25, hangEntry: 0.3,
@@ -912,6 +913,7 @@ export const GAP = {
  
   room: 6, // metres left free in front of a been-here, so that it can begin on time; and how early a pick-up may come
 };
+if ((globalThis as { OLD_PLACES?: boolean }).OLD_PLACES) { Object.assign(GAP.tighter, { part: 0, floor: GAP.floor }); Object.assign(PHRASE.harder, { most: 0 }); }
 /** The generator tests itself: a way through with every release this far from failing, else a longer gap. */
 export const PROOF = { margin: 0.05, wider: 0.3, tries: 12, settle: 0.1 };
 

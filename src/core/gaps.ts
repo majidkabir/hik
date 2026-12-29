@@ -67,7 +67,8 @@ export function entryTime(id: ObstacleId, s: Size, v: number, after?: ObstacleId
 /** `part`: how far it is from one door to the next. The street fills up on the way. */
 export function slackAt(x: number, part = 0.25): number {
   const d = Math.max(0, x), slack = 1 + GAP.slack * exp(-d / GAP.slackOver) + GAP.early * exp(-d / GAP.earlyOver);
-  return Math.max(GAP.floor, slack * (GAP.rising.find(([to]) => part <= to) ?? GAP.rising[2])[1]);
+  const { part: less, from, over, floor } = GAP.tighter, late = 1 - exp(-Math.max(0, d - from) / over);
+  return Math.max(GAP.floor + (floor - GAP.floor) * late, (1 - less * late) * slack * (GAP.rising.find(([to]) => part <= to) ?? GAP.rising[2])[1]);
 }
 /** Seconds between first knowing about a thing and the last moment to touch. */
 export function timeToDecide(id: ObstacleId, s: Size, x: number, v: number): number {

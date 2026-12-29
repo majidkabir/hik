@@ -356,7 +356,9 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
     const list = Object.keys(PHRASES).filter(sayable);
     if (!list.length || (!owed && r() > PHRASE.chance)) return pickOther(ids);
     const times = (name: string): number => o.said?.filter(n => n === name).length ?? 0, least = Math.min(...list.map(times));
-    const b = phraseOf(pickOne(r, spot.night > 1 ? list.filter(n => times(n) === least) : list)); // version 1.5: after the first night, where there is less room for them, one that has been said least on this street
+    const said = spot.night > 1 ? list.filter(n => times(n) === least) : list, { from, over, most } = PHRASE.harder; let name = pickOne(r, said);
+    if (most && back > from) { const other = pickOne(r, said); if (r() < Math.min(most, (back - from) / over) && PHRASES[other]!.hard > PHRASES[name]!.hard) name = other; }
+    const b = phraseOf(name); // version 1.5: after the first night, where there is less room for them, one that has been said least on this street
     speak(b);
     return b;
   }

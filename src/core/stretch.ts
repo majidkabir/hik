@@ -326,7 +326,7 @@ export function* buildStretch(spot: Spot, start: number, r: Random, o: StretchOp
   }
   function pickOther(ids: TrickId[]): Pick {
     const pool = offered(ids), other = pool.filter(p => !follows(last, p));
-    const lately = other.filter(p => idsOf(p).some(id => id in FRESH)); if (lately.length && r() < NEW.chosen) return pickOne(r, lately); // version 1.12: twelve things make every street, and ninety have to share the rest
+    const lately = other.filter(p => idsOf(p).some(id => id in FRESH)); if (NEW.chosen && lately.length && r() < NEW.chosen) return pickOne(r, lately); // version 1.12: twelve things make every street, and ninety have to share the rest
     return pickOne(r, other.length ? other : pool);
   }
   /** May the street say this here? */

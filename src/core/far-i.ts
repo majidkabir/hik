@@ -1,4 +1,5 @@
 // Band I (4000 to 4950 m, things-100.md 81 to 90): what the things there do to him, for the walk (step.ts) and, where it matters for the x and the o, for the copy of him that looks ahead (marks.ts).
+import { sin, square } from './exact';
 import type { ObstacleView } from '../contract';
 import type { Body } from './body';
 import type { Live } from './live';
@@ -28,7 +29,7 @@ const buskerAt = (run: Run, x: number): number => { const { t, x: from } = run.b
 /** He walks behind him. */
 export function buskerView(run: Run, x: number): ObstacleView[] {
   const p = run.busker; if (!p) return [];
-  return [{ key: 8e8, id: 'musician', x: buskerAt(run, x), w: 0.9, lo: 0, hi: 1.85, t: p.t, act: 0, busker: { on: true, ready: 1, beat: run.stride / Math.PI, glad: run.body.sinceHic < MUSICIAN.glad ? Math.sin(Math.PI * run.body.sinceHic / MUSICIAN.glad) : 0, stop: p.stop === undefined ? 0 : clamp(p.stop / MUSICIAN.stops) } }];
+  return [{ key: 8e8, id: 'musician', x: buskerAt(run, x), w: 0.9, lo: 0, hi: 1.85, t: p.t, act: 0, busker: { on: true, ready: 1, beat: run.stride / Math.PI, glad: run.body.sinceHic < MUSICIAN.glad ? sin(Math.PI * run.body.sinceHic / MUSICIAN.glad) : 0, stop: p.stop === undefined ? 0 : clamp(p.stop / MUSICIAN.stops) } }];
 }
 /** The owl: it fills up when he is so near, and hoots; and the cold corner: he is at it. Is this the step in which the calm begins? The walk and the copy of him that looks ahead both ask here. */
 export function calms(q: Live, b: Body): boolean {
@@ -78,7 +79,7 @@ function queued(run: Run, s: Session, q: Live): void {
 }
 /** The neon sign, so long after its round began: for each letter how far it flickers and how far it has fallen, 0..1, and how high its foot is. */
 export function lettersAt(beat: number, since: number): { flick: number; drop: number; y: number }[] {
-  return NEON.at.map((_, i) => { const u = since - beat - i * NEON.every + NEON.falls, drop = clamp(u / NEON.falls); return { flick: u < 0 ? clamp(1 + u / NEON.flick) : 0, drop, y: NEON.up * (1 - drop ** 2) }; });
+  return NEON.at.map((_, i) => { const u = since - beat - i * NEON.every + NEON.falls, drop = clamp(u / NEON.falls); return { flick: u < 0 ? clamp(1 + u / NEON.flick) : 0, drop, y: NEON.up * (1 - square(drop)) }; });
 }
 /** Is somebody in a letter that is coming down, or is down? x: the middle of him, metres from the front of the sign; y: his feet; tall. Then: how high its foot is. */
 export function letterHits(beat: number, since: number, x: number, y: number, tall: number): number | undefined {

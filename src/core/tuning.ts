@@ -251,7 +251,8 @@ export const BLOCK_GAPS: Partial<Record<Pick, number[]>> = { 'band+band+band': [
  * None of them stands where the world is drunk, or in the easy stretch that a walk begins with.
  */
 export interface Fresh { from: number; first: Pick; cones?: Pick; then?: Pick[] }
-export const NEW = { sooner: 60, never: 110, chosen: 0.55, cones: 3 as PlaceId, most: 8, running: 3, blames: 3, named: 0.4 }; // most: so many of those that he knows are on offer at a time, those first that have stood least on this street. running: so many first meetings come one after the other, and then the street says a sentence. blames: seconds after one of them did something to him in which a fall is its fault
+/** chosen: how often something new is taken when both are there. */
+export const NEW = { sooner: 200, never: 300, chosen: 0, cones: 3 as PlaceId, most: 5, running: 3, blames: 3, named: 0.4 }; // most: so many of those that he knows are on offer at a time, those first that have stood least on this street. running: so many first meetings come one after the other, and then the street says a sentence. blames: seconds after one of them did something to him in which a fall is its fault
 export const FRESH: Partial<Record<ObstacleId, Fresh>> = {
   cat: { from: 550, first: 'cat+bin', cones: 'cat+cone' },
   sprinkler: { from: 650, first: 'sprinkler' },
@@ -541,9 +542,15 @@ export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
   film: { from: 3990, first: 'film' },
 };
 Object.assign(FRESH, BAND_H);
-/** Version 1.12: the distances above are the order in which they come. Most people walk 100 to 600 m, so that is where they are met: the first at 120 m, more than half of them before 600, and the last at 1440, for those who are out for long. */
+/**
+ * Version 1.12: the distances above are the order in which they come. Most people walk 100 to 600 m, so that is where they are met: the first at 120 m, more than half of them before 600, and the last at 1440, for those who are out for long.
+ * They come one at a time, and after each of them the street says one of its quick sentences: something new, something to do. tests/near.test.ts. The tests of how each thing works stand where they were written, at the old distances (tests/places.ts).
+ */
 export const nearer = (from: number): number => Math.round(120 + (from - 550) * 0.3);
-for (const f of Object.values(FRESH)) f.from = nearer(f.from);
+if (!(globalThis as { OLD_PLACES?: boolean }).OLD_PLACES) {
+  Object.assign(NEW, { sooner: 60, never: 110, chosen: 0.45, most: 8, running: 1 }); PHRASE.chance = 0.9;
+  for (const f of Object.values(FRESH)) f.from = nearer(f.from);
+}
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */

@@ -21,7 +21,7 @@ a = argparse.ArgumentParser(); a.add_argument('--lang'); a.add_argument('--only'
 def picture(page, c, i, name, out):
     b = base64.b64decode(page.evaluate('([c, i, l]) => draw(c, i, l)', [c, i, 'en']))
     if name != 'end': return b
-    im = Image.open(io.BytesIO(b)).convert('RGB'); im.paste(Image.open(f'{out}/l{i + 1:03d}.jpg'), (0, 146)); o = io.BytesIO(); im.save(o, 'JPEG', quality=95, subsampling=0); return o.getvalue()
+    im = Image.open(io.BytesIO(b)).convert('RGB'); im.paste(Image.open(f'{out}/l{i + 1:03d}.jpg'), (0, 0)); o = io.BytesIO(); im.save(o, 'JPEG', quality=95, subsampling=0); return o.getvalue()
 skip = {k: int(v) for k, v in (s.split('=') for s in a.skip.split(',') if s)}
 with tempfile.TemporaryDirectory() as out, sync_playwright() as p:
     subprocess.run(['node', '--input-type=module', '-e', BUILD, str(ROOT / 'tools/linkedin-film.html'), out], cwd=ROOT, check=True)

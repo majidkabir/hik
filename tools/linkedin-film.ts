@@ -1,6 +1,7 @@
 // The film for LinkedIn, 4:5: the real rules, the real drawing and the real sound, as in store-film.ts, with scenes of the further things. Used by tools/linkedin-film.py.
 import type { GagId, GameEvent, GameView, Lang, PlaceId, TonightId } from '../src/contract';
 import { createArt } from '../src/art';
+import { Pen, S, spline } from '../src/art/pen';
 import { drawText, learn, measureText } from '../src/art/lettering';
 import { createAudio } from '../src/audio';
 import { seedRnd } from '../src/audio/dsp';
@@ -39,16 +40,14 @@ const door = (gag: GagId, cm: number, more: Partial<Cut>): Cut => ({ name: gag, 
 const never = (): boolean => false, thing = (name: string, hand: keyof typeof HANDS | 'put', dist: number, before: number, seconds: number, says?: string, near: 'l' | 'r' = 'l', scene: string = name): Cut => ({ name, near, far: [hand, scene, dist], before, seconds, where: [], is: never, ...(says && { says: { en: says } }) });
 const CUTS: Cut[] = [
   door('overRoof', 3, { name: 'roof', from: 30, opens: 1, seconds: 3.6, before: 1.3, where: [1, 2], says: { en: 'He is nearly home.' } }),
-  { name: 'bins', where: [1], from: 60, opens: 2, showy: true, seconds: 3.4, before: 2.6, is: v => !!v.lids?.some(l => l.n >= 4 && l.t < 0.05), says: { en: 'He has the hiccups.' } },
+  { name: 'bins', where: [1], from: 60, opens: 2, showy: true, seconds: 3.4, before: 2.6, is: v => !!v.lids?.some(l => l.n >= 4 && l.t < 0.05), says: { en: 'Hold. Let go. Hik!' } },
   thing('sofa', 'put', 420, 0.5, 2.2, 'There are things in the way.'),
   thing('castle', 'f', 1555, 0.7, 2.0, 'There are things in the way.'),
   thing('roofs', 'c', 2600, 1.0, 2.2, 'There are things in the way.'),
-  thing('drawbridge', 'a', 1330, 0.9, 2.2, 'A lot of things.', 'r'),
   thing('leaves', 'c', 424, 0.5, 1.5, 'A lot of things.'),
   thing('bubble', 'f', 1410, 0.9, 1.9, 'A lot of things.', 'r'),
-  thing('arcade', 'i', 1750, 1.0, 2.6, 'Please don\'t ask.'),
   { name: 'nearly', near: 'l', where: [2], from: 60, who: CLUMSY, seconds: 3, before: 1, is: v => ['waltz', 'belly', 'duckling'].includes(v.hik.nearly?.id ?? ''), says: { en: 'Nearly.' } },
-  { name: 'record', near: 'l', then: 'Never mind.', where: [1, 2], from: 112, best: 120, seconds: 4.6, before: 0.4, gives: 0.8, is: (_v, e) => e.some(x => x.type === 'record'), falls: [1.4, 3.2], says: { en: 'New record!' } },
+  { name: 'record', then: 'Never mind.', where: [1, 2], from: 112, best: 120, seconds: 4.6, before: 0.4, gives: 0.8, is: (_v, e) => e.some(x => x.type === 'record'), falls: [1.4, 3.2], says: { en: 'New record!' } },
   { name: 'end', where: [1, 2, 3], from: 40, opens: 1, seconds: 5.4, before: 1.4, is: (v, e) => v.dist > 52 && e.some(x => x.type === 'hic') },
 ];
 
@@ -113,11 +112,20 @@ const canvas = document.createElement('canvas'); canvas.width = W * DPR; canvas.
 let film: { cut: Cut; frames: Frame[] }[] = [], art = createArt(), of = -1;
 
 const tall = document.createElement('canvas'); tall.width = W * DPR; tall.height = H * DPR; const tc = tall.getContext('2d', { alpha: false })!;
-/** The last picture: tools/linkedin-film.py lays the HIK film into the gap between y = 54 and 54 + W * 2 / 3. */
+/** The last picture: tools/linkedin-film.py lays the HIK film over the top of it, W * 2 / 3 high. */
 function card(i: number): string {
-  ctx.fillStyle = '#f8d33c'; ctx.fillRect(0, 0, W, 200); ctx.fillStyle = '#d4b9ec'; ctx.fillRect(0, 200, W, SEEN - 200); const o = { weight: 0.14, align: 'center' as const, color: INK, drunk: 0.7 };
-  if (i > 48) drawText(ctx, 'Walk him home.', W / 2, 388, 46, o); if (i > 66) drawText(ctx, 'majidkabir.github.io/hik', W / 2, 440, 31, { ...o, color: '#d11226' });
+  ctx.fillStyle = '#d4b9ec'; ctx.fillRect(0, 0, W, SEEN); const o = { weight: 0.14, align: 'center' as const, color: INK, drunk: 0.7 };
+  if (i > 46) drawText(ctx, 'Walk him home.', W / 2, 346, 52, o); if (i > 60) drawText(ctx, 'majidkabir.github.io/hik', W / 2, 402, 32, { ...o, color: '#d11226' }); if (i > 74) drawText(ctx, 'Free. Plays in your browser.', W / 2, 450, 26, o);
   return canvas.toDataURL('image/jpeg', 0.95).split(',')[1]!;
+}
+const pen = new Pen(ctx); let since = 0, was = false;
+/** Yours: what the thumb on the glass does (after store-gallery.ts). */
+function thumb(x: number, down: boolean, i: number): void {
+  if (down !== was || i === 0) { was = down; since = i; } const age = (i - since) / FPS, k = down ? Math.min(1, age / 0.07) : 1 - Math.min(1, age / 0.1), p = pen; p.ctx = ctx;
+  ctx.save(); ctx.translate(x, 428 + 18 * (1 - k)); ctx.scale(0.6, 0.6); p.begin(59);
+  if (k > 0.3) for (const [q, a] of [[1, 0.95], [1.3 + age * 0.35, 0.6]] as const) { ctx.globalAlpha = a; p.line(spline([[-112 * q, 34], [-84 * q, -14 * q], [0, -34 * q], [84 * q, -14 * q], [112 * q, 34]], false), 8, '#d11226', 0.8); } ctx.globalAlpha = 1;
+  ctx.rotate(-0.1); ctx.scale(0.9 - 0.05 * k, 0.9 - 0.05 * k); const t = S('-86,320! -84,190 -94,120 -92,56 -66,12 -24,-4 26,-3 68,14 94,58 96,122 86,190 90,320! z'); for (const halo of [3, 0]) { p.halo = halo; p.begin(60); p.shape(t, '#ffd23c', 7, INK); } p.halo = 0;
+  p.shape(S('-50,46 -34,18 0,10 36,18 52,48 50,100 30,124 -30,124 -50,98 z'), '#fff3c4', 5, INK); p.line(S('-28,32 -8,24 12,24'), 6, '#fff'); ctx.restore();
 }
 function strip(text: string, t: number): void {
   const h = 92, y = Math.min(0, -h + (h * Math.min(1, t / 0.18))), edge = (x: number): number => y + h + Math.sin(x / 37) * 3 + Math.sin(x / 11 + 1) * 1.2;
@@ -131,8 +139,9 @@ function draw(c: number, i: number, lang: Lang): string {
   const { cut, frames } = film[c]!, o = { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang, tr: (k: string, v?: Record<string, string | number>) => translate(lang, k, v) };
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); if (cut.name === 'end') return card(i);
   if (of !== c) { of = c; art = createArt(); art.resize(W, H, DPR); for (let n = 0; n < 3; n++) art.render(tc, frames[0]!.view, o); }
-  const f = frames[i * 2]!; tc.setTransform(DPR, 0, 0, DPR, 0, 0); art.render(tc, { ...f.view, thumb: f.view.hik.fall ? f.view.thumb : undefined }, o);
-  { const z = cut.near ? 1.3 : 1, w = W / z, h = SEEN / z; ctx.drawImage(tall, (cut.near === 'r' ? W - w : 0) * DPR, (TOP + SEEN - h) * DPR, w * DPR, h * DPR, 0, 0, W, SEEN); }
+  const f = frames[i * 2]!; tc.setTransform(DPR, 0, 0, DPR, 0, 0); art.render(tc, { ...f.view, texts: cut.then ? f.view.texts : cut.gag ? f.view.texts.filter(t => t.style === 'note') : [], thumb: f.view.hik.fall ? f.view.thumb : undefined }, o);
+  { const out = Math.max(0, Math.min(1, (i / FPS - 0.85) / 0.45)), z = cut.near ? 1.3 : cut.gag ? 1.55 - 0.55 * out * out * (3 - 2 * out) : 1, w = W / z, h = SEEN / z; ctx.drawImage(tall, (cut.near === 'r' ? W - w : 0) * DPR, (cut.near ? 645 - h : cut.then ? 238 : cut.gag ? 640 - h - 36 * (z - 1) : 98) * DPR, w * DPR, h * DPR, 0, 0, W, SEEN); }
+  if (!f.view.hik.fall) thumb(cut.near === 'r' ? 74 : 326, f.view.hik.holding, i);
   const down = cut.then ? frames.findIndex(x => (x.view.hik.fall?.t ?? 0) > 0.35) / 2 : -1, late = down > 0 && i >= down, text = late ? cut.then! : cut.says?.[lang];
   if (text) strip(text, late ? (i - down) / FPS : c === 0 || film[c - 1]?.cut.says?.[lang] === text ? 9 : i / FPS);
   return canvas.toDataURL('image/jpeg', 0.95).split(',')[1]!;

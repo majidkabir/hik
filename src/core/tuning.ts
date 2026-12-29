@@ -170,6 +170,9 @@ export const SIZE: Record<ObstacleId, Size> = {
   queue: { w: 3.5, lo: 0, hi: 1.6 }, // band I. Six people outside the bakery. Nothing of them is solid: he joins them, or goes over them
   owl: { w: 0.5, lo: 0, hi: 1.8 }, // band I. An owl on a post, beside the way
   cold: { w: 1.4, lo: 0, hi: 0.3 }, // band I. A corner where it is winter, beside the way
+  // band J, from 5100 m (far-j.ts)
+  statue: { w: 0.7, lo: 0, hi: 1 }, lampsabed: { w: 1.3, lo: 0, hi: 0.36 }, moon: { w: 1.3, lo: 0.7, hi: HANG }, hand: { w: 0.7, lo: 0, hi: 1 }, everything: { w: 1, lo: 0, hi: 0.7 }, preben: { w: 1.6, lo: 1, hi: HANG }, desk: { w: 1.4, lo: 0, hi: 0.9 },
+  eraser: { w: 1, lo: 0, hi: 2.1 }, joggerwalks: { w: 0.5, lo: 0, hi: 1.15 }, house: { w: 6.2, lo: 0, hi: 3.9 }, // these are not in the way
   scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
   // band C sizes
   scaffold: { w: 10, lo: 0, hi: 1.5 }, // all of it, from the foot of the plank to where the other one ends. Nothing of it is solid
@@ -229,7 +232,7 @@ export const ASIDE = { ahead: 5, time: 0.4 };
 export const ALIVE = { ahead: 16, behind: 1 };
 
 /** What each place is made of. "a+b" is a loaded pair: the hic held under a clears b. */
-export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'otherhik+bin' | 'swing+undrawn' | 'paperboy+paperboy+paperboy' | 'paperboy+paperboy+paperboy+paperboy' | 'marathon+marathon+marathon+marathon+marathon+marathon' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
+export type Pick = ObstacleId | 'lamp+barrier' | 'hammock+ducks' | 'row' | 'cat+bin' | 'cat+cone' | 'dog+lamp' | 'bin+puddle' | 'pram+bin' | 'flowers+bin' | 'otherhik+bin' | 'swing+undrawn' | 'paperboy+paperboy+paperboy' | 'everything+everything+everything' | 'paperboy+paperboy+paperboy+paperboy' | 'marathon+marathon+marathon+marathon+marathon+marathon' | 'letterbox+letterbox' | 'letterbox+cone+letterbox' | 'letterbox+cone+cone+letterbox'
   | 'balloons+undrawn' | 'blower+undrawn' | 'scooters+scooters+scooters'
   | 'band+band' | 'band+band+band' | 'bubble+bin' | 'walkway+bin' // band C // band F
   | 'moles+undrawn'; // band G
@@ -552,6 +555,30 @@ if (!(globalThis as { OLD_PLACES?: boolean }).OLD_PLACES) {
   for (const f of Object.values(FRESH)) f.from = nearer(f.from);
   FRESH.hose!.from = 1000; // at 225 m a quarter of the newcomers fell over it
 }
+/**
+ * Band J, from 5100 m on (things-100.md, 91 to 100): for whoever gets that far, a new one every 150 to 300 m. These are the metres themselves; nothing moves them nearer. Their rules are in far-j.ts.
+ */
+const BAND_J = {
+  statue: { from: 5100, first: 'statue' },
+  lampsabed: { from: 5250, first: 'lampsabed' },
+  moon: { from: 5400, first: 'moon' },
+  hand: { from: 5600, first: 'hand' },
+  joggerwalks: { from: 5800, first: 'joggerwalks' },
+  everything: { from: 6000, first: 'everything+everything+everything' },
+  preben: { from: 6250, first: 'preben' },
+  desk: { from: 6500, first: 'desk' },
+  eraser: { from: 6750, first: 'eraser' },
+  house: { from: 7000, first: 'house' },
+} satisfies Partial<Record<ObstacleId, Fresh>>;
+Object.assign(FRESH, BAND_J); WORDED.push(...Object.keys(BAND_J) as ObstacleId[]);
+{ const never: ObstacleId[] = ['eraser', 'joggerwalks', 'house']; HARMLESS.push(...never); SOFT.push(...never); NOBODYS.push(...never); }
+Object.assign(ROOM, { eraser: { entry: 0.3, exit: 0.3 }, joggerwalks: { entry: 0.3, exit: 0.3 }, house: { entry: 0.3, exit: 0.3 } } satisfies typeof ROOM);
+/** The eraser: seconds until it is at his heels (and to fall behind again), how long it stays there, and how far behind him its edge is then, and at first. */
+export const ERASER = { comes: 1.6, stays: 2.4, near: 0.5, far: 4 };
+/** The jogger walks, and the house with its suitcase leaves: from so many metres before him, so fast, the other way. */
+export const JOGGERWALKS = { sees: 9, speed: 0.9 }, SUITCASE = { sees: 10, speed: 1.6 };
+/** Preben hears him from so far, and is half round when Hik is under his hammock. */
+export const PREBEN = { hears: 6 };
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */
 /** A dog behind a fence. It barks when his front is `barks` metres from it, and the bark sets off his own hiccup at once (in the air: when his feet touch), unless he is holding. It shows itself for `shows` seconds. With a lamp post right behind it, that hiccup goes into the lamp: hold while passing. */
@@ -1032,6 +1059,7 @@ export const NEON = { wakes: 12, every: 1.3, flick: 0.45, falls: 0.3, up: 2.5, a
  */
 export const MARATHON = { bunch: 5, apart: 0.3, awe: 0.7 };
 Object.assign(RUNS, { marathon: JOGGER } satisfies typeof RUNS);
+BLOCK_GAPS['everything+everything+everything'] = [1.6, 1.6]; // band J
 BLOCK_GAPS['marathon+marathon+marathon+marathon+marathon+marathon'] = [1.55, 1.75, 1.45, 1.75, 1.55];
 OWN_RULE.push('neon', 'marathon'); BAND_B.push('neon', 'marathon'); COMING.notice.queue = 0.6; COMING.notice.marathon = 0.55;
 /**

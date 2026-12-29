@@ -41,6 +41,9 @@ const INTO: Record<ObstacleId, Rung[]> = {
   owl: [[0, 'hoot']],
   musician: [[0, 'wheeze']],
   scarecrow: [[0, 'rustle']],
+  // band J, from 5100 m
+  statue: [[0, 'clang'], [0.1, 'flutter']], lampsabed: [[0, 'clang', -5]], moon: [[0, 'gong']], hand: [[0, 'bin'], [0.08, 'stroke']], everything: [[0, 'topple'], [0.12, 'tock', -3]], preben: [[0, 'mmHm']], desk: [[0, 'clonk'], [0.08, 'tock']],
+  eraser: [[0, 'rustle']], joggerwalks: [[0, 'morning']], house: [[0, 'knock']],
   // band F, from 2500 m
   walkway: [[0, 'belt']], carpet: [[0, 'unroll']], plank: [[0, 'twang'], [0.3, 'curb', -4]], bubble: [[0, 'pop']], band: [[0, 'pah'], [0.12, 'tomp', -4]], fountain: [[0, 'jet'], [0.1, 'splish', -3]], castle: [[0, 'bouncy']], feather: [[0, 'flutter']], revolving: [[0, 'pane']], springs: [[0, 'boink']], /*Fi*/
   kerb: [[0, 'curb'], [0.02, 'scuff', -3]], bin: [[0, 'bin', 2]], lamp: [[0, 'gong', 2]], washing: [[0, 'cloth', 2], [0.12, 'cloth']],
@@ -125,6 +128,7 @@ const THINGS: Record<ObstacleId, Name[]> = {
   owl: ['hoot', 'flutter'],
   musician: ['wheeze'],
   scarecrow: ['rustle'],
+  statue: ['clang', 'flutter'], lampsabed: ['clang'], moon: ['gong'], hand: ['bin', 'stroke', 'strokelet'], everything: ['topple', 'tock'], preben: ['mmHm'], desk: ['clonk', 'tock'], eraser: ['rustle'], joggerwalks: ['morning'], house: ['knock', 'casters'],
   // band F, from 2500 m
   walkway: ['belt'], carpet: ['unroll'], plank: ['twang', 'tock'], bubble: ['blop', 'pop'], band: ['pah', 'tomp'], fountain: ['jet', 'splish'], castle: ['bouncy'], feather: ['tehee', 'flutter'], revolving: ['revolve', 'tock'], springs: ['boink'], /*Ft*/
   kerb: ['curb', 'scuff', 'stagger', 'whoa', 'sorryWood'], bin: ['bin', 'lidBin', 'sorryBin', 'tock', 'flutter'], lamp: ['lamp', 'ahem', 'gong', 'tock', 'pop', 'inhat', 'sorryLamp'],
@@ -469,6 +473,12 @@ export function createAudio(opts: AudioOptions = {}): GameAudio {
       case 'owl': if (what === 'hoot') hit('hoot', T - 1, { pan: 0.3, rate: 0.97 + 0.06 * rnd() }); break;
       case 'cold': if (what === 'cold') hit('shiver', T - 7, { pan: 0.15 }); break;
       // The scarecrow: straw, and a hat that is lifted to it
+      // Band J: the pencil, Preben who has heard something, the eraser at his heels, a tired "morning", and the wheels of a suitcase
+      case 'hand': if (what === 'draws') hit('stroke', T - 6, { pan: 0.35 }); break;
+      case 'preben': if (what === 'hm') hit('mmHm', T - 6, { pan: 0.3, rate: 0.9 }); break;
+      case 'eraser': if (what === 'rubs') { hit('rustle', T - 6, { pan: -0.5, rate: 0.8 }); hit('rustle', T - 4, { pan: -0.4, rate: 0.9 }); } break;
+      case 'joggerwalks': if (what === 'morning') hit('morning', T - 6, { pan: 0.2, rate: 0.82 }); break;
+      case 'house': if (what === 'passes') hit('casters', T - 8, { pan: 0.2 }); break;
       case 'scarecrow': if (what === 'greet') hit('rustle', T - 11, { pan: 0.35, rate: 1.25 }); break;
       // Band D. Another Hik: his hiccup, on top of ours, from where he is
       case 'otherhik': if (what === 'meet') hit('otherhic', T - 2, { t: 0.05, pan: 0.45, rate: 0.95 + 0.1 * rnd() }); break;

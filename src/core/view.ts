@@ -9,6 +9,7 @@ import { inTrolley, onSofa, rests } from './skate';
 import { bikeFlat, shy, type Live } from './live';
 import { boyOf, fogView } from './band-d';
 import { breathOf, buskerView, farIView } from './far-i';
+import { farJView } from './far-j';
 import { doorAt, doorsAt, rampY, steamAt } from './far-e';
 import { carViews, cutView, trainView, viewH, wheelsView, windViews } from './far-h';
 import { bucketAt, lightAt } from './way';
@@ -182,7 +183,7 @@ function thingViews(run: Run, q: Live, part: number): ObstacleView[] {
     ...(q.id === 'bags' ? { act: q.harmless ? 0.5 : 0, off: undefined } : {}),
     ...(q.id === 'scaffold' ? { squash: run.planks ? 1 - run.planks.t / SCAFFOLD.gives : undefined, at: run.planks && run.planks.x - q.x } : {}),
     ...(q.id === 'alarm' && q.caught !== undefined ? { off: clamp((q.caught - ALARM.lasts) / ALARM.shame) } : {}),
-    ...farIView(run, q, lerp(run.wasX, body.x, part)),
+    ...farIView(run, q, lerp(run.wasX, body.x, part)), ...farJView(q, lerp(run.wasX, body.x, part)),
     ...(q.id === 'hose' && q.caught !== undefined && q.caught < HOSE.tell ? { off: q.caught / HOSE.tell } : {}),
     ...(q.id === 'yawn' && q.caught !== undefined ? { off: clamp((q.caught - YAWN.tell + YAWN.comes) / YAWN.comes), at: q.x - body.x } : {}),
     ...(q.id === 'crossing' ? crossingView(q) : {}),

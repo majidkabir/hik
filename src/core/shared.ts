@@ -10,7 +10,7 @@ import { put, read, START, toBytes, toText, type Place, type Touch } from './tap
 import { FALL, GAG_ORDER, STEP } from './tuning';
 
 /** The number of the rules. It must go up with every release in which a walk could end anywhere else than before: `node tools/board-bundle.mjs check` says so (server/README.md). */
-export const RULES: number = 2;
+export const RULES: number = 3;
 /** Steps after which a walk is no longer kept. An hour. */
 export const LONGEST = 3600 / STEP;
 

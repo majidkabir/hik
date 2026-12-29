@@ -19,6 +19,7 @@ export type ObstacleId = 'kerb' | 'bin' | 'lamp' | 'washing' | 'bikes' | 'hammoc
   | 'duckling' | 'photo' | 'geese' | 'bucket' | 'scooters' | 'blower' | 'stairs' // band C, from 1760 m
   | 'garage' | 'drone' | 'bus' | 'otherhik' | 'paperboy' | 'steam' | 'swing' | 'gnomes' | 'fog' // band D, from 2050 m
   | 'scarecrow' | 'musician' | 'owl' | 'cold' | 'zebra' | 'gum' | 'queue' | 'neon' | 'marathon' | 'arcade' // band I, from 4000 m
+  | 'statue' | 'lampsabed' | 'moon' | 'hand' | 'eraser' | 'desk' | 'everything' | 'preben' | 'joggerwalks' | 'house' // band J, from 5100 m
   | 'walkway' | 'carpet' | 'plank' | 'bubble' | 'band' | 'fountain' | 'castle' | 'feather' | 'revolving' | 'springs' // band F, from 2500 m (core/far-f.ts)
   | 'drum' | 'wind' | 'roofs' | 'followers' | 'icecream' | 'skates' | 'film' // band H, from 3570 m
   | BandG; // 3000 to 3500 m
@@ -275,6 +276,7 @@ export interface ObstacleView {
   kick?: number;         // band I, zebra: 0..1 through the kick. act: 0..1 it has heard him behind it
   owl?: { breath: number; hoot?: number; after: number }; // band I, owl: 0..1 it fills up; 0..1 through the hoot; 0..1 pleased with itself
   busker?: { on: boolean; ready: number; beat?: number; glad?: number; stop?: number }; // band I, musician. on: he walks behind Hik and plays along (otherwise he sits on his case, ready 0..1); beat: in beats; glad, stop: 0..1
+  far?: { over: number; done?: number; away?: number; hm?: number; turn?: number; pass?: number; hidden?: boolean }; // band J, from 5100 m: how far each is with what it does, 0..1 (core/far-j.ts)
   greet?: number;        // band I, scarecrow: 0..1, a neighbour lifts a hat to it
   round?: number;        // mower, once it has begun: seconds into its round. On the grass from 0 to MOWER.in, on the pavement (`act` is 1, and it is in the way) from there to MOWER.in + MOWER.out
   post?: { want: number; eat?: number; give?: number; full?: boolean; from: [x: number, y: number] }; // letterbox. want 0..1: it has seen his hat. eat 0..1: the hat goes in. full: it has one inside. give 0..1: the hat comes out of this one and flies back to him. from: where his hat is, metres from its front edge and up

@@ -26,6 +26,9 @@ const SCENES: Record<string, Scene> = {
   arcade: { things: [['arcade', 4], ['bin', 10], ['cone', 16.5]], touches: [[1.45, 0.4], [2.95, 0.3]] }, // up on the ceiling, over a bin and a cone, and down again
   'arcade.hit': { things: [['arcade', 4], ['bin', 11]] },
   scarecrow: { things: [['scarecrow', 6]] },
+  // band J
+  statue: { things: [['statue', 7]], touches: [[0.75, 0.42]] }, lampsabed: { things: [['lampsabed', 8]], touches: [[0.55, 0.75]] }, moon: { things: [['moon', 7]], touches: [[1.15, 0.8]] }, hand: { things: [['hand', 8]], touches: [[0.95, 0.42]] },
+  everything: { things: [['everything', 9]], touches: [[0.7, 0.9]] }, preben: { things: [['preben', 8]], touches: [[1.3, 0.9]] }, desk: { things: [['desk', 8]], touches: [[0.85, 0.5]] }, eraser: { things: [['eraser', 2]] }, joggerwalks: { things: [['joggerwalks', 7]] }, house: { things: [['house', 8]] },
 };
 const REST = 3.4, ROOM = 30;
 

@@ -19,7 +19,7 @@ export const HIC = {
   markFrom: 1.2,
   feels: 0.6, // seconds before his own hic that he feels it coming (HikView.due)
 };
-export const PACE = { slow: 3.0, gain: 1.7, over: 350, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
+export const PACE = { slow: 3.0, gain: 1.7, over: 350, further: 3.6, far: 3000, stepsPerSecond: 3, stepsPerSpeed: 0.25, countSteps: 4 };
 
 /** Come down on one of these and it throws you on. `grace`: a toe on the edge counts, and in a row a whole foot, because there is no way out of one. Metres above the lid: untouched, and with a finger down. */
 export const LID = { ids: ['bin', 'barrier', 'cone'] as ObstacleId[], grace: 0.25, row: 0.45, plain: 0.8, held: 0.5, squash: 0.35, shows: 1.2, told: 3, stays: 1.2 };

@@ -2,7 +2,8 @@
 import * as now from '../src/core/referee';
 import * as v1 from './rules/v1.mjs';
 import * as v2 from './rules/v2.mjs';
+import * as v3 from './rules/v3.mjs';
 
 export type Referee = typeof now;
-export const BOOKS: Readonly<Record<number, Referee>> = { [v1.RULES]: v1 as unknown as Referee, [v2.RULES]: v2 as unknown as Referee, [now.RULES]: now };
+export const BOOKS: Readonly<Record<number, Referee>> = { [v1.RULES]: v1 as unknown as Referee, [v2.RULES]: v2 as unknown as Referee, [v3.RULES]: v3 as unknown as Referee, [now.RULES]: now };
 export { now };

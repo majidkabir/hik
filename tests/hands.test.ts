@@ -26,3 +26,7 @@ it('somebody else\'s walk is known again, also when the thumb is made to tremble
   expect(isCopy(his, his)).toBe(1); expect(isCopy(trembling, his)).toBeGreaterThan(HANDS.copied.part);
   for (let i = 0; i < 6; i++) expect(isCopy(list(walk(PRACTISED, 100 + i)), his)).toBeLessThan(HANDS.copied.part);
 });
+it('a machine that only ever touches the glass for a moment is seen as well', () => {
+  const bytes: number[] = [], at = { ...START }; for (let i = 60, k = 0; i < 3000; i += 90 + 7 * (k++ % 9)) { put(bytes, at, { step: i, down: true }); put(bytes, at, { step: i + k % 3, down: false }); }
+  const h = watchHands(false); h.watch(createShared(NIGHT), 0, read(bytes)!); expect(h.look().reasons).toContain('short');
+});

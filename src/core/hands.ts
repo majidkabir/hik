@@ -17,7 +17,7 @@ export interface Look { reasons: Reason[]; numbers: Record<string, number> }
 export const HANDS = {
   least: 20,                              // touches: of fewer nothing can be said
   even: { loose: 0.6, strict: 0.45 },     // part of the holds that has the commonest length
-  short: { steps: 2, loose: 0.4, strict: 0.4, few: 16 }, // few: so many holds at least. Three short ones of ten says nothing about anybody, and a restless thumb has four of sixteen now and then; a machine that does it does it nearly every time
+  short: { steps: 2, part: 0.4, few: 16 }, // of so many holds at least, and by 1/sqrt(holds) more than this part: on a phone that stutters a touch begins and ends in one picture and is 0 long, and a restless thumb had 7 of 17 of them by chance. A machine that does it does it nearly every time
   planned: { near: 1, part: 0.75 },       // steps; part of his touches
   copied: { near: 4, part: 0.85, least: 16 },
   sooner: { from: 1, to: 9 },             // steps after something came into the picture, before an eye can have told a thumb. `sooner` is how many times as often as by chance he pressed then. Only written down:
@@ -44,7 +44,7 @@ export function watchHands(strict: boolean): { watch: Watch; look(): Look } {
     if (touches.length < H.least) return { reasons, numbers };
     const how = strict ? 'strict' : 'loose';
     if (numbers.even! > H.even[how]) reasons.push('even');
-    if (n >= H.short.few && numbers.short! > H.short[how]) reasons.push('short');
+    if (n >= H.short.few && numbers.short! > H.short.part + 1 / Math.sqrt(n)) reasons.push('short');
     if (strict) {
       const presses = touches.filter(t => t.down && t.step > 0).map(t => t.step), soon = presses.filter(p => sights.some(s => p - s >= H.sooner.from && p - s <= H.sooner.to)).length;
       const chance = presses.length * Math.min(1, sights.length * (H.sooner.to - H.sooner.from + 1) / steps);

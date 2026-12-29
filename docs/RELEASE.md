@@ -78,3 +78,18 @@ Keep `hik-upload.jks` and the password in your password manager, never in the re
 # The public page
 
 https://majidkabir.github.io/hik/ is `store/site/` and, in `play/`, the browser version of the newest release (a normal build with plain file names). Both are copied to the repository `majidkabir.github.io`, folder `hik/`.
+
+# How a build is made
+
+The version is the one in `package.json`, for all three. The build number is the workflow run.
+
+| Workflow | Starts | Gives |
+|---|---|---|
+| CI | every push | tests, build, size |
+| Android | by hand, or a tag like `v1.0.0` | the APK on the releases page; a signed bundle if the `ANDROID_…` secrets exist |
+| TestFlight | by hand | a build on the iPhone |
+| Scoreboard server | a push to `main` that changes the server, the rules or the texts | the server, live |
+
+By hand: `npm run app` (web build, then into `ios/` and `android/`), then `npx cap open ios` or `npx cap open android`. Everything that only exists in the app (vibration, the back button, a safe copy of the save) is in `src/app/phone.ts`.
+
+Pictures: `npm run icons` (all icons and launch pictures, from `store/icon-source.png`) and `npm run shots` (store pictures from the real game, with captions). Both need Python with `pillow` and `playwright`. The web page is `store/site`; its script is built by `node tools/site-build.mjs`.

@@ -1,64 +1,44 @@
+<p align="center"><a href="https://majidkabir.github.io/hik/"><img src="docs/hik.webp" width="720" alt="The letters H I K stand in the street. Hik holds his breath, hiccups, and is thrown over them"></a></p>
+
 # Hik
 
-<img src="store/app-store/en/iphone-6.9-01.png" width="230" alt="A huge H. Hik holds his breath in it"> <img src="store/app-store/en/iphone-6.9-02.png" width="230" alt="A huge I comes out of his mouth"> <img src="store/app-store/en/iphone-6.9-03.png" width="230" alt="A huge K. He has flown into it, and only his hat got home">
+He is nearly home. He has the hiccups. Hold your thumb down and he holds it in; let go, and it throws him over whatever is in the way. There is no end: he always misses his own front door.
 
-**[Play it in the browser](https://majidkabir.github.io/hik/play/)** · **[Android: hik.apk](https://github.com/majidkabir/hik/releases/latest/download/hik.apk)** · iPhone: [TestFlight](https://testflight.apple.com/join/78F8E6Tv) (opens when Apple has checked the build), later the App Store
+**[Play in the browser](https://majidkabir.github.io/hik/play/)** · **[Android (APK)](https://github.com/majidkabir/hik/releases/latest/download/hik.apk)** · **[iPhone (TestFlight)](https://testflight.apple.com/join/78F8E6Tv)** · [More about him](https://majidkabir.github.io/hik/)
 
-English, Danish and Persian. No ads, no account, nothing collected.
+<img src="store/site/street/sofa.webp" width="32%" alt="He sits on a sofa that two movers are carrying"> <img src="store/site/street/scaffold.webp" width="32%" alt="He walks under a scaffold"> <img src="store/site/street/kite.webp" width="32%" alt="He jumps over the string of a kite">
 
-A drunk doodle tries to walk home and keeps missing his own front door. One thumb, no end. It plays without internet; only tonight's street, which is the same for everybody, needs it. TypeScript and canvas, one web build, wrapped by Capacitor for iPhone and Android.
+Free, for adults (18+), in English, Danish and Persian. No ads, no account, no tracking. It works offline, except for tonight's street: one street a day, the same for everybody, with a scoreboard. [What that sends](docs/PRIVACY.md).
 
-What it is and why: [docs/PRODUCT.md](docs/PRODUCT.md). Rules and texts: [docs/STORY.md](docs/STORY.md).
+## How he is made
 
-## Run
+- **No game engine.** TypeScript and a canvas, under 3 MB. Capacitor wraps the same build for iPhone and Android.
+- **Drawn and played by code.** The street, the people, the music and the hiccups are functions in `src/art` and `src/audio`.
+- **The same street everywhere.** The rules in `src/core` know no screen and no clock, only a seed and your touches, so a walk can be repeated exactly.
+- **That is also how the scoreboard is kept honest.** The phone never sends a score. It sends the touches, and the server walks the walk again with the same rules.
+
+## Run it
 
 Node 24.
 
 ```sh
 npm ci
-npm run dev      # the game in a browser
+npm run dev        # the game in a browser
 npm test
-npm run test:long # two hundred streets, walked on the real game; some minutes
-npm run build    # into dist/, under 3 MB
+npm run test:long  # hundreds of streets on the real rules; some minutes
+npm run build      # into dist/
 ```
 
-## Phones
+`npm run app` puts the web build into `ios/` and `android/`. Building the apps, versions and stores: [docs/RELEASE.md](docs/RELEASE.md).
 
-```sh
-npm run app      # web build, then into ios/ and android/
-npx cap open ios
-npx cap open android
-```
-
-The version is the one in `package.json`, for all three. The build number is the workflow run.
-
-| Workflow | Starts | Gives |
-|---|---|---|
-| CI | every push | tests, build, size |
-| Android | by hand, or a tag like `v1.0.0` | debug APK; signed bundle if the `ANDROID_…` secrets exist |
-| TestFlight | by hand | a build on your iPhone, see [docs/RELEASE.md](docs/RELEASE.md) |
-
-Everything that only exists in the app (vibration, the back button, a safe copy of the save) is in `src/app/phone.ts`.
-
-## Store
-
-```sh
-npm run icons    # all icons and launch pictures from store/icon-source.png
-npm run shots    # store pictures from the real game, with captions
-```
-
-Needs Python with `pillow` and `playwright`. Texts and answers are in `store/`.
-
-## Folders
+## Find your way
 
 | | |
 |---|---|
-| `src/core` | the simulation: no screen, seeded, tested |
-| `src/art`, `src/audio` | drawing and sound, all made by code |
-| `src/content` | texts and tables |
+| `src/core` | the rules: seeded, tested, no screen |
+| `src/art`, `src/audio` | drawing and sound |
+| `src/content` | every text, in three languages |
 | `src/app` | loop, touch, screens, saves |
-| `src/contract.ts` | the types between them |
-| `ios`, `android` | the two shells |
-| `store` | listings, answers for the forms, picture plan, public pages |
-| `tools` | checks, icons, store pictures |
-| `docs` | brief, story, [privacy](docs/PRIVACY.md), release |
+| `server` | the scoreboard, a Cloudflare Worker: [how it works](server/README.md) |
+| `tools`, `store` | checks, store pictures, the web page |
+| `docs` | [what it is and why](docs/PRODUCT.md), [the story](docs/STORY.md), [what makes it fun](docs/FUN.md), [drawing](docs/ART.md), [sound](docs/SOUND.md) |

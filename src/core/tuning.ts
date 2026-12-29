@@ -543,10 +543,10 @@ export const BAND_H: Partial<Record<ObstacleId, Fresh>> = {
 };
 Object.assign(FRESH, BAND_H);
 /**
- * Version 1.12: the distances above are the order in which they come. Most people walk 100 to 600 m, so that is where they are met: the first at 120 m, more than half of them before 600, and the last at 1440, for those who are out for long.
+ * Version 1.12: the distances above are the order in which they come. Most people walk 100 to 600 m, so that is where half of them are met, the first at 120 m. The others are for those who are good at it, and who should always have something new before them (Majid, 24 and 29 December): one after the other, all the way out to 4950 m.
  * They come one at a time, and after each of them the street says one of its quick sentences: something new, something to do. tests/near.test.ts. The tests of how each thing works stand where they were written, at the old distances (tests/places.ts).
  */
-export const nearer = (from: number): number => Math.round(120 + (from - 550) * 0.3);
+export const nearer = (from: number): number => Math.round(from <= 1950 ? 120 + (from - 550) * 0.343 : 600 + (from - 1950) * 1.45);
 if (!(globalThis as { OLD_PLACES?: boolean }).OLD_PLACES) {
   Object.assign(NEW, { sooner: 60, never: 110, chosen: 0.45, most: 8, running: 1 }); PHRASE.chance = 0.9;
   for (const f of Object.values(FRESH)) f.from = nearer(f.from);

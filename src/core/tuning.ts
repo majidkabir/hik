@@ -171,7 +171,7 @@ export const SIZE: Record<ObstacleId, Size> = {
   owl: { w: 0.5, lo: 0, hi: 1.8 }, // band I. An owl on a post, beside the way
   cold: { w: 1.4, lo: 0, hi: 0.3 }, // band I. A corner where it is winter, beside the way
   // band J, from 5100 m (far-j.ts)
-  statue: { w: 0.7, lo: 0, hi: 1 }, lampsabed: { w: 1.3, lo: 0, hi: 0.36 }, moon: { w: 1.3, lo: 0.7, hi: HANG }, hand: { w: 0.7, lo: 0, hi: 1 }, everything: { w: 1, lo: 0, hi: 0.7 }, preben: { w: 1.6, lo: 1, hi: HANG }, desk: { w: 1.4, lo: 0, hi: 0.9 },
+  statue: { w: 0.7, lo: 0, hi: 1 }, lampsabed: { w: 1.6, lo: 0, hi: 0.4 }, moon: { w: 1.3, lo: 0.7, hi: HANG }, hand: { w: 0.7, lo: 0, hi: 1 }, everything: { w: 1, lo: 0, hi: 0.7 }, preben: { w: 1.6, lo: 1, hi: HANG }, desk: { w: 1.4, lo: 0, hi: 0.9 },
   eraser: { w: 1, lo: 0, hi: 2.1 }, joggerwalks: { w: 0.5, lo: 0, hi: 1.15 }, house: { w: 6.2, lo: 0, hi: 3.9 }, // these are not in the way
   scarecrow: { w: 0.5, lo: 0, hi: 1.8 }, // band I. A scarecrow behind the garden wall. Nothing of it is in the way
   // band C sizes

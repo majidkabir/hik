@@ -21,12 +21,12 @@ export function bandJ(p: Pen, o: ObstacleView, e: Env, cone: (x: number) => void
   const c = p.ctx, f = o.far ?? { over: 0 }, base: Base = { t: o.t, lw: e.lw, calm: e.calm, step: e.step, hikDx: e.hikDx, pen: p }, at = (x: number, draw: () => void): void => { c.save(); c.translate(x, 0); draw(); c.restore(); };
   switch (o.id) {
     case 'statue': statue.draw(c, { ...base, h: SIZE.statue.hi, stars: 5, scare: f.over, proud: f.over }); return true;
-    case 'lampsabed': at(0, () => { c.scale(0.55, 0.62); lampsabed.draw(c, { ...base, stir: f.over }); }); return true;
+    case 'lampsabed': at(0, () => { c.scale(0.67, 0.7); lampsabed.draw(c, { ...base, stir: f.over }); }); return true;
     case 'moon': moon.draw(c, { ...base, lo: SIZE.moon.lo, duck: f.over }); return true;
     case 'hand': hand.draw(c, { ...base, what: 'bin', done: f.done, away: f.away }); return true;
     case 'eraser': if (!f.hidden) at(o.w * 100, () => eraser.draw(c, { ...base, near: f.over })); return true;
     case 'desk': // the paper ends 2.6 m before the sharpener, and begins again as far behind it
-      at(-260, () => desk.draw(c, { ...base, what: 'edge', len: 6.6 })); at(-190, () => desk.draw(c, { ...base, what: 'ruler', len: 5 })); desk.draw(c, { ...base, what: 'sharpener', chew: f.over }); return true;
+      at(-260, () => { c.beginPath(); c.rect(-40, -300, 760, 342); c.clip(); desk.draw(c, { ...base, what: 'edge', len: 6.6 }); }); at(-190, () => desk.draw(c, { ...base, what: 'ruler', len: 5 })); desk.draw(c, { ...base, what: 'sharpener', chew: f.over }); return true;
     case 'everything':
       at(-120, () => everything.draw(c, { ...base, what: 'banner', count: 397 })); at(-25, () => everything.draw(c, { ...base, what: 'rope' }));
       for (const x of [0, 50]) at(x, () => cone(0)); at(75, () => { c.translate(0, -66); everything.draw(c, { ...base, what: 'tag', n: 97, hit: f.over }); });

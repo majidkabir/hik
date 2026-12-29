@@ -550,6 +550,7 @@ export const nearer = (from: number): number => Math.round(120 + (from - 550) * 
 if (!(globalThis as { OLD_PLACES?: boolean }).OLD_PLACES) {
   Object.assign(NEW, { sooner: 60, never: 110, chosen: 0.45, most: 8, running: 1 }); PHRASE.chance = 0.9;
   for (const f of Object.values(FRESH)) f.from = nearer(f.from);
+  FRESH.hose!.from = 1000; // at 225 m a quarter of the newcomers fell over it
 }
 export const FRESH_IDS = Object.keys(FRESH) as ObstacleId[];
 /** A cat asleep on the pavement, and behind it a bin or a cone. A hic as loud as startles a lamp post, less than `hears` metres in front of it, and it is off: up in `wakes` seconds, ahead at `speed`, and it knocks what stands behind it flat in `falls` seconds. If nothing is there it sits down after `runs` metres. */

@@ -17,7 +17,7 @@ export interface Look { reasons: Reason[]; numbers: Record<string, number> }
 export const HANDS = {
   least: 20,                              // touches: of fewer nothing can be said
   even: { loose: 0.6, strict: 0.45 },     // part of the holds that has the commonest length
-  short: { steps: 2, loose: 0.4, strict: 0.25, few: 8 }, // few: so many holds at least. One short one of three says nothing about anybody
+  short: { steps: 2, loose: 0.4, strict: 0.25, few: 16 }, // few: so many holds at least. Three short ones of ten says nothing about anybody
   planned: { near: 1, part: 0.75 },       // steps; part of his touches
   copied: { near: 4, part: 0.85, least: 16 },
   sooner: { from: 1, to: 9 },             // steps after something came into the picture, before an eye can have told a thumb. `sooner` is how many times as often as by chance he pressed then. Only written down:

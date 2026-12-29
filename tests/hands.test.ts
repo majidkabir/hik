@@ -15,7 +15,7 @@ const list = (w: Walk): Touch[] => read(toBytes(w.touches)!)!;
 describe('the perfect player', () => {
   it('is seen when it matters', () => expect(look(walk(PERFECT, 1)).reasons).toContain('planned'));
   it('and unsteady thumbs are not taken for one', () => { for (let i = 1; i < 9; i++) { const l = look(walk(i % 2 ? CLUMSY : PRACTISED, i * 13)); expect(l.reasons, JSON.stringify(l)).toEqual([]); expect(l.numbers.planned ?? 0).toBeLessThan(0.7); } });
-  it('nor thumbs that do anything', () => { for (let i = 1; i < 20; i++) expect(look(walkIt(NIGHT, { seed: i }).walk).reasons).toEqual([]); });
+  it('nor thumbs that do anything', () => { for (let i = 1; i < 60; i++) expect(look(walkIt(NIGHT, { seed: i }).walk).reasons).toEqual([]); });
 });
 it('a machine that taps like a clock is seen at once', () => {
   const bytes: number[] = [], at = { ...START }; for (let i = 60; i < 6000; i += 60) { put(bytes, at, { step: i, down: true }); put(bytes, at, { step: i + 9, down: false }); }

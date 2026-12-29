@@ -160,3 +160,4 @@ applySettings();
 if (!test.leavesNoTrace && pretended === null) tonight.again();
 loop.start(now());
 requestAnimationFrame(draw);
+if (params.has('street') && !test.leavesNoTrace && board.there && !save.street?.off) screens.show(save.street?.opened ? 'street' : 'plate'); // the web page's "Get past them" leads to tonight's street, by way of the question whether he wants to be on the list

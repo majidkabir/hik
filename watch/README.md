@@ -7,3 +7,4 @@ The same rules and the same drawings as everywhere else. A watch has no browser,
 - `app/` the app itself: one screen, one finger, taps on the wrist
 - `xcode/` adds the app to the Xcode project on the build machine; the iPhone's project stays as it is
 - `test/` walks on Linux: `watch/native/quickjs.sh && watch/test/build.sh && /tmp/hik-watch/run /tmp/hik-watch/hik.js 600 30 77 /tmp/hik-watch/%d.png 200`
+

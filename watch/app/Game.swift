@@ -8,6 +8,7 @@ final class Game: ObservableObject {
     let scale = WKInterfaceDevice.current().screenScale
 
     private static let kept = "progress", each = 1.0 / 30
+    private static func now() -> Double { ProcessInfo.processInfo.systemUptime }
     private let size = WKInterfaceDevice.current().screenBounds.size
     private let state = NSCondition()
     private var _held = false, playing = false, started = false, waiting = false // waiting: the screen has not shown the last picture yet
@@ -37,19 +38,19 @@ final class Game: ObservableObject {
         let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone) }
         guard let hik = made else { say(String(cString: hik_error())); return }
 
-        var last = CACurrentMediaTime(), work: [Double] = [], shown = last, count = 0
+        var last = Game.now(), work: [Double] = [], shown = last, count = 0
         while true {
             if !(state.withLock { playing }) {
                 hik_away(hik); keep(hik)
                 state.lock(); while !playing { state.wait() }; state.unlock()
-                hik_back(hik); last = CACurrentMediaTime()
+                hik_back(hik); last = Game.now()
             }
-            let now = CACurrentMediaTime(), felt = hik_frame(hik, now - last, held ? 1 : 0)
+            let now = Game.now(), felt = hik_frame(hik, now - last, held ? 1 : 0)
             last = now
             if felt < 0 { say(String(cString: hik_error())); return }
             feel(felt)
             if felt & 16 != 0 { keep(hik) }
-            let next = hik_image(hik), took = CACurrentMediaTime() - now
+            let next = hik_image(hik), took = Game.now() - now
             if !(state.withLock { waiting }) {
                 state.withLock { waiting = true }
                 DispatchQueue.main.async { self.picture = next; self.state.withLock { self.waiting = false } }
@@ -60,7 +61,7 @@ final class Game: ObservableObject {
                 shown = now; count = 0; if work.count > 300 { work.removeFirst(150) }
                 say(line)
             }
-            let spare = Game.each - (CACurrentMediaTime() - now)
+            let spare = Game.each - (Game.now() - now)
             if spare > 0.001 { Thread.sleep(forTimeInterval: spare) }
         }
     }

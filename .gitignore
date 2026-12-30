@@ -5,3 +5,5 @@ dist
 /tmp
 __pycache__/
 server/out/
+watch/native/quickjs/
+watch/app/hik.js

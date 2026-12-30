@@ -1,0 +1,14 @@
+// Walks on Linux: how long a picture takes, and what it looks like.  run bundle.js dist seconds seed [file.png every]
+#include "../native/engine.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+static double ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
+static int up(const void *a, const void *b) { double x = *(double *)a, y = *(double *)b; return (x > y) - (x < y); }
+int main(int argc, char **argv) {
+  FILE *f = fopen(argv[1], "rb"); fseek(f, 0, SEEK_END); long n = ftell(f); rewind(f); char *s = malloc(n + 1); if (fread(s, 1, n, f) != (size_t)n) return 1; s[n] = 0; fclose(f);
+  double dist = atof(argv[2]), seconds = atof(argv[3]), t0 = ms(); Hik *h = hik_open(s, n, 184, 224, 2, atof(argv[4]), "{\"firstDone\":true,\"walks\":30,\"lids\":30}", "en", dist, 1); if (!h) { fprintf(stderr, "%s\n", hik_error()); return 1; }
+  double opened = ms() - t0; int all = (int)(seconds * 30), every = argc > 6 ? atoi(argv[6]) : 0; double *t = malloc(sizeof(double) * all); char name[300];
+  for (int i = 0; i < all; i++) { double r = hik_robot(h), a = ms(); if (hik_frame(h, 1.0 / 30, 0) < 0) { fprintf(stderr, "picture %d: %s\n", i, hik_error()); return 1; } t[i] = ms() - a; t[i] -= hik_robot(h) - r; if (every && i % every == every - 1) { snprintf(name, sizeof name, argv[5], i / every); hik_png(h, name); } }
+  double first = t[0]; qsort(t, all, sizeof *t, up); printf("%5.0f m: opened in %.0f ms, first picture %.0f ms, then %.1f ms (middle) %.1f (95 of 100) %.1f (worst); %d m walked\n", dist, opened, first, t[all / 2], t[all * 95 / 100], t[all - 2], hik_metres(h)); hik_close(h); return 0;
+}

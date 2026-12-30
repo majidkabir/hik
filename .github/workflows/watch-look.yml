@@ -1,0 +1,45 @@
+name: Watch look
+
+# Builds the watch app and starts it on a simulated watch. No signing, no secrets.
+on:
+  push:
+    branches: [watch]
+    paths: ["watch/**", ".github/workflows/watch-look.yml"]
+
+permissions:
+  contents: write # for the branch with the pictures
+
+jobs:
+  look:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: watch/xcode/prepare.sh
+      - name: Build for a real watch (not signed), both kinds of chip
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination 'generic/platform=watchOS' -derivedDataPath real CODE_SIGNING_ALLOWED=NO \
+            | tee real.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "BUILD SUCCEEDED" real.log
+          lipo -info "$(find real/Build/Products -path '*HikWatch.app/HikWatch' | head -1)"
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination 'generic/platform=watchOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            | tee build.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - run: bash watch/xcode/look.sh
+      - name: Keep the pictures on the branch watch-pictures (only the newest)
+        if: always()
+        run: |
+          ls watch-look/* || exit 0
+          cp -R watch-look "$RUNNER_TEMP/pictures" && cd "$RUNNER_TEMP/pictures"
+          git init -q -b watch-pictures && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Run $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" watch-pictures

@@ -145,6 +145,7 @@ const TEXT = {
   out: ['{n} people are out tonight', '{n} er ude i nat', '{n} نفر امشب بیرونن'],
   outOne: ['One person is out tonight', 'Der er én ude i nat', 'یه نفر امشب بیرونه'],
   outNone: ['Nobody is out yet', 'Ingen er ude endnu', 'هنوز کسی بیرون نیست'],
+  onlyHere: ['Only walks in here get on the list', 'Kun ture herinde kommer på listen', 'فقط اینجا حسابه'], // after a fall on his own street, as long as he is not out tonight
   gone: ['The street isn\'t answering', 'Vejen svarer ikke', 'کوچه جواب نمی‌ده'],
 
   // The door plate: who he is tonight

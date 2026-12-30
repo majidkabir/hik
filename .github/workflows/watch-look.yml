@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci && npm run build && npx cap sync ios # the project does not open without the iPhone's packages
       - run: watch/xcode/prepare.sh
       - name: Build for a real watch (not signed), both kinds of chip
         run: |

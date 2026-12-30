@@ -1,4 +1,4 @@
-# Hik on the Apple Watch (being tried out)
+# Hik on the Apple Watch, being tried out
 
 The same rules and the same drawings as everywhere else. A watch has no browser, so the app brings a small JavaScript engine ([quickjs-ng](https://github.com/quickjs-ng/quickjs), MIT) and a canvas of its own.
 

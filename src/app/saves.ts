@@ -20,8 +20,8 @@ const VERSION = 1;
 export interface Settings { sound: boolean; music: boolean; vibration: boolean; calm?: boolean; language?: Lang } // not set: as the phone has it
 export interface Save { progress: Progress; settings: Settings; lost?: Lost; beat?: number; asked?: number; street?: OnStreet } // lost: once there has been a poster. beat: what somebody else got, until it has been passed
 
-/** Tonight's street (src/app/tonight.ts). here: that is where he was walking last. off: he does not want to see it. opened: he has been through its gate, so the phone may ask how many are out. lain: he has been on the board. nights: his best of the last seven, by the number of the night. */
-export interface OnStreet { off?: boolean; opened?: boolean; here?: boolean; lain?: boolean; nights: [night: number, metres: number][] }
+/** Tonight's street (src/app/tonight.ts). here: that is where he was walking last. left: the night in which he went back to his own street. off: he does not want to see it. opened: he has been through its gate, so the phone may ask how many are out. lain: he has been on the board. nights: his best of the last seven, by the number of the night. */
+export interface OnStreet { off?: boolean; opened?: boolean; here?: boolean; left?: number; lain?: boolean; nights: [night: number, metres: number][] }
 
 const fresh = (): Save => ({ progress: createProgress(), settings: { sound: true, music: true, vibration: true } });
 
@@ -80,7 +80,7 @@ function read(raw: unknown): Save {
   };
   if (raw.lost !== undefined) save.lost = readLost(raw.lost);
   if (isBeat(raw.beat)) save.beat = raw.beat;
-  if (isRecord(raw.tonight)) { const o = raw.tonight; save.street = { ...(o.off === true && { off: true }), ...(o.opened === true && { opened: true }), ...(o.lain === true && { lain: true }), ...(typeof o.here === 'boolean' ? { here: o.here } : o.lain === true && { here: true }), nights: (Array.isArray(o.nights) ? o.nights : []).filter((n): n is [number, number] => Array.isArray(n) && n.length === 2 && n.every(count)).slice(-7) }; }
+  if (isRecord(raw.tonight)) { const o = raw.tonight; save.street = { ...(o.off === true && { off: true }), ...(o.opened === true && { opened: true }), ...(o.lain === true && { lain: true }), ...(typeof o.here === 'boolean' ? { here: o.here } : o.lain === true && { here: true }), ...(count(o.left) > 0 && { left: count(o.left) }), nights: (Array.isArray(o.nights) ? o.nights : []).filter((n): n is [number, number] => Array.isArray(n) && n.length === 2 && n.every(count)).slice(-7) }; }
   if (count(raw.asked)) save.asked = count(raw.asked);
   return save;
 }

@@ -52,9 +52,9 @@ export function createTonight(o: TonightParts): Tonight {
   function start(): void {
     street.opened = street.here = true; o.keep(); on = true; after = undefined; news = undefined; walk = undefined; shared = board.play(ended); audio.events([{ type: 'restart' }]); o.begin();
   }
-  /** The app has been opened again: he is on the street where he was last. Without a sound, for nobody has touched anything yet. */
-  function again(): void { if (street.here && street.opened && !street.off && !cutOff && board.there) { on = true; shared = board.play(ended); } }
-  function home(): void { on = false; street.here = false; o.keep(); if (own.run.fallen) own.restart(); after = undefined; o.begin(); }
+  /** The app has been opened again: he is on the street where he was last. But his own street is for one night: "Tonight's street: on" means that his walks count, and a tap on the sign long ago must not keep him off the list. Without a sound, for nobody has touched anything yet. */
+  function again(): void { if ((street.here || street.left !== board.night) && street.opened && !street.off && !cutOff && board.there) { on = true; shared = board.play(ended); } }
+  function home(): void { on = false; street.here = false; street.left = board.night; o.keep(); if (own.run.fallen) own.restart(); after = undefined; o.begin(); }
 
   function ended(e: Outcome): void {
     if (e.state !== 'alone') { const { night } = e, had = street.nights.find(n => n[0] === night); if (had) had[1] = Math.max(had[1], e.metres); else street.nights = [...street.nights, [night, e.metres] as [number, number]].slice(-7); }

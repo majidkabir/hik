@@ -99,11 +99,12 @@ const NC = Math.cos(NIB), NS = Math.sin(NIB);
 const lx = new Float32Array(2048), ly = new Float32Array(2048), rx = new Float32Array(2048), ry = new Float32Array(2048);
 
 /** On the watch the drawing is not a browser's, and draws a whole line in one call: watch/native/canvas.c. */
-interface Quick { ribbon?(...of: unknown[]): void; trace?(...of: unknown[]): void }
+interface Quick { ribbon(...of: unknown[]): void; trace(...of: unknown[]): void }
+const QUICK = '__Ctx' in globalThis;
 
 // Fills one pen stroke through the points. All sizes in the current units of ctx.
 export function ribbon(ctx: Ctx, p: ArrayLike<number>, closed: boolean, w: number, seed: number, amp: number, taper = 0.5, from = 0, to = 1, den = 1): void {
-  const quick = ctx as Ctx & Quick; if (quick.ribbon) { quick.ribbon(p, closed, w, seed, amp, taper, from, to, den); return; }
+  if (QUICK) { (ctx as Ctx & Quick).ribbon(p, closed, w, seed, amp, taper, from, to, den); return; }
   let n = p.length / 2;
   const fr = 1 / den, extra = closed ? 2 * den : 0; // the pen runs past the place where it started
   const total = n + extra;
@@ -137,7 +138,7 @@ export function stroke(ctx: Ctx, p: ArrayLike<number>, w: number, seed: number, 
   ribbon(ctx, p, false, w, seed, amp, taper, from, to);
 }
 export function trace(ctx: Ctx, s: Shape, seed: number, amp: number, dx = 0, dy = 0, fr = 1): void {
-  const p = s.p, quick = ctx as Ctx & Quick; if (quick.trace) { quick.trace(p, s.closed, seed, amp, dx, dy, fr); return; }
+  const p = s.p; if (QUICK) { (ctx as Ctx & Quick).trace(p, s.closed, seed, amp, dx, dy, fr); return; }
   ctx.beginPath();
   for (let i = 0, k = 0; i < p.length; i += 2, k++) {
     const x = p[i] + dx + (amp ? noise1(seed, k * 0.27 * fr) * amp : 0), y = p[i + 1] + dy + (amp ? noise1(seed + 1, k * 0.27 * fr) * amp : 0);

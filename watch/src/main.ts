@@ -16,6 +16,8 @@ import { createBot, PERFECT } from '../../src/core/bot';
 const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32 };
 const KEEPS: GameEvent['type'][] = ['fall', 'wish', 'homeIn'];
 
+const CLOCK = 20; // points: the watch writes the time up there, on everything
+
 let game: Game, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
 const art = createArt(), loop = createLoop(() => { if (bot) { const from = performance.now(); bot.play(); robot += performance.now() - from; } game.step(); });
 const feel = createFeel({ tick: () => { felt |= BIT.tick; }, firm: () => { felt |= BIT.firm; }, thump: () => { felt |= BIT.thump; }, touch: () => { felt |= BIT.touch; } });
@@ -55,7 +57,7 @@ function work(text: string): string {
     clock += seconds * 1000; loop.advance(clock); if (held !== down && !bot) { down = held; if (held) game.press(); else game.release(); }
     if (bot && game.over && (lies += seconds) > 2) { lies = 0; game.press(); game.release(); }
     const view = game.view(loop.part), events = game.drainEvents(); felt = events.some(e => KEEPS.includes(e.type)) ? BIT.keep : 0; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; feel(events, view);
-    art.render(ctx, view, { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }); return felt;
+    art.render(ctx, view, { w: W, h: H, safeTop: CLOCK, safeBottom: 0, calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }); return felt;
   },
   /** In the other engine: which language, and then one piece of work after the other. */
   helps(tongue: string): void { lang = tongueOf(tongue); void learn(lang); },

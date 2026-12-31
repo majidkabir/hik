@@ -232,7 +232,9 @@ static double hash3(int32_t a, int32_t i) {
 }
 static double noise1(int32_t seed, double x) { double i = floor(x), f = x - i, u = f * f * (3 - 2 * f); return (hash3(seed, (int32_t)i) * (1 - u) + hash3(seed, (int32_t)i + 1) * u) * 2 - 1; }
 #define MOST 4096
-static _Thread_local double pts[MOST * 2];
+typedef struct { double pts[MOST * 2], lx[2048], ly[2048], rx[2048], ry[2048]; } Desk; // room to work in, one for each thread. Thread-locals themselves may not be larger than 64 KB on the older watches
+static _Thread_local Desk *desk;
+#define pts (desk->pts)
 static int points(JSContext *js, JSValueConst arr) {
   JSValue l = JS_GetPropertyStr(js, arr, "length"); int n = 0; JS_ToInt32(js, &n, l); JS_FreeValue(js, l); if (n > MOST * 2) n = MOST * 2;
   for (int i = 0; i < n; i++) { JSValue v = JS_GetPropertyUint32(js, arr, i); if (JS_VALUE_GET_TAG(v) == JS_TAG_INT) pts[i] = JS_VALUE_GET_INT(v); else JS_ToFloat64(js, &pts[i], v); JS_FreeValue(js, v); }
@@ -249,7 +251,7 @@ static Bits *of(JSValueConst v) { return JS_GetOpaque(v, ctxClass); }
 FN(ribbon) {
   ME; int n = points(js, argv[0]), closed = JS_ToBool(js, argv[1]); double w = N(2), amp = N(4), taper = num(js, argc, argv, 5, 0.5), from = N(6), to = num(js, argc, argv, 7, 1), den = num(js, argc, argv, 8, 1); int32_t seed = toInt(N(3));
   double fr = 1 / den; int total = n + (closed ? (int)(2 * den) : 0), a = (int)floor(from * (total - 1)), z = (int)fmin(2040, ceil(to * (total - 1))); if (z - a < 1 || n < 1) return JS_UNDEFINED;
-  static _Thread_local double lx[2048], ly[2048], rx[2048], ry[2048]; int m = 0; double off = closed ? w * 0.35 : 0; const double NC = cos(-0.62), NS = sin(-0.62);
+  double *lx = desk->lx, *ly = desk->ly, *rx = desk->rx, *ry = desk->ry; int m = 0; double off = closed ? w * 0.35 : 0; const double NC = cos(-0.62), NS = sin(-0.62);
   for (int i = a; i <= z; i++) {
     int i0 = i % n, i1 = closed ? (i + 1) % n : (i + 1 < n ? i + 1 : n - 1), i2 = closed ? (i - 1 + n) % n : (i > 0 ? i - 1 : 0); if (i0 < 0) i0 += n;
     double dx = pts[i1 * 2] - pts[i2 * 2], dy = pts[i1 * 2 + 1] - pts[i2 * 2 + 1], l = sqrt(dx * dx + dy * dy); if (l == 0) l = 1; dx /= l; dy /= l;
@@ -358,6 +360,7 @@ static const JSCFunctionListEntry ctxProto[] = {
 static const JSCFunctionListEntry paintProto[] = { F(addColorStop, 2), F(setScale, 1) };
 
 int canvas_init(JSContext *js) {
+  if (!desk) desk = malloc(sizeof *desk); // for as long as the thread lives, which is as long as the app
   JSRuntime *rt = JS_GetRuntime(js); JSClassDef c = { "Ctx", .finalizer = ctxGone }, p = { "Paint", .finalizer = paintGone };
   JS_NewClassID(rt, &ctxClass); JS_NewClassID(rt, &paintClass); if (JS_NewClass(rt, ctxClass, &c) || JS_NewClass(rt, paintClass, &p)) return -1;
   JSValue proto = JS_NewObject(js), paints = JS_NewObject(js), make = JS_NewCFunction2(js, js_newCtx, "Ctx", 2, JS_CFUNC_constructor, 0), all = JS_GetGlobalObject(js);

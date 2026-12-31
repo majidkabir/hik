@@ -44,10 +44,12 @@ export interface Planned { id: number; stretch: Stretch; said: string[]; stood: 
 /** Somebody who makes it on another thread: only the watch has one (watch/src/main.ts). take: what is ready; wait: stops until something is, and answers undefined when nothing will come. */
 export interface Planner { ask(plan: Plan): void; take(id: number, wait: boolean): Planned | undefined }
 export const planner: { at?: Planner } = {};
-export function carryOut({ id, spot, start, seed, o }: Plan): Planned {
+/** A thing at a time, so that whoever does it can look up in between. */
+export function* carry({ id, spot, start, seed, o }: Plan): Generator<void, Planned> {
   const own = { ...o, said: [...o.said ?? []], stood: [...o.stood ?? []], kinder: [...o.kinder ?? []] }, work = buildStretch(spot, start, createRandom(seed), own);
-  for (;;) { const { done, value } = work.next(); if (done) return { id, stretch: value, said: own.said, stood: own.stood, kinder: own.kinder }; }
+  for (;;) { const { done, value } = work.next(); if (done) return { id, stretch: value, said: own.said, stood: own.stood, kinder: own.kinder }; yield; }
 }
+export function carryOut(plan: Plan): Planned { const work = carry(plan); for (;;) { const { done, value } = work.next(); if (done) return value; } }
 let plans = 0;
 
 /** Every night in another order. A place never follows itself. */

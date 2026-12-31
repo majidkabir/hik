@@ -16,8 +16,8 @@ export const NEAR = 0.5, FAR = 0.26; // how fast each end of the paper goes by
 type Kind = 'n' | 'f' | 's' | 'g'; type Piece = Partial<Chunk> & { c: HTMLCanvasElement };
 /** One picture that will be needed, in words that can go to another thread. */
 export interface Job { key: string; kind: Kind; look: Look; i: number; late: boolean; eve: Eve; q: number; top: number; cam: Pick<Cam, 'ref' | 'w' | 'h' | 'ppm' | 'ground'>; air: [late: boolean, morning: boolean, eve: Eve] }
-/** Somebody who paints on another thread: only the watch has one (watch/src/main.ts), a browser paints a little in every frame. take: what is ready; wait: stops until something is. */
-export interface Helper { ask(job: Job): void; take(wait: boolean): [key: string, piece: Piece][] | undefined }
+/** Somebody who paints on another thread: only the watch has one (watch/src/main.ts), a browser paints a little in every frame. take: what is ready; wait: stops until something is. back: never mind, if he has not begun with it yet. */
+export interface Helper { ask(job: Job): void; back(key: string): boolean; take(wait: boolean): [key: string, piece: Piece][] | undefined }
 export const helper: { at?: Helper } = {};
 export class Backdrop {
   private asked = new Set<string>();
@@ -31,7 +31,8 @@ export class Backdrop {
 
   private make(key: string, now: boolean, start: () => Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }>, until = 0): (Partial<Chunk> & { c: HTMLCanvasElement }) | undefined {
     const have = this.store.get(key); if (have) return have;
-    if (now && helper.at && this.asked.has(key)) { while (this.asked.has(key)) if (!this.receive(helper.at, true, key)) this.asked.clear(); const come = this.store.get(key); if (come) return come; }
+    if (now && helper.at && this.asked.has(key)) { if (helper.at.back(key)) this.asked.delete(key); // quicker here than behind whatever he is doing
+      while (this.asked.has(key)) if (!this.receive(helper.at, true, key)) this.asked.clear(); const come = this.store.get(key); if (come) return come; }
     let g = this.jobs.get(key); if (!g) { g = start(); this.jobs.set(key, g); }
     const was = turned.on; turned.on = key.includes(BACK); // what is written in that picture is turned back in it
     try { while (now || performance.now() < until) { const r = g.next(); if (r.done) { this.jobs.delete(key); return this.store.put(key, r.value); } } } finally { turned.on = was; }

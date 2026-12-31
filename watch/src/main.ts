@@ -6,7 +6,7 @@ import { learn } from '../../src/art/lettering';
 import type { GameEvent, Lang } from '../../src/contract';
 import { translate } from '../../src/content/strings';
 import { createGame, type Game } from '../../src/core/game';
-import { carryOut, type Plan, planner, type Planned } from '../../src/core/street';
+import { carry, type Plan, planner, type Planned } from '../../src/core/street';
 import { createProgress, type Progress } from '../../src/core/run';
 import { createFeel } from '../../src/app/feel';
 import { createLoop } from '../../src/app/loop';
@@ -22,7 +22,7 @@ const feel = createFeel({ tick: () => { felt |= BIT.tick; }, firm: () => { felt 
 const read = (text: string): Progress => { try { return { ...createProgress(), ...(JSON.parse(text) as Partial<Progress>) }; } catch { return createProgress(); } };
 
 /** The watch has two cores. On the other one runs an engine of its own with this same bundle in it (watch/native/engine.c): it makes the next street, which is far too much work for the time between two pictures, and paints its scenery. */
-declare const __post: ((job: string) => void) | undefined, __fetch: (wait: boolean) => string | undefined;
+declare const __post: ((job: string, paint: boolean) => void) | undefined, __back: (key: string) => boolean, __more: () => string | undefined, __answer: (text: string) => void, __fetch: (wait: boolean) => string | undefined;
 type Parcel = [key: string, picture: [number, number, number], rest: object][];
 const tongueOf = (t: string): Lang => (t === 'da' || t === 'fa' ? t : 'en'), painter = new Backdrop();
 // JSON has no word for endless
@@ -32,9 +32,16 @@ if (typeof __post === 'function') {
   const paints: Parcel[] = [], plans: Planned[] = [];
   /** Until there is one in the list, if anybody waits. False: nothing has come, and if somebody waits nothing will. */
   const come = (list: unknown[], wait: boolean): boolean => { for (;;) { const text = __fetch(wait && !list.length); if (text === undefined) return list.length > 0; const { paint, plan } = unpack(text) as { paint?: Parcel; plan?: Planned }; if (paint) paints.push(paint); if (plan) plans.push(plan); } };
-  helper.at = { ask: job => __post!(pack({ paint: job })), take: wait => (come(paints, wait) ? paints.shift()!.map(([key, picture, rest]) => [key, { ...rest, c: take(picture) }]) : undefined) };
-  planner.at = { ask: plan => __post!(pack({ plan })), take: (id, wait) => { for (;;) { const at = plans.findIndex(p => p.id === id); if (at >= 0) return plans.splice(0, at + 1).at(-1); if (plans.length) plans.length = 0; if (!come(plans, wait)) return undefined; } } };
+  helper.at = { ask: job => __post!(pack({ paint: job }), true), back: __back, take: wait => (come(paints, wait) ? paints.shift()!.map(([key, picture, rest]) => [key, { ...rest, c: take(picture) }]) : undefined) };
+  planner.at = { ask: plan => __post!(pack({ plan }), false), take: (id, wait) => { for (;;) { const at = plans.findIndex(p => p.id === id); if (at >= 0) return plans.splice(0, at + 1).at(-1); if (plans.length) plans.length = 0; if (!come(plans, wait)) return undefined; } } };
 }
+
+function work(text: string): string {
+    const { paint, plan } = unpack(text) as { paint?: Job; plan?: Plan }; 
+    // A plan takes seconds on a watch, and the scenery is wanted now: it goes in between.
+    if (plan) { const steps = carry(plan); for (;;) { const { done, value } = steps.next(); if (done) return pack({ plan: value }); for (let more = __more(); more !== undefined; more = __more()) __answer(work(more)); } }
+    return pack({ paint: painter.paint(paint!, key => translate(lang, key)).map(([key, { c, ...rest }]) => [key, give(c), rest]) });
+  }
 
 (globalThis as unknown as { hik: unknown }).hik = {
   /** w, h: points. scale: pixels to a point. dist and plays are for tests: where he begins, and that he plays alone. */
@@ -52,10 +59,7 @@ if (typeof __post === 'function') {
   },
   /** In the other engine: which language, and then one piece of work after the other. */
   helps(tongue: string): void { lang = tongueOf(tongue); void learn(lang); },
-  work(text: string): string {
-    const { paint, plan } = unpack(text) as { paint?: Job; plan?: Plan }; if (plan) return pack({ plan: carryOut(plan) });
-    return pack({ paint: painter.paint(paint!, key => translate(lang, key)).map(([key, { c, ...rest }]) => [key, give(c), rest]) });
-  },
+  work,
   away(): void { game.bank(); }, back(): void { loop.resume(clock); },
   robot: (): number => robot,
   save: (): string => JSON.stringify(game.progress), metres: (): number => Math.floor(game.run.body.x),

@@ -5,6 +5,8 @@ import WatchKit
 final class Game: ObservableObject {
     @Published private(set) var picture: CGImage?
     @Published private(set) var speed = ""
+    /// The slowest moments of the walk, after a fall: one screenshot tells it all.
+    @Published private(set) var report = ""
     let scale = WKInterfaceDevice.current().screenScale
 
     private static let kept = "progress", each = 1.0 / 30
@@ -12,6 +14,7 @@ final class Game: ObservableObject {
     private let size = WKInterfaceDevice.current().screenBounds.size
     private let state = NSCondition()
     private var _held = false, playing = false, started = false, waiting = false // waiting: the screen has not shown the last picture yet
+    private var drew: [Double] = [], lastDraw = 0.0
 
     var held: Bool {
         get { state.withLock { _held } }
@@ -38,39 +41,63 @@ final class Game: ObservableObject {
         let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone) }
         guard let hik = made else { say(String(cString: hik_error())); return }
 
-        var last = Game.now(), work: [Double] = [], shown = last, count = 0
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        let shown: Shown = { whom, picture, ms in
+            guard let whom, let picture else { return }
+            Unmanaged<Game>.fromOpaque(whom).takeUnretainedValue().arrived(picture, ms)
+        }
+        var last = Game.now(), thought: [Double] = [], since = last, count = 0, slow: [(gap: Double, line: String)] = []
         while true {
             if !(state.withLock { playing }) {
                 hik_away(hik); keep(hik)
                 state.lock(); while !playing { state.wait() }; state.unlock()
-                hik_back(hik); last = Game.now()
+                hik_back(hik); last = Game.now(); since = last; count = 0
             }
-            let now = Game.now(), felt = hik_frame(hik, now - last, held ? 1 : 0)
+            let now = Game.now(), gap = (now - last) * 1000, down = held, felt = hik_frame(hik, now - last, down ? 1 : 0), think = (Game.now() - now) * 1000
             last = now
             if felt < 0 { say(String(cString: hik_error())); return }
             feel(felt)
+            hik_show(hik, shown, me)
             if felt & 16 != 0 { keep(hik) }
-            let next = hik_image(hik), took = Game.now() - now
-            if !(state.withLock { waiting }) {
-                state.withLock { waiting = true }
-                DispatchQueue.main.async { self.picture = next; self.state.withLock { self.waiting = false } }
+            if down, !report.isEmpty { tell("") ; slow = [] }
+
+            let drawing = state.withLock { lastDraw }
+            if gap > 48, count > 0 { slow.append((gap, String(format: "%dm %.0f: %.0f+%.0f", hik_metres(hik), gap, before, drawing))) }
+            before = think
+            if felt & 32 != 0 {
+                let worst = slow.sorted { $0.gap > $1.gap }.prefix(5).map(\.line)
+                tell(([String(format: "b%@ slow: %d", Game.build, slow.count)] + worst).joined(separator: "\n"))
             }
-            work.append(took * 1000); count += 1
-            if now - shown > 1 {
-                let sorted = work.sorted(), line = String(format: "%.0f/s %.0f %.0f ms", Double(count) / (now - shown), sorted[sorted.count / 2], sorted[sorted.count * 95 / 100])
-                shown = now; count = 0; if work.count > 300 { work.removeFirst(150) }
-                say(line)
+            thought.append(think); count += 1
+            if now - since > 1 {
+                let t = thought.sorted(), d = state.withLock { drew.sorted() }
+                if !d.isEmpty { say(String(format: "%.0f/s %.0f %.0f|%.0f %.0f", Double(count) / (now - since), t[t.count / 2], t[t.count * 95 / 100], d[d.count / 2], d[d.count * 95 / 100])) }
+                since = now; count = 0; if thought.count > 300 { thought.removeFirst(150) }
             }
             let spare = Game.each - (Game.now() - now)
             if spare > 0.001 { Thread.sleep(forTimeInterval: spare) }
         }
     }
 
+    private var before = 0.0 // ms he thought about the picture before this one: that is what made this one late
+    private static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+
+    /// On the thread that draws.
+    private func arrived(_ next: CGImage, _ ms: Double) {
+        let free = state.withLock { () -> Bool in
+            drew.append(ms); if drew.count > 300 { drew.removeFirst(150) }; lastDraw = ms
+            if waiting { return false }; waiting = true; return true
+        }
+        if free { DispatchQueue.main.async { self.picture = next; self.state.withLock { self.waiting = false } } }
+    }
+
+    private func tell(_ lines: String) { if !lines.isEmpty { print("HIK", lines) }; DispatchQueue.main.async { self.report = lines } }
     private func say(_ line: String) { print("HIK", line); DispatchQueue.main.async { self.speed = line } }
 
     private func keep(_ hik: OpaquePointer) {
         guard let text = hik_save(hik) else { return }
-        UserDefaults.standard.set(String(cString: text), forKey: Game.kept); free(text)
+        let words = String(cString: text); free(text)
+        DispatchQueue.global(qos: .utility).async { UserDefaults.standard.set(words, forKey: Game.kept) } // not while he walks through a door
     }
 
     /// The bits of watch/src/main.ts. A watch taps the wrist, and one tap at a time.

@@ -12,7 +12,9 @@
 /** Letters between the two threads: jobs one way, pictures the other. */
 typedef struct Letter { struct Letter *next; char text[]; } Letter;
 typedef struct { pthread_mutex_t lock; pthread_cond_t moved; Letter *jobs, *done; int busy, end; pthread_t thread; char *bundle, *lang; size_t length; } Post;
-struct Hik { JSRuntime *rt; JSContext *js; JSValue hik, frame, ctx; Post *post; };
+/** The one that draws. next: which list it has to draw, or -1: it has nothing to do. */
+typedef struct { pthread_mutex_t lock; pthread_cond_t moved; pthread_t thread; Screen *screen; int next, busy, end, made; Shown shown; void *whom; } Easel;
+struct Hik { JSRuntime *rt; JSContext *js; JSValue hik, frame, ctx; Post *post; Easel *easel; };
 static _Thread_local char wrong[600];
 const char *hik_error(void) { return wrong; }
 static void put(Letter **at, const char *text) { size_t n = strlen(text) + 1; Letter *l = malloc(sizeof *l + n); l->next = NULL; memcpy(l->text, text, n); while (*at) at = &(*at)->next; *at = l; }
@@ -58,22 +60,44 @@ static void *painter(void *of) {
   pthread_mutex_unlock(&p->lock); engineOff(&h); return NULL;
 }
 
+static double ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
+static void *drawer(void *of) {
+  Easel *e = of; pthread_mutex_lock(&e->lock);
+  for (;;) {
+    while (e->next < 0 && !e->end) pthread_cond_wait(&e->moved, &e->lock); if (e->next < 0) break; int n = e->next; e->next = -1; e->busy = 1; Shown shown = e->shown; void *whom = e->whom; pthread_mutex_unlock(&e->lock);
+    double from = ms(); canvas_draw(e->screen, n);
+#ifdef __APPLE__
+    if (shown) { CGImageRef i = canvas_image(e->screen); shown(whom, i, ms() - from); CGImageRelease(i); }
+#else
+    if (shown) shown(whom, NULL, ms() - from);
+#endif
+    pthread_mutex_lock(&e->lock); e->busy = 0; pthread_cond_broadcast(&e->moved);
+  }
+  pthread_mutex_unlock(&e->lock); return NULL;
+}
+static void rested(Easel *e) { while (e->next >= 0 || e->busy) pthread_cond_wait(&e->moved, &e->lock); }
+void hik_show(Hik *h, Shown shown, void *whom) { Easel *e = h->easel; pthread_mutex_lock(&e->lock); rested(e); e->shown = shown; e->whom = whom; e->next = canvas_turn(e->screen); pthread_cond_broadcast(&e->moved); pthread_mutex_unlock(&e->lock); }
+static void begin(pthread_t *t, void *(*run)(void *), void *with, int soon) {
+  pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 4 << 20);
+#ifdef __APPLE__
+  pthread_attr_set_qos_class_np(&a, soon ? QOS_CLASS_USER_INTERACTIVE : QOS_CLASS_UTILITY, 0);
+#endif
+  pthread_create(t, &a, run, with); pthread_attr_destroy(&a);
+}
+
 Hik *hik_open(const char *bundle, size_t length, double w, double ht, double scale, double seed, const char *saved, const char *lang, double dist, int plays) {
   Hik *h = calloc(1, sizeof *h); wrong[0] = 0; Post *p = h->post = calloc(1, sizeof *p); pthread_mutex_init(&p->lock, NULL); pthread_cond_init(&p->moved, NULL); int ok = engine(h, bundle, length, p); JSContext *js = h->js;
   if (ok) {
     p->bundle = malloc(length + 1); memcpy(p->bundle, bundle, length); p->bundle[length] = 0; p->length = length; p->lang = strdup(lang);
-    pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 4 << 20);
-#ifdef __APPLE__
-    pthread_attr_set_qos_class_np(&a, QOS_CLASS_USER_INITIATED, 0);
-#endif
-    pthread_create(&p->thread, &a, painter, p); pthread_attr_destroy(&a);
+    begin(&p->thread, painter, p, 0);
     JSValue v[8] = { JS_NewFloat64(js, w), JS_NewFloat64(js, ht), JS_NewFloat64(js, scale), JS_NewFloat64(js, seed), JS_NewString(js, saved ? saved : ""), JS_NewString(js, lang), JS_NewFloat64(js, dist), JS_NewBool(js, plays) };
     h->ctx = call(h, "open", 8, (JSValueConst *)v); ok = !JS_IsException(h->ctx); for (int i = 0; i < 8; i++) JS_FreeValue(js, v[i]); h->frame = JS_GetPropertyStr(js, h->hik, "frame"); pending(h->rt);
+    if (ok) { Easel *e = h->easel = calloc(1, sizeof *e); pthread_mutex_init(&e->lock, NULL); pthread_cond_init(&e->moved, NULL); e->next = -1; e->screen = canvas_screen(h->ctx); begin(&e->thread, drawer, e, 1); }
   }
   if (!ok) { hik_close(h); return NULL; } return h;
 }
-void hik_close(Hik *h) {
-  if (!h) return; Post *p = h->post; if (p->bundle) { pthread_mutex_lock(&p->lock); p->end = 1; pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); pthread_join(p->thread, NULL); }
+void hik_close(Hik *h) { // for tests: the app never closes it, and the last picture stays where it is
+  if (!h) return; Easel *e = h->easel; if (e) { pthread_mutex_lock(&e->lock); rested(e); e->end = 1; pthread_cond_broadcast(&e->moved); pthread_mutex_unlock(&e->lock); pthread_join(e->thread, NULL); } Post *p = h->post; if (p->bundle) { pthread_mutex_lock(&p->lock); p->end = 1; pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); pthread_join(p->thread, NULL); }
   for (Letter *l; (l = get(&p->jobs)) || (l = get(&p->done)); ) free(l); free(p->bundle); free(p->lang); pthread_cond_destroy(&p->moved); pthread_mutex_destroy(&p->lock); free(p); engineOff(h); free(h);
 }
 int hik_frame(Hik *h, double seconds, int held) {
@@ -85,8 +109,6 @@ void hik_back(Hik *h) { JS_FreeValue(h->js, call(h, "back", 0, NULL)); }
 int hik_metres(Hik *h) { JSValue r = call(h, "metres", 0, NULL); int n = 0; JS_ToInt32(h->js, &n, r); JS_FreeValue(h->js, r); return n; }
 double hik_robot(Hik *h) { JSValue r = call(h, "robot", 0, NULL); double n = 0; JS_ToFloat64(h->js, &n, r); JS_FreeValue(h->js, r); return n; }
 char *hik_save(Hik *h) { JSValue r = call(h, "save", 0, NULL); const char *s = JS_ToCString(h->js, r); char *t = s ? strdup(s) : NULL; JS_FreeCString(h->js, s); JS_FreeValue(h->js, r); return t; }
-#ifdef __APPLE__
-CGImageRef hik_image(Hik *h) { return canvas_image(h->js, h->ctx); }
-#else
-int hik_png(Hik *h, const char *file) { return canvas_png(h->js, h->ctx, file); }
+#ifndef __APPLE__
+int hik_png(Hik *h, const char *file) { Easel *e = h->easel; pthread_mutex_lock(&e->lock); rested(e); pthread_mutex_unlock(&e->lock); return canvas_png(e->screen, file); }
 #endif

@@ -13,7 +13,7 @@ import { createLoop } from '../../src/app/loop';
 import { createBot, PERFECT } from '../../src/core/bot';
 
 /** What the wrist feels, and that there is something to keep. The same bits are in watch/app/Game.swift. */
-const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16 };
+const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32 };
 const KEEPS: GameEvent['type'][] = ['fall', 'wish', 'homeIn'];
 
 let game: Game, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
@@ -47,7 +47,7 @@ if (typeof __post === 'function') {
   frame(seconds: number, held: boolean): number {
     clock += seconds * 1000; loop.advance(clock); if (held !== down && !bot) { down = held; if (held) game.press(); else game.release(); }
     if (bot && game.over && (lies += seconds) > 2) { lies = 0; game.press(); game.release(); }
-    const view = game.view(loop.part), events = game.drainEvents(); felt = events.some(e => KEEPS.includes(e.type)) ? BIT.keep : 0; feel(events, view);
+    const view = game.view(loop.part), events = game.drainEvents(); felt = events.some(e => KEEPS.includes(e.type)) ? BIT.keep : 0; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; feel(events, view);
     art.render(ctx, view, { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }); return felt;
   },
   /** In the other engine: which language, and then one piece of work after the other. */

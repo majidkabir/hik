@@ -21,7 +21,11 @@ struct Street: View {
             Color.black
             if let picture = game.picture { Image(decorative: picture, scale: game.scale).resizable().interpolation(.none) }
             // Only while we are finding out how fast a watch is.
-            Text(game.speed).font(.system(size: 9, design: .monospaced)).foregroundStyle(.black).padding(.horizontal, 3).background(.white.opacity(0.7)).padding(.leading, 34).padding(.top, 4)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(game.speed)
+                if !game.report.isEmpty { Text(game.report) }
+            }
+            .font(.system(size: 9, design: .monospaced)).foregroundStyle(.black).padding(.horizontal, 3).background(.white.opacity(0.75)).padding(.leading, 24).padding(.top, 4)
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())

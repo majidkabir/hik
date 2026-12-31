@@ -1,9 +1,12 @@
 // Hik on the watch: the same rules and the same drawings. Native code calls hik.* and shows the picture: watch/native/engine.c.
-import './browser';
+import { give, take } from './browser';
 import { createArt } from '../../src/art';
+import { Backdrop, helper, type Job } from '../../src/art/backdrop';
+import { learn } from '../../src/art/lettering';
 import type { GameEvent, Lang } from '../../src/contract';
 import { translate } from '../../src/content/strings';
 import { createGame, type Game } from '../../src/core/game';
+import { carryOut, type Plan, planner, type Planned } from '../../src/core/street';
 import { createProgress, type Progress } from '../../src/core/run';
 import { createFeel } from '../../src/app/feel';
 import { createLoop } from '../../src/app/loop';
@@ -18,10 +21,25 @@ const art = createArt(), loop = createLoop(() => { if (bot) { const from = perfo
 const feel = createFeel({ tick: () => { felt |= BIT.tick; }, firm: () => { felt |= BIT.firm; }, thump: () => { felt |= BIT.thump; }, touch: () => { felt |= BIT.touch; } });
 const read = (text: string): Progress => { try { return { ...createProgress(), ...(JSON.parse(text) as Partial<Progress>) }; } catch { return createProgress(); } };
 
+/** The watch has two cores. On the other one runs an engine of its own with this same bundle in it (watch/native/engine.c): it makes the next street, which is far too much work for the time between two pictures, and paints its scenery. */
+declare const __post: ((job: string) => void) | undefined, __fetch: (wait: boolean) => string | undefined;
+type Parcel = [key: string, picture: [number, number, number], rest: object][];
+const tongueOf = (t: string): Lang => (t === 'da' || t === 'fa' ? t : 'en'), painter = new Backdrop();
+// JSON has no word for endless
+const pack = (what: unknown): string => JSON.stringify(what, (_, v: unknown) => (typeof v === 'number' && !Number.isFinite(v) ? { endless: String(v) } : v));
+const unpack = (text: string): unknown => JSON.parse(text, text.includes('{"endless"') ? (_, v: { endless?: string } | null) => (typeof v === 'object' && v?.endless !== undefined ? Number(v.endless) : v) : undefined);
+if (typeof __post === 'function') {
+  const paints: Parcel[] = [], plans: Planned[] = [];
+  /** Until there is one in the list, if anybody waits. False: nothing has come, and if somebody waits nothing will. */
+  const come = (list: unknown[], wait: boolean): boolean => { for (;;) { const text = __fetch(wait && !list.length); if (text === undefined) return list.length > 0; const { paint, plan } = unpack(text) as { paint?: Parcel; plan?: Planned }; if (paint) paints.push(paint); if (plan) plans.push(plan); } };
+  helper.at = { ask: job => __post!(pack({ paint: job })), take: wait => (come(paints, wait) ? paints.shift()!.map(([key, picture, rest]) => [key, { ...rest, c: take(picture) }]) : undefined) };
+  planner.at = { ask: plan => __post!(pack({ plan })), take: (id, wait) => { for (;;) { const at = plans.findIndex(p => p.id === id); if (at >= 0) return plans.splice(0, at + 1).at(-1); if (plans.length) plans.length = 0; if (!come(plans, wait)) return undefined; } } };
+}
+
 (globalThis as unknown as { hik: unknown }).hik = {
   /** w, h: points. scale: pixels to a point. dist and plays are for tests: where he begins, and that he plays alone. */
   open(w: number, h: number, scale: number, seed: number, saved: string, tongue: string, dist: number, plays: boolean): CanvasRenderingContext2D {
-    W = w; H = h; lang = tongue === 'da' || tongue === 'fa' ? tongue : 'en'; const save = read(saved);
+    W = w; H = h; lang = tongueOf(tongue); void learn(lang); const save = read(saved);
     const sheet = document.createElement('canvas'); sheet.width = Math.round(w * scale); sheet.height = Math.round(h * scale); ctx = sheet.getContext('2d')!; ctx.setTransform(scale, 0, 0, scale, 0, 0); art.resize(w, h, scale);
     game = createGame({ seed, firstRun: !save.firstDone && !dist, save, dist: dist || undefined, letters: key => [...translate(lang, key)].length }); bot = plays ? createBot(game, PERFECT, seed) : undefined; loop.start(0); return ctx;
   },
@@ -31,6 +49,12 @@ const read = (text: string): Progress => { try { return { ...createProgress(), .
     if (bot && game.over && (lies += seconds) > 2) { lies = 0; game.press(); game.release(); }
     const view = game.view(loop.part), events = game.drainEvents(); felt = events.some(e => KEEPS.includes(e.type)) ? BIT.keep : 0; feel(events, view);
     art.render(ctx, view, { w: W, h: H, safeTop: 0, safeBottom: 0, calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }); return felt;
+  },
+  /** In the other engine: which language, and then one piece of work after the other. */
+  helps(tongue: string): void { lang = tongueOf(tongue); void learn(lang); },
+  work(text: string): string {
+    const { paint, plan } = unpack(text) as { paint?: Job; plan?: Plan }; if (plan) return pack({ plan: carryOut(plan) });
+    return pack({ paint: painter.paint(paint!, key => translate(lang, key)).map(([key, { c, ...rest }]) => [key, give(c), rest]) });
   },
   away(): void { game.bank(); }, back(): void { loop.resume(clock); },
   robot: (): number => robot,

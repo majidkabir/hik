@@ -20,7 +20,7 @@ struct Bits {
   cairo_t *g; cairo_surface_t *surface;
 #endif
 };
-static JSClassID ctxClass, paintClass;
+static JSClassID ctxClass, paintClass; // the same numbers in both engines: canvas_init is called for one after the other
 
 // ---- colours and paints
 static double hex2(const char *s) { int v = 0; for (int i = 0; i < 2; i++) { char c = s[i]; v = v * 16 + (c <= '9' ? c - '0' : (c | 32) - 'a' + 10); } return v / 255.0; }
@@ -232,7 +232,7 @@ static double hash3(int32_t a, int32_t i) {
 }
 static double noise1(int32_t seed, double x) { double i = floor(x), f = x - i, u = f * f * (3 - 2 * f); return (hash3(seed, (int32_t)i) * (1 - u) + hash3(seed, (int32_t)i + 1) * u) * 2 - 1; }
 #define MOST 4096
-static double pts[MOST * 2]; // one at a time: there is one drawing thread
+static _Thread_local double pts[MOST * 2];
 static int points(JSContext *js, JSValueConst arr) {
   JSValue l = JS_GetPropertyStr(js, arr, "length"); int n = 0; JS_ToInt32(js, &n, l); JS_FreeValue(js, l); if (n > MOST * 2) n = MOST * 2;
   for (int i = 0; i < n; i++) { JSValue v = JS_GetPropertyUint32(js, arr, i); if (JS_VALUE_GET_TAG(v) == JS_TAG_INT) pts[i] = JS_VALUE_GET_INT(v); else JS_ToFloat64(js, &pts[i], v); JS_FreeValue(js, v); }
@@ -249,7 +249,7 @@ static Bits *of(JSValueConst v) { return JS_GetOpaque(v, ctxClass); }
 FN(ribbon) {
   ME; int n = points(js, argv[0]), closed = JS_ToBool(js, argv[1]); double w = N(2), amp = N(4), taper = num(js, argc, argv, 5, 0.5), from = N(6), to = num(js, argc, argv, 7, 1), den = num(js, argc, argv, 8, 1); int32_t seed = toInt(N(3));
   double fr = 1 / den; int total = n + (closed ? (int)(2 * den) : 0), a = (int)floor(from * (total - 1)), z = (int)fmin(2040, ceil(to * (total - 1))); if (z - a < 1 || n < 1) return JS_UNDEFINED;
-  static double lx[2048], ly[2048], rx[2048], ry[2048]; int m = 0; double off = closed ? w * 0.35 : 0; const double NC = cos(-0.62), NS = sin(-0.62);
+  static _Thread_local double lx[2048], ly[2048], rx[2048], ry[2048]; int m = 0; double off = closed ? w * 0.35 : 0; const double NC = cos(-0.62), NS = sin(-0.62);
   for (int i = a; i <= z; i++) {
     int i0 = i % n, i1 = closed ? (i + 1) % n : (i + 1 < n ? i + 1 : n - 1), i2 = closed ? (i - 1 + n) % n : (i > 0 ? i - 1 : 0); if (i0 < 0) i0 += n;
     double dx = pts[i1 * 2] - pts[i2 * 2], dy = pts[i1 * 2 + 1] - pts[i2 * 2 + 1], l = sqrt(dx * dx + dy * dy); if (l == 0) l = 1; dx /= l; dy /= l;
@@ -343,6 +343,9 @@ static JSValue js_set(JSContext *js, JSValueConst self, JSValueConst v, int what
   JS_FreeCString(js, t); return JS_UNDEFINED;
 }
 FN(newCtx) { Bits *b = calloc(1, sizeof *b); b->ref = 1; JSValue proto = JS_GetPropertyStr(js, self, "prototype"), v = JS_NewObjectProtoClass(js, proto, ctxClass); JS_FreeValue(js, proto); JS_SetOpaque(v, b); resize(b, (int)N(0), (int)N(1)); return v; }
+/** A picture goes to the other thread as a number. Whoever gives it has an empty canvas afterwards, so only one thread at a time knows it. */
+static JSValue js_give(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { Bits *b = argc ? JS_GetOpaque2(js, argv[0], ctxClass) : NULL; if (!b) return JS_EXCEPTION; if (b->ref != 1) return JS_ThrowInternalError(js, "somebody else has it too"); Bits *e = calloc(1, sizeof *e); e->ref = 1; resize(e, 0, 0); JS_SetOpaque(argv[0], e); return JS_NewFloat64(js, (double)(uintptr_t)b); }
+static JSValue js_take(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { double n = num(js, argc, argv, 0, 0); if (n == 0) return JS_UNDEFINED; JSValue v = JS_NewObjectClass(js, ctxClass); JS_SetOpaque(v, (Bits *)(uintptr_t)n); return v; }
 static void ctxGone(JSRuntime *rt, JSValueConst v) { bitsFree(JS_GetOpaque(v, ctxClass)); }
 static void paintGone(JSRuntime *rt, JSValueConst v) { paintFree(JS_GetOpaque(v, paintClass)); }
 
@@ -359,7 +362,7 @@ int canvas_init(JSContext *js) {
   JS_NewClassID(rt, &ctxClass); JS_NewClassID(rt, &paintClass); if (JS_NewClass(rt, ctxClass, &c) || JS_NewClass(rt, paintClass, &p)) return -1;
   JSValue proto = JS_NewObject(js), paints = JS_NewObject(js), make = JS_NewCFunction2(js, js_newCtx, "Ctx", 2, JS_CFUNC_constructor, 0), all = JS_GetGlobalObject(js);
   JS_SetPropertyFunctionList(js, proto, ctxProto, sizeof ctxProto / sizeof *ctxProto); JS_SetPropertyFunctionList(js, paints, paintProto, sizeof paintProto / sizeof *paintProto);
-  JS_SetConstructor(js, make, proto); JS_SetClassProto(js, ctxClass, proto); JS_SetClassProto(js, paintClass, paints); JS_SetPropertyStr(js, all, "__Ctx", make); JS_FreeValue(js, all); return 0;
+  JS_SetConstructor(js, make, proto); JS_SetClassProto(js, ctxClass, proto); JS_SetClassProto(js, paintClass, paints); JS_SetPropertyStr(js, all, "__Ctx", make); JS_SetPropertyStr(js, all, "__give", JS_NewCFunction(js, js_give, "__give", 1)); JS_SetPropertyStr(js, all, "__take", JS_NewCFunction(js, js_take, "__take", 1)); JS_FreeValue(js, all); return 0;
 }
 #ifdef __APPLE__
 CGImageRef canvas_image(JSContext *js, JSValueConst v) { Bits *b = of(v); return b && b->g ? CGBitmapContextCreateImage(b->g) : NULL; }

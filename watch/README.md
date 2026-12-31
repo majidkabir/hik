@@ -8,3 +8,4 @@ The same rules and the same drawings as everywhere else. A watch has no browser,
 - `xcode/` adds the app to the Xcode project on the build machine; the iPhone's project stays as it is
 - `test/` walks on Linux: `watch/native/quickjs.sh && watch/test/build.sh && /tmp/hik-watch/run /tmp/hik-watch/hik.js 600 30 77 /tmp/hik-watch/%d.png 200`
 
+A watch has two cores. The next street takes far too long to make between two pictures, and its scenery too, so a second engine with the same bundle does both on the other core (`engine.c`: painter; `src/core/street.ts`: Planner; `src/art/backdrop.ts`: Helper). It comes out the same, to the pixel; `tests/planner.test.ts` walks both.

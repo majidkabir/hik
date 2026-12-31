@@ -8,6 +8,10 @@ on:
         description: "Only look, change nothing"
         type: boolean
         default: false
+      build:
+        description: "Number of the build; nothing: the newest"
+        type: string
+        default: ""
 
 concurrency:
   group: beta
@@ -28,6 +32,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUILD: ${{ inputs.build }}
           LOOK: ${{ inputs.look && '--look' || '' }}
         run: |
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"

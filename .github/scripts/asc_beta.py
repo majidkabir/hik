@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """The public TestFlight link: what testers read, a group for everybody, the newest build in it, and Apple's beta review.
 
-    python3 .github/scripts/asc_beta.py [--look]
+    python3 .github/scripts/asc_beta.py [--look]        BUILD=29 for a certain build: the newest can be one that is only being tried out (the watch)
 
 Can be run again for every new build. The review contact is copied from the App Store version and never printed: the log is public.
 """
+import os
+
 from asc_store import APP, STORE, call
 
 GROUP = 'Friends'
 MAIL, SITE = 'majidkabir@gmail.com', 'https://majidkabir.github.io/hik/' # both are on the public help page
 TEXT = {
     'en-US': ("Hik tries to walk home, but he has the hiccups. Hold your thumb on the screen and he holds it in. Let go and it throws him.\n\nIn English, Danish and Persian. For adults: he has had a few too many.",
-              "New in 1.2: send your high score (Show off, after a fall), and the metres walk along under him. Also new: a near miss is now a joke and not the end, the hard parts are kinder, and the house puts up LOST posters: write a friend's name on one and send it. Play a few evenings. Tell me what was funny, what was not, and what looked broken. Is there sound? Does the phone buzz?"),
+              "New: a hundred more things on the street, and something new for those who get far. The further he gets, the faster it goes. Tonight's street is the same for everybody, with a list of who got how far. With that street switched on, the game now opens there."),
     'da': ("Hik prøver at gå hjem, men han har hikke. Hold tommelfingeren på skærmen, så holder han det inde. Slip, så ryger han til vejrs.\n\nPå dansk, engelsk og persisk. For voksne: han har fået en tår over tørsten.",
-           "Nyt i 1.2: Send din rekord (Pral lidt, når han er faldet), og meterne går med under ham. Også nyt: En smutter er nu en vits og ikke slutningen, de svære steder er venligere, og huset hænger SAVNET-opslag op: Skriv en vens navn på et, og send det. Spil et par aftener. Skriv, hvad der var sjovt, hvad der ikke var, og hvad der så forkert ud. Er der lyd? Vibrerer telefonen?"),
+           "Nyt: Hundrede flere ting på vejen, og noget nyt til dem, der når langt. Jo længere han når, jo hurtigere går det. Nattens vej er den samme for alle, med en liste over, hvem der nåede hvor langt. Når den vej er slået til, åbner spillet nu dér."),
 }
 
 
@@ -26,7 +28,7 @@ def texts(kind, parent, parent_type, parent_id, there, make):
 
 
 def main():
-    build = next((b for b in call('GET', f'/v1/builds?filter[app]={APP}&limit=5&sort=-uploadedDate')['data'] if b['attributes']['processingState'] == 'VALID' and not b['attributes'].get('expired')), None)
+    build = next((b for b in call('GET', f'/v1/builds?filter[app]={APP}&limit=20&sort=-uploadedDate')['data'] if os.environ.get('BUILD', '') in ('', b['attributes']['version']) and b['attributes']['processingState'] == 'VALID' and not b['attributes'].get('expired')), None)
     if not build: raise SystemExit('::error::No build is ready')
     print('Build', build['attributes']['version'])
     texts('betaAppLocalizations', 'app', 'apps', APP, call('GET', f'/v1/apps/{APP}/betaAppLocalizations')['data'],

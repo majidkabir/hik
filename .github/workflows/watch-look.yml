@@ -25,14 +25,14 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination 'generic/platform=watchOS' -derivedDataPath real CODE_SIGNING_ALLOWED=NO \
-            | tee real.log | grep -E "error:|\*\* BUILD" || true
+            | tee real.log | grep -E "error:|Undefined|referenced from|duplicate|ld: |\*\* BUILD" || true
           grep -q "BUILD SUCCEEDED" real.log
           lipo -info "$(find real/Build/Products -path '*HikWatch.app/HikWatch' | head -1)"
       - name: Build for the simulator
         run: |
           set -o pipefail
           xcodebuild build -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination 'generic/platform=watchOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
-            | tee build.log | grep -E "error:|\*\* BUILD" || true
+            | tee build.log | grep -E "error:|Undefined|referenced from|duplicate|ld: |\*\* BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
       - run: bash watch/xcode/look.sh
       - name: Keep the pictures on the branch watch-pictures (only the newest)

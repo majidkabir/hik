@@ -43,6 +43,7 @@ struct Pages: View {
                     ForEach(page.switches ?? []) { b in
                         Toggle(b.text, isOn: Binding { b.on == true } set: { _ in press(b.id) }).font(.system(size: 15, weight: .bold, design: .rounded)).tint(Pages.orange)
                             .padding(.horizontal, 9).frame(minHeight: 38).background(Pages.paper.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
+                        if b.id == "sound", b.on == true { Knob(keeps: false).frame(height: 40).frame(maxWidth: .infinity) } // a tap, and then the crown
                     }
                     if let tabs = page.tabs { HStack(spacing: 4) { ForEach(tabs, content: tab) } }
                     ForEach(page.rows ?? []) { row in

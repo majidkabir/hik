@@ -15,7 +15,7 @@ import { fetchIt, keys, online, pocket, wait } from './net';
 
 export type Street = NonNullable<Save['street']>;
 /** Nothing in it: as it comes. */
-export interface Wishes { sound?: false; music?: false; vibration?: false; calm?: true; language?: Lang }
+export interface Wishes { sound?: false; aloud?: true; music?: false; vibration?: false; calm?: true; language?: Lang }
 export interface Kept { street?: Street; board?: Record<string, string>; settings?: Wishes }
 type Ctx = CanvasRenderingContext2D;
 interface Parts { own: Game; kept: Kept; audio: GameAudio; lang: Lang; w: number; h: number; dpr: number; top: number; ground: number; letters(key: string): number; firm(): void; /** There is something to keep. */ keep(): void; /** On with the walk. */ begin(): void; /** A switch has been flipped. */ changed(what: keyof Wishes): void; address?: string }
@@ -67,7 +67,7 @@ export function createWrist(o: Parts): Wrist {
     if (!open) return {}; const rtl = fromRight(), mine = name && halves(lang, name), plate = { over: say(street.opened ? 'plateAgain' : 'plate'), name: mine ?? ['…', ''], roll: button('roll', say('notMe')), small: say('sent') };
     if (open === 'settings') {
       const tr = (key: TextKey): string => translate(lang, key), flip = (id: TextKey & keyof Wishes, on: boolean): object => ({ ...button(id, tr(id)), on });
-      return { rtl, title: tr('settings'), switches: [flip('sound', wishes.sound !== false), ...(wishes.sound !== false ? [flip('music', wishes.music !== false)] : []), flip('vibration', wishes.vibration !== false), flip('calm', !!wishes.calm)],
+      return { rtl, title: tr('settings'), switches: [flip('sound', wishes.sound !== false), ...(wishes.sound !== false ? [{ ...button('aloud', ({ en: 'Also in silent mode', da: 'Også på lydløs', fa: 'حتی روی بی‌صدا' })[lang]), on: !!wishes.aloud }, flip('music', wishes.music !== false)] : []), flip('vibration', wishes.vibration !== false), flip('calm', !!wishes.calm)],
         tabs: LANGUAGES.map(([id, text]) => ({ ...button(`speak ${id}`, text), on: id === lang })), end: [button('street', say('street'))], small: tr('privacyText').replace('this phone', 'this watch').replace('på telefonen', 'på uret').replace('همین گوشی', 'همین ساعت') };
     }
     if (open === 'plate') return { rtl, plate, end: [button('me', say('me'), true)] };
@@ -87,7 +87,7 @@ export function createWrist(o: Parts): Wrist {
       if (what.startsWith('speak ')) { wishes.language = what.slice(6) as Lang; o.keep(); o.changed('language'); return ''; }
       switch (what) {
         case 'sound': case 'music': case 'vibration': if (wishes[what] === false) delete wishes[what]; else wishes[what] = false; o.keep(); o.changed(what); break;
-        case 'calm': if (wishes.calm) delete wishes.calm; else wishes.calm = true; o.keep(); o.changed(what); break;
+        case 'calm': case 'aloud': if (wishes[what]) delete wishes[what]; else wishes[what] = true; o.keep(); o.changed(what); break;
         case 'page': break; case 'back': show(undefined); break; case 'walk': tonight.walk(); break; case 'own': sign.click(); break; case 'gate': show('plate'); break; case 'street': show(street.opened ? 'street' : 'plate'); break; case 'settings': show(what); break; case 'signs': return JSON.stringify({ sign: at.w > 0, gear: knob.on }); // what a finger could hit just now
         // gate: for the tests
        

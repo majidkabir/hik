@@ -27,13 +27,12 @@ struct Street: View {
     private var street: some View {
         ZStack(alignment: .topLeading) {
             Color.black
+            Knob(keeps: true).frame(width: 30, height: 30).opacity(0).allowsHitTesting(false).accessibilityHidden(true)
             if let picture = game.picture { Image(decorative: picture, scale: game.scale).resizable().interpolation(.none) }
             if !game.trouble.isEmpty { Text(game.trouble).font(.system(size: 9, design: .monospaced)).padding(24) } // only when the game does not run at all
         }
         .overlay(alignment: .bottomTrailing) { if turned != nil { Loud(how: sound.loud).padding(10) } }
         .ignoresSafeArea()
-        .focusable()
-        .digitalCrownRotation($sound.loud, from: 0, through: 1, by: 0.05, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
         .onChange(of: sound.loud) { _, _ in turned = .now }
         .task(id: turned) { guard turned != nil else { return }; try? await Task.sleep(for: .seconds(1.5)); if !Task.isCancelled { turned = nil } }
         .contentShape(Rectangle())

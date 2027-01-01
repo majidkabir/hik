@@ -27,10 +27,7 @@ final class Game: ObservableObject {
     /// Where the finger came down: on the sign, perhaps.
     func touch(_ at: CGPoint) { state.withLock { if !_held { _at = at; _held = true; _came = true } } }
     /// A button on the page.
-    func press(_ what: String) {
-        if what == "sound", sound.loud == 0 { sound.loud = 0.7 } // the crown had turned it all the way down, and a switch that says On is to be heard
-        state.withLock { said.append(what) }
-    }
+    func press(_ what: String) { state.withLock { said.append(what) } }
 
     func play() {
         state.withLock { playing = true; state.broadcast() }
@@ -132,7 +129,7 @@ final class Game: ObservableObject {
     private func show(_ text: String?) {
         guard (text ?? "") != words else { return }; words = text ?? ""
         let next = text.flatMap { try? JSONDecoder().decode(Page.self, from: Data($0.utf8)) }
-        DispatchQueue.main.async { self.page = next }
+        DispatchQueue.main.async { self.page = next; if let aloud = next?.switches?.first(where: { $0.id == "aloud" })?.on { self.sound.aloud = aloud } }
     }
 
     // For the log: how fast it is, and after a fall the slowest moments of the walk.

@@ -18,7 +18,7 @@ While it is being tried out, the numbers at the top are: pictures a second, ms t
 
 The phone makes its sounds while you play. A watch is too slow for that, so it brings them along: `sound/make.sh` runs the same code once, on the build machine, and packs the 700 or so sounds into one file (13 MB). `sound/names.txt` says which ones; after something new has got a sound, `sound/list.ts` writes it again.
 
-Which sound comes when is decided by the very same `src/audio` as on the phone. It thinks it talks to a browser (`src/card.ts`); the other end is a small sound card in C (`native/sound.c`), with the same street, echo and limiter. It takes about 1% of a processor here. In silent mode the watch keeps quiet, and the crown is how loud it is.
+Which sound comes when is decided by the very same `src/audio` as on the phone. It thinks it talks to a browser (`src/card.ts`); the other end is a small sound card in C (`native/sound.c`), with the same street, echo and limiter. It takes about 1% of a processor here. In silent mode the watch keeps quiet, unless it is switched on in the settings. The crown turns the watch's own volume.
 
 `test/check.sh` walks through several streets with pictures and sound, and once more with the memory and the thread sanitizer.
 

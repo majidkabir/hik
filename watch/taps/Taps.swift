@@ -16,7 +16,7 @@ final class Taps: XCTestCase {
     }
 
     func testTheGearAndTheSignAfterAFall() {
-        let app = open(["HIK_BOT": "1", "HIK_SAYS": "tired"]); sleep(25); keep("fall")
+        let app = open(["HIK_BOT": "1", "HIK_DIST": "30", "HIK_SAYS": "tired"]); sleep(20); keep("fall")
         tap(app, -23, app.frame.height * 0.7143 - 27)
         XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 6)); keep("fall-gear")
         app.navigationBars.buttons.firstMatch.tap(); sleep(2); keep("fall-back")

@@ -10,8 +10,8 @@ for D in 0 620 2500; do
   SIMCTL_CHILD_HIK_BOT=1 SIMCTL_CHILD_HIK_DIST=$D xcrun simctl launch --stdout="$PWD/watch-look/log-$D.txt" --stderr="$PWD/watch-look/err-$D.txt" "$ID" com.majidkabir.hik.watchkitapp
   sleep 14; xcrun simctl io "$ID" screenshot "watch-look/$D-a.png"; sleep 5; xcrun simctl io "$ID" screenshot "watch-look/$D-b.png"
 done
-for P in gate street; do # the two pages of tonight's street. Nobody says "That's me", so nothing but the public list is asked for
+for P in gate street gate-fa; do L=en; [ $P = gate-fa ] && L=fa; # the two pages of tonight's street. Nobody says "That's me", so nothing but the public list is asked for
   xcrun simctl terminate "$ID" com.majidkabir.hik.watchkitapp 2>/dev/null || true
-  SIMCTL_CHILD_HIK_SAYS=$P xcrun simctl launch "$ID" com.majidkabir.hik.watchkitapp; sleep 9; xcrun simctl io "$ID" screenshot "watch-look/page-$P.png"
+  SIMCTL_CHILD_HIK_SAYS=${P%-fa} xcrun simctl launch "$ID" com.majidkabir.hik.watchkitapp -AppleLanguages "($L)"; sleep 9; xcrun simctl io "$ID" screenshot "watch-look/page-$P.png"
 done
 cat watch-look/log-*.txt watch-look/err-*.txt | tail -30

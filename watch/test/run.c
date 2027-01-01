@@ -16,7 +16,7 @@ static FILE *wav; static double ear; static unsigned heard; static double loud; 
 static void header(void) { unsigned b = heard * 4; rewind(wav); fwrite("RIFF", 1, 4, wav); word(36 + b, 4); fwrite("WAVEfmt ", 1, 8, wav); word(16, 4); word(1, 2); word(2, 2); word(SOUND_RATE, 4); word(SOUND_RATE * 4, 4); word(4, 2); word(16, 2); fwrite("data", 1, 4, wav); word(b, 4); }
 static void listen(int n) { static float l[4096], r[4096]; double a = ms(); sound_render(l, r, n); ear += ms() - a; heard += n; for (int i = 0; i < n; i++) loud += l[i] * l[i] + r[i] * r[i]; if (wav) for (int i = 0; i < n; i++) { short s[2] = { l[i] * 32767, r[i] * 32767 }; fwrite(s, 2, 2, wav); } }
 /** HIK_EAR: the sound on a thread of its own, as on a watch, for the thread sanitizer. */
-static volatile int over; static void *beside(void *w) { while (!over) { listen(480); nanosleep(&(struct timespec){ 0, 15000000 }, NULL); } return NULL; }
+static _Atomic int over; static void *beside(void *w) { while (!over) { listen(480); nanosleep(&(struct timespec){ 0, 15000000 }, NULL); } return NULL; }
 /** HIK_SAYS="2 me;5 walk;40 page": what is pressed on the pages, and when (seconds). HIK_BOARD: where the scoreboard is. */
 static char *plan(int i) { static char now[40]; const char *s = getenv("HIK_SAYS"); for (; s && *s; s = strchr(s, ';') ? strchr(s, ';') + 1 : "") { double t; if (sscanf(s, "%lf %39[^;]", &t, now) == 2 && (int)(t * 30) == i) return now; } return NULL; }
 int main(int argc, char **argv) {

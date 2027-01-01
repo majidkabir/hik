@@ -6,6 +6,10 @@ on:
     branches: [watch]
     paths: ["watch/**", ".github/workflows/watch-look.yml"]
 
+concurrency: # two at once would write over each other's pictures
+  group: watch-look
+  cancel-in-progress: true
+
 permissions:
   contents: write # for the branch with the pictures
 

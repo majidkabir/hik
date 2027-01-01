@@ -8,9 +8,12 @@ import { LIDS, type Lid } from './tin';
 import { room } from './room';
 
 export interface Baked { data: Float32Array; sr: number }
+/** Somebody who has it ready: the watch is too slow to make its own sounds, and brings them along (watch/sound/pack.ts). */
+export const ready: { at?: (what: string) => Baked | undefined } = {};
 
 /** 'kit:shoe', 'inst:hum:66', 'hic:small', 'hic:cork', 'bell:74', 'pane:93', 'cluck:78:1', 'lid:bin:75', 'back:piano:60', 'end:g0', 'two:11', 'leak', 'room:1:44100' (the street, for a sound card at this rate) */
 export function bake(what: string): Baked {
+  const has = ready.at?.(what); if (has) return has;
   const [kind, a = '', b = ''] = what.split(':');
   const at = (sr: number, data: Float32Array): Baked => ({ data: level(data, sr), sr });
   switch (kind) {

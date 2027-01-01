@@ -143,7 +143,7 @@ function start(sr: number, lo: number, hi: number, d: number, mouth: number, siz
 }
 
 /** What a long hold may turn into. Different animals, not different sizes of one. */
-const KINDS = {
+export const KINDS = {
   /** The honest one. */
   plain: (sr) => mix(sr, plain(sr, 0.85).parts),
   /** All that air, through a hole the size of a pin. */

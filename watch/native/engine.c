@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "canvas.h"
+void sound_init(JSContext *js, JSValue all);
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -60,7 +61,7 @@ static int engine(Hik *h, const char *bundle, size_t length, Post *post, int hel
   JSValue all = JS_GetGlobalObject(js), console = JS_NewObject(js), perf = JS_NewObject(js); for (const char *const *n = (const char *const[]){ "log", "error", "warn", NULL }; *n; n++) JS_SetPropertyStr(js, console, *n, JS_NewCFunction(js, say, *n, 1));
   JS_SetPropertyStr(js, perf, "now", JS_NewCFunction(js, now, "now", 0)); JS_SetPropertyStr(js, all, "console", console); JS_SetPropertyStr(js, all, "performance", perf); canvas_init(js);
   if (helps) { JS_SetPropertyStr(js, all, "__more", JS_NewCFunction(js, more, "__more", 0)); JS_SetPropertyStr(js, all, "__answer", JS_NewCFunction(js, answer, "__answer", 1)); }
-  else { JS_SetPropertyStr(js, all, "__back", JS_NewCFunction(js, back, "__back", 1)); JS_SetPropertyStr(js, all, "__post", JS_NewCFunction(js, ask, "__post", 2)); JS_SetPropertyStr(js, all, "__fetch", JS_NewCFunction(js, fetch, "__fetch", 1)); }
+  else { sound_init(js, all); JS_SetPropertyStr(js, all, "__back", JS_NewCFunction(js, back, "__back", 1)); JS_SetPropertyStr(js, all, "__post", JS_NewCFunction(js, ask, "__post", 2)); JS_SetPropertyStr(js, all, "__fetch", JS_NewCFunction(js, fetch, "__fetch", 1)); }
   JSValue r = JS_Eval(js, bundle, length, "hik.js", JS_EVAL_TYPE_GLOBAL); int ok = !JS_IsException(r); if (!ok) complain(js); JS_FreeValue(js, r); if (ok) h->hik = JS_GetPropertyStr(js, all, "hik"); JS_FreeValue(js, all); return ok;
 }
 static void engineOff(Hik *h) { JS_FreeValue(h->js, h->frame); JS_FreeValue(h->js, h->ctx); JS_FreeValue(h->js, h->hik); JS_FreeContext(h->js); JS_FreeRuntime(h->rt); }

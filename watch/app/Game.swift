@@ -7,6 +7,7 @@ final class Game: ObservableObject {
     @Published private(set) var speed = ""
     /// The slowest moments of the walk, after a fall: one screenshot tells it all.
     @Published private(set) var report = ""
+    let sound = Sound()
     let scale = WKInterfaceDevice.current().screenScale
 
     private static let kept = "progress", each = 1.0 / 30
@@ -40,6 +41,7 @@ final class Game: ObservableObject {
         let text = bundle + [0], far = Double(given["HIK_DIST"] ?? "") ?? 0, alone: Int32 = given["HIK_BOT"] == nil ? 0 : 1
         let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone) }
         guard let hik = made else { say(String(cString: hik_error())); return }
+        sound.start()
 
         let me = Unmanaged.passUnretained(self).toOpaque()
         let shown: Shown = { whom, picture, ms in
@@ -49,9 +51,9 @@ final class Game: ObservableObject {
         var last = Game.now(), thought: [Double] = [], since = last, count = 0, slow: [(gap: Double, line: String)] = []
         while true {
             if !(state.withLock { playing }) {
-                hik_away(hik); keep(hik)
+                hik_away(hik); keep(hik); sound.stop()
                 state.lock(); while !playing { state.wait() }; state.unlock()
-                hik_back(hik); last = Game.now(); since = last; count = 0
+                sound.start(); hik_back(hik); last = Game.now(); since = last; count = 0
             }
             let now = Game.now(), gap = (now - last) * 1000, down = held, felt = hik_frame(hik, now - last, down ? 1 : 0), think = (Game.now() - now) * 1000
             last = now

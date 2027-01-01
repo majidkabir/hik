@@ -25,7 +25,11 @@ final class Game: ObservableObject {
     }
 
     /// Where the finger came down: on the sign, perhaps.
-    func touch(_ at: CGPoint) { state.withLock { if !_held { _at = at; _held = true; _came = true } } }
+    func touch(_ at: CGPoint) {
+        let new = state.withLock { () -> Bool in if _held { return false }; _at = at; _held = true; _came = true; return true }
+        if new, Game.tested { NSLog("HIK touch %.0f %.0f", at.x, at.y) }
+    }
+    private static let tested = ProcessInfo.processInfo.environment["HIK_TAPS"] != nil
     /// A button on the page.
     func press(_ what: String) { state.withLock { said.append(what) } }
 

@@ -39,6 +39,7 @@ jobs:
       - run: npm ci && npm run build && npx cap sync ios # the project does not open without the iPhone's packages
       - run: TAPS=1 watch/xcode/prepare.sh
       - name: Build for a real watch (not signed), both kinds of chip
+        if: ${{ !contains(github.event.head_commit.message, '[taps]') }} # only the finger, when that is what is being looked for
         run: |
           set -o pipefail
           xcodebuild build -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination 'generic/platform=watchOS' -derivedDataPath real CODE_SIGNING_ALLOWED=NO \
@@ -51,12 +52,12 @@ jobs:
           xcodebuild build -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination 'generic/platform=watchOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
             | tee build.log | grep -E "error:|Undefined|referenced from|duplicate|ld: |\*\* BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
-      - run: bash watch/xcode/look.sh
+      - run: bash watch/xcode/look.sh ${{ contains(github.event.head_commit.message, '[taps]') && 'taps' || '' }}
       - name: A finger on the gear and on the sign
         run: |
           set -o pipefail; mkdir -p /tmp/hik-taps
           xcodebuild test -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination "id=$(cat watch-id)" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee taps.log | grep -E "error:|Test Case|\*\* TEST" || true
-          cp /tmp/hik-taps/*.png watch-look/ || true; grep -q "TEST SUCCEEDED" taps.log
+          cp /tmp/hik-taps/*.png watch-look/ || true; xcrun simctl spawn "$(cat watch-id)" log show --last 12m --style compact --predicate 'eventMessage CONTAINS "HIK touch"' | tail -40 || true; grep -q "TEST SUCCEEDED" taps.log
       - name: Keep the pictures on the branch watch-pictures (only the newest)
         if: always()
         run: |

@@ -5,6 +5,7 @@ RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r[
 xcrun simctl list devicetypes | grep -i watch | tail -12
 for TYPE in "Apple Watch Series 11 (42mm)" "Apple Watch SE 3 (44mm)" "Apple Watch Series 10 (42mm)" "Apple Watch SE (44mm) (2nd generation)"; do ID=$(xcrun simctl create look "$TYPE" "$RUNTIME" 2>/dev/null) && break; done
 echo "$TYPE $ID"; xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null; APP=$(find build/Build/Products -name HikWatch.app -maxdepth 2 | head -1); xcrun simctl install "$ID" "$APP"
+[ "$1" = taps ] && { echo "$ID" > watch-id; exit 0; }
 for D in 0 620 2500; do
   xcrun simctl terminate "$ID" com.majidkabir.hik.watchkitapp 2>/dev/null || true
   SIMCTL_CHILD_HIK_BOT=1 SIMCTL_CHILD_HIK_DIST=$D xcrun simctl launch --stdout="$PWD/watch-look/log-$D.txt" --stderr="$PWD/watch-look/err-$D.txt" "$ID" com.majidkabir.hik.watchkitapp

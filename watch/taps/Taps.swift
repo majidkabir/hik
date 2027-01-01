@@ -20,7 +20,7 @@ final class Taps: XCTestCase {
         tap(app, -23, app.frame.height * 0.7143 - 27)
         XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 6)); keep("fall-gear")
         app.navigationBars.buttons.firstMatch.tap(); sleep(2); keep("fall-back")
-        XCTAssertFalse(app.switches.firstMatch.exists); tap(app, 50, 38); sleep(3); keep("fall-sign")
-        XCTAssertTrue(app.staticTexts.count > 2) // the door plate
+        XCTAssertFalse(app.switches.firstMatch.exists); tap(app, 50, 38)
+        XCTAssertTrue(app.buttons["That's me"].waitForExistence(timeout: 6)); keep("fall-sign") // the door plate
     }
 }

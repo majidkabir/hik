@@ -35,9 +35,11 @@ struct Street: View {
         .ignoresSafeArea()
         .onChange(of: sound.loud) { _, _ in turned = .now }
         .task(id: turned) { guard turned != nil else { return }; try? await Task.sleep(for: .seconds(1.5)); if !Task.isCancelled { turned = nil } }
-        .contentShape(Rectangle())
-        // global: from the corner of the screen, as the game counts. The view's own count begins below the clock.
-        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global).onChanged { game.touch($0.startLocation) }.onEnded { _ in game.held = false })
+        .overlay { // on top of everything: the knob is not to be seen, but it would catch a finger
+            // global: from the corner of the screen, as the game counts. The view's own count begins below the clock.
+            Color.clear.ignoresSafeArea().contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global).onChanged { game.touch($0.startLocation) }.onEnded { _ in game.held = false })
+        }
         .accessibilityElement().accessibilityLabel("Hik").accessibilityAddTraits(.allowsDirectInteraction)
     }
 }

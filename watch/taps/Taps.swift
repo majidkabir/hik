@@ -20,11 +20,8 @@ final class Taps: XCTestCase {
         tap(app, -23, app.frame.height * 0.7143 - 27); let there = app.switches.firstMatch.waitForExistence(timeout: 6); keep(name); XCTAssertTrue(there, name)
         app.navigationBars.buttons.firstMatch.tap(); sleep(2); XCTAssertFalse(app.switches.firstMatch.exists)
     }
-    private func sign(_ app: XCUIApplication, _ name: String) { tap(app, 50, 38); let there = app.buttons["That's me"].waitForExistence(timeout: 6); keep(name); XCTAssertTrue(there, name) }
+    private func sign(_ app: XCUIApplication, _ name: String) { tap(app, 50, app.frame.height * 0.2 + 13); let there = app.buttons["That's me"].waitForExistence(timeout: 6); keep(name); XCTAssertTrue(there, name) }
 
-    func testWhereTheSignCanBeHit() {
-        let app = fallen(); var hit = ""
-        for y in stride(from: CGFloat(26), through: 54, by: 4) { tap(app, 50, y); if app.buttons["That's me"].waitForExistence(timeout: 2.5) { hit = "\(y)"; break } }
-        keep("sign"); XCTFail("HIT \(hit) of \(app.frame.size)")
-    }
+    func testTheGearAfterAFallTwice() { let app = fallen(); keep("fall"); gear(app, "gear-1"); gear(app, "gear-2") }
+    func testTheSignAfterTheGear() { let app = fallen(); gear(app, "gear-3"); sign(app, "sign-after-gear") }
 }

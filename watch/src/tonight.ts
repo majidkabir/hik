@@ -51,7 +51,7 @@ export function createWrist(o: Parts): Wrist {
     }
     else if (!sign.hidden) { // his own street is a button on the page behind the card
       const words = sign.children.flatMap(c => (c instanceof El ? [c, ...c.children.filter(d => d instanceof El)] : [])).map(textOf).filter(Boolean);
-      slip(`sign|${words.join('|')}`, Math.min(112, w * 0.6), [[words[0] ?? '', 13.5, 0.16, '#fff3c4'], [words[1] ?? '', 11, 0.13, '#c9d0ff']], '#24308a'); at = { x: 6, y: o.top + 2, ...size }; ctx.drawImage(paper!, at.x, at.y, at.w, at.h);
+      slip(`sign|${words.join('|')}`, Math.min(112, w * 0.6), [[words[0] ?? '', 13.5, 0.16, '#fff3c4'], [words[1] ?? '', 11, 0.13, '#c9d0ff']], '#24308a'); at = { x: 6, y: Math.round(h * 0.2), ...size }; /* beside the clock no finger arrives: the watch keeps that strip, a fifth of the screen, for itself (watch/taps) */ ctx.drawImage(paper!, at.x, at.y, at.w, at.h);
     } else at = { ...at, w: 0 };
     // The small button with the settings, as on the phone: at the door, and after a fall. Above the pavement, because below it there is writing; at the door it is the other way round.
     const fell = view.hik.fall?.t; knob.on = !view.home && view.paused === undefined && (fell !== undefined ? fell > 1.2 : !tonight.on && !o.own.run.touched);

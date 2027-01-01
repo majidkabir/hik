@@ -19,6 +19,10 @@ end
 phone.add_dependency(watch)
 embed = phone.new_copy_files_build_phase('Embed Watch Content'); embed.dst_subfolder_spec = '16'; embed.dst_path = '$(CONTENTS_FOLDER_PATH)/Watch'
 embed.add_file_reference(watch.product_reference).settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+if ENV['TAPS'] # only where it is tried out (watch/taps)
+  taps = project.new_target(:ui_test_bundle, 'HikWatchTaps', :watchos, '10.0', nil, :swift); taps.source_build_phase.add_file_reference(group.new_file("#{root}/watch/taps/Taps.swift")); taps.add_dependency(watch)
+  taps.build_configurations.each { |b| b.build_settings.merge!('PRODUCT_BUNDLE_IDENTIFIER' => 'com.majidkabir.hik.taps', 'PRODUCT_NAME' => 'HikWatchTaps', 'GENERATE_INFOPLIST_FILE' => 'YES', 'TEST_TARGET_NAME' => 'HikWatch', 'SDKROOT' => 'watchos', 'SUPPORTED_PLATFORMS' => 'watchos watchsimulator', 'WATCHOS_DEPLOYMENT_TARGET' => '10.0', 'TARGETED_DEVICE_FAMILY' => '4', 'SWIFT_VERSION' => '5.0', 'CODE_SIGN_STYLE' => 'Automatic') }
+end
 project.save
-scheme = Xcodeproj::XCScheme.new; scheme.add_build_target(watch); scheme.set_launch_target(watch); scheme.save_as(project.path, 'HikWatch', true)
+scheme = Xcodeproj::XCScheme.new; scheme.add_build_target(watch); scheme.set_launch_target(watch); scheme.add_test_target(taps) if taps; scheme.save_as(project.path, 'HikWatch', true)
 puts 'HikWatch added'

@@ -3,7 +3,7 @@ name: Watch look
 # Builds the watch app and starts it on a simulated watch. No signing, no secrets.
 on:
   push:
-    branches: [watch]
+    branches: [watch, main]
     paths: ["watch/**", ".github/workflows/watch-look.yml"]
 
 concurrency: # two at once would write over each other's pictures
@@ -37,7 +37,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci && npm run build && npx cap sync ios # the project does not open without the iPhone's packages
-      - run: watch/xcode/prepare.sh
+      - run: TAPS=1 watch/xcode/prepare.sh
       - name: Build for a real watch (not signed), both kinds of chip
         run: |
           set -o pipefail
@@ -52,6 +52,11 @@ jobs:
             | tee build.log | grep -E "error:|Undefined|referenced from|duplicate|ld: |\*\* BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
       - run: bash watch/xcode/look.sh
+      - name: A finger on the gear and on the sign
+        run: |
+          set -o pipefail; mkdir -p /tmp/hik-taps
+          xcodebuild test -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination "id=$(cat watch-id)" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee taps.log | grep -E "error:|Test Case|\*\* TEST" || true
+          cp /tmp/hik-taps/*.png watch-look/ || true; grep -q "TEST SUCCEEDED" taps.log
       - name: Keep the pictures on the branch watch-pictures (only the newest)
         if: always()
         run: |

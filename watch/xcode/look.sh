@@ -20,4 +20,6 @@ for P in gate street settings settings-fa; do L=en; [ $P = settings-fa ] && L=fa
   xcrun simctl terminate "$ID" com.majidkabir.hik.watchkitapp 2>/dev/null || true
   SIMCTL_CHILD_HIK_SAYS=${P%-fa} xcrun simctl launch "$ID" com.majidkabir.hik.watchkitapp -language $L; sleep 9; xcrun simctl io "$ID" screenshot "watch-look/page-$P.png"
 done
+xcrun simctl terminate "$ID" com.majidkabir.hik.watchkitapp 2>/dev/null || true
+echo "$ID" > watch-id
 cat watch-look/log-*.txt watch-look/err-*.txt | tail -30

@@ -28,21 +28,17 @@ struct Street: View {
         ZStack(alignment: .topLeading) {
             Color.black
             if let picture = game.picture { Image(decorative: picture, scale: game.scale).resizable().interpolation(.none) }
-            // While the crown turns: how fast it is.
-            if turned != nil { VStack(alignment: .leading, spacing: 1) {
-                Text(game.speed)
-                if !game.report.isEmpty { Text(game.report) }
-            }
-            .font(.system(size: 9, design: .monospaced)).foregroundStyle(.black).padding(.horizontal, 3).background(.white.opacity(0.75)).padding(.leading, 24).padding(.top, 4) }
+            if !game.trouble.isEmpty { Text(game.trouble).font(.system(size: 9, design: .monospaced)).padding(24) } // only when the game does not run at all
         }
         .overlay(alignment: .bottomTrailing) { if turned != nil { Loud(how: sound.loud).padding(10) } }
         .ignoresSafeArea()
         .focusable()
         .digitalCrownRotation($sound.loud, from: 0, through: 1, by: 0.05, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
         .onChange(of: sound.loud) { _, _ in turned = .now }
-        .task(id: turned) { guard turned != nil else { return }; try? await Task.sleep(for: .seconds(3)); if !Task.isCancelled { turned = nil } }
+        .task(id: turned) { guard turned != nil else { return }; try? await Task.sleep(for: .seconds(1.5)); if !Task.isCancelled { turned = nil } }
         .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0).onChanged { game.touch($0.startLocation) }.onEnded { _ in game.held = false })
+        // global: from the corner of the screen, as the game counts. The view's own count begins below the clock.
+        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .global).onChanged { game.touch($0.startLocation) }.onEnded { _ in game.held = false })
         .accessibilityElement().accessibilityLabel("Hik").accessibilityAddTraits(.allowsDirectInteraction)
     }
 }

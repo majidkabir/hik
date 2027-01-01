@@ -57,7 +57,7 @@ export function createWrist(o: Parts): Wrist {
     const fell = view.hik.fall?.t; knob.on = !view.home && view.paused === undefined && (fell !== undefined ? fell > 1.2 : !tonight.on && !o.own.run.touched);
     if (knob.on) {
       const s = 30; if (!gear) { gear = canvas(s * dpr, s * dpr); const g = gear.getContext('2d')!; g.scale(dpr, dpr); drawSticker(g, 'gear', s); }
-      knob.x = fromRight() ? 8 : w - s - 8; knob.y = fell !== undefined ? o.ground - s - 12 : h - s - 14; ctx.drawImage(gear, knob.x, knob.y, s, s);
+      knob.x = fromRight() && fell === undefined ? 8 : w - s - 8; knob.y = fell !== undefined ? o.ground - s - 12 : h - s - 14; ctx.drawImage(gear, knob.x, knob.y, s, s);
     }
   }
 
@@ -81,7 +81,7 @@ export function createWrist(o: Parts): Wrist {
   function people(l: List): List['top'] { const all = new Map(l.top.map(s => [s.id, s])); for (const s of l.along) if (s.id === board.id) all.set(s.id, s); return [...all.values()].sort((a, b) => a.rank - b.rank); }
   return {
     tonight, board, get page() { return !!open; }, draw,
-    tap(x, y) { if (knob.on && x > knob.x - 8 && x < knob.x + 38 && y > knob.y - 8 && y < knob.y + 40) { show('settings'); return true; }
+    tap(x, y) { if (knob.on && x > knob.x - 12 && x < knob.x + 42 && y > knob.y - 12 && y < knob.y + 42) { show('settings'); return true; }
       const top = card.hidden ? sign : card; if (top.hidden || !at.w || top.className.includes('early') || x < at.x - 8 || x > at.x + at.w + 8 || y > at.y + at.h + 8) return false; if (top === card) show('street'); else sign.click(); return true; },
     ask(what) {
       if (what.startsWith('speak ')) { wishes.language = what.slice(6) as Lang; o.keep(); o.changed('language'); return ''; }

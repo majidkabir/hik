@@ -4,9 +4,8 @@ import WatchKit
 /// The game runs on a thread of its own, about 30 pictures a second, and hands each finished picture to the screen.
 final class Game: ObservableObject {
     @Published private(set) var picture: CGImage?
-    @Published private(set) var speed = ""
-    /// The slowest moments of the walk, after a fall: one screenshot tells it all.
-    @Published private(set) var report = ""
+    /// Why there is no street, when there is none.
+    @Published private(set) var trouble = ""
     /// The page that lies over the street, if one is open.
     @Published private(set) var page: Page?
     let sound = Sound()
@@ -17,7 +16,7 @@ final class Game: ObservableObject {
     private static func now() -> Double { ProcessInfo.processInfo.systemUptime }
     private let size = WKInterfaceDevice.current().screenBounds.size
     private let state = NSCondition()
-    private var _held = false, playing = false, started = false, waiting = false, _at = CGPoint.zero, said: [String] = [] // waiting: the screen has not shown the last picture yet
+    private var _held = false, _came = false, playing = false, started = false, waiting = false, _at = CGPoint.zero, said: [String] = [] // _came: and may have gone again before the next picture. waiting: the screen has not shown the last picture yet
     private var drew: [Double] = [], lastDraw = 0.0
 
     var held: Bool {
@@ -26,9 +25,12 @@ final class Game: ObservableObject {
     }
 
     /// Where the finger came down: on the sign, perhaps.
-    func touch(_ at: CGPoint) { state.withLock { if !_held { _at = at; _held = true } } }
+    func touch(_ at: CGPoint) { state.withLock { if !_held { _at = at; _held = true; _came = true } } }
     /// A button on the page.
-    func press(_ what: String) { state.withLock { said.append(what) } }
+    func press(_ what: String) {
+        if what == "sound", sound.loud == 0 { sound.loud = 0.7 } // the crown had turned it all the way down, and a switch that says On is to be heard
+        state.withLock { said.append(what) }
+    }
 
     func play() {
         state.withLock { playing = true; state.broadcast() }
@@ -55,8 +57,8 @@ final class Game: ObservableObject {
         // A zero after the last byte: the engine wants to see one.
         var out = line.outside(); let text = bundle + [0], far = Double(given["HIK_DIST"] ?? "") ?? 0, alone: Int32 = given["HIK_BOT"] == nil ? 0 : 1
         let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone, &out) }
-        guard let hik = made else { say(String(cString: hik_error())); return }
-        line.opened(hik)
+        guard let hik = made else { fail(String(cString: hik_error())); return }
+        line.opened(hik); DispatchQueue.main.async { self.trouble = "" }
         defer { line.closed(); hik_close(hik); show(nil) }
         if let first = given["HIK_SAYS"] { press(first) } // for the pictures
 
@@ -72,12 +74,12 @@ final class Game: ObservableObject {
                 state.lock(); while !playing { state.wait() }; state.unlock()
                 sound.start(); hik_back(hik); was = Game.now(); since = was; count = 0
             }
-            let now = Game.now(), gap = (now - was) * 1000, (down, at, says) = state.withLock { () -> (Bool, CGPoint, [String]) in defer { said = [] }; return (_held, _at, said) }
+            let now = Game.now(), gap = (now - was) * 1000, (down, at, says) = state.withLock { () -> (Bool, CGPoint, [String]) in defer { said = []; _came = false }; return (_held || _came, _at, said) }
             for s in says { free(hik_ask(hik, s)) }
             let felt = hik_frame(hik, now - was, down ? 1 : 0, at.x, at.y)
             let think = (Game.now() - now) * 1000
             was = now
-            if felt < 0 { say(String(cString: hik_error())); keep(hik); return }
+            if felt < 0 { fail(String(cString: hik_error())); keep(hik); return }
             feel(felt)
             if felt & 256 != 0 { // another language: everything that is written is written again, and he is at his door
                 if let text = hik_ask(hik, "language") { UserDefaults.standard.set(String(cString: text), forKey: Game.tongue); free(text) }
@@ -92,7 +94,7 @@ final class Game: ObservableObject {
             if paged { paged = false; show(nil) }
             hik_show(hik, shown, me)
             if felt & 16 != 0 { keep(hik) }
-            if down, !report.isEmpty { tell("") ; slow = [] }
+            if down { slow = [] }
 
             let drawing = state.withLock { lastDraw }
             if gap > 48, count > 0, !still { slow.append((gap, String(format: "%dm %.0f: %.0f+%.0f", hik_metres(hik), gap, before, drawing))) }
@@ -104,7 +106,7 @@ final class Game: ObservableObject {
             thought.append(think); count += 1
             if now - since > 1 {
                 let t = thought.sorted(), d = state.withLock { drew.sorted() }
-                if !d.isEmpty { say(String(format: "%.0f/s %.0f %.0f|%.0f %.0f ♪%d", Double(count) / (now - since), t[t.count / 2], t[t.count * 95 / 100], d[d.count / 2], d[d.count * 95 / 100], sound_busy())) }
+                if !d.isEmpty { tell(String(format: "%.0f/s %.0f %.0f|%.0f %.0f ♪%d", Double(count) / (now - since), t[t.count / 2], t[t.count * 95 / 100], d[d.count / 2], d[d.count * 95 / 100], sound_busy())) }
                 since = now; count = 0; if thought.count > 300 { thought.removeFirst(150) }
             }
             still = felt & 64 != 0
@@ -133,8 +135,9 @@ final class Game: ObservableObject {
         DispatchQueue.main.async { self.page = next }
     }
 
-    private func tell(_ lines: String) { if !lines.isEmpty { print("HIK", lines) }; DispatchQueue.main.async { self.report = lines } }
-    private func say(_ line: String) { print("HIK", line); DispatchQueue.main.async { self.speed = line } }
+    // For the log: how fast it is, and after a fall the slowest moments of the walk.
+    private func tell(_ lines: String) { print("HIK", lines) }
+    private func fail(_ why: String) { print("HIK", why); DispatchQueue.main.async { self.trouble = why } }
 
     private let shelf = DispatchQueue(label: "Progress", qos: .utility) // one after the other: the newest is the last
     private var last = ""

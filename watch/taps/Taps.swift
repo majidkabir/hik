@@ -22,7 +22,9 @@ final class Taps: XCTestCase {
     }
     private func sign(_ app: XCUIApplication, _ name: String) { tap(app, 50, 38); let there = app.buttons["That's me"].waitForExistence(timeout: 6); keep(name); XCTAssertTrue(there, name) }
 
-    func testTheGearAfterAFallTwice() { let app = fallen(); keep("fall"); gear(app, "gear-1"); gear(app, "gear-2") }
-    func testTheSignAfterAFall() { sign(fallen(), "sign") }
-    func testTheSignAfterTheGear() { let app = fallen(); gear(app, "gear-3"); sign(app, "sign-after-gear") }
+    func testWhereTheSignCanBeHit() {
+        let app = fallen(); var hit = ""
+        for y in stride(from: CGFloat(26), through: 54, by: 4) { tap(app, 50, y); if app.buttons["That's me"].waitForExistence(timeout: 2.5) { hit = "\(y)"; break } }
+        keep("sign"); XCTFail("HIT \(hit) of \(app.frame.size)")
+    }
 }

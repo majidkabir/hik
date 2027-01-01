@@ -57,7 +57,7 @@ jobs:
         run: |
           set -o pipefail; mkdir -p /tmp/hik-taps
           xcodebuild test -project ios/App/App.xcodeproj -scheme HikWatch -configuration Release -destination "id=$(cat watch-id)" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | tee taps.log | grep -E "error:|Test Case|\*\* TEST" || true
-          cp /tmp/hik-taps/*.png watch-look/ || true; xcrun simctl spawn "$(cat watch-id)" log show --last 12m --style compact --predicate 'eventMessage CONTAINS "HIK touch"' | tail -40 || true; grep -q "TEST SUCCEEDED" taps.log
+          cp /tmp/hik-taps/*.png watch-look/ || true; xcrun simctl spawn "$(cat watch-id)" log show --last 12m --style compact --predicate 'eventMessage CONTAINS "HIK touch"' | tail -40 || true; for f in ~/Library/Logs/DiagnosticReports/HikWatch*; do [ -f "$f" ] && echo "CRASH $f" && cp "$f" watch-look/ ; done; grep -q "TEST SUCCEEDED" taps.log
       - name: Keep the pictures on the branch watch-pictures (only the newest)
         if: always()
         run: |

@@ -13,6 +13,11 @@ on:
         type: string
         default: ""
 
+      crashes:
+        description: "Only show what has crashed"
+        type: boolean
+        default: false
+
 concurrency:
   group: beta
   cancel-in-progress: false
@@ -38,4 +43,5 @@ jobs:
           export ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$ASC_KEY_PATH"' EXIT
           echo "$ASC_KEY_P8" | base64 --decode > "$ASC_KEY_PATH"
+          if [ "${{ inputs.crashes }}" = true ]; then python3 .github/scripts/asc_crashes.py; exit 0; fi
           python3 .github/scripts/asc_beta.py $LOOK

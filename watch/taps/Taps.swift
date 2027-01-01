@@ -24,4 +24,13 @@ final class Taps: XCTestCase {
 
     func testTheGearAfterAFallTwice() { let app = fallen(); keep("fall"); gear(app, "gear-1"); gear(app, "gear-2") }
     func testTheSignAfterTheGear() { let app = fallen(); gear(app, "gear-3"); sign(app, "sign-after-gear") }
+
+    /// Every one of these closes the game and opens another one.
+    func testTheLanguages() {
+        let app = fallen(); tap(app, -23, app.frame.height * 0.7143 - 27); XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 6))
+        for (n, (word, title)) in [("فارسی", "تنظیمات"), ("Dansk", "Indstillinger"), ("فارسی", "تنظیمات"), ("English", "Settings"), ("فارسی", "تنظیمات")].enumerated() {
+            let b = app.buttons[word]; for _ in 0 ..< 6 where !b.isHittable { app.swipeUp(velocity: .slow) }
+            b.tap(); XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 12), "\(n) \(title)"); keep("language-\(n)"); XCTAssertEqual(app.state, .runningForeground)
+        }
+    }
 }

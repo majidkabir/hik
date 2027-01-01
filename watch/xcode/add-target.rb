@@ -6,7 +6,7 @@ abort 'already there' if project.targets.any? { |t| t.name == 'HikWatch' }
 watch = project.new_target(:application, 'HikWatch', :watchos, '10.0', nil, :swift); group = project.main_group.new_group('Watch', "#{root}/watch")
 c = %w[engine.c canvas.c sound.c quickjs/quickjs.c quickjs/dtoa.c quickjs/libregexp.c quickjs/libunicode.c]
 c.each { |f| watch.source_build_phase.add_file_reference(group.new_file("#{root}/watch/native/#{f}")).settings = { 'COMPILER_FLAGS' => '-w' } }
-%w[HikWatchApp.swift Game.swift Sound.swift].each { |f| watch.source_build_phase.add_file_reference(group.new_file("#{root}/watch/app/#{f}")) }
+%w[HikWatchApp.swift Game.swift Sound.swift Line.swift Pages.swift].each { |f| watch.source_build_phase.add_file_reference(group.new_file("#{root}/watch/app/#{f}")) }
 %w[Assets.xcassets hik.js sounds.bin].each { |f| watch.resources_build_phase.add_file_reference(group.new_file("#{root}/watch/app/#{f}")) }
 watch.resources_build_phase.add_file_reference(group.new_file("#{root}/watch/native/quickjs/LICENSE")) # its licence goes wherever it goes
 watch.build_configurations.each do |b|

@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci && sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2-dev && watch/native/quickjs.sh
+      - run: npm ci && sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2-dev libssl-dev && watch/native/quickjs.sh
       - run: watch/test/check.sh
 
   look:

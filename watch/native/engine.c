@@ -13,7 +13,7 @@ void sound_init(JSContext *js, JSValue all);
 
 /** Letters between the two threads: jobs one way, pictures the other. */
 typedef struct Letter { struct Letter *next; char text[]; } Letter;
-typedef struct { pthread_mutex_t lock; pthread_cond_t moved; Letter *jobs, *plans, *done; /* jobs: scenery, which goes before the plans */ int busy, end, runs; pthread_t thread; char *bundle, *lang; size_t length; } Post;
+typedef struct { pthread_mutex_t lock; pthread_cond_t moved; Letter *jobs, *plans, *done, *mail; Outside out; /* jobs: scenery, which goes before the plans */ int busy, end, runs; pthread_t thread; char *bundle, *lang; size_t length; } Post;
 /** The one that draws. next: which list it has to draw, or -1: it has nothing to do. */
 typedef struct { pthread_mutex_t lock; pthread_cond_t moved; pthread_t thread; Screen *screen; int next, busy, end, runs; Shown shown; void *whom; } Easel;
 struct Hik { JSRuntime *rt; JSContext *js; JSValue hik, frame, ctx; Post *post; Easel *easel; };
@@ -53,6 +53,15 @@ static JSValue back(JSContext *js, JSValueConst self, int argc, JSValueConst *ar
 /** In the helper, while it makes a plan: more() is the next piece of scenery, answer(text) sends it off. */
 static JSValue more(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { lag(0); Post *p = postOf(js); pthread_mutex_lock(&p->lock); Letter *l = get(&p->jobs); pthread_mutex_unlock(&p->lock); if (!l) return JS_UNDEFINED; JSValue v = JS_NewString(js, l->text); free(l); return v; }
 static JSValue answer(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { Post *p = postOf(js); const char *s = JS_ToCString(js, argv[0]); if (!s) return JS_EXCEPTION; lag(0); pthread_mutex_lock(&p->lock); put(&p->done, s); pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); JS_FreeCString(js, s); return JS_UNDEFINED; }
+/** The scoreboard: send(id, url, body), mail() is an answer that has come, key(drop) and sign(text) are bytes or nothing. */
+static JSValue sendOut(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) {
+  Post *p = postOf(js); int id = 0; JS_ToInt32(js, &id, argv[0]); const char *url = JS_ToCString(js, argv[1]), *body = argc > 2 && JS_IsString(argv[2]) ? JS_ToCString(js, argv[2]) : NULL;
+  if (url && p->out.send) p->out.send(p->out.whom, id, url, body); JS_FreeCString(js, url); if (body) JS_FreeCString(js, body); return JS_UNDEFINED;
+}
+static JSValue mail(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { Post *p = postOf(js); pthread_mutex_lock(&p->lock); Letter *l = get(&p->mail); pthread_mutex_unlock(&p->lock); if (!l) return JS_UNDEFINED; JSValue v = JS_NewString(js, l->text); free(l); return v; }
+static JSValue list(JSContext *js, const unsigned char *b, int n) { JSValue a = JS_NewArray(js); for (int i = 0; i < n; i++) JS_SetPropertyUint32(js, a, i, JS_NewInt32(js, b[i])); return a; }
+static JSValue key(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { Post *p = postOf(js); unsigned char b[65]; return p->out.key && p->out.key(p->out.whom, argc && JS_ToBool(js, argv[0]), b) ? list(js, b, 65) : JS_UNDEFINED; }
+static JSValue sign(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { Post *p = postOf(js); unsigned char b[64]; size_t n; const char *s = JS_ToCStringLen(js, &n, argv[0]); if (!s) return JS_EXCEPTION; int ok = p->out.sign && p->out.sign(p->out.whom, s, n, b); JS_FreeCString(js, s); return ok ? list(js, b, 64) : JS_UNDEFINED; }
 static void pending(JSRuntime *rt) { JSContext *c; while (JS_ExecutePendingJob(rt, &c) > 0) {} }
 
 /** Something that the watch did not have: memory, or a thread. */
@@ -63,7 +72,8 @@ static int engine(Hik *h, const char *bundle, size_t length, Post *post, int hel
   JSValue all = JS_GetGlobalObject(js), console = JS_NewObject(js), perf = JS_NewObject(js); for (const char *const *n = (const char *const[]){ "log", "error", "warn", NULL }; *n; n++) JS_SetPropertyStr(js, console, *n, JS_NewCFunction(js, say, *n, 1));
   JS_SetPropertyStr(js, perf, "now", JS_NewCFunction(js, now, "now", 0)); JS_SetPropertyStr(js, all, "console", console); JS_SetPropertyStr(js, all, "performance", perf); canvas_init(js);
   if (helps) { JS_SetPropertyStr(js, all, "__more", JS_NewCFunction(js, more, "__more", 0)); JS_SetPropertyStr(js, all, "__answer", JS_NewCFunction(js, answer, "__answer", 1)); }
-  else { sound_init(js, all); JS_SetPropertyStr(js, all, "__back", JS_NewCFunction(js, back, "__back", 1)); JS_SetPropertyStr(js, all, "__post", JS_NewCFunction(js, ask, "__post", 2)); JS_SetPropertyStr(js, all, "__fetch", JS_NewCFunction(js, fetch, "__fetch", 1)); }
+  else { sound_init(js, all); JS_SetPropertyStr(js, all, "__back", JS_NewCFunction(js, back, "__back", 1)); JS_SetPropertyStr(js, all, "__post", JS_NewCFunction(js, ask, "__post", 2)); JS_SetPropertyStr(js, all, "__fetch", JS_NewCFunction(js, fetch, "__fetch", 1));
+    if (post->out.send) { JS_SetPropertyStr(js, all, "__send", JS_NewCFunction(js, sendOut, "__send", 3)); JS_SetPropertyStr(js, all, "__mail", JS_NewCFunction(js, mail, "__mail", 0)); JS_SetPropertyStr(js, all, "__key", JS_NewCFunction(js, key, "__key", 1)); JS_SetPropertyStr(js, all, "__sign", JS_NewCFunction(js, sign, "__sign", 1)); } }
   JSValue r = JS_Eval(js, bundle, length, "hik.js", JS_EVAL_TYPE_GLOBAL); int ok = !JS_IsException(r); if (!ok) complain(js); JS_FreeValue(js, r); if (ok) h->hik = JS_GetPropertyStr(js, all, "hik"); JS_FreeValue(js, all); return ok;
 }
 static void engineOff(Hik *h) { if (!h->js) { if (h->rt) JS_FreeRuntime(h->rt); return; } JS_FreeValue(h->js, h->frame); JS_FreeValue(h->js, h->ctx); JS_FreeValue(h->js, h->hik); JS_FreeContext(h->js); JS_FreeRuntime(h->rt); }
@@ -104,9 +114,9 @@ static int begin(pthread_t *t, void *(*run)(void *), void *with, int soon) {
   int ok = !pthread_create(t, &a, run, with); pthread_attr_destroy(&a); return ok;
 }
 
-Hik *hik_open(const char *bundle, size_t length, double w, double ht, double scale, double seed, const char *saved, const char *lang, double dist, int plays) {
+Hik *hik_open(const char *bundle, size_t length, double w, double ht, double scale, double seed, const char *saved, const char *lang, double dist, int plays, const Outside *outside) {
   wrong[0] = 0; Hik *h = calloc(1, sizeof *h); Post *p = calloc(1, sizeof *p); if (!h || !p) { lacks("memory"); free(h); free(p); return NULL; }
-  h->post = p; pthread_mutex_init(&p->lock, NULL); pthread_cond_init(&p->moved, NULL); int ok = engine(h, bundle, length, p, 0); JSContext *js = h->js;
+  if (outside) p->out = *outside; h->post = p; pthread_mutex_init(&p->lock, NULL); pthread_cond_init(&p->moved, NULL); int ok = engine(h, bundle, length, p, 0); JSContext *js = h->js;
   if (ok) { p->bundle = malloc(length + 1); p->lang = strdup(lang); if (!p->bundle || !p->lang) ok = lacks("memory"); }
   if (ok) { memcpy(p->bundle, bundle, length); p->bundle[length] = 0; p->length = length; ok = p->runs = begin(&p->thread, painter, p, 0); if (!ok) lacks("thread"); }
   if (ok) {
@@ -128,16 +138,18 @@ void hik_close(Hik *h) {
     canvas_off(e->screen); pthread_cond_destroy(&e->moved); pthread_mutex_destroy(&e->lock); free(e);
   }
   if (p->runs) { pthread_mutex_lock(&p->lock); p->end = 1; pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); pthread_join(p->thread, NULL); }
-  for (Letter *l; (l = get(&p->jobs)) || (l = get(&p->plans)) || (l = get(&p->done)); ) free(l); free(p->bundle); free(p->lang); pthread_cond_destroy(&p->moved); pthread_mutex_destroy(&p->lock); engineOff(h); free(p); free(h);
+  for (Letter *l; (l = get(&p->jobs)) || (l = get(&p->plans)) || (l = get(&p->done)) || (l = get(&p->mail)); ) free(l); free(p->bundle); free(p->lang); pthread_cond_destroy(&p->moved); pthread_mutex_destroy(&p->lock); engineOff(h); free(p); free(h);
 }
-int hik_frame(Hik *h, double seconds, int held) {
-  JSValue a[2] = { JS_NewFloat64(h->js, seconds), JS_NewBool(h->js, held) }, r = JS_Call(h->js, h->frame, h->hik, 2, (JSValueConst *)a); if (JS_IsException(r)) { complain(h->js); return -1; }
-  int n = 0; JS_ToInt32(h->js, &n, r); JS_FreeValue(h->js, r); return n;
+int hik_frame(Hik *h, double seconds, int held, double x, double y) {
+  JSValue a[4] = { JS_NewFloat64(h->js, seconds), JS_NewBool(h->js, held), JS_NewFloat64(h->js, x), JS_NewFloat64(h->js, y) }, r = JS_Call(h->js, h->frame, h->hik, 4, (JSValueConst *)a); if (JS_IsException(r)) { complain(h->js); return -1; }
+  int n = 0; JS_ToInt32(h->js, &n, r); JS_FreeValue(h->js, r); pending(h->rt); return n;
 }
 void hik_away(Hik *h) { JS_FreeValue(h->js, call(h, "away", 0, NULL)); }
 void hik_back(Hik *h) { JS_FreeValue(h->js, call(h, "back", 0, NULL)); }
 int hik_metres(Hik *h) { JSValue r = call(h, "metres", 0, NULL); int n = 0; JS_ToInt32(h->js, &n, r); JS_FreeValue(h->js, r); return n; }
 double hik_robot(Hik *h) { JSValue r = call(h, "robot", 0, NULL); double n = 0; JS_ToFloat64(h->js, &n, r); JS_FreeValue(h->js, r); return n; }
+void hik_reply(Hik *h, int id, int status, const char *text) { Post *p = h->post; size_t n = strlen(text) + 40; char *s = malloc(n); if (!s) return; snprintf(s, n, "%d %d %s", id, status, text); pthread_mutex_lock(&p->lock); put(&p->mail, s); pthread_mutex_unlock(&p->lock); free(s); }
+char *hik_ask(Hik *h, const char *what) { JSValue w = JS_NewString(h->js, what), r = call(h, "ask", 1, (JSValueConst *)&w); const char *s = JS_IsException(r) ? NULL : JS_ToCString(h->js, r); char *t = strdup(s ? s : ""); JS_FreeCString(h->js, s); JS_FreeValue(h->js, r); JS_FreeValue(h->js, w); pending(h->rt); return t; }
 char *hik_save(Hik *h) { JSValue r = call(h, "save", 0, NULL); const char *s = JS_ToCString(h->js, r); char *t = s ? strdup(s) : NULL; JS_FreeCString(h->js, s); JS_FreeValue(h->js, r); return t; }
 #ifndef __APPLE__
 int hik_png(Hik *h, const char *file) { Easel *e = h->easel; pthread_mutex_lock(&e->lock); rested(e); pthread_mutex_unlock(&e->lock); return canvas_png(e->screen, file); }

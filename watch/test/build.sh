@@ -3,4 +3,4 @@
 set -e; cd "$(dirname "$0")/.."; Q=${QUICKJS:-native/quickjs}; OUT=${OUT:-/tmp/hik-watch}; mkdir -p "$OUT"
 [ -f "$OUT/sounds.bin" ] && [ -f sound/index.json ] || sound/make.sh "$OUT/sounds.bin"
 node build.mjs "$OUT/hik.js"
-gcc ${FLAGS:--O2} -w -D_GNU_SOURCE -I"$Q" $(pkg-config --cflags cairo) -o "$OUT/${NAME:-run}" test/run.c native/engine.c native/canvas.c native/sound.c "$Q/quickjs.c" "$Q/dtoa.c" "$Q/libregexp.c" "$Q/libunicode.c" $(pkg-config --libs cairo) -lm -lpthread
+gcc ${FLAGS:--O2} -w -D_GNU_SOURCE -I"$Q" $(pkg-config --cflags cairo) -o "$OUT/${NAME:-run}" test/run.c native/engine.c native/canvas.c native/sound.c test/outside.c "$Q/quickjs.c" "$Q/dtoa.c" "$Q/libregexp.c" "$Q/libunicode.c" $(pkg-config --libs cairo) -lcrypto -lm -lpthread

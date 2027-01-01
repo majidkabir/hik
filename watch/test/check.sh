@@ -6,3 +6,7 @@ for at in "20 60 7" "620 60 3" "2500 60 11" "9000 60 5"; do "$OUT/run" "$OUT/hik
 HIK_LANG=fa "$OUT/run" "$OUT/hik.js" 20 30 2
 FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined" NAME=memory test/build.sh; HIK_TWICE=1 "$OUT/memory" "$OUT/hik.js" 20 40 7
 FLAGS="-O1 -g -fsanitize=thread" NAME=threads test/build.sh; HIK_TWICE=1 HIK_EAR=1 TSAN_OPTIONS="suppressions=$PWD/test/clibs.txt" "$OUT/threads" "$OUT/hik.js" 20 20 7
+# Somebody walks on tonight's street, against a scoreboard of its own: the key, the ticket, the clock, and the same walk walked again by the server.
+npx esbuild test/board.ts --bundle --platform=node --format=esm --outfile="$OUT/board.mjs" --log-level=error; node "$OUT/board.mjs" 8787 & BOARD=$!; trap 'kill $BOARD' EXIT; sleep 2; unset HIK_SOUND
+HIK_STILL=1 HIK_REAL=1 HIK_ASKS=1 HIK_BOARD=http://127.0.0.1:8787 HIK_SAYS="1 me;2 walk;3 press 90 180;24 press 90 40;25 page" "$OUT/run" "$OUT/hik.js" 0 26 5 | tee "$OUT/board.txt" | cut -c1-200
+grep -q '"state":"shown"' "$OUT/board.txt" && grep -q '"rows":\[{' "$OUT/board.txt"

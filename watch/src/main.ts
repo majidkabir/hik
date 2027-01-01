@@ -13,18 +13,23 @@ import { createLoop } from '../../src/app/loop';
 import { createBot, PERFECT } from '../../src/core/bot';
 import { createAudio } from '../../src/audio';
 import { card, listen } from './card';
+import { post } from './net';
+import { createWrist, type Kept, type Wrist } from './tonight';
+import { PAVEMENT } from '../../src/art/sheet';
 
 /** What the wrist feels, and that there is something to keep. The same bits are in watch/app/Game.swift. */
-const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32, still: 64 }; // still: he has been lying for a while and everybody has arrived, so half the pictures will do
+const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32, still: 64, page: 128 }; // still: he has been lying for a while and everybody has arrived, so half the pictures will do. page: a page is open, and the street waits
 const KEEPS: GameEvent['type'][] = ['fall', 'wish', 'homeIn'];
 
 const CLOCK = 20; // points: the watch writes the time up there, on everything
 
-let game: Game, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
+let own: Game, game: Game, wrist: Wrist, kept: Kept = {}, dirty = false, asleep = false, taken = false, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
 const audio = createAudio({ ctx: card as unknown as BaseAudioContext });
 const art = createArt(), loop = createLoop(() => { if (bot) { const from = performance.now(); bot.play(); robot += performance.now() - from; } game.step(); });
+const letters = (key: string): number => [...translate(lang, key)].length;
 const feel = createFeel({ tick: () => { felt |= BIT.tick; }, firm: () => { felt |= BIT.firm; }, thump: () => { felt |= BIT.thump; }, touch: () => { felt |= BIT.touch; } });
-const read = (text: string): Progress => { try { return { ...createProgress(), ...(JSON.parse(text) as Partial<Progress>) }; } catch { return createProgress(); } };
+/** What is kept: his progress, and beside it what belongs to tonight's street. */
+const read = (text: string): Progress => { try { const { tonight, ...rest } = JSON.parse(text) as Partial<Progress> & { tonight?: Kept }; kept = tonight ?? {}; return { ...createProgress(), ...rest }; } catch { return createProgress(); } };
 
 /** The watch has two cores. On the other one runs an engine of its own with this same bundle in it (watch/native/engine.c): it makes the next street, which is far too much work for the time between two pictures, and paints its scenery. */
 declare const __post: ((job: string, paint: boolean) => void) | undefined, __back: (key: string) => boolean, __more: () => string | undefined, __answer: (text: string) => void, __fetch: (wait: boolean) => string | undefined;
@@ -53,20 +58,27 @@ function work(text: string): string {
   open(w: number, h: number, scale: number, seed: number, saved: string, tongue: string, dist: number, plays: boolean): CanvasRenderingContext2D {
     W = w; H = h; lang = tongueOf(tongue); void learn(lang); const save = read(saved);
     const sheet = document.createElement('canvas'); sheet.width = Math.round(w * scale); sheet.height = Math.round(h * scale); ctx = sheet.getContext('2d')!; ctx.setTransform(scale, 0, 0, scale, 0, 0); art.resize(w, h, scale);
-    game = createGame({ seed, firstRun: !save.firstDone && !dist, save, dist: dist || undefined, letters: key => [...translate(lang, key)].length }); bot = plays ? createBot(game, PERFECT, seed) : undefined; loop.start(0); return ctx;
+    own = createGame({ seed, firstRun: !save.firstDone && !dist, save, dist: dist || undefined, letters });
+    wrist = createWrist({ own, kept, audio, lang, w, h, dpr: scale, top: CLOCK, ground: Math.round(h * PAVEMENT), letters, address: (globalThis as { __board?: string }).__board, firm: () => { felt |= BIT.firm; }, keep: () => { dirty = true; }, begin: () => { loop.resume(clock); } });
+    game = wrist.tonight.game; if (!plays) wrist.tonight.again(); bot = plays ? createBot(game, PERFECT, seed) : undefined; loop.start(0); return ctx;
   },
   /** One picture. seconds: since the one before. held: the finger is down. Answers with BIT. */
-  frame(seconds: number, held: boolean): number {
-    clock += seconds * 1000; loop.advance(clock); if (held !== down && !bot) { down = held; if (held) game.press(); else game.release(); }
+  frame(seconds: number, held: boolean, x = 0, y = 0): number {
+    post(); clock += seconds * 1000; felt = 0; if (dirty) { dirty = false; felt |= BIT.keep; }
+    if (wrist.page) { if (!asleep) { asleep = true; audio.suspend(); if (wrist.tonight.on) wrist.board.paused(); } return felt | BIT.page; }
+    if (asleep) { asleep = false; audio.resume(); if (wrist.tonight.on) wrist.board.resumed(); loop.resume(clock); }
+    loop.advance(clock); if (held !== down && !bot) { down = held; if (held && wrist.tap(x, y)) taken = true; else if (held) game.press(); else if (taken) taken = false; else game.release(); }
     if (bot && game.over && (lies += seconds) > 2) { lies = 0; game.press(); game.release(); }
-    const view = game.view(loop.part), events = game.drainEvents(); felt = events.some(e => KEEPS.includes(e.type)) ? BIT.keep : 0; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; if (view.hik.fall && view.hik.fall.t > 7) felt |= BIT.still; feel(events, view);
+    const view = wrist.tonight.dress(game.view(loop.part)), events = game.drainEvents(); if (events.some(e => KEEPS.includes(e.type))) felt |= BIT.keep; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; if (view.hik.fall && view.hik.fall.t > 7) felt |= BIT.still; feel(events, view);
     if (listen()) { audio.unlock(); audio.events(events); audio.frame(view); }
-    art.render(ctx, view, { w: W, h: H, safeTop: CLOCK, safeBottom: 0, calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }); return felt;
+    art.render(ctx, view, { w: W, h: H, safeTop: CLOCK, safeBottom: 0, ...wrist.tonight.look({ calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }) }); wrist.draw(ctx, view); return felt;
   },
+  /** The page that is open, or a button on it. */
+  ask: (what: string): string => { if (what === 'tired') { bot = undefined; return ''; } return wrist.ask(what); }, // tired: the test player has had enough, and falls over the next thing
   /** In the other engine: which language, and then one piece of work after the other. */
   helps(tongue: string): void { lang = tongueOf(tongue); void learn(lang); },
   work,
-  away(): void { audio.suspend(); game.bank(); }, back(): void { audio.resume(); loop.resume(clock); },
+  away(): void { if (wrist.tonight.on) wrist.board.paused(); audio.suspend(); game.bank(); }, back(): void { if (!asleep) audio.resume(); if (wrist.tonight.on && !asleep) wrist.board.resumed(); loop.resume(clock); },
   robot: (): number => robot,
-  save: (): string => JSON.stringify(game.progress), metres: (): number => Math.floor(game.run.body.x),
+  save: (): string => JSON.stringify({ ...own.progress, tonight: kept }), metres: (): number => Math.floor(game.run.body.x),
 };

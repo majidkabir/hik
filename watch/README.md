@@ -23,3 +23,11 @@ Which sound comes when is decided by the very same `src/audio` as on the phone. 
 `test/check.sh` walks through several streets with pictures and sound, and once more with the memory and the thread sanitizer.
 
 To hear a walk on Linux: `HIK_SOUND=/tmp/hik-watch/sounds.bin HIK_WAV=out.wav /tmp/hik-watch/run /tmp/hik-watch/hik.js 20 60 7`.
+
+## Tonight's street
+
+The same as on the phone, and the same code: `src/app/board.ts` and `src/app/tonight.ts`. They ask for a browser; `src/net.ts` and `src/browser.ts` are as much of one as they need, `src/tonight.ts` draws the sign and the card, and says what is on the two pages. The network, the secret key (in the keychain) and the pages are native: `app/Line.swift`, `app/Pages.swift`.
+
+Nothing is sent before somebody has said "That's me". A watch has a key of its own, so it is somebody else on the list than the phone.
+
+A walk on a watch ends where the server says it ends, to the last digit: `test/check.sh` lets one be walked again.

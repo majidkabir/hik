@@ -7,20 +7,28 @@ final class Game: ObservableObject {
     @Published private(set) var speed = ""
     /// The slowest moments of the walk, after a fall: one screenshot tells it all.
     @Published private(set) var report = ""
+    /// The page that lies over the street, if one is open.
+    @Published private(set) var page: Page?
     let sound = Sound()
+    private let line = Line()
     let scale = WKInterfaceDevice.current().screenScale
 
     private static let kept = "progress", each = 1.0 / 30
     private static func now() -> Double { ProcessInfo.processInfo.systemUptime }
     private let size = WKInterfaceDevice.current().screenBounds.size
     private let state = NSCondition()
-    private var _held = false, playing = false, started = false, waiting = false // waiting: the screen has not shown the last picture yet
+    private var _held = false, playing = false, started = false, waiting = false, _at = CGPoint.zero, said: [String] = [] // waiting: the screen has not shown the last picture yet
     private var drew: [Double] = [], lastDraw = 0.0
 
     var held: Bool {
         get { state.withLock { _held } }
         set { state.withLock { _held = newValue } }
     }
+
+    /// Where the finger came down: on the sign, perhaps.
+    func touch(_ at: CGPoint) { state.withLock { if !_held { _at = at; _held = true } } }
+    /// A button on the page.
+    func press(_ what: String) { state.withLock { said.append(what) } }
 
     func play() {
         state.withLock { playing = true; state.broadcast() }
@@ -45,27 +53,39 @@ final class Game: ObservableObject {
         guard let file = Bundle.main.url(forResource: "hik", withExtension: "js"), let bundle = try? Data(contentsOf: file) else { return }
         let saved = UserDefaults.standard.string(forKey: Game.kept) ?? "", lang = String((Locale.preferredLanguages.first ?? "en").prefix(2)), given = ProcessInfo.processInfo.environment
         // A zero after the last byte: the engine wants to see one.
-        let text = bundle + [0], far = Double(given["HIK_DIST"] ?? "") ?? 0, alone: Int32 = given["HIK_BOT"] == nil ? 0 : 1
-        let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone) }
+        var out = line.outside(); let text = bundle + [0], far = Double(given["HIK_DIST"] ?? "") ?? 0, alone: Int32 = given["HIK_BOT"] == nil ? 0 : 1
+        let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone, &out) }
         guard let hik = made else { say(String(cString: hik_error())); return }
-        defer { hik_close(hik) }
+        line.opened(hik)
+        defer { line.closed(); hik_close(hik); show(nil) }
+        if let first = given["HIK_SAYS"] { press(first) } // for the pictures
 
         let me = Unmanaged.passUnretained(self).toOpaque()
         let shown: Shown = { whom, picture, ms in
             guard let whom, let picture else { return }
             Unmanaged<Game>.fromOpaque(whom).takeUnretainedValue().arrived(picture, ms)
         }
-        var was = Game.now(), thought: [Double] = [], since = was, count = 0, slow: [(gap: Double, line: String)] = [], still = false
+        var was = Game.now(), thought: [Double] = [], since = was, count = 0, slow: [(gap: Double, line: String)] = [], still = false, paged = false, looked = 0.0
         while true {
             if !(state.withLock { playing }) {
                 hik_away(hik); keep(hik, now: true); sound.stop()
                 state.lock(); while !playing { state.wait() }; state.unlock()
                 sound.start(); hik_back(hik); was = Game.now(); since = was; count = 0
             }
-            let now = Game.now(), gap = (now - was) * 1000, down = held, felt = hik_frame(hik, now - was, down ? 1 : 0), think = (Game.now() - now) * 1000
+            let now = Game.now(), gap = (now - was) * 1000, (down, at, says) = state.withLock { () -> (Bool, CGPoint, [String]) in defer { said = [] }; return (_held, _at, said) }
+            for s in says { free(hik_ask(hik, s)) }
+            let felt = hik_frame(hik, now - was, down ? 1 : 0, at.x, at.y)
+            let think = (Game.now() - now) * 1000
             was = now
             if felt < 0 { say(String(cString: hik_error())); keep(hik); return }
             feel(felt)
+            if felt & 128 != 0 { // a page is open, and the street waits
+                if !paged || !says.isEmpty || now - looked > 0.25, let text = hik_ask(hik, "page") { looked = now; show(String(cString: text)); free(text) }
+                if !paged { held = false } // the finger that opened it is the page's now
+                paged = true; count = 0; since = now; if felt & 16 != 0 { keep(hik) }
+                Thread.sleep(forTimeInterval: 1.0 / 20); continue
+            }
+            if paged { paged = false; show(nil) }
             hik_show(hik, shown, me)
             if felt & 16 != 0 { keep(hik) }
             if down, !report.isEmpty { tell("") ; slow = [] }
@@ -99,6 +119,13 @@ final class Game: ObservableObject {
             if waiting { return false }; waiting = true; return true
         }
         if free { DispatchQueue.main.async { self.picture = next; self.state.withLock { self.waiting = false } } }
+    }
+
+    private var words = ""
+    private func show(_ text: String?) {
+        guard (text ?? "") != words else { return }; words = text ?? ""
+        let next = text.flatMap { try? JSONDecoder().decode(Page.self, from: Data($0.utf8)) }
+        DispatchQueue.main.async { self.page = next }
     }
 
     private func tell(_ lines: String) { if !lines.isEmpty { print("HIK", lines) }; DispatchQueue.main.async { self.report = lines } }

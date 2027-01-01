@@ -41,6 +41,7 @@ final class Game: ObservableObject {
 
     /// Until something goes wrong.
     private func walk() {
+        sound.start() // first of all, while the other core has nothing to do yet: a moment later it paints the street
         guard let file = Bundle.main.url(forResource: "hik", withExtension: "js"), let bundle = try? Data(contentsOf: file) else { return }
         let saved = UserDefaults.standard.string(forKey: Game.kept) ?? "", lang = String((Locale.preferredLanguages.first ?? "en").prefix(2)), given = ProcessInfo.processInfo.environment
         // A zero after the last byte: the engine wants to see one.
@@ -48,14 +49,13 @@ final class Game: ObservableObject {
         let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone) }
         guard let hik = made else { say(String(cString: hik_error())); return }
         defer { hik_close(hik) }
-        sound.start()
 
         let me = Unmanaged.passUnretained(self).toOpaque()
         let shown: Shown = { whom, picture, ms in
             guard let whom, let picture else { return }
             Unmanaged<Game>.fromOpaque(whom).takeUnretainedValue().arrived(picture, ms)
         }
-        var was = Game.now(), thought: [Double] = [], since = was, count = 0, slow: [(gap: Double, line: String)] = []
+        var was = Game.now(), thought: [Double] = [], since = was, count = 0, slow: [(gap: Double, line: String)] = [], still = false
         while true {
             if !(state.withLock { playing }) {
                 hik_away(hik); keep(hik, now: true); sound.stop()
@@ -71,7 +71,7 @@ final class Game: ObservableObject {
             if down, !report.isEmpty { tell("") ; slow = [] }
 
             let drawing = state.withLock { lastDraw }
-            if gap > 48, count > 0 { slow.append((gap, String(format: "%dm %.0f: %.0f+%.0f", hik_metres(hik), gap, before, drawing))) }
+            if gap > 48, count > 0, !still { slow.append((gap, String(format: "%dm %.0f: %.0f+%.0f", hik_metres(hik), gap, before, drawing))) }
             before = think
             if felt & 32 != 0 {
                 let worst = slow.sorted { $0.gap > $1.gap }.prefix(5).map(\.line)
@@ -83,7 +83,8 @@ final class Game: ObservableObject {
                 if !d.isEmpty { say(String(format: "%.0f/s %.0f %.0f|%.0f %.0f ♪%d", Double(count) / (now - since), t[t.count / 2], t[t.count * 95 / 100], d[d.count / 2], d[d.count * 95 / 100], sound_busy())) }
                 since = now; count = 0; if thought.count > 300 { thought.removeFirst(150) }
             }
-            let spare = Game.each - (Game.now() - now)
+            still = felt & 64 != 0
+            let spare = Game.each * (still ? 2 : 1) - (Game.now() - now)
             if spare > 0.001 { Thread.sleep(forTimeInterval: spare) }
         }
     }

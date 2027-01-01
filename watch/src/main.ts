@@ -15,7 +15,7 @@ import { createAudio } from '../../src/audio';
 import { card, listen } from './card';
 
 /** What the wrist feels, and that there is something to keep. The same bits are in watch/app/Game.swift. */
-const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32 };
+const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32, still: 64 }; // still: he has been lying for a while and everybody has arrived, so half the pictures will do
 const KEEPS: GameEvent['type'][] = ['fall', 'wish', 'homeIn'];
 
 const CLOCK = 20; // points: the watch writes the time up there, on everything
@@ -59,7 +59,7 @@ function work(text: string): string {
   frame(seconds: number, held: boolean): number {
     clock += seconds * 1000; loop.advance(clock); if (held !== down && !bot) { down = held; if (held) game.press(); else game.release(); }
     if (bot && game.over && (lies += seconds) > 2) { lies = 0; game.press(); game.release(); }
-    const view = game.view(loop.part), events = game.drainEvents(); felt = events.some(e => KEEPS.includes(e.type)) ? BIT.keep : 0; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; feel(events, view);
+    const view = game.view(loop.part), events = game.drainEvents(); felt = events.some(e => KEEPS.includes(e.type)) ? BIT.keep : 0; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; if (view.hik.fall && view.hik.fall.t > 7) felt |= BIT.still; feel(events, view);
     if (listen()) { audio.unlock(); audio.events(events); audio.frame(view); }
     art.render(ctx, view, { w: W, h: H, safeTop: CLOCK, safeBottom: 0, calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }); return felt;
   },

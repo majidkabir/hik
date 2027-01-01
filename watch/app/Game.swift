@@ -13,7 +13,7 @@ final class Game: ObservableObject {
     private let line = Line()
     let scale = WKInterfaceDevice.current().screenScale
 
-    private static let kept = "progress", each = 1.0 / 30
+    private static let kept = "progress", tongue = "language", each = 1.0 / 30
     private static func now() -> Double { ProcessInfo.processInfo.systemUptime }
     private let size = WKInterfaceDevice.current().screenBounds.size
     private let state = NSCondition()
@@ -43,7 +43,7 @@ final class Game: ObservableObject {
     /// Everything the engine does happens on this thread. After a mistake he gets up and walks again, with what he had.
     private func run() {
         var falls = 0
-        while falls < 5 { let from = Game.now(); walk(); sound.stop(); falls = Game.now() - from > 60 ? 1 : falls + 1; Thread.sleep(forTimeInterval: 1) }
+        while falls < 5 { let from = Game.now(); walk(); if anew { anew = false; continue }; sound.stop(); falls = Game.now() - from > 60 ? 1 : falls + 1; Thread.sleep(forTimeInterval: 1) }
         state.withLock { started = false } // the next time he is looked at, it is tried once more
     }
 
@@ -51,7 +51,7 @@ final class Game: ObservableObject {
     private func walk() {
         sound.start() // first of all, while the other core has nothing to do yet: a moment later it paints the street
         guard let file = Bundle.main.url(forResource: "hik", withExtension: "js"), let bundle = try? Data(contentsOf: file) else { return }
-        let saved = UserDefaults.standard.string(forKey: Game.kept) ?? "", lang = String((Locale.preferredLanguages.first ?? "en").prefix(2)), given = ProcessInfo.processInfo.environment
+        let saved = UserDefaults.standard.string(forKey: Game.kept) ?? "", lang = UserDefaults.standard.string(forKey: Game.tongue) ?? String((Locale.preferredLanguages.first ?? "en").prefix(2)), given = ProcessInfo.processInfo.environment
         // A zero after the last byte: the engine wants to see one.
         var out = line.outside(); let text = bundle + [0], far = Double(given["HIK_DIST"] ?? "") ?? 0, alone: Int32 = given["HIK_BOT"] == nil ? 0 : 1
         let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone, &out) }
@@ -79,6 +79,10 @@ final class Game: ObservableObject {
             was = now
             if felt < 0 { say(String(cString: hik_error())); keep(hik); return }
             feel(felt)
+            if felt & 256 != 0 { // another language: everything that is written is written again, and he is at his door
+                if let text = hik_ask(hik, "language") { UserDefaults.standard.set(String(cString: text), forKey: Game.tongue); free(text) }
+                keep(hik, now: true); anew = true; press("settings"); return // back on the page where he was
+            }
             if felt & 128 != 0 { // a page is open, and the street waits
                 if !paged || !says.isEmpty || now - looked > 0.25, let text = hik_ask(hik, "page") { looked = now; show(String(cString: text)); free(text) }
                 if !paged { held = false } // the finger that opened it is the page's now
@@ -121,6 +125,7 @@ final class Game: ObservableObject {
         if free { DispatchQueue.main.async { self.picture = next; self.state.withLock { self.waiting = false } } }
     }
 
+    private var anew = false
     private var words = ""
     private func show(_ text: String?) {
         guard (text ?? "") != words else { return }; words = text ?? ""

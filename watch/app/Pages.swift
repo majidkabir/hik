@@ -9,12 +9,14 @@ struct Page: Decodable, Equatable {
     var walk: Press?
     var tabs: [Press]?
     var rows: [Row]?
-    let plate: Plate
+    var switches: [Press]?
+    var plate: Plate?
+    var small: String?
     let end: [Press]
     var rtl: Bool?
 }
 
-/// The door plate the first time, and after that who is out tonight.
+/// The door plate the first time, and after that who is out tonight; and the settings.
 struct Pages: View {
     let page: Page
     let press: (String) -> Void
@@ -38,6 +40,10 @@ struct Pages: View {
                     if let first = page.first { Text(first).font(.system(size: 15, weight: .bold, design: .rounded)) }
                     if let second = page.second { Text(second).font(.system(size: 12, design: .rounded)).opacity(0.7) }
                     if let walk = page.walk { wide(walk) }
+                    ForEach(page.switches ?? []) { b in
+                        Toggle(b.text, isOn: Binding { b.on == true } set: { _ in press(b.id) }).font(.system(size: 15, weight: .bold, design: .rounded)).tint(Pages.orange)
+                            .padding(.horizontal, 9).frame(minHeight: 38).background(Pages.paper.opacity(0.14), in: RoundedRectangle(cornerRadius: 9))
+                    }
                     if let tabs = page.tabs { HStack(spacing: 4) { ForEach(tabs, content: tab) } }
                     ForEach(page.rows ?? []) { row in
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -47,15 +53,18 @@ struct Pages: View {
                         }
                         .foregroundStyle(row.me ? Pages.ink : Pages.paper).padding(.vertical, 4).padding(.horizontal, 5).background(row.me ? Pages.brass : .clear, in: RoundedRectangle(cornerRadius: 6)).accessibilityElement(children: .combine)
                     }
-                    Divider().padding(.vertical, 4)
+                    if page.plate != nil { Divider().padding(.vertical, 4) }
                 }
-                Text(page.plate.over).font(.system(size: 13, design: .rounded))
-                Text(page.plate.name.joined(separator: "\n")).font(.system(size: 17, weight: .black, design: .rounded)).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(8).foregroundStyle(Pages.ink)
+                if let plate = page.plate {
+                Text(plate.over).font(.system(size: 13, design: .rounded))
+                Text(plate.name.joined(separator: "\n")).font(.system(size: 17, weight: .black, design: .rounded)).multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(8).foregroundStyle(Pages.ink)
                     .background(Pages.brass, in: RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).stroke(Pages.ink, lineWidth: 2))
                 if page.title == nil { ForEach(page.end, content: wide) }
-                wide(page.plate.roll)
-                Text(page.plate.small).font(.system(size: 11, design: .rounded)).opacity(0.75)
+                wide(plate.roll)
+                Text(plate.small).font(.system(size: 11, design: .rounded)).opacity(0.75)
+                }
                 if page.title != nil { ForEach(page.end, content: wide) }
+                if let small = page.small { Text(small).font(.system(size: 11, design: .rounded)).opacity(0.75) }
             }
             .padding(.horizontal, 8).padding(.top, 2).padding(.bottom, 24)
         }

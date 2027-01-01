@@ -12,8 +12,8 @@ export const fetchIt = ((url: string, o: { body?: string; signal?: { stop?: () =
 export const wait = (ms: number, then: () => void): void => { clocks.push({ at: Date.now() + ms, then }); };
 /** At every picture: whose time has come, and what has come by post. */
 export function post(): void {
-  if (!online()) return; const t = Date.now(); for (let i = clocks.length - 1; i >= 0; i--) if (clocks[i]!.at <= t) { const [c] = clocks.splice(i, 1); c!.then(); }
-  for (let m = __mail(); m !== undefined; m = __mail()) { const a = m.indexOf(' '), b = m.indexOf(' ', a + 1), id = Number(m.slice(0, a)), status = Number(m.slice(a + 1, b)), text = m.slice(b + 1), done = open.get(id); open.delete(id); done?.(status ? { ok: status >= 200 && status < 300, json: async () => JSON.parse(text) as unknown } : undefined); }
+  const t = Date.now(); for (let i = clocks.length - 1; i >= 0; i--) if (clocks[i]!.at <= t) { const [c] = clocks.splice(i, 1); c!.then(); }
+  if (online()) for (let m = __mail(); m !== undefined; m = __mail()) { const a = m.indexOf(' '), b = m.indexOf(' ', a + 1), id = Number(m.slice(0, a)), status = Number(m.slice(a + 1, b)), text = m.slice(b + 1), done = open.get(id); open.delete(id); done?.(status ? { ok: status >= 200 && status < 300, json: async () => JSON.parse(text) as unknown } : undefined); }
 }
 /** Two lines of text, which go into the save. */
 export function pocket(lines: Record<string, string>, changed: () => void): Storage { return { getItem: (k: string) => lines[k] ?? null, setItem: (k: string, v: string) => { lines[k] = v; changed(); }, removeItem: (k: string) => { delete lines[k]; changed(); } } as unknown as Storage; }
@@ -33,6 +33,7 @@ export function sha256(data: Uint8Array): Uint8Array {
 }
 const utf8 = (s: string): Uint8Array => { const b: number[] = []; for (const ch of s) { const c = ch.codePointAt(0)!; if (c < 128) b.push(c); else if (c < 2048) b.push(192 | c >> 6, 128 | c & 63); else if (c < 65536) b.push(224 | c >> 12, 128 | c >> 6 & 63, 128 | c & 63); else b.push(240 | c >> 18, 128 | c >> 12 & 63, 128 | c >> 6 & 63, 128 | c & 63); } return Uint8Array.from(b); };
 all.TextEncoder ??= class { encode(s: string): Uint8Array { return utf8(s); } };
+all.setTimeout ??= (then: () => void, ms = 0) => wait(ms, then);
 all.AbortController ??= class { signal: { stop?: () => void } = {}; abort(): void { this.signal.stop?.(); } };
 all.crypto ??= { subtle: {
   exportKey: async (_: string, k: Uint8Array) => k.slice().buffer, digest: async (_: string, d: Uint8Array) => sha256(d).buffer,

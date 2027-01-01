@@ -16,7 +16,7 @@ for N in 1 2; do
   SIMCTL_CHILD_HIK_BOT=1 SIMCTL_CHILD_HIK_SAYS=tired xcrun simctl launch --stdout="$PWD/watch-look/log-fall$N.txt" --stderr="$PWD/watch-look/err-fall$N.txt" "$ID" com.majidkabir.hik.watchkitapp
   sleep 22; xcrun simctl io "$ID" screenshot "watch-look/fall-$N.png"
 done
-for P in gate street gate-fa; do L=en; [ $P = gate-fa ] && L=fa; # the two pages of tonight's street. Nobody says "That's me", so nothing but the public list is asked for
+for P in gate street settings settings-fa; do L=en; [ $P = settings-fa ] && L=fa; # the two pages of tonight's street. Nobody says "That's me", so nothing but the public list is asked for
   xcrun simctl terminate "$ID" com.majidkabir.hik.watchkitapp 2>/dev/null || true
   SIMCTL_CHILD_HIK_SAYS=${P%-fa} xcrun simctl launch "$ID" com.majidkabir.hik.watchkitapp -AppleLanguages "($L)"; sleep 9; xcrun simctl io "$ID" screenshot "watch-look/page-$P.png"
 done

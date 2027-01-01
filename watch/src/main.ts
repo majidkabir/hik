@@ -18,12 +18,12 @@ import { createWrist, type Kept, type Wrist } from './tonight';
 import { PAVEMENT } from '../../src/art/sheet';
 
 /** What the wrist feels, and that there is something to keep. The same bits are in watch/app/Game.swift. */
-const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32, still: 64, page: 128 }; // still: he has been lying for a while and everybody has arrived, so half the pictures will do. page: a page is open, and the street waits
+const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32, still: 64, page: 128, anew: 256 }; // still: he has been lying for a while and everybody has arrived, so half the pictures will do. page: a page is open, and the street waits. anew: he speaks another language now, and everything that is written has to be written again
 const KEEPS: GameEvent['type'][] = ['fall', 'wish', 'homeIn'];
 
 const CLOCK = 20; // points: the watch writes the time up there, on everything
 
-let own: Game, game: Game, wrist: Wrist, kept: Kept = {}, dirty = false, asleep = false, taken = false, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
+let own: Game, game: Game, wrist: Wrist, kept: Kept = {}, dirty = false, anew = false, asleep = false, taken = false, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
 const audio = createAudio({ ctx: card as unknown as BaseAudioContext });
 const art = createArt(), loop = createLoop(() => { if (bot) { const from = performance.now(); bot.play(); robot += performance.now() - from; } game.step(); });
 const letters = (key: string): number => [...translate(lang, key)].length;
@@ -59,22 +59,24 @@ function work(text: string): string {
     W = w; H = h; lang = tongueOf(tongue); void learn(lang); const save = read(saved);
     const sheet = document.createElement('canvas'); sheet.width = Math.round(w * scale); sheet.height = Math.round(h * scale); ctx = sheet.getContext('2d')!; ctx.setTransform(scale, 0, 0, scale, 0, 0); art.resize(w, h, scale);
     own = createGame({ seed, firstRun: !save.firstDone && !dist, save, dist: dist || undefined, letters });
-    wrist = createWrist({ own, kept, audio, lang, w, h, dpr: scale, top: CLOCK, ground: Math.round(h * PAVEMENT), letters, address: (globalThis as { __board?: string }).__board, firm: () => { felt |= BIT.firm; }, keep: () => { dirty = true; }, begin: () => { loop.resume(clock); } });
+    wrist = createWrist({ own, kept, audio, lang, w, h, dpr: scale, top: CLOCK, ground: Math.round(h * PAVEMENT), letters, address: (globalThis as { __board?: string }).__board, firm: () => { felt |= BIT.firm; }, keep: () => { dirty = true; }, begin: () => { loop.resume(clock); },
+      changed: what => { const { sound, music } = kept.settings!; if (what === 'sound') audio.setOn(sound !== false); if (what === 'music') audio.setMusic?.(music !== false); if (what === 'language') anew = true; } });
+    if (kept.settings?.sound === false) audio.setOn(false); if (kept.settings?.music === false) audio.setMusic?.(false);
     game = wrist.tonight.game; if (!plays) wrist.tonight.again(); bot = plays ? createBot(game, PERFECT, seed) : undefined; loop.start(0); return ctx;
   },
   /** One picture. seconds: since the one before. held: the finger is down. Answers with BIT. */
   frame(seconds: number, held: boolean, x = 0, y = 0): number {
-    post(); clock += seconds * 1000; felt = 0; if (dirty) { dirty = false; felt |= BIT.keep; }
+    post(); clock += seconds * 1000; felt = 0; if (dirty) { dirty = false; felt |= BIT.keep; } if (anew) return felt | BIT.keep | BIT.anew;
     if (wrist.page) { if (!asleep) { asleep = true; audio.suspend(); if (wrist.tonight.on) wrist.board.paused(); } return felt | BIT.page; }
     if (asleep) { asleep = false; audio.resume(); if (wrist.tonight.on) wrist.board.resumed(); loop.resume(clock); }
     loop.advance(clock); if (held !== down && !bot) { down = held; if (held && wrist.tap(x, y)) taken = true; else if (held) game.press(); else if (taken) taken = false; else game.release(); }
     if (bot && game.over && (lies += seconds) > 2) { lies = 0; game.press(); game.release(); }
     const view = wrist.tonight.dress(game.view(loop.part)), events = game.drainEvents(); if (events.some(e => KEEPS.includes(e.type))) felt |= BIT.keep; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; if (view.hik.fall && view.hik.fall.t > 7) felt |= BIT.still; feel(events, view);
     if (listen()) { audio.unlock(); audio.events(events); audio.frame(view); }
-    art.render(ctx, view, { w: W, h: H, safeTop: CLOCK, safeBottom: 0, ...wrist.tonight.look({ calm: false, lang, tr: (key, vars) => translate(lang, key, vars) }) }); wrist.draw(ctx, view); return felt;
+    art.render(ctx, view, { w: W, h: H, safeTop: CLOCK, safeBottom: 0, ...wrist.tonight.look({ calm: !!kept.settings?.calm, lang, tr: (key, vars) => translate(lang, key, vars) }) }); wrist.draw(ctx, view); if (kept.settings?.vibration === false) felt &= ~(BIT.tick | BIT.firm | BIT.thump | BIT.touch); return felt;
   },
   /** The page that is open, or a button on it. */
-  ask: (what: string): string => { if (what === 'tired') { bot = undefined; return ''; } return wrist.ask(what); }, // tired: the test player has had enough, and falls over the next thing
+  ask: (what: string): string => { if (what === 'tired') { bot = undefined; return ''; } if (what === 'language') return kept.settings?.language ?? ''; return wrist.ask(what); }, // tired: the test player has had enough, and falls over the next thing
   /** In the other engine: which language, and then one piece of work after the other. */
   helps(tongue: string): void { lang = tongueOf(tongue); void learn(lang); },
   work,

@@ -77,6 +77,8 @@ jobs:
           npm ci
           npm run build
           npx cap sync ios
+          # The watch app goes along inside the iPhone's (watch/README.md).
+          if [ -x watch/xcode/prepare.sh ]; then watch/xcode/prepare.sh; fi
           echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
 
       # The key comes only now: no npm package has run or will run while it is on this machine.

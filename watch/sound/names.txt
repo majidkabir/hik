@@ -1,0 +1,731 @@
+bell:74
+bell:78
+bell:81
+bell:84
+bell:88
+bell:95
+cluck:69:0
+cluck:69:1
+cluck:69:2
+cluck:72:0
+cluck:72:1
+cluck:72:2
+cluck:75:0
+cluck:75:1
+cluck:75:2
+cluck:78:0
+cluck:78:1
+cluck:78:2
+cluck:81:0
+cluck:81:1
+cluck:81:2
+end:bag
+end:bed
+end:click
+end:exhale
+end:floor
+end:g0
+end:g1
+end:handle
+end:night
+end:opens
+end:pin
+end:shuts
+end:switch
+hic:answer1
+hic:answer2
+hic:answer3
+hic:answer4
+hic:answer5
+hic:answer6
+hic:applause 3
+hic:backwards 3
+hic:beeps 3
+hic:bell 3
+hic:cat 3
+hic:cone 2
+hic:cork 3
+hic:croak 3
+hic:dog 3
+hic:double 3
+hic:echo 3
+hic:hinge 3
+hic:hollow 3
+hic:horse 3
+hic:huge0 2
+hic:huge1 2
+hic:huge2 2
+hic:huge3 2
+hic:huge4 2
+hic:huge5 2
+hic:huge6 2
+hic:inhat 3
+hic:itself 2
+hic:late 3
+hic:mid 5
+hic:opera 3
+hic:plain 3
+hic:slide 3
+hic:slip 3
+hic:small 8
+hic:sneeze 3
+hic:squeak 3
+hic:street 3
+hic:stutter 3
+hic:swallowed 3
+hic:tiny 3
+hic:whistle 3
+hic:window 3
+hic:words 3
+hic:yodel 3
+hic:~applause
+hic:~backwards
+hic:~beeps
+hic:~bell
+hic:~cat
+hic:~cork
+hic:~croak
+hic:~dog
+hic:~double
+hic:~echo
+hic:~hinge
+hic:~hollow
+hic:~horse
+hic:~inhat
+hic:~late
+hic:~opera
+hic:~plain
+hic:~slide
+hic:~small 2
+hic:~sneeze
+hic:~squeak
+hic:~street
+hic:~stutter
+hic:~swallowed
+hic:~tiny
+hic:~whistle
+hic:~window
+hic:~words
+hic:~yodel
+inst:bom:33
+inst:bom:36
+inst:bom:39
+inst:bom:42
+inst:bom:45
+inst:bom:48
+inst:bom:51
+inst:box:57
+inst:box:60
+inst:box:63
+inst:box:66
+inst:box:69
+inst:box:72
+inst:box:75
+inst:box:78
+inst:box:81
+inst:box:84
+inst:box:87
+inst:box:90
+inst:box:93
+inst:box:96
+inst:cello:45
+inst:cello:48
+inst:cello:51
+inst:cello:54
+inst:cello:57
+inst:cello:60
+inst:cello:63
+inst:cello:66
+inst:cello:69
+inst:cello:72
+inst:cello:75
+inst:choir:33
+inst:choir:36
+inst:choir:39
+inst:choir:42
+inst:choir:45
+inst:choir:48
+inst:choir:51
+inst:choir:54
+inst:choir:57
+inst:choir:60
+inst:choir:63
+inst:choir:66
+inst:choir:69
+inst:choir:72
+inst:choir:75
+inst:choir:78
+inst:choir:81
+inst:choir:84
+inst:choir:87
+inst:clarinet:54
+inst:clarinet:57
+inst:clarinet:60
+inst:clarinet:63
+inst:clarinet:66
+inst:clarinet:69
+inst:clarinet:72
+inst:clarinet:75
+inst:clarinet:78
+inst:clarinet:81
+inst:clarinet:84
+inst:clarinet:87
+inst:clarinet:90
+inst:clarinet:93
+inst:clarinet:96
+inst:clarinet:99
+inst:crack:75
+inst:crack:78
+inst:crack:81
+inst:crack:84
+inst:duck:48
+inst:duck:51
+inst:duck:54
+inst:duck:57
+inst:duck:60
+inst:duck:63
+inst:duck:66
+inst:duck:69
+inst:duck:72
+inst:duck:75
+inst:duck:78
+inst:duck:81
+inst:duck:84
+inst:glass:102
+inst:glass:60
+inst:glass:63
+inst:glass:66
+inst:glass:69
+inst:glass:72
+inst:glass:75
+inst:glass:78
+inst:glass:81
+inst:glass:84
+inst:glass:87
+inst:glass:90
+inst:glass:93
+inst:glass:96
+inst:glass:99
+inst:hik:63
+inst:hik:66
+inst:hik:69
+inst:hik:72
+inst:hik:75
+inst:horn:45
+inst:horn:48
+inst:horn:51
+inst:horn:54
+inst:horn:57
+inst:horn:60
+inst:horn:63
+inst:horn:66
+inst:horn:69
+inst:horn:72
+inst:horn:75
+inst:horn:78
+inst:horn:81
+inst:horn:84
+inst:house:51
+inst:house:54
+inst:house:57
+inst:house:60
+inst:house:63
+inst:house:66
+inst:house:69
+inst:house:72
+inst:house:75
+inst:hum:57
+inst:hum:60
+inst:hum:63
+inst:hum:66
+inst:hum:69
+inst:hum:72
+inst:hum:75
+inst:hum:78
+inst:hum:81
+inst:man:39
+inst:man:42
+inst:man:45
+inst:man:48
+inst:man:51
+inst:man:54
+inst:man:57
+inst:man:60
+inst:man:63
+inst:man:66
+inst:man:69
+inst:man:72
+inst:man:75
+inst:piano:33
+inst:piano:36
+inst:piano:39
+inst:piano:42
+inst:piano:45
+inst:piano:48
+inst:piano:51
+inst:piano:54
+inst:piano:57
+inst:piano:60
+inst:piano:63
+inst:piano:66
+inst:piano:69
+inst:piano:72
+inst:piano:75
+inst:piano:78
+inst:piano:81
+inst:piano:84
+inst:piano:87
+inst:piano:90
+inst:piano:93
+inst:piano:96
+inst:pizz:33
+inst:pizz:36
+inst:pizz:39
+inst:pizz:42
+inst:pizz:45
+inst:pizz:48
+inst:pizz:51
+inst:pizz:54
+inst:recorder:102
+inst:recorder:105
+inst:recorder:108
+inst:recorder:60
+inst:recorder:63
+inst:recorder:66
+inst:recorder:69
+inst:recorder:72
+inst:recorder:75
+inst:recorder:78
+inst:recorder:81
+inst:recorder:84
+inst:recorder:87
+inst:recorder:90
+inst:recorder:93
+inst:recorder:96
+inst:recorder:99
+inst:reed:48
+inst:reed:51
+inst:reed:54
+inst:reed:57
+inst:reed:60
+inst:reed:63
+inst:reed:66
+inst:reed:69
+inst:reed:72
+inst:reed:75
+inst:reed:78
+inst:reed:81
+inst:reed:84
+inst:reed:87
+inst:reed:90
+inst:reed:93
+inst:saw:57
+inst:saw:60
+inst:saw:63
+inst:saw:66
+inst:saw:69
+inst:saw:72
+inst:saw:75
+inst:saw:78
+inst:saw:81
+inst:saw:84
+inst:squeal:75
+inst:squeal:78
+inst:squeal:81
+inst:squeal:84
+inst:squeal:87
+inst:squeal:90
+inst:squeal:93
+inst:squeal:96
+inst:still:54
+inst:still:57
+inst:still:60
+inst:still:63
+inst:still:66
+inst:trumpet:39
+inst:trumpet:42
+inst:trumpet:45
+inst:trumpet:48
+inst:trumpet:51
+inst:trumpet:54
+inst:trumpet:57
+inst:trumpet:60
+inst:trumpet:63
+inst:trumpet:66
+inst:trumpet:69
+inst:trumpet:72
+inst:trumpet:75
+inst:trumpet:78
+inst:trumpet:81
+inst:trumpet:84
+inst:trumpet:87
+inst:trumpet:90
+inst:trumpet:93
+inst:whistler:60
+inst:whistler:63
+inst:whistler:66
+inst:whistler:69
+inst:whistler:72
+inst:whistler:75
+inst:whistler:78
+inst:whistler:81
+inst:whistler:84
+inst:whistler:87
+inst:whistler:90
+inst:whistler:93
+inst:whistler:96
+kit:ahem 2
+kit:alight 5
+kit:artist 2
+kit:atchoo 2
+kit:bagful 2
+kit:bang 2
+kit:bed 2
+kit:belt 2
+kit:bend 2
+kit:bin 2
+kit:bintap 2
+kit:blackbird 2
+kit:blop 2
+kit:blow 2
+kit:blub 2
+kit:boing 2
+kit:boink 2
+kit:bolt 2
+kit:boo 2
+kit:bop 2
+kit:bottle 2
+kit:bouncy 2
+kit:bread 2
+kit:breath 2
+kit:bristles 2
+kit:brring 2
+kit:bulb 2
+kit:bundle 2
+kit:busdoor 2
+kit:buzz 2
+kit:bwaap 2
+kit:cart 2
+kit:casters 2
+kit:chain 2
+kit:chalk 2
+kit:chat 2
+kit:chirp 2
+kit:circle 2
+kit:clang 2
+kit:clap 2
+kit:claps 2
+kit:clatter 2
+kit:click 2
+kit:clonk 2
+kit:clop 2
+kit:cloth 2
+kit:coffee 2
+kit:cones 3
+kit:coo 2
+kit:cough 2
+kit:creak 2
+kit:creakDown 2
+kit:crossed 2
+kit:crowd 2
+kit:crumple 2
+kit:cshoe 2
+kit:curb 2
+kit:cushion 2
+kit:cutlery 2
+kit:deck 2
+kit:dig 2
+kit:ding 2
+kit:dingding 2
+kit:dink 2
+kit:dong 2
+kit:drag 2
+kit:drip 2
+kit:dripdrop 2
+kit:dulltumble 2
+kit:eek 2
+kit:engine 2
+kit:etude 2
+kit:fardog 2
+kit:filament 2
+kit:flap 2
+kit:fling 2
+kit:floomp 2
+kit:flutter 2
+kit:foghigh 2
+kit:foglow 2
+kit:freewheel 2
+kit:fsst 2
+kit:gasp 2
+kit:giggle 2
+kit:glassgone 2
+kit:glassy 2
+kit:glug 2
+kit:gong 2
+kit:grunt 3
+kit:gulp 2
+kit:gust 2
+kit:hDizzy 3
+kit:hEvening 3
+kit:hHmm 3
+kit:hOh 3
+kit:hQ 3
+kit:hSigh 3
+kit:hWorry 3
+kit:hYes 3
+kit:haah 2
+kit:halyard 2
+kit:hangup 2
+kit:hat1 3
+kit:hat2 3
+kit:hat3 3
+kit:hatBye 3
+kit:heave 2
+kit:hey 2
+kit:hiksnore 3
+kit:honk 2
+kit:hoot 2
+kit:hop 2
+kit:hover 2
+kit:hrmph 2
+kit:inhat 2
+kit:jet 2
+kit:jimmies 2
+kit:keys 2
+kit:knock 2
+kit:lamp 2
+kit:land 5
+kit:latch 2
+kit:lean 2
+kit:leaves 2
+kit:lidBin 2
+kit:lidCone 2
+kit:lidPlank 2
+kit:lidrattle 2
+kit:machine 2
+kit:mattress 2
+kit:meow 2
+kit:milk 2
+kit:mmHm 2
+kit:mmYes 2
+kit:moonhop 2
+kit:morning 3
+kit:moth 2
+kit:mp 5
+kit:mrow 2
+kit:mrrp 2
+kit:mumble 3
+kit:needles 2
+kit:neigh 2
+kit:newsflap 2
+kit:newspaper 2
+kit:nothing 2
+kit:ohq 3
+kit:oof 2
+kit:oompah 2
+kit:otherhic 2
+kit:pageturn 2
+kit:pah 2
+kit:pane 2
+kit:paper 2
+kit:peep 2
+kit:pen 2
+kit:pencilroll 2
+kit:pieces 2
+kit:pigeon 2
+kit:plank 2
+kit:plates 2
+kit:pok 2
+kit:politely 2
+kit:pomf 2
+kit:pop 2
+kit:popup 2
+kit:postcard 2
+kit:pour 2
+kit:powercut 2
+kit:preben 3
+kit:presleep 3
+kit:proper 3
+kit:proud 3
+kit:prrt 2
+kit:pshoe 5
+kit:psock 5
+kit:ptoo 2
+kit:puff 2
+kit:puffs 2
+kit:quack 2
+kit:relay 2
+kit:revolve 2
+kit:rings 2
+kit:roller 2
+kit:rub 2
+kit:rustle 2
+kit:sash 2
+kit:scuff 2
+kit:shake 2
+kit:sharpen 2
+kit:shh 2
+kit:shiver 2
+kit:shoe 5
+kit:shut 2
+kit:shutter 2
+kit:shutters 2
+kit:sigh 3
+kit:signal 2
+kit:slate 2
+kit:slide 2
+kit:slipaway 2
+kit:slippers 2
+kit:slither 2
+kit:slosh 2
+kit:snap 2
+kit:snooze 2
+kit:snores 2
+kit:snowshoe 2
+kit:snowsock 2
+kit:sock 5
+kit:sorry 3
+kit:sorryBin 2
+kit:sorryIron 2
+kit:sorryLamp 2
+kit:sorryWood 2
+kit:splash 2
+kit:splat 2
+kit:splish 2
+kit:spoon 2
+kit:spray 2
+kit:sprinkle 2
+kit:sproing 2
+kit:squeak 2
+kit:squeeky 2
+kit:squelch 2
+kit:stagger 2
+kit:static 2
+kit:stone 2
+kit:stretch 2
+kit:stroke 2
+kit:strokelet 2
+kit:swish 2
+kit:swoosh 2
+kit:tape 2
+kit:tear 2
+kit:tehee 2
+kit:tele 2
+kit:telly 2
+kit:thirteen 2
+kit:thrum 2
+kit:thump 2
+kit:thwap 2
+kit:tick 2
+kit:ticktock 2
+kit:tin 2
+kit:tinroof 2
+kit:tip 2
+kit:tock 2
+kit:tolling 2
+kit:tomp 2
+kit:toot 2
+kit:topple 2
+kit:torchclick 2
+kit:tring 2
+kit:tut 2
+kit:tuts 2
+kit:twang 2
+kit:twins 2
+kit:uncle 2
+kit:unroll 2
+kit:waaah 2
+kit:wall 2
+kit:weeoo 2
+kit:wheelie 2
+kit:wheels 2
+kit:wheeze 2
+kit:whirr 2
+kit:whisper 2
+kit:whoa 3
+kit:whoosh 2
+kit:wings 2
+kit:woof 2
+kit:yay 2
+kit:yip 2
+kit:zap 2
+kit:zip 2
+leak
+lid:bed:57
+lid:bed:60
+lid:bed:63
+lid:bed:66
+lid:bed:69
+lid:bed:72
+lid:bed:75
+lid:bed:78
+lid:bed:81
+lid:bed:84
+lid:bed:87
+lid:bin:57
+lid:bin:60
+lid:bin:63
+lid:bin:66
+lid:bin:69
+lid:bin:72
+lid:bin:75
+lid:bin:78
+lid:bin:81
+lid:bin:84
+lid:bin:87
+lid:cone:57
+lid:cone:60
+lid:cone:63
+lid:cone:66
+lid:cone:69
+lid:cone:72
+lid:cone:75
+lid:cone:78
+lid:cone:81
+lid:cone:84
+lid:cone:87
+lid:plank:57
+lid:plank:60
+lid:plank:63
+lid:plank:66
+lid:plank:69
+lid:plank:72
+lid:plank:75
+lid:plank:78
+lid:plank:81
+lid:plank:84
+lid:plank:87
+lid:tick:57
+lid:tick:60
+lid:tick:63
+lid:tick:66
+lid:tick:69
+lid:tick:72
+lid:tick:75
+lid:tick:78
+lid:tick:81
+lid:tick:84
+lid:tick:87
+lid:tick:90
+pane:87
+pane:90
+pane:93
+pane:96
+two:12
+two:14
+two:16
+two:17
+two:18
+two:19
+two:20
+two:21
+two:22
+two:23
+two:24
+two:25
+two:26
+two:27
+two:28
+two:29
+two:30
+two:7

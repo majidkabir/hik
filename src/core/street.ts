@@ -4,7 +4,7 @@ import type { Fetch } from '../content/wishes';
 import { groundAt, leanAt } from './pace';
 import { spotAt, type Spot } from './physics';
 import { between, createRandom, pickOne } from './random';
-import { buildStretch, speedOn, type Stretch } from './stretch';
+import { buildStretch, speedOn, type Stretch, type StretchOptions } from './stretch';
 import { speedAt } from './belts';
 import type { Zone } from './things';
 import { BOO, HOUSE, LATER, PLACE_ENDS, RARE, WATER } from './tuning';
@@ -38,6 +38,20 @@ export interface StreetOptions {
   fetch?: readonly Fetch[];         // what she would like him to bring. Each once, where it belongs
 }
 
+/** What a stretch is made of, and what comes of it: nothing else goes in, so it does not matter who makes it, or when it is ready. */
+export interface Plan { id: number; spot: Spot; start: number; seed: number; o: StretchOptions }
+export interface Planned { id: number; stretch: Stretch; said: string[]; stood: ObstacleId[]; kinder: ObstacleId[] }
+/** Somebody who makes it on another thread: only the watch has one (watch/src/main.ts). take: what is ready; wait: stops until something is, and answers undefined when nothing will come. */
+export interface Planner { ask(plan: Plan): void; take(id: number, wait: boolean): Planned | undefined }
+export const planner: { at?: Planner } = {};
+/** A thing at a time, so that whoever does it can look up in between. */
+export function* carry({ id, spot, start, seed, o }: Plan): Generator<void, Planned> {
+  const own = { ...o, said: [...o.said ?? []], stood: [...o.stood ?? []], kinder: [...o.kinder ?? []] }, work = buildStretch(spot, start, createRandom(seed), own);
+  for (;;) { const { done, value } = work.next(); if (done) return { id, stretch: value, said: own.said, stood: own.stood, kinder: own.kinder }; yield; }
+}
+export function carryOut(plan: Plan): Planned { const work = carry(plan); for (;;) { const { done, value } = work.next(); if (done) return value; } }
+let plans = 0;
+
 /** Every night in another order. A place never follows itself. */
 function shuffledPlaces(seed: number, many: number, { opens, notFirst = [], evening }: StreetOptions): (night: number) => readonly PlaceId[] {
   const nights: PlaceId[][] = [], r = createRandom(seed ^ 0x2f6e2b1);
@@ -65,22 +79,33 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
   const said: string[] = []; // the last phrases, so that none comes back at once
   const stood: ObstacleId[] = [...o.stood ?? []]; // version 1.5: the things from further out that have stood on this street, so that the others get their turn
   const sheets = o.evening?.boo ?? BOO.every, glasses = o.evening?.water;
-  let nextBoo = (o.evening?.boo ? BOO.first : BOO.from) + between(r, 0, BOO.first), nextWater = glasses ? between(r, ...WATER.first) : undefined, work: Generator<void, Stretch> | undefined;
+  let nextBoo = (o.evening?.boo ? BOO.first : BOO.from) + between(r, 0, BOO.first), nextWater = glasses ? between(r, ...WATER.first) : undefined, work: Generator<void, Stretch> | undefined, sent: Plan | undefined; // sent: it is being made elsewhere
 
   const errand = (x: number, place: PlaceId): Fetch | undefined => o.fetch?.find(f => (!f.place || f.place === place) && x >= (f.from ?? 0) && !made.some(s => s.treats.some(t => t.fetch === f.id)));
-  /** One thing further. True when a stretch is finished. */
-  function build(): boolean {
+  /** One thing further. True when a stretch is finished. ahead: there is time, and somebody else may do it. */
+  function build(ahead = false): boolean {
+    if (sent) {
+      const come = planner.at?.take(sent.id, !ahead); if (!come && ahead) return false;
+      const { stretch, ...lists } = come ?? carryOut(sent); sent = undefined; for (const [mine, theirs] of [[said, lists.said], [stood, lists.stood], [kinder, lists.kinder]] as [unknown[], unknown[]][]) mine.splice(0, mine.length, ...theirs);
+      finish(stretch); return true;
+    }
     const last = made[made.length - 1], from = last ? last.door : o.begins ? spot(o.begins).from : 0, starts = last || o.begins ? from + HOUSE.landing : 0;
 
-    work ??= buildStretch(spot(from), starts, createRandom(Math.floor(r() * 2 ** 31)), { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(starts, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined });
+    if (!work) {
+      const seed = Math.floor(r() * 2 ** 31), all: StretchOptions = { firstRun: false, ...o, nextBoo, nextWater, said, stood, kinder, hush: o.hush && !made.some(s => s.hushed), fetch: errand(starts, spot(from).place), clear: o.clear && last && !made.some(s => s.space) && last.door + HOUSE.landing + RARE.spaceFrom > RARE.after ? o.clear : undefined };
+      if (ahead && planner.at) { sent = { id: ++plans, spot: spot(from), start: starts, seed, o: all }; planner.at.ask(sent); return false; }
+      work = buildStretch(spot(from), starts, createRandom(seed), all);
+    }
 
     const { done, value } = work.next();
     if (!done) return false;
-    made.push(value); work = undefined;
+    work = undefined; finish(value); return true;
+  }
+  function finish(value: Stretch): void {
+    made.push(value);
     const boo = value.treats.find(t => t.id === 'boo');
     if (boo) nextBoo = boo.x + between(r, ...sheets);
     if (glasses) nextWater = Math.max(value.door, (value.treats.filter(t => t.id === 'water').at(-1)?.x ?? value.start) + between(r, ...glasses));
-    return true;
   }
   function at(x: number): Stretch {
     while (!made.length || x >= made[made.length - 1]!.door) build();
@@ -89,7 +114,7 @@ export function createStreet(seed: number, o: StreetOptions = {}): Street {
   const zones = (x: number): Zone[] => at(x).zones;
   return {
     spot, at, head: o.later ? LATER.head : 0,
-    prepare(x) { if (made.length && x >= made[made.length - 1]!.from) build(); },
+    prepare(x) { if (made.length && x >= made[made.length - 1]!.from) build(true); },
     ready: x => made.some(s => x < s.door),
     speed: x => { const s = at(x), v = speedOn(s.zones)(x); return s.belts?.length ? speedAt(s.belts, x, v) : v; },
     lean: x => leanAt(zones(x), x),

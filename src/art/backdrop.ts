@@ -10,10 +10,17 @@ import { turned } from './lettering';
 import { drawHik, powerOf, stand } from './hik';
 import { drawText } from './lettering';
 import { canvas, circle, clamp, type Ctx, hash, lerp, Pen, S, moved, Shelf, smooth, spline } from './pen';
-import { type Chunk, buildAgain, buildFar, buildGranny, buildNear, buildSky, ring, CHUNK, coneFace, type Look, PAL, gridPattern } from './places';
+import { type Chunk, buildAgain, buildFar, buildGranny, buildNear, buildSky, ring, CHUNK, coneFace, type Look, PAL, gridPattern, setNight } from './places';
 
 export const NEAR = 0.5, FAR = 0.26; // how fast each end of the paper goes by
+type Kind = 'n' | 'f' | 's' | 'g'; type Piece = Partial<Chunk> & { c: HTMLCanvasElement };
+/** One picture that will be needed, in words that can go to another thread. */
+export interface Job { key: string; kind: Kind; look: Look; i: number; late: boolean; eve: Eve; q: number; top: number; cam: Pick<Cam, 'ref' | 'w' | 'h' | 'ppm' | 'ground'>; air: [late: boolean, morning: boolean, eve: Eve] }
+/** Somebody who paints on another thread: only the watch has one (watch/src/main.ts), a browser paints a little in every frame. take: what is ready; wait: stops until something is. back: never mind, if he has not begun with it yet. */
+export interface Helper { ask(job: Job): void; back(key: string): boolean; take(wait: boolean): [key: string, piece: Piece][] | undefined }
+export const helper: { at?: Helper } = {};
 export class Backdrop {
+  private asked = new Set<string>();
   panes: [number, number, number, number, number, boolean, string][] = [];
   candles: [number, number, number, number][] = []; private woken = new Map<string, number>(); private wake = false; private lastHic = 9; // tonight's windows: where the candles stand, and whom he has woken
   private turning = false; private eve: Eve = ''; private q = 1; private frame = -1; private said = ''; private allowed = ''; private wanted = new Set<string>();
@@ -24,10 +31,21 @@ export class Backdrop {
 
   private make(key: string, now: boolean, start: () => Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }>, until = 0): (Partial<Chunk> & { c: HTMLCanvasElement }) | undefined {
     const have = this.store.get(key); if (have) return have;
+    if (now && helper.at && this.asked.has(key)) { if (helper.at.back(key)) this.asked.delete(key); // quicker here than behind whatever he is doing
+      while (this.asked.has(key)) if (!this.receive(helper.at, true, key)) this.asked.clear(); const come = this.store.get(key); if (come) return come; }
     let g = this.jobs.get(key); if (!g) { g = start(); this.jobs.set(key, g); }
     const was = turned.on; turned.on = key.includes(BACK); // what is written in that picture is turned back in it
     try { while (now || performance.now() < until) { const r = g.next(); if (r.done) { this.jobs.delete(key); return this.store.put(key, r.value); } } } finally { turned.on = was; }
     return undefined;
+  }
+  private receive(from: Helper, wait: boolean, must = ''): boolean {
+    let some = false; for (let come = from.take(wait); come; come = wait ? undefined : from.take(false)) { some = true; this.asked.delete(come[0]![0]); for (const [key, piece] of come) if (this.wanted.has(key.replace(/\+$/, '')) || key.replace(/\+$/, '') === must) this.store.put(key, piece); else piece.c.width = piece.c.height = 0; }
+    return some;
+  }
+  /** On the other thread: the whole picture at once. */
+  paint(j: Job, words: (k: string) => string): [string, Piece][] {
+    this.q = j.q; this.store.clear(); setNight(...j.air); const was = turned.on; turned.on = j.key.includes(BACK);
+    try { const g = this.starter(j.kind, j.look, j.i, j.late, j.cam as Cam, j.top, words, j.eve)(); for (;;) { const r = g.next(); if (r.done) { const half = this.store.get(j.key + '+'); return half ? [[j.key, r.value], [j.key + '+', half]] : [[j.key, r.value]]; } } } finally { turned.on = was; }
   }
   private starter(kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, late: boolean, c: Cam, top: number, words: (k: string) => string, eve: Eve): () => Generator<undefined, Partial<Chunk> & { c: HTMLCanvasElement }> {
     const wrap = function* (g: Generator<undefined, HTMLCanvasElement>): Generator<undefined, { c: HTMLCanvasElement }> { return { c: yield* g }; };
@@ -46,14 +64,14 @@ export class Backdrop {
 
   // What will be seen soon, and nothing else, two milliseconds at a time. Places that are not on the screen are thrown out.
   private ahead(v: GameView, c: Cam, top: number, words: (k: string) => string): void {
-    const night = (v.night - 1) * 500, end = v.placeTo ?? night + ENDS[v.place - 1], late = v.night > 1, next = v.nextPlace ?? ((v.place % 5) + 1) as Look, street = c.w / c.ppm, wants: [string, () => ReturnType<ReturnType<Backdrop['starter']>>][] = [];
-    const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean, eve: Eve, back: boolean): void => { const e = look === 6 ? '' : eve; wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l && look !== 6 ? 'l' : '') + tag(e) : kind + look + i + (l ? 'l' : '') + lettered(kind, look, back) + tag(e), this.starter(kind, look, i, l, c, top, words, e)]); };
+    const night = (v.night - 1) * 500, end = v.placeTo ?? night + ENDS[v.place - 1], late = v.night > 1, next = v.nextPlace ?? ((v.place % 5) + 1) as Look, street = c.w / c.ppm, wants: [string, () => ReturnType<ReturnType<Backdrop['starter']>>, Omit<Job, 'key' | 'q' | 'cam' | 'air'>][] = [];
+    const want = (kind: 'n' | 'f' | 's' | 'g', look: Look, i: number, l: boolean, eve: Eve, back: boolean): void => { const e = look === 6 ? '' : eve; wants.push([kind === 'g' ? 'g3' : kind === 's' ? kind + look + (l && look !== 6 ? 'l' : '') + tag(e) : kind + look + i + (l ? 'l' : '') + lettered(kind, look, back) + tag(e), this.starter(kind, look, i, l, c, top, words, e), { kind, look, i, late: l, eve: e, top }]); };
     const range = (look: Look, from: number, to: number, l: boolean, eve = this.eve, back = turned.on): void => {
       if (look !== 4) want('s', look, 0, l, eve, back); if (look === 3) want('g', 3, 0, false, eve, back);
       const all = (kind: 'n' | 'f', part: number, W: number): void => { const pad = (W / CHUNK) * 0.9, z = part * (kind === 'n' ? c.ppm : c.ref); for (let i = Math.floor((from * z - pad) / W); i * W - to * z < c.w + pad; i++) want(kind, look, ((i % 4) + 4) % 4, l, eve, back); };
       all('n', NEAR, CHUNK * c.ppm); if (look !== 5 && look !== 6) all('f', FAR, CHUNK * 100 * this.far(c));
     };
-    const tidy = v.boo > 0 || v.tonight === 'tidy' || v.nextDoor !== undefined || v.pickups.some((k) => k.id === 'boo' && k.x - c.camX < street * 2), soon = end - c.camX < 26 || v.placeBlend > 0, down = !!v.hik.fall, then = v.after ?? { place: 1 as Look };
+    const tidy = v.boo > 0 || v.tonight === 'tidy' || v.nextDoor !== undefined || v.pickups.some((k) => k.id === 'boo' && k.x - c.camX < street * 2), soon = end - c.camX < (helper.at ? 48 : 26) || v.placeBlend > 0, down = !!v.hik.fall, then = v.after ?? { place: 1 as Look };
     range(v.place, c.camX, Math.min(c.camX + (down ? 0 : street * 1.4), end), late);
     if (soon) range(next, end, end + 1, (v.nextNight ?? v.night) > 1); if (down) range(then.place, -1, 1, ('night' in then ? then.night ?? 1 : 1) > 1, ('tonight' in then && then.tonight) || '', sideAt(0, 'tonight' in then ? then.tonight : undefined) < 0); // the next walk
     if (soon && sideAt(end - 0.01, v.tonight) !== sideAt(end, v.tonight) && turned.on === (sideAt(end - 0.01, v.tonight) < 0)) { range(next, end, end + 1, (v.nextNight ?? v.night) > 1, this.eve, !turned.on); if (lettered('n', v.place, true)) range(v.place, end - street * 0.6, end, late, this.eve, !turned.on); } // at the next door the page will be turned over (core/otherway.ts): what is written there, for the other side of it
@@ -61,6 +79,10 @@ export class Backdrop {
     const allowed = [v.place + tag(this.eve), soon ? next + tag(this.eve) : '', down ? then.place + tag(('tonight' in then && then.tonight) || '') : '', tidy ? '6' : ''].filter(Boolean), out = (k: string): boolean => !allowed.some((a) => k[1] === a[0] && (k[0] === 'g' || (k.replace(/\+$/, '').split('@')[1] ?? '') === (a.split('@')[1] ?? '')));
     if (allowed.join() !== this.allowed) { this.allowed = allowed.join(); this.store.drop(out); for (const k of this.jobs.keys()) if (out(k)) this.jobs.delete(k); }
     this.wanted = new Set(wants.map((w) => w[0])); // what is on the screen is always among them
+    if (helper.at) { // two at a time: what is needed most may be another thing in a moment
+      this.receive(helper.at, false); for (const [key, , job] of wants) { if (this.asked.size > 1) break; if (this.store.has(key) || this.asked.has(key)) continue; this.asked.add(key); helper.at.ask({ key, ...job, q: this.q, cam: { ref: c.ref, w: c.w, h: c.h, ppm: c.ppm, ground: c.ground }, air: [v.night > 1, v.place === 5, this.eve] }); }
+      return;
+    }
     const until = performance.now() + (down ? 3 : 2); for (const [key, start] of wants) { if (this.store.has(key)) continue; if (!this.jobs.has(key) && this.store.room() < (key[0] === 'f' ? 3.3e6 : 4.3e6)) break; if (!this.make(key, false, start, until)) break; }
   }
   private granny(c: Cam): Generator<undefined, HTMLCanvasElement> { return buildGranny(c.w * 0.66, Math.min(c.ground * 0.68, c.ref * 7.4), this.q); }

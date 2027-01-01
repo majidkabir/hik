@@ -4,7 +4,7 @@
 
 He is nearly home. He has the hiccups. Hold your thumb down and he holds it in; let go, and it throws him over whatever is in the way. There is no end: he always misses his own front door.
 
-**[Play in the browser](https://majidkabir.github.io/hik/play/)** · **[Android (APK)](https://github.com/majidkabir/hik/releases/latest/download/hik.apk)** · **[iPhone (TestFlight)](https://testflight.apple.com/join/78F8E6Tv)** · [More about him](https://majidkabir.github.io/hik/)
+**[Play in the browser](https://majidkabir.github.io/hik/play/)** · **[Android (APK)](https://github.com/majidkabir/hik/releases/latest/download/hik.apk)** · **[iPhone and Apple Watch (TestFlight)](https://testflight.apple.com/join/78F8E6Tv)** · [More about him](https://majidkabir.github.io/hik/)
 
 <img src="store/site/street/sofa.webp" width="32%" alt="He sits on a sofa that two movers are carrying"> <img src="store/site/street/scaffold.webp" width="32%" alt="He walks under a scaffold"> <img src="store/site/street/kite.webp" width="32%" alt="He jumps over the string of a kite">
 
@@ -13,6 +13,7 @@ Free, for adults (18+), in English, Danish and Persian. No ads, no account, no t
 ## How he is made
 
 - **No game engine.** TypeScript and a canvas, under 3 MB. Capacitor wraps the same build for iPhone and Android.
+- **The same game on a watch.** An Apple Watch has no browser, so it brings a small JavaScript engine and a canvas and a sound card of its own, in C. [How that works](watch/README.md).
 - **Drawn and played by code.** The street, the people, the music and the hiccups are functions in `src/art` and `src/audio`.
 - **The same street everywhere.** The rules in `src/core` know no screen and no clock, only a seed and your touches, so a walk can be repeated exactly.
 - **That is also how the scoreboard is kept honest.** The phone never sends a score. It sends the touches, and the server walks the walk again with the same rules.

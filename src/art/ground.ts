@@ -102,10 +102,12 @@ function litter(ctx: Ctx, p: Pen, c: Cam, look: Look, m0: number, m1: number, D:
   }
 }
 // a shadow is a zigzag too, and it always leans the same way
+/** 1 on every telephone, and less where the pavement is a strip, on a wrist. */
+export const narrow = (c: { h: number; ground: number }): number => Math.min(1, (c.h - c.ground) / 150);
 export function shadow(ctx: Ctx, c: Cam, look: Look, x: number, w: number, y: number, k = 1): void {
-  const P = PAL[look], long = look === 5 ? 3.2 : 1, W = w * k, X = x + (w - W) / 2;
-  ctx.strokeStyle = P.shadow; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = Math.min(6.5, 3 + W * 0.05); ctx.beginPath();
-  for (let i = 0; i < 4; i++) { const yy = y + 5 + i * 5.2, s = (look === 5 ? i * 16 : i * 6) * 1, a = X - s - (long - 1) * i * 9, b = X + W - s - (long - 1) * i * 5; if (b - a < 4) break; if (i % 2) ctx.lineTo(b, yy), ctx.lineTo(a, yy + 2.6); else if (i) ctx.lineTo(a, yy), ctx.lineTo(b, yy + 2.6); else ctx.moveTo(a, yy), ctx.lineTo(b, yy + 2.6); }
+  const P = PAL[look], long = look === 5 ? 3.2 : 1, W = w * k, X = x + (w - W) / 2, low = narrow(c); // low: on a watch there is writing right below it
+  ctx.strokeStyle = P.shadow; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = Math.min(6.5, 3 + W * 0.05) * low; ctx.beginPath();
+  for (let i = 0; i < 4; i++) { const yy = y + (5 + i * 5.2) * low, s = (look === 5 ? i * 16 : i * 6) * 1, a = X - s - (long - 1) * i * 9, b = X + W - s - (long - 1) * i * 5; if (b - a < 4) break; if (i % 2) ctx.lineTo(b, yy), ctx.lineTo(a, yy + 2.6); else if (i) ctx.lineTo(a, yy), ctx.lineTo(b, yy + 2.6); else ctx.moveTo(a, yy), ctx.lineTo(b, yy + 2.6); }
   ctx.stroke();
 }
 

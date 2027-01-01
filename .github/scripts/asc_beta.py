@@ -13,9 +13,9 @@ GROUP = 'Friends'
 MAIL, SITE = 'majidkabir@gmail.com', 'https://majidkabir.github.io/hik/' # both are on the public help page
 TEXT = {
     'en-US': ("Hik tries to walk home, but he has the hiccups. Hold your thumb on the screen and he holds it in. Let go and it throws him.\n\nIn English, Danish and Persian. For adults: he has had a few too many.",
-              "New: a hundred more things on the street, and something new for those who get far. The further he gets, the faster it goes. Tonight's street is the same for everybody, with a list of who got how far. With that street switched on, the game now opens there."),
+              "New: Hik on your Apple Watch, with sound, settings and tonight's street. It also walks without the phone. And a hundred more things on the street, and something new for those who get far. The further he gets, the faster it goes. Tonight's street is the same for everybody, with a list of who got how far. With that street switched on, the game now opens there."),
     'da': ("Hik prøver at gå hjem, men han har hikke. Hold tommelfingeren på skærmen, så holder han det inde. Slip, så ryger han til vejrs.\n\nPå dansk, engelsk og persisk. For voksne: han har fået en tår over tørsten.",
-           "Nyt: Hundrede flere ting på vejen, og noget nyt til dem, der når langt. Jo længere han når, jo hurtigere går det. Nattens vej er den samme for alle, med en liste over, hvem der nåede hvor langt. Når den vej er slået til, åbner spillet nu dér."),
+           "Nyt: Hik på dit Apple Watch, med lyd, indstillinger og nattens vej. Det går også uden telefonen. Og hundrede flere ting på vejen, og noget nyt til dem, der når langt. Jo længere han når, jo hurtigere går det. Nattens vej er den samme for alle, med en liste over, hvem der nåede hvor langt. Når den vej er slået til, åbner spillet nu dér."),
 }
 
 

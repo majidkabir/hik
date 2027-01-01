@@ -1,0 +1,3 @@
+# Not ours: cairo keeps used paths for the next thread, with locks the sanitizer cannot see. A watch has no cairo.
+race:libcairo.so
+called_from_lib:libcairo.so

@@ -429,7 +429,11 @@ Screen *canvas_screen(JSValueConst ctx) {
 }
 /** After the last picture, when nobody draws any more. The canvas itself belongs to the game. What was written down and never drawn is drawn now: that lets go of it. */
 void canvas_leave(void) { free(desk); desk = NULL; } // the last thing a thread does here
-void canvas_off(Screen *s) { if (!s) return; canvas_draw(s, s->turn); s->mine->list = NULL; free(s->lists[0].at); free(s->lists[1].at); free(s); }
+void canvas_off(Screen *s) { if (!s) return; canvas_draw(s, s->turn); s->mine->list = NULL; if (s->real.image) shotFree(s->real.image);
+#ifdef __APPLE__
+  s->mine->path = s->real.path; // the one who drew has a new one by now, and has let go of the one that the game still knows
+#endif
+  free(s->lists[0].at); free(s->lists[1].at); free(s); }
 /** On the thread that thinks: what it has written goes to the other one, and it gets an empty sheet. The other one must have finished the one before. */
 int canvas_turn(Screen *s) { int full = s->turn; s->turn = !full; s->lists[s->turn].n = 0; s->mine->list = &s->lists[s->turn]; return full; }
 static void take(State *s, const Brush *q) { s->fill = q->fill; s->stroke = q->stroke; s->fillPaint = q->fillPaint; s->strokePaint = q->strokePaint; s->alpha = q->alpha; s->width = q->width; s->cap = q->cap; s->join = q->join; s->blend = q->blend; s->dashes = q->dashes; memcpy(s->dash, q->dash, sizeof s->dash); }

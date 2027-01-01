@@ -17,7 +17,8 @@ import jwt
 ROOT = Path(__file__).resolve().parents[2]; STORE = ROOT / 'store'; LOOK = '--look' in sys.argv
 API = 'https://api.appstoreconnect.apple.com'; APP = '6851368139'
 PAGES = json.loads((STORE / 'locales.json').read_text())  # locale: name, subtitle, keywords, texts, and whose pictures
-SHOTS = ('iphone-6.9', 'APP_IPHONE_67'); OLD = ('APP_IPHONE_61',)
+SHOTS = ('iphone-6.9', 'APP_IPHONE_67'); WATCH = ('watch', 'APP_WATCH_ULTRA') # 422 x 514; smaller watches get them scaled down
+OLD = ('APP_IPHONE_61',)
 LIMITS = {'name': 30, 'subtitle': 30, 'keywords': 100, 'promotionalText': 170, 'description': 4000}
 SITE = 'https://majidkabir.github.io/hik/'
 PLACES = {'header': 'PRODUCT_PAGE_HEADER_ASSET', 'search': 'APP_STORE_SEARCH_RESULTS_ASSET'}
@@ -175,6 +176,7 @@ def main():
         loc = localize('appStoreVersionLocalizations', 'appStoreVersion', vid, locs, locale, want)
         if not loc: continue
         files('appScreenshots', 'appScreenshotSet', 'screenshotDisplayType', loc, SHOTS[1], sorted((STORE / 'app-store' / t['pictures']).glob(SHOTS[0] + '-*.png')))
+        files('appScreenshots', 'appScreenshotSet', 'screenshotDisplayType', loc, WATCH[1], sorted((STORE / 'app-store' / ('da' if locale == 'da' else 'en')).glob(WATCH[0] + '-*.png'))) # the other languages see the English ones: the game itself speaks no more than that
         for s in call('GET', f'/v1/appStoreVersionLocalizations/{loc}/appScreenshotSets?limit=50')['data']:
             if s['attributes']['screenshotDisplayType'] in OLD: call('DELETE', f"/v1/appScreenshotSets/{s['id']}")
         # no film here: it would stand before the pictures and push the K out of the search result. It is for the special pages

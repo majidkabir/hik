@@ -1,5 +1,7 @@
 # Notes for App Review
 
+> **Changed 1 January 2027:** the watch and tonight's street. Sent by `.github/scripts/asc_store.py`.
+>
 > **Changed 25 December 2026, paste again:** the whole Notes field. New: how the best distance is shared (1.2).
 
 Paste into App Store Connect → the version → App Review Information → Notes (limit 4000). Sign-in required: no.
@@ -26,12 +28,16 @@ He can get home. When most of the wishes have come true (at least an hour of pla
 
 New in 1.1: after a walk the house may put up a LOST poster about it. The player can write a name on it (typed by the player, kept only on the phone) and send the picture with the system share sheet. The game does not read contacts or photos and sends nothing by itself.
 
-New in 1.2: after a walk the button "Show off" opens a picture of the player's best distance. "Send it" opens the system share sheet with that picture, one line of text and a link to the web version. The link has the distance in it (?beat=397) and nothing else; in the web version a flag then stands at that distance. Nothing is uploaded, and there is no leaderboard.
+New in 1.2: after a walk the button "Show off" opens a picture of the player's best distance. "Send it" opens the system share sheet with that picture, one line of text and a link to the web version. The link has the distance in it (?beat=397) and nothing else; in the web version a flag then stands at that distance. Nothing is uploaded by that.
+
+New in 1.16: an Apple Watch app. It is the same game and works without the phone. Tap to play; the crown is the volume; the yellow gear (at the start and after a fall) opens the settings.
+
+New since 1.10: "Tonight's street", one street a day that is the same for everybody, with a list of who got how far. It is optional. Before anything is sent the game shows a made-up name and the player has to accept it. It sends the touches of the walk, that made-up name and a made-up number, never a real name, and there is no chat or free text. "Forget me" removes the player from the list.
 
 The pictures and films on the store page leave out his mug on purpose, so that they suit every age; in the game he carries it.
 
-The whole game is inside the app and runs without a connection. It uses the phone's haptics and storage.
-There is no account, no ads and no purchases, and it collects no data. The privacy text is under Settings, Privacy.
+The whole game is inside the app and runs without a connection, except for tonight's street. It uses the phone's haptics and storage.
+There is no account, no ads and no purchases, and no tracking. The privacy text is under Settings, Privacy.
 Languages: English, Danish and Persian. To switch: tap pause at the top, then Settings, then Language.
 Sound follows the silent switch.
 ```

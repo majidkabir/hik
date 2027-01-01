@@ -63,3 +63,7 @@ Look first: `--sheet out.jpg --every 0.5 --wide 360` for a loop, `--safe` for on
 
 **Preview.** 0 to 4.2 over the roof. 8.4 hold it in, let go, five bins. 12.8 the metres walk along; 100 is late. 17 nearly: on his head on a bin. 22.6 further than ever, they dance, and then the bin.
 Only for the special pages: on the main page it would push the K out of the search result.
+
+## Apple Watch
+
+`store/app-store/{en,da}/watch-1..7.png`, 422 × 514 (Ultra 3 and 4; Apple scales them down). Real moments of the watch's own engine: `HIK_SIZE=211x257 run hik.js <metres> <seconds> <seed> out-%d.png 15` (watch/test/build.sh), with a bundle in which `drawMug` is left out.

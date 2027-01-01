@@ -13,6 +13,8 @@ typedef struct Screen Screen;
 Screen *canvas_screen(JSValueConst ctx);
 int canvas_turn(Screen *s);
 void canvas_draw(Screen *s, int which);
+void canvas_off(Screen *s);
+void canvas_leave(void); // at the end of every thread that drew
 #ifdef __APPLE__
 CGImageRef canvas_image(Screen *s); // the picture as it is now; the caller releases it
 #else

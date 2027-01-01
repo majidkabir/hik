@@ -12,7 +12,7 @@
 
 enum { B = 128, NODES = 640, WIRES = 2048, LATER = 8, PARAMS = 5, RING = 1 << 13, WAVES = 8, TABLE = 2048, SHORT = 2560, LONG = 12800, SHORTS = 40, LONGS = 6 };
 enum { GAIN, FILTER, SOURCE, TONE, PAN, DELAY, ROOM, SQUEEZE, ROOF, OUT };
-enum { MAKE, WIRE, WIRE_PARAM, FREE, VALUE, SET_AT, TARGET, CANCEL, SAMPLE, START, STOP, LOOP, KIND, EARS, BIG, HALL, HARMONIC, WAVE };
+enum { MAKE, WIRE, WIRE_PARAM, FREE, VALUE, SET_AT, TARGET, CANCEL, SAMPLE, START, STOP, LOOP, KIND, EARS, BIG, HALL, HARMONIC, WAVE, ANEW };
 enum { LOWPASS, HIGHPASS, PEAKING, HIGHSHELF };
 static const double PI2 = 6.283185307179586;
 
@@ -29,7 +29,10 @@ static const int8_t MOVE[8] = { -1, -1, -1, -1, 2, 4, 6, 8 };
 
 int sound_load(const char *file) {
   FILE *f = fopen(file, "rb"); if (!f) return 0; fseek(f, 0, SEEK_END); long n = ftell(f); rewind(f); uint8_t *p = malloc(n); int ok = p && fread(p, 1, n, f) == (size_t)n && n > 8 && !memcmp(p, "HIK1", 4); fclose(f); if (!ok) { free(p); return 0; }
-  memcpy(&many, p + 4, 4); entries = (Entry *)(p + 8); bytes = p + 8 + many * sizeof(Entry); atomic_thread_fence(memory_order_release); pack = p; return (int)many;
+  memcpy(&many, p + 4, 4); entries = (Entry *)(p + 8); ok = many < 30000 && 8 + many * sizeof(Entry) <= (size_t)n; size_t room = ok ? n - 8 - many * sizeof(Entry) : 0; bytes = p + n - room;
+  for (uint32_t i = 0; ok && i < many; i++) { size_t is = entries[i].plain ? entries[i].length * (size_t)2 : (entries[i].length + CELL - 1) / CELL * (size_t)CELL_BYTES; ok = entries[i].length && entries[i].at <= room && is <= room - entries[i].at; }
+  if (!ok) { free(p); return 0; } // half a file, or another one
+  atomic_thread_fence(memory_order_release); pack = p; return (int)many;
 }
 
 // ---------- the boxes and the wires
@@ -74,18 +77,19 @@ static void make(int id, int type) {
 static void hall(const Entry *l, const Entry *r);
 
 static void carryOut(const Order *o) {
-  Node *n = &node[o->id]; Param *p = o->a >= 0 && o->a < PARAMS ? &n->p[o->a] : NULL;
+  if (o->op == ANEW) { for (int i = 0; i < NODES; i++) letGo(i); memset(ready, 0, sizeof ready); outlet = -1; return; } // another game: everything of the one before is gone
+  if (o->id < 0 || o->id >= NODES) return; Node *n = &node[o->id]; if (o->op != MAKE && o->op != HARMONIC && !n->used) return; Param *p = o->a >= 0 && o->a < PARAMS ? &n->p[o->a] : NULL;
   switch (o->op) {
-    case MAKE: make(o->id, o->a); break; case WIRE: connectTo(o->id, o->a, -1); break; case WIRE_PARAM: connectTo(o->id, o->a, (int)o->v); break; case FREE: letGo(o->id); break;
-    case VALUE: p->v = p->target = p->was = o->v; p->tau = 0; break;
-    case SET_AT: case TARGET: if (p->n < LATER) { int i = p->n++; while (i > 0 && p->later[i - 1].at > o->t) { p->later[i] = p->later[i - 1]; i--; } p->later[i] = (Event){ o->t, o->v, o->w, o->op }; } break;
-    case CANCEL: { int k = 0; while (k < p->n && p->later[k].at < o->t) k++; p->n = k; break; }
-    case SAMPLE: if (pack && (uint32_t)o->a < many) { n->e = &entries[o->a]; n->pitch = fabsf(o->v); n->back = o->v < 0; } break;
+    case MAKE: make(o->id, o->a); break; case WIRE: if (o->a >= 0 && o->a < NODES) connectTo(o->id, o->a, -1); break; case WIRE_PARAM: if (o->a >= 0 && o->a < NODES) connectTo(o->id, o->a, (int)o->v); break; case FREE: letGo(o->id); break;
+    case VALUE: if (p) { p->v = p->target = p->was = o->v; p->tau = 0; } break;
+    case SET_AT: case TARGET: if (p && p->n < LATER) { int i = p->n++; while (i > 0 && p->later[i - 1].at > o->t) { p->later[i] = p->later[i - 1]; i--; } p->later[i] = (Event){ o->t, o->v, o->w, o->op }; } break;
+    case CANCEL: if (p) { int k = 0; while (k < p->n && p->later[k].at < o->t) k++; p->n = k; } break;
+    case SAMPLE: if (pack && o->a >= 0 && (uint32_t)o->a < many && !entries[o->a].plain) { n->e = &entries[o->a]; n->pitch = fabsf(o->v); n->back = o->v < 0; } break;
     case START: n->start = o->t; n->from = (uint32_t)(o->v * SOUND_RATE); n->pos = -1; break; case STOP: n->stop = o->t; break; case LOOP: n->loop = 1; break;
     case KIND: n->kind = o->a; break; case EARS: n->one = o->a == 1; break; case BIG: if (!n->big) { if (n->ring >= 0) shortUsed[n->ring] = 0; line(n, 1); } break;
-    case HALL: if (pack) hall(&entries[o->a], &entries[(int)o->v]); break;
-    case HARMONIC: if (o->id < WAVES && o->a < 12) harmonic[o->id][o->a] = o->v; break;
-    case WAVE: n->wave = o->a; if (!ready[o->a]) { ready[o->a] = 1; float *t = waves[o->a], most = 0; for (int i = 0; i < TABLE; i++) { double x = 0; for (int k = 1; k < 12; k++) if (harmonic[o->a][k]) x += harmonic[o->a][k] * sin(PI2 * k * i / TABLE); t[i] = x; if (fabs(x) > most) most = fabs(x); } if (most > 0) for (int i = 0; i < TABLE; i++) t[i] /= most; } break;
+    case HALL: if (pack && o->a >= 0 && (uint32_t)o->v < many) hall(&entries[o->a], &entries[(int)o->v]); break;
+    case HARMONIC: if (o->id < WAVES && o->a >= 0 && o->a < 12) harmonic[o->id][o->a] = o->v; break;
+    case WAVE: if (o->a < 0 || o->a >= WAVES) break; n->wave = o->a; if (!ready[o->a]) { ready[o->a] = 1; float *t = waves[o->a], most = 0; for (int i = 0; i < TABLE; i++) { double x = 0; for (int k = 1; k < 12; k++) if (harmonic[o->a][k]) x += harmonic[o->a][k] * sin(PI2 * k * i / TABLE); t[i] = x; if (fabs(x) > most) most = fabs(x); } if (most > 0) for (int i = 0; i < TABLE; i++) t[i] /= most; } break;
   }
 }
 
@@ -234,12 +238,15 @@ void sound_on(int on) { atomic_store(&listening, on); if (!on) atomic_store(&hea
 int sound_boxes(void) { int n = 0; for (int i = 0; i < NODES; i++) n += node[i].used; return n; }
 
 // ---------- what the game's engine sees of it
+static void send(Order o) {
+  uint32_t h = atomic_load_explicit(&head, memory_order_relaxed); for (int i = 0; h - atomic_load_explicit(&tail, memory_order_acquire) >= RING - 1; i++) { if (i > 100) return; nanosleep(&(struct timespec){ 0, 1000000 }, NULL); } // never so far, and never for long
+  ring[h % RING] = o; atomic_store_explicit(&head, h + 1, memory_order_release);
+}
 /** __au(op, id, a, v, w, t) */
 static JSValue au(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) {
   double x[6] = { 0 }; for (int i = 0; i < argc && i < 6; i++) if (JS_ToFloat64(js, &x[i], argv[i])) return JS_EXCEPTION;
-  uint32_t h = atomic_load_explicit(&head, memory_order_relaxed); for (int i = 0; h - atomic_load_explicit(&tail, memory_order_acquire) >= RING - 1; i++) { if (i > 100) return JS_UNDEFINED; nanosleep(&(struct timespec){ 0, 1000000 }, NULL); } // never so far, and never for long
-  ring[h % RING] = (Order){ (uint8_t)x[0], (int16_t)x[1], (int16_t)x[2], (float)x[3], (float)x[4], x[5] }; atomic_store_explicit(&head, h + 1, memory_order_release); return JS_UNDEFINED;
+  send((Order){ (uint8_t)x[0], (int16_t)x[1], (int16_t)x[2], (float)x[3], (float)x[4], x[5] }); return JS_UNDEFINED;
 }
 /** The time in seconds, or -1: nobody is listening. */
 static JSValue auTime(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { return JS_NewFloat64(js, pack && atomic_load(&listening) && atomic_load(&heard) ? (double)atomic_load_explicit(&clockNow, memory_order_acquire) / SOUND_RATE : -1); }
-void sound_init(JSContext *js, JSValue all) { JS_SetPropertyStr(js, all, "__au", JS_NewCFunction(js, au, "__au", 6)); JS_SetPropertyStr(js, all, "__auTime", JS_NewCFunction(js, auTime, "__auTime", 0)); }
+void sound_init(JSContext *js, JSValue all) { send((Order){ .op = ANEW }); JS_SetPropertyStr(js, all, "__au", JS_NewCFunction(js, au, "__au", 6)); JS_SetPropertyStr(js, all, "__auTime", JS_NewCFunction(js, auTime, "__auTime", 0)); }

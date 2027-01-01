@@ -10,6 +10,19 @@ permissions:
   contents: write # for the branch with the pictures
 
 jobs:
+  # The same game and the same C on Linux, where mistakes with memory and threads can be seen (watch/test/check.sh).
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2-dev && watch/native/quickjs.sh
+      - run: watch/test/check.sh
+
   look:
     runs-on: xcode-27
     timeout-minutes: 40

@@ -8,6 +8,7 @@ c = %w[engine.c canvas.c sound.c quickjs/quickjs.c quickjs/dtoa.c quickjs/libreg
 c.each { |f| watch.source_build_phase.add_file_reference(group.new_file("#{root}/watch/native/#{f}")).settings = { 'COMPILER_FLAGS' => '-w' } }
 %w[HikWatchApp.swift Game.swift Sound.swift].each { |f| watch.source_build_phase.add_file_reference(group.new_file("#{root}/watch/app/#{f}")) }
 %w[Assets.xcassets hik.js sounds.bin].each { |f| watch.resources_build_phase.add_file_reference(group.new_file("#{root}/watch/app/#{f}")) }
+watch.resources_build_phase.add_file_reference(group.new_file("#{root}/watch/native/quickjs/LICENSE")) # its licence goes wherever it goes
 watch.build_configurations.each do |b|
   b.build_settings.merge!(
     'PRODUCT_BUNDLE_IDENTIFIER' => 'com.majidkabir.hik.watchkitapp', 'PRODUCT_NAME' => 'HikWatch', 'INFOPLIST_FILE' => "#{root}/watch/app/Info.plist", 'GENERATE_INFOPLIST_FILE' => 'NO',

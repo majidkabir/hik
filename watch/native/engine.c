@@ -13,9 +13,9 @@ void sound_init(JSContext *js, JSValue all);
 
 /** Letters between the two threads: jobs one way, pictures the other. */
 typedef struct Letter { struct Letter *next; char text[]; } Letter;
-typedef struct { pthread_mutex_t lock; pthread_cond_t moved; Letter *jobs, *plans, *done; /* jobs: scenery, which goes before the plans */ int busy, end; pthread_t thread; char *bundle, *lang; size_t length; } Post;
+typedef struct { pthread_mutex_t lock; pthread_cond_t moved; Letter *jobs, *plans, *done; /* jobs: scenery, which goes before the plans */ int busy, end, runs; pthread_t thread; char *bundle, *lang; size_t length; } Post;
 /** The one that draws. next: which list it has to draw, or -1: it has nothing to do. */
-typedef struct { pthread_mutex_t lock; pthread_cond_t moved; pthread_t thread; Screen *screen; int next, busy, end, made; Shown shown; void *whom; } Easel;
+typedef struct { pthread_mutex_t lock; pthread_cond_t moved; pthread_t thread; Screen *screen; int next, busy, end, runs; Shown shown; void *whom; } Easel;
 struct Hik { JSRuntime *rt; JSContext *js; JSValue hik, frame, ctx; Post *post; Easel *easel; };
 static _Thread_local char wrong[600];
 const char *hik_error(void) { return wrong; }
@@ -55,16 +55,18 @@ static JSValue more(JSContext *js, JSValueConst self, int argc, JSValueConst *ar
 static JSValue answer(JSContext *js, JSValueConst self, int argc, JSValueConst *argv) { Post *p = postOf(js); const char *s = JS_ToCString(js, argv[0]); if (!s) return JS_EXCEPTION; lag(0); pthread_mutex_lock(&p->lock); put(&p->done, s); pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); JS_FreeCString(js, s); return JS_UNDEFINED; }
 static void pending(JSRuntime *rt) { JSContext *c; while (JS_ExecutePendingJob(rt, &c) > 0) {} }
 
+/** Something that the watch did not have: memory, or a thread. */
+static int lacks(const char *what) { snprintf(wrong, sizeof wrong, "no %s left", what); return 0; }
 /** An engine with the bundle in it: the one that plays, or the one that helps. */
 static int engine(Hik *h, const char *bundle, size_t length, Post *post, int helps) {
-  h->rt = JS_NewRuntime(); JS_SetMaxStackSize(h->rt, 384 * 1024); h->js = JS_NewContext(h->rt); JSContext *js = h->js; h->hik = h->frame = h->ctx = JS_UNDEFINED; JS_SetContextOpaque(js, post);
+  h->rt = JS_NewRuntime(); h->js = h->rt ? JS_NewContext(h->rt) : NULL; if (!h->js) return lacks("memory"); JS_SetMaxStackSize(h->rt, 384 * 1024); JSContext *js = h->js; h->hik = h->frame = h->ctx = JS_UNDEFINED; JS_SetContextOpaque(js, post);
   JSValue all = JS_GetGlobalObject(js), console = JS_NewObject(js), perf = JS_NewObject(js); for (const char *const *n = (const char *const[]){ "log", "error", "warn", NULL }; *n; n++) JS_SetPropertyStr(js, console, *n, JS_NewCFunction(js, say, *n, 1));
   JS_SetPropertyStr(js, perf, "now", JS_NewCFunction(js, now, "now", 0)); JS_SetPropertyStr(js, all, "console", console); JS_SetPropertyStr(js, all, "performance", perf); canvas_init(js);
   if (helps) { JS_SetPropertyStr(js, all, "__more", JS_NewCFunction(js, more, "__more", 0)); JS_SetPropertyStr(js, all, "__answer", JS_NewCFunction(js, answer, "__answer", 1)); }
   else { sound_init(js, all); JS_SetPropertyStr(js, all, "__back", JS_NewCFunction(js, back, "__back", 1)); JS_SetPropertyStr(js, all, "__post", JS_NewCFunction(js, ask, "__post", 2)); JS_SetPropertyStr(js, all, "__fetch", JS_NewCFunction(js, fetch, "__fetch", 1)); }
   JSValue r = JS_Eval(js, bundle, length, "hik.js", JS_EVAL_TYPE_GLOBAL); int ok = !JS_IsException(r); if (!ok) complain(js); JS_FreeValue(js, r); if (ok) h->hik = JS_GetPropertyStr(js, all, "hik"); JS_FreeValue(js, all); return ok;
 }
-static void engineOff(Hik *h) { JS_FreeValue(h->js, h->frame); JS_FreeValue(h->js, h->ctx); JS_FreeValue(h->js, h->hik); JS_FreeContext(h->js); JS_FreeRuntime(h->rt); }
+static void engineOff(Hik *h) { if (!h->js) { if (h->rt) JS_FreeRuntime(h->rt); return; } JS_FreeValue(h->js, h->frame); JS_FreeValue(h->js, h->ctx); JS_FreeValue(h->js, h->hik); JS_FreeContext(h->js); JS_FreeRuntime(h->rt); }
 
 static void *painter(void *of) {
   Post *p = of; Hik h = { 0 }; int ok = engine(&h, p->bundle, p->length, p, 1);
@@ -75,7 +77,7 @@ static void *painter(void *of) {
     const char *text = NULL; JSValue r = JS_UNDEFINED; lag(1); if (ok) { JSValue j = JS_NewString(h.js, job->text); r = call(&h, "work", 1, (JSValueConst *)&j); JS_FreeValue(h.js, j); if (JS_IsException(r)) { fprintf(stderr, "painter: %s\n", wrong); ok = 0; } else text = JS_ToCString(h.js, r); pending(h.rt); }
     lag(0); pthread_mutex_lock(&p->lock); if (text) put(&p->done, text); p->busy = 0; pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); if (text) JS_FreeCString(h.js, text); JS_FreeValue(h.js, r); free(job); pthread_mutex_lock(&p->lock);
   }
-  pthread_mutex_unlock(&p->lock); engineOff(&h); return NULL;
+  pthread_mutex_unlock(&p->lock); engineOff(&h); canvas_leave(); return NULL;
 }
 
 static void *drawer(void *of) {
@@ -90,32 +92,43 @@ static void *drawer(void *of) {
 #endif
     pthread_mutex_lock(&e->lock); e->busy = 0; pthread_cond_broadcast(&e->moved);
   }
-  pthread_mutex_unlock(&e->lock); return NULL;
+  pthread_mutex_unlock(&e->lock); canvas_leave(); return NULL;
 }
 static void rested(Easel *e) { while (e->next >= 0 || e->busy) pthread_cond_wait(&e->moved, &e->lock); }
 void hik_show(Hik *h, Shown shown, void *whom) { Easel *e = h->easel; pthread_mutex_lock(&e->lock); rested(e); e->shown = shown; e->whom = whom; e->next = canvas_turn(e->screen); pthread_cond_broadcast(&e->moved); pthread_mutex_unlock(&e->lock); }
-static void begin(pthread_t *t, void *(*run)(void *), void *with, int soon) {
+static int begin(pthread_t *t, void *(*run)(void *), void *with, int soon) {
   pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 4 << 20);
 #ifdef __APPLE__
   pthread_attr_set_qos_class_np(&a, soon ? QOS_CLASS_USER_INTERACTIVE : QOS_CLASS_UTILITY, 0);
 #endif
-  pthread_create(t, &a, run, with); pthread_attr_destroy(&a);
+  int ok = !pthread_create(t, &a, run, with); pthread_attr_destroy(&a); return ok;
 }
 
 Hik *hik_open(const char *bundle, size_t length, double w, double ht, double scale, double seed, const char *saved, const char *lang, double dist, int plays) {
-  Hik *h = calloc(1, sizeof *h); wrong[0] = 0; Post *p = h->post = calloc(1, sizeof *p); pthread_mutex_init(&p->lock, NULL); pthread_cond_init(&p->moved, NULL); int ok = engine(h, bundle, length, p, 0); JSContext *js = h->js;
+  wrong[0] = 0; Hik *h = calloc(1, sizeof *h); Post *p = calloc(1, sizeof *p); if (!h || !p) { lacks("memory"); free(h); free(p); return NULL; }
+  h->post = p; pthread_mutex_init(&p->lock, NULL); pthread_cond_init(&p->moved, NULL); int ok = engine(h, bundle, length, p, 0); JSContext *js = h->js;
+  if (ok) { p->bundle = malloc(length + 1); p->lang = strdup(lang); if (!p->bundle || !p->lang) ok = lacks("memory"); }
+  if (ok) { memcpy(p->bundle, bundle, length); p->bundle[length] = 0; p->length = length; ok = p->runs = begin(&p->thread, painter, p, 0); if (!ok) lacks("thread"); }
   if (ok) {
-    p->bundle = malloc(length + 1); memcpy(p->bundle, bundle, length); p->bundle[length] = 0; p->length = length; p->lang = strdup(lang);
-    begin(&p->thread, painter, p, 0);
     JSValue v[8] = { JS_NewFloat64(js, w), JS_NewFloat64(js, ht), JS_NewFloat64(js, scale), JS_NewFloat64(js, seed), JS_NewString(js, saved ? saved : ""), JS_NewString(js, lang), JS_NewFloat64(js, dist), JS_NewBool(js, plays) };
     h->ctx = call(h, "open", 8, (JSValueConst *)v); ok = !JS_IsException(h->ctx); for (int i = 0; i < 8; i++) JS_FreeValue(js, v[i]); h->frame = JS_GetPropertyStr(js, h->hik, "frame"); pending(h->rt);
-    if (ok) { Easel *e = h->easel = calloc(1, sizeof *e); pthread_mutex_init(&e->lock, NULL); pthread_cond_init(&e->moved, NULL); e->next = -1; e->screen = canvas_screen(h->ctx); begin(&e->thread, drawer, e, 1); }
+  }
+  if (ok) {
+    Easel *e = calloc(1, sizeof *e); ok = e ? 1 : lacks("memory");
+    if (ok) { pthread_mutex_init(&e->lock, NULL); pthread_cond_init(&e->moved, NULL); e->next = -1; e->screen = canvas_screen(h->ctx); h->easel = e; ok = e->screen ? 1 : lacks("canvas"); }
+    if (ok) { ok = e->runs = begin(&e->thread, drawer, e, 1); if (!ok) lacks("thread"); }
   }
   if (!ok) { hik_close(h); return NULL; } return h;
 }
-void hik_close(Hik *h) { // for tests: the app never closes it, and the last picture stays where it is
-  if (!h) return; Easel *e = h->easel; if (e) { pthread_mutex_lock(&e->lock); rested(e); e->end = 1; pthread_cond_broadcast(&e->moved); pthread_mutex_unlock(&e->lock); pthread_join(e->thread, NULL); } Post *p = h->post; if (p->bundle) { pthread_mutex_lock(&p->lock); p->end = 1; pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); pthread_join(p->thread, NULL); }
-  for (Letter *l; (l = get(&p->jobs)) || (l = get(&p->plans)) || (l = get(&p->done)); ) free(l); free(p->bundle); free(p->lang); pthread_cond_destroy(&p->moved); pthread_mutex_destroy(&p->lock); free(p); engineOff(h); free(h);
+/** After a mistake, before another one is opened. A picture that was shown stays where it is: it is a copy. */
+void hik_close(Hik *h) {
+  if (!h) return; Easel *e = h->easel; Post *p = h->post;
+  if (e) {
+    if (e->runs) { pthread_mutex_lock(&e->lock); rested(e); e->end = 1; pthread_cond_broadcast(&e->moved); pthread_mutex_unlock(&e->lock); pthread_join(e->thread, NULL); }
+    canvas_off(e->screen); pthread_cond_destroy(&e->moved); pthread_mutex_destroy(&e->lock); free(e);
+  }
+  if (p->runs) { pthread_mutex_lock(&p->lock); p->end = 1; pthread_cond_broadcast(&p->moved); pthread_mutex_unlock(&p->lock); pthread_join(p->thread, NULL); }
+  for (Letter *l; (l = get(&p->jobs)) || (l = get(&p->plans)) || (l = get(&p->done)); ) free(l); free(p->bundle); free(p->lang); pthread_cond_destroy(&p->moved); pthread_mutex_destroy(&p->lock); engineOff(h); free(p); free(h);
 }
 int hik_frame(Hik *h, double seconds, int held) {
   JSValue a[2] = { JS_NewFloat64(h->js, seconds), JS_NewBool(h->js, held) }, r = JS_Call(h->js, h->frame, h->hik, 2, (JSValueConst *)a); if (JS_IsException(r)) { complain(h->js); return -1; }

@@ -24,8 +24,7 @@ final class Game: ObservableObject {
 
     func play() {
         state.withLock { playing = true; state.broadcast() }
-        guard !started else { return }
-        started = true
+        guard (state.withLock { () -> Bool in defer { started = true }; return !started }) else { return }
         let thread = Thread { [weak self] in self?.run() }
         thread.stackSize = 4 << 20; thread.qualityOfService = .userInteractive; thread.name = "Hik"
         thread.start()
@@ -33,14 +32,22 @@ final class Game: ObservableObject {
 
     func rest() { state.withLock { playing = false; _held = false } }
 
-    /// Never comes back. Everything the engine does happens on this thread.
+    /// Everything the engine does happens on this thread. After a mistake he gets up and walks again, with what he had.
     private func run() {
+        var falls = 0
+        while falls < 5 { let from = Game.now(); walk(); sound.stop(); falls = Game.now() - from > 60 ? 1 : falls + 1; Thread.sleep(forTimeInterval: 1) }
+        state.withLock { started = false } // the next time he is looked at, it is tried once more
+    }
+
+    /// Until something goes wrong.
+    private func walk() {
         guard let file = Bundle.main.url(forResource: "hik", withExtension: "js"), let bundle = try? Data(contentsOf: file) else { return }
         let saved = UserDefaults.standard.string(forKey: Game.kept) ?? "", lang = String((Locale.preferredLanguages.first ?? "en").prefix(2)), given = ProcessInfo.processInfo.environment
         // A zero after the last byte: the engine wants to see one.
         let text = bundle + [0], far = Double(given["HIK_DIST"] ?? "") ?? 0, alone: Int32 = given["HIK_BOT"] == nil ? 0 : 1
         let made = text.withUnsafeBytes { hik_open($0.bindMemory(to: CChar.self).baseAddress, bundle.count, size.width, size.height, scale, Double(UInt32.random(in: 1 ... .max)), saved, lang, far, alone) }
         guard let hik = made else { say(String(cString: hik_error())); return }
+        defer { hik_close(hik) }
         sound.start()
 
         let me = Unmanaged.passUnretained(self).toOpaque()
@@ -48,16 +55,16 @@ final class Game: ObservableObject {
             guard let whom, let picture else { return }
             Unmanaged<Game>.fromOpaque(whom).takeUnretainedValue().arrived(picture, ms)
         }
-        var last = Game.now(), thought: [Double] = [], since = last, count = 0, slow: [(gap: Double, line: String)] = []
+        var was = Game.now(), thought: [Double] = [], since = was, count = 0, slow: [(gap: Double, line: String)] = []
         while true {
             if !(state.withLock { playing }) {
-                hik_away(hik); keep(hik); sound.stop()
+                hik_away(hik); keep(hik, now: true); sound.stop()
                 state.lock(); while !playing { state.wait() }; state.unlock()
-                sound.start(); hik_back(hik); last = Game.now(); since = last; count = 0
+                sound.start(); hik_back(hik); was = Game.now(); since = was; count = 0
             }
-            let now = Game.now(), gap = (now - last) * 1000, down = held, felt = hik_frame(hik, now - last, down ? 1 : 0), think = (Game.now() - now) * 1000
-            last = now
-            if felt < 0 { say(String(cString: hik_error())); return }
+            let now = Game.now(), gap = (now - was) * 1000, down = held, felt = hik_frame(hik, now - was, down ? 1 : 0), think = (Game.now() - now) * 1000
+            was = now
+            if felt < 0 { say(String(cString: hik_error())); keep(hik); return }
             feel(felt)
             hik_show(hik, shown, me)
             if felt & 16 != 0 { keep(hik) }
@@ -96,10 +103,15 @@ final class Game: ObservableObject {
     private func tell(_ lines: String) { if !lines.isEmpty { print("HIK", lines) }; DispatchQueue.main.async { self.report = lines } }
     private func say(_ line: String) { print("HIK", line); DispatchQueue.main.async { self.speed = line } }
 
-    private func keep(_ hik: OpaquePointer) {
+    private let shelf = DispatchQueue(label: "Progress", qos: .utility) // one after the other: the newest is the last
+    private var last = ""
+
+    /// now: he is leaving, and nobody knows whether there is a later.
+    private func keep(_ hik: OpaquePointer, now: Bool = false) {
         guard let text = hik_save(hik) else { return }
         let words = String(cString: text); free(text)
-        DispatchQueue.global(qos: .utility).async { UserDefaults.standard.set(words, forKey: Game.kept) } // not while he walks through a door
+        if words != last { last = words; shelf.async { UserDefaults.standard.set(words, forKey: Game.kept) } } // not while he walks through a door
+        if now { shelf.sync {} }
     }
 
     /// The bits of watch/src/main.ts. A watch taps the wrist, and one tap at a time.

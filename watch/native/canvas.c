@@ -425,8 +425,11 @@ int canvas_init(JSContext *js) {
 struct Screen { Bits real; List lists[2]; int turn; Bits *mine; double matrices[48][6]; };
 /** From now on this canvas is only written down. */
 Screen *canvas_screen(JSValueConst ctx) {
-  Bits *b = of(ctx); if (!b || !b->g || b->depth) return NULL; Screen *s = calloc(1, sizeof *s); s->real = *b; s->real.image = NULL; s->real.s.fillPaint = s->real.s.strokePaint = NULL; s->mine = b; b->list = &s->lists[0]; b->image = NULL; return s; // b keeps the context, only to know that it has one
+  Bits *b = of(ctx); if (!b || !b->g || b->depth) return NULL; Screen *s = calloc(1, sizeof *s); if (!s) return NULL; s->real = *b; s->real.image = NULL; s->real.s.fillPaint = s->real.s.strokePaint = NULL; s->mine = b; b->list = &s->lists[0]; b->image = NULL; return s; // b keeps the context, only to know that it has one
 }
+/** After the last picture, when nobody draws any more. The canvas itself belongs to the game. What was written down and never drawn is drawn now: that lets go of it. */
+void canvas_leave(void) { free(desk); desk = NULL; } // the last thing a thread does here
+void canvas_off(Screen *s) { if (!s) return; canvas_draw(s, s->turn); s->mine->list = NULL; free(s->lists[0].at); free(s->lists[1].at); free(s); }
 /** On the thread that thinks: what it has written goes to the other one, and it gets an empty sheet. The other one must have finished the one before. */
 int canvas_turn(Screen *s) { int full = s->turn; s->turn = !full; s->lists[s->turn].n = 0; s->mine->list = &s->lists[s->turn]; return full; }
 static void take(State *s, const Brush *q) { s->fill = q->fill; s->stroke = q->stroke; s->fillPaint = q->fillPaint; s->strokePaint = q->strokePaint; s->alpha = q->alpha; s->width = q->width; s->cap = q->cap; s->join = q->join; s->blend = q->blend; s->dashes = q->dashes; memcpy(s->dash, q->dash, sizeof s->dash); }

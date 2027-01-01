@@ -20,4 +20,6 @@ The phone makes its sounds while you play. A watch is too slow for that, so it b
 
 Which sound comes when is decided by the very same `src/audio` as on the phone. It thinks it talks to a browser (`src/card.ts`); the other end is a small sound card in C (`native/sound.c`), with the same street, echo and limiter. It takes about 1% of a processor here. In silent mode the watch keeps quiet, and the crown is how loud it is.
 
+`test/check.sh` walks through several streets with pictures and sound, and once more with the memory and the thread sanitizer.
+
 To hear a walk on Linux: `HIK_SOUND=/tmp/hik-watch/sounds.bin HIK_WAV=out.wav /tmp/hik-watch/run /tmp/hik-watch/hik.js 20 60 7`.

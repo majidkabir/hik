@@ -7,18 +7,30 @@ final class Sound: ObservableObject {
 
     private static let kept = "loud"
     private let engine = AVAudioEngine(), queue = DispatchQueue(label: "Sound", qos: .userInitiated)
-    private var ready = false, wanted = false
+    private var ready = false, wanted = false, turn = 0 // turn: he may be back before the last sound of his leaving is over
 
     init() { loud = UserDefaults.standard.object(forKey: Sound.kept) as? Double ?? 1 }
 
-    func start() { queue.async { self.wanted = true; self.begin() } }
+    func start() { queue.async { self.turn += 1; self.wanted = true; self.begin() } }
 
     /// The game has said good night to it already: what is still to be heard takes a moment.
-    func stop() { queue.asyncAfter(deadline: .now() + 0.08) { self.wanted = false; sound_on(0); self.engine.pause(); try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) } }
+    func stop() {
+        queue.async {
+            self.turn += 1; self.wanted = false; let mine = self.turn
+            self.queue.asyncAfter(deadline: .now() + 0.08) {
+                guard mine == self.turn else { return } // somebody has started it again
+                sound_on(0); self.engine.pause(); try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            }
+        }
+    }
 
-    private func begin() {
+    /// May be called at any time. What fails is tried again a few times; until then he walks in silence.
+    private func begin(tries: Int = 4) {
         guard wanted, prepare() else { return }
-        do { try AVAudioSession.sharedInstance().setActive(true); try engine.start(); sound_on(1) } catch { sound_on(0); print("HIK no sound:", error) } // then he walks in silence
+        do { try AVAudioSession.sharedInstance().setActive(true); if !engine.isRunning { try engine.start() }; sound_on(1) } catch {
+            sound_on(0); print("HIK no sound:", error); let mine = turn
+            if tries > 0 { queue.asyncAfter(deadline: .now() + 1) { if mine == self.turn { self.begin(tries: tries - 1) } } }
+        }
     }
 
     private func prepare() -> Bool {

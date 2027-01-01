@@ -26,10 +26,10 @@ struct Pages: View {
 
     var body: some View {
         NavigationStack {
-            words.background(Pages.night.ignoresSafeArea())
+            words.environment(\.layoutDirection, page.rtl == true ? .rightToLeft : .leftToRight) // only the words: the button stands across from the clock, and that is the watch's own business
+                .background(Pages.night.ignoresSafeArea())
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button { press("back") } label: { Image(systemName: "chevron.backward") } } }
         }
-        .environment(\.layoutDirection, page.rtl == true ? .rightToLeft : .leftToRight)
     }
 
     private var words: some View {

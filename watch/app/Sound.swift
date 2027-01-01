@@ -23,7 +23,7 @@ final class Sound: ObservableObject {
 
     private func prepare() -> Bool {
         if ready { return true }
-        guard let file = Bundle.main.url(forResource: "sounds", withExtension: "bin"), sound_load(file.path) > 0, let format = AVAudioFormat(standardFormatWithSampleRate: Double(SOUND_RATE.rawValue), channels: 2) else { return false }
+        guard let file = Bundle.main.url(forResource: "sounds", withExtension: "bin"), sound_load(file.path) > 0, let format = AVAudioFormat(standardFormatWithSampleRate: Double(SOUND_RATE), channels: 2) else { return false }
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
         let source = AVAudioSourceNode(format: format) { _, _, count, list in
             let ears = UnsafeMutableAudioBufferListPointer(list)

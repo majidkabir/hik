@@ -221,9 +221,12 @@ static void block(void) {
   memset(doneL, 0, sizeof doneL); memset(doneR, 0, sizeof doneR); if (outlet >= 0) { run(outlet); Node *n = &node[outlet]; if (!n->quiet) { memcpy(doneL, n->l, sizeof doneL); memcpy(doneR, n->two ? n->r : n->l, sizeof doneR); } for (int i = 0; i < NODES; i++) if (node[i].used && node[i].type == DELAY) feed(&node[i]); }
   now += B; atomic_store_explicit(&clockNow, now, memory_order_release);
 }
+static _Atomic int busy; int sound_busy(void) { return atomic_load(&heard) ? atomic_load(&busy) : -1; }
+static double sec(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 void sound_render(float *l, float *r, int count) {
-  if (fresh) begin(); atomic_store(&heard, 1);
+  static double worked; static int made; double from = sec(); int all = count; if (fresh) begin(); atomic_store(&heard, 1);
   while (count > 0) { if (!left_) { block(); left_ = B; } int n = count < left_ ? count : left_; memcpy(l, doneL + B - left_, n * sizeof(float)); memcpy(r, doneR + B - left_, n * sizeof(float)); l += n; r += n; count -= n; left_ -= n; }
+  worked += sec() - from; made += all; if (made >= SOUND_RATE) { atomic_store(&busy, (int)(worked * SOUND_RATE / made * 1000 + 0.5)); worked = made = 0; }
 }
 void sound_on(int on) { atomic_store(&listening, on); if (!on) atomic_store(&heard, 0); }
 

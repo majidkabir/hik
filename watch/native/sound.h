@@ -10,6 +10,8 @@ int sound_load(const char *file);
 void sound_render(float *left, float *right, int count);
 /** Nobody is listening any more, or again. While nobody is, the game does not think about sound. */
 void sound_on(int on);
+/** How many ms of work a second of sound is, or -1: nobody is listening. */
+int sound_busy(void);
 int sound_boxes(void);
 #ifdef __cplusplus
 }

@@ -73,7 +73,7 @@ final class Game: ObservableObject {
             thought.append(think); count += 1
             if now - since > 1 {
                 let t = thought.sorted(), d = state.withLock { drew.sorted() }
-                if !d.isEmpty { say(String(format: "%.0f/s %.0f %.0f|%.0f %.0f", Double(count) / (now - since), t[t.count / 2], t[t.count * 95 / 100], d[d.count / 2], d[d.count * 95 / 100])) }
+                if !d.isEmpty { say(String(format: "%.0f/s %.0f %.0f|%.0f %.0f ♪%d", Double(count) / (now - since), t[t.count / 2], t[t.count * 95 / 100], d[d.count / 2], d[d.count * 95 / 100], sound_busy())) }
                 since = now; count = 0; if thought.count > 300 { thought.removeFirst(150) }
             }
             let spare = Game.each - (Game.now() - now)

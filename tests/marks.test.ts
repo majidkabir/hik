@@ -1,8 +1,9 @@
 // x and o may never lie.
 import { describe, expect, it } from 'vitest';
 import type { Mark } from '../src/contract';
-import type { Game } from '../src/core/game';
-import { marksOf } from '../src/core/marks';
+import { createGame, type Game } from '../src/core/game';
+import { createBot, PERFECT } from '../src/core/bot';
+import { believe, marksOf } from '../src/core/marks';
 import { HIC, STEP } from '../src/core/tuning';
 import { emptyStreet, hold, offer, pass, put, until } from './play';
 
@@ -104,4 +105,13 @@ it.each([0.1, 0.4, 0.8])('on his way over the house, held from %f s on, x and o 
   expect(off).toBeLessThan(0.05); expect(x).toBeGreaterThan(g.run.visit!.door);
   const o = at('o'); g.release(); if (!g.run.visit!.landed) landsAt(g);
   expect(landsAt(g)).toBeCloseTo(o, 1);
+});
+it.each([20, 620, 2500])('a watch asks four times a second where he will hic, and is told the same, from %i m on', dist => {
+  const g: Game = createGame({ seed: 5, dist }), bot = createBot(g, PERFECT, 5); let apart = 0, late = 0, longest = 0;
+  for (let i = 0; i < 30 * 20; i++) {
+    for (let k = 0; k < 4; k++) { bot.play(); g.step(); }
+    believe.for = 0; const now = marksOf(g.run); believe.for = 0.25; const told = marksOf(g.run); believe.for = 0;
+    late = now.length === told.length ? 0 : late + 1; longest = Math.max(longest, late); if (!late) now.forEach((m, n) => { apart = Math.max(apart, Math.abs(m.x - told[n]!.x)); });
+  }
+  expect(apart).toBeLessThan(0.05); expect(longest).toBeLessThanOrEqual(8); // pictures, 30 a second
 });

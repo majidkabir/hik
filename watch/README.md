@@ -12,7 +12,9 @@ A watch has two cores. The next street takes far too long to make between two pi
 
 The picture itself has two threads as well: one thinks and writes down what to draw, the other one draws it on Core Graphics while the first already thinks about the next picture (`canvas.c`: the list).
 
-While it is being tried out, the numbers at the top are: pictures a second, ms to think (middle, 95 of 100) | ms to draw (middle, 95 of 100). After a fall: the build, and the slowest moments as metres, ms since the picture before: thinking + drawing.
+The log has, every second: pictures a second, ms to think (middle, 95 of 100) | ms to draw (middle, 95 of 100). After a fall: the build, and the slowest moments as metres, ms since the picture before: thinking + drawing.
+
+**Battery.** Every millisecond costs some. 1.16.0 took a Series 6 (battery health 70 %) from 100 to 82 % in 15 minutes. Since then: where he will hiccup is asked four times a second and not for every picture (`believe` in src/core/marks.ts); the scenery is placed by `blit()` in native/canvas.c, because Core Graphics took half of its time for it; lines lose the points that lie on them anyway; and where nothing moves there are 20, then 12, then 10 pictures a second (`slow` and `still` in src/main.ts), 20 everywhere in Low Power Mode. A touch ends that at once.
 
 ## Sound
 

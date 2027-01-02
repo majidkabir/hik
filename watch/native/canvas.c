@@ -2,30 +2,44 @@
 // The ink lines (src/art/pen.ts: ribbon, trace) are 9 out of 10 calls when they are drawn point by point. Here a whole line is one call: ribbon(), lay() and blob().
 #include "canvas.h"
 #include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __ARM_NEON
+#include <arm_neon.h>
+#endif
 
 typedef struct { double r, g, b, a; } Colour;
 enum { G_LINEAR = 1, G_RADIAL, G_PATTERN };
 typedef struct Bits Bits;
 // A picture as it was at one moment. Nobody changes it any more, so any thread may look at it.
+typedef struct {
+  int ref, w, h, stride; uint32_t *px; // stride: in pixels
+  short *ends;                         // of every row: where its first pixel is that is not empty, and after the last one. Only for the bigger ones
 #ifdef __APPLE__
-typedef CGImageRef Shot;
-#define shotKeep CGImageRetain
-#define shotFree CGImageRelease
+  CGImageRef its;
 #else
-typedef cairo_surface_t *Shot;
-#define shotKeep cairo_surface_reference
-#define shotFree cairo_surface_destroy
+  cairo_surface_t *its;
 #endif
+} *Shot;
+static Shot shotKeep(Shot i) { __atomic_add_fetch(&i->ref, 1, __ATOMIC_RELAXED); return i; }
+static void shotFree(Shot i) {
+  if (__atomic_sub_fetch(&i->ref, 1, __ATOMIC_ACQ_REL)) return;
+#ifdef __APPLE__
+  CGImageRelease(i->its);
+#else
+  cairo_surface_destroy(i->its);
+#endif
+  free(i->ends); free(i->px); free(i);
+}
 typedef struct { int ref, kind, n, w, h; double x0, y0, r0, x1, y1, r1, scale; Colour c[8]; double at[8]; Shot shot; } Paint;
 /** What is to be drawn on the screen's canvas, for the thread that draws it: see "the list". */
 typedef struct { char *at; size_t n, room; } List;
 typedef struct { Colour fill, stroke; Paint *fillPaint, *strokePaint; double alpha, width; int cap, join, blend, dashes; double dash[4]; double m[6]; } State;
 struct Bits {
   int ref, w, h;
-  State s, stack[48]; int depth; List *list; Shot image; // list: he does not draw, he writes down
+  State s, stack[48]; int depth; List *list; Shot image; int screen, clipped, fresh; // the last three: see blit() list: he does not draw, he writes down
 #ifdef __APPLE__
   CGContextRef g; CGMutablePathRef path;
 #else
@@ -77,16 +91,84 @@ static void resize(Bits *b, int w, int h) {
 #endif
 }
 static void bitsFree(Bits *b) { if (b && --b->ref == 0) { surfaceOff(b); stateReset(b); free(b); } }
-static inline void touched(Bits *b) { if (b->image) { shotFree(b->image); b->image = NULL; } }
+static inline void touched(Bits *b) { b->fresh = 0; if (b->image) { shotFree(b->image); b->image = NULL; } }
 /** Made once, and thrown away when somebody draws on it. */
 static Shot shotOf(Bits *b) {
   if (b->image || !b->g) return b->image;
+  int w = b->w, h = b->h; Shot i = calloc(1, sizeof *i); if (!i) return NULL; i->ref = 1; i->w = w; i->h = h; i->stride = w; i->px = malloc((size_t)w * h * 4); if (!i->px) { free(i); return NULL; }
 #ifdef __APPLE__
-  b->image = CGBitmapContextCreateImage(b->g);
+  const char *from = CGBitmapContextGetData(b->g); size_t row = CGBitmapContextGetBytesPerRow(b->g);
 #else
-  cairo_surface_flush(b->surface); b->image = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, b->w, b->h); memcpy(cairo_image_surface_get_data(b->image), cairo_image_surface_get_data(b->surface), (size_t)b->h * cairo_image_surface_get_stride(b->surface)); cairo_surface_mark_dirty(b->image);
+  cairo_surface_flush(b->surface); const char *from = (const char *)cairo_image_surface_get_data(b->surface); size_t row = cairo_image_surface_get_stride(b->surface);
 #endif
-  return b->image;
+  for (int y = 0; y < h; y++) memcpy(i->px + (size_t)y * w, from + y * row, (size_t)w * 4);
+#ifdef __APPLE__
+  CGDataProviderRef all = CGDataProviderCreateWithData(NULL, i->px, (size_t)w * h * 4, NULL); CGColorSpaceRef rgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  i->its = CGImageCreate(w, h, 8, 32, (size_t)w * 4, rgb, kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little, all, NULL, true, kCGRenderingIntentDefault); CGColorSpaceRelease(rgb); CGDataProviderRelease(all);
+#else
+  i->its = cairo_image_surface_create_for_data((unsigned char *)i->px, CAIRO_FORMAT_ARGB32, w, h, w * 4);
+#endif
+  if (w * h >= 1000 && w < 32000 && (i->ends = malloc(h * 2 * sizeof *i->ends))) for (int y = 0; y < h; y++) { const uint32_t *p = i->px + (size_t)y * w; int a = 0, z = w; while (a < z && !p[a]) a++; while (z > a && !p[z - 1]) z--; i->ends[y * 2] = a; i->ends[y * 2 + 1] = z; }
+  return b->image = i;
+}
+
+// ---- a picture on the screen, a little larger or smaller. Core Graphics takes half of all its time for the scenery: eight pictures, most of them empty for the most part. This only looks at what is in them.
+#define TWO 0x00ff00ffu
+static inline uint32_t mix(uint32_t a, uint32_t b, uint32_t f) { uint32_t n = 256 - f; return ((((a & TWO) * n + (b & TWO) * f) >> 8) & TWO) | ((((a >> 8) & TWO) * n + ((b >> 8) & TWO) * f) & ~TWO); } // f: 0..256
+static inline uint32_t less(uint32_t a, uint32_t f) { return ((((a & TWO) * f) >> 8) & TWO) | ((((a >> 8) & TWO) * f) & ~TWO); }
+#ifdef __ARM_NEON
+/** The same sums, eight numbers at once: two pixels above, two below, and what is there already. */
+static inline uint32_t mix4(const uint32_t *up, const uint32_t *dn, uint8_t fx, uint8_t fy) {
+  uint32x2_t a = vld1_u32(up), c = vld1_u32(dn); uint8x8_t l = vreinterpret_u8_u32(vzip1_u32(a, c)), r = vreinterpret_u8_u32(vzip2_u32(a, c)), f = vdup_n_u8(fx), g = vdup_n_u8(fy);
+  uint8x8_t h = vshrn_n_u16(vmlsl_u8(vmlal_u8(vshll_n_u8(l, 8), r, f), l, f), 8), d = vreinterpret_u8_u32(vdup_lane_u32(vreinterpret_u32_u8(h), 1));
+  return vget_lane_u32(vreinterpret_u32_u8(vshrn_n_u16(vmlsl_u8(vmlal_u8(vshll_n_u8(h, 8), d, g), h, g), 8)), 0);
+}
+#endif
+/** All of a picture at x, y in w by h pixels of the screen, and no further than `in` (left, top, right, bottom). False: that is not for here. A pixel belongs to it if its middle does, so two pictures side by side have no seam. flip: it stands on its head, as in a puddle. */
+static int blit(Bits *b, Shot i, double x, double y, double w, double h, const double *in, double alpha, int flip) {
+  if (!b->screen || !i->ends || b->clipped || b->fresh || w <= 0 || h <= 0 || i->w > w * 2 || i->h > h * 2 || w > i->w * 8.0 || h > i->h * 8.0) return 0;
+#ifdef __APPLE__
+  char *to = CGBitmapContextGetData(b->g); size_t row = CGBitmapContextGetBytesPerRow(b->g); if (!to) return 0;
+#else
+  cairo_surface_flush(b->surface); char *to = (char *)cairo_image_surface_get_data(b->surface); size_t row = cairo_image_surface_get_stride(b->surface);
+#endif
+  int l = (int)ceil(fmax(0, fmax(x, in[0])) - 0.5), t = (int)ceil(fmax(0, fmax(y, in[1])) - 0.5), r = (int)ceil(fmin(b->w, fmin(x + w, in[2])) - 0.5), e = (int)ceil(fmin(b->h, fmin(y + h, in[3])) - 0.5); if (l >= r || t >= e) return 1;
+  double kx = i->w / w, ky = i->h / h; uint32_t a = (uint32_t)lround(fmin(1, fmax(0, alpha)) * 256); if (!a) return 1; int64_t step = (int64_t)(kx * 65536), first = (int64_t)floor(((l + 0.5 - x) * kx - 0.5) * 65536); int last = i->w - 1;
+  for (int Y = t; Y < e; Y++) {
+    double v = (Y + 0.5 - y) * ky - 0.5; if (flip) v = i->h - 1 - v; int y0 = (int)floor(v); uint32_t fy = (uint32_t)((v - y0) * 256); int y1 = y0 + 1; if (y0 < 0) y0 = 0; if (y1 < 0) y1 = 0; if (y0 >= i->h) y0 = i->h - 1; if (y1 >= i->h) y1 = i->h - 1;
+    const short *p0 = i->ends + y0 * 2, *p1 = i->ends + y1 * 2; int a0 = p0[0] < p0[1] ? p0[0] : 1 << 20, a1 = p1[0] < p1[1] ? p1[0] : 1 << 20, from = a0 < a1 ? a0 : a1, til = p0[1] > p1[1] ? p0[1] : p1[1]; if (from >= til) continue;
+    int X = l, R = r; double q = floor((from - 0.5) / kx + x - 0.5) - 1, z = ceil((til + 0.5) / kx + x - 0.5) + 2; if (q > X) X = (int)q; if (z < R) R = (int)z;
+    const uint32_t *up = i->px + (size_t)y0 * i->stride, *dn = i->px + (size_t)y1 * i->stride; uint32_t *out = (uint32_t *)(void *)(to + Y * row); int64_t u = first + step * (X - l);
+    for (; X < R; X++, u += step) {
+      int c = (int)(u >> 16), d = c + 1; uint32_t s;
+#ifdef __ARM_NEON
+      if (c >= 0 && d <= last) { // all but the very edge
+        uint64_t A, C; memcpy(&A, up + c, 8); memcpy(&C, dn + c, 8); if (!(A | C)) continue; s = (uint32_t)A; if (A != C || s != (uint32_t)(A >> 32)) s = mix4(up + c, dn + c, (uint8_t)(u >> 8), (uint8_t)fy);
+        goto lay;
+      }
+#endif
+      if (c < 0) c = 0; if (d < 0) d = 0; if (c > last) c = last; if (d > last) d = last;
+      uint32_t A = up[c], B = up[d], C = dn[c], D = dn[d]; if (!(A | B | C | D)) continue;
+      s = A; if (A != B || A != C || A != D) { uint32_t fx = (u >> 8) & 255; s = mix(mix(A, B, fx), mix(C, D, fx), fy); }
+#ifdef __ARM_NEON
+    lay:
+#endif
+      if (a < 256) s = less(s, a); uint32_t o = s >> 24; if (o == 255) { out[X] = s; continue; }
+      o = 255 - o; out[X] = s + less(out[X], o + (o >> 7));
+    }
+  }
+#ifndef __APPLE__
+  cairo_surface_mark_dirty(b->surface);
+#endif
+  return 1;
+}
+static const double ALL[4] = { -1e9, -1e9, 1e9, 1e9 };
+/** The same for a picture as the game asks for it. */
+static int blitted(Bits *b, Shot i, double sx, double sy, double sw, double sh, double x, double y, double w, double h) {
+  const double *m = b->s.m; if (b->s.blend || m[1] != 0 || m[2] != 0 || m[0] <= 0 || m[3] == 0 || w <= 0 || h <= 0) return 0;
+  if (m[3] < 0) { if (sx || sy || sw != i->w || sh != i->h) return 0; double X = x * m[0] + m[4], Y = (y + h) * m[3] + m[5], in[4] = { X, Y, X + w * m[0], Y - h * m[3] }; return blit(b, i, X, Y, w * m[0], -h * m[3], in, b->s.alpha, 1); }
+  double kx = w / sw * m[0], ky = h / sh * m[3], X = x * m[0] + m[4], Y = y * m[3] + m[5], in[4] = { X, Y, X + w * m[0], Y + h * m[3] };
+  return blit(b, i, X - sx * kx, Y - sy * ky, i->w * kx, i->h * ky, in, b->s.alpha, 0);
 }
 
 // ---- the list. The screen's canvas is drawn on another thread than the one that thinks: here the one that thinks writes down what to do. canvas_draw() does it.
@@ -203,7 +285,7 @@ static void drawCG(CGContextRef g, CGImageRef i, double x, double y, double w, d
 static void flood(Bits *b, Paint *p) {
   CGContextSetAlpha(b->g, b->s.alpha); CGContextSetBlendMode(b->g, BLEND[b->s.blend]);
   if (p->kind == G_PATTERN) {
-    if (!p->shot) return; CGImageRef i = p->shot; double w = p->w * p->scale, h = p->h * p->scale; CGRect box = CGContextGetClipBoundingBox(b->g);
+    if (!p->shot) return; CGImageRef i = p->shot->its; double w = p->w * p->scale, h = p->h * p->scale; CGRect box = CGContextGetClipBoundingBox(b->g);
     if (w > 0.5 && h > 0.5) for (double y = floor(CGRectGetMinY(box) / h) * h; y < CGRectGetMaxY(box); y += h) for (double x = floor(CGRectGetMinX(box) / w) * w; x < CGRectGetMaxX(box); x += w) drawCG(b->g, i, x, y, w, h);
     return;
   }
@@ -240,9 +322,9 @@ static void clip(Bits *b, int evenodd) {
 static void push(Bits *b) { if (b->list) { note(b->list, L_SAVE, 0); return; } CGContextSaveGState(b->g); }
 static void pop(Bits *b) { if (b->list) { note(b->list, L_RESTORE, 0); return; } CGContextRestoreGState(b->g); }
 static void image(Bits *b, Shot i, int ow, int oh, double sx, double sy, double sw, double sh, double x, double y, double w, double h) {
-  if (!i || singular(b->s.m)) return; touched(b); CGContextSetAlpha(b->g, b->s.alpha); CGContextSetBlendMode(b->g, BLEND[b->s.blend]);
-  if (sx == 0 && sy == 0 && sw == ow && sh == oh) { drawCG(b->g, i, x, y, w, h); return; }
-  CGContextSaveGState(b->g); CGContextClipToRect(b->g, CGRectMake(x, y, w, h)); double kx = w / sw, ky = h / sh; drawCG(b->g, i, x - sx * kx, y - sy * ky, ow * kx, oh * ky); CGContextRestoreGState(b->g);
+  if (!i || singular(b->s.m) || blitted(b, i, sx, sy, sw, sh, x, y, w, h)) return; touched(b); CGContextSetAlpha(b->g, b->s.alpha); CGContextSetBlendMode(b->g, BLEND[b->s.blend]);
+  if (sx == 0 && sy == 0 && sw == ow && sh == oh) { drawCG(b->g, i->its, x, y, w, h); return; }
+  CGContextSaveGState(b->g); CGContextClipToRect(b->g, CGRectMake(x, y, w, h)); double kx = w / sw, ky = h / sh; drawCG(b->g, i->its, x - sx * kx, y - sy * ky, ow * kx, oh * ky); CGContextRestoreGState(b->g);
 }
 static void clear(Bits *b, double x, double y, double w, double h) { NOTE(L_CLEAR, x, y, w, h) touched(b); CGContextClearRect(b->g, CGRectMake(x, y, w, h)); }
 #else
@@ -250,7 +332,7 @@ static const cairo_operator_t BLEND[] = { CAIRO_OPERATOR_OVER, CAIRO_OPERATOR_MU
 static void brush(Bits *b, int stroke) {
   cairo_t *g = b->g; State *s = &b->s; Paint *p = stroke ? s->strokePaint : s->fillPaint; Colour c = stroke ? s->stroke : s->fill; cairo_set_operator(g, BLEND[s->blend]);
   if (!p) cairo_set_source_rgba(g, c.r, c.g, c.b, c.a * s->alpha);
-  else if (p->kind == G_PATTERN) { if (p->shot) { cairo_set_source_surface(g, p->shot, 0, 0); cairo_pattern_t *q = cairo_get_source(g); cairo_pattern_set_extend(q, CAIRO_EXTEND_REPEAT); cairo_matrix_t m; cairo_matrix_init_scale(&m, 1 / p->scale, 1 / p->scale); cairo_pattern_set_matrix(q, &m); } }
+  else if (p->kind == G_PATTERN) { if (p->shot) { cairo_set_source_surface(g, p->shot->its, 0, 0); cairo_pattern_t *q = cairo_get_source(g); cairo_pattern_set_extend(q, CAIRO_EXTEND_REPEAT); cairo_matrix_t m; cairo_matrix_init_scale(&m, 1 / p->scale, 1 / p->scale); cairo_pattern_set_matrix(q, &m); } }
   else { cairo_pattern_t *q = p->kind == G_LINEAR ? cairo_pattern_create_linear(p->x0, p->y0, p->x1, p->y1) : cairo_pattern_create_radial(p->x0, p->y0, p->r0, p->x1, p->y1, p->r1); for (int i = 0; i < p->n; i++) cairo_pattern_add_color_stop_rgba(q, p->at[i], p->c[i].r, p->c[i].g, p->c[i].b, p->c[i].a * s->alpha); cairo_set_source(g, q); cairo_pattern_destroy(q); }
   if (stroke) { cairo_set_line_width(g, s->width); cairo_set_line_cap(g, (cairo_line_cap_t)s->cap); cairo_set_line_join(g, (cairo_line_join_t)s->join); cairo_set_dash(g, s->dash, s->dashes, 0); }
 }
@@ -259,8 +341,8 @@ static void clip(Bits *b, int evenodd) { NOTE(L_CLIP, evenodd) if (!b->g) return
 static void push(Bits *b) { if (b->list) { note(b->list, L_SAVE, 0); return; } cairo_save(b->g); }
 static void pop(Bits *b) { if (b->list) { note(b->list, L_RESTORE, 0); return; } cairo_restore(b->g); }
 static void image(Bits *b, Shot i, int ow, int oh, double sx, double sy, double sw, double sh, double x, double y, double w, double h) {
-  if (singular(b->s.m)) return; touched(b); cairo_path_t *was = cairo_copy_path(b->g); cairo_save(b->g); cairo_new_path(b->g); cairo_set_operator(b->g, BLEND[b->s.blend]); cairo_rectangle(b->g, x, y, w, h); cairo_clip(b->g); cairo_translate(b->g, x, y); cairo_scale(b->g, w / sw, h / sh);
-  cairo_set_source_surface(b->g, i, -sx, -sy); cairo_pattern_set_filter(cairo_get_source(b->g), CAIRO_FILTER_BILINEAR); cairo_paint_with_alpha(b->g, b->s.alpha); cairo_restore(b->g); cairo_new_path(b->g); cairo_append_path(b->g, was); cairo_path_destroy(was);
+  if (singular(b->s.m) || blitted(b, i, sx, sy, sw, sh, x, y, w, h)) return; touched(b); cairo_path_t *was = cairo_copy_path(b->g); cairo_save(b->g); cairo_new_path(b->g); cairo_set_operator(b->g, BLEND[b->s.blend]); cairo_rectangle(b->g, x, y, w, h); cairo_clip(b->g); cairo_translate(b->g, x, y); cairo_scale(b->g, w / sw, h / sh);
+  cairo_set_source_surface(b->g, i->its, -sx, -sy); cairo_pattern_set_filter(cairo_get_source(b->g), CAIRO_FILTER_BILINEAR); cairo_paint_with_alpha(b->g, b->s.alpha); cairo_restore(b->g); cairo_new_path(b->g); cairo_append_path(b->g, was); cairo_path_destroy(was);
 }
 static void clear(Bits *b, double x, double y, double w, double h) { NOTE(L_CLEAR, x, y, w, h) touched(b); cairo_save(b->g); cairo_new_path(b->g); cairo_set_operator(b->g, CAIRO_OPERATOR_CLEAR); cairo_rectangle(b->g, x, y, w, h); cairo_fill(b->g); cairo_restore(b->g); }
 #endif
@@ -289,6 +371,16 @@ static double num(JSContext *js, int argc, JSValueConst *argv, int i, double def
 
 /** One pen stroke through the points, filled with fillStyle. */
 typedef struct { double w, amp, taper, from, to, den; int32_t seed; int closed; } Ink;
+/** A line without the points that lie where it goes anyway: less than a tenth of a pixel beside it. At most four in a row, so that what is lost cannot add up. */
+typedef struct { Bits *b; double kx, ky, x, y, far; int have, left; } Thin; // k: the last one that was drawn. x, y: the one that waits
+static Thin thin(Bits *b) { double s = sqrt(fabs(b->s.m[0] * b->s.m[3] - b->s.m[1] * b->s.m[2])); return (Thin){ .b = b, .far = s > 1e-6 ? 0.1 / s : 0 }; }
+static void thinTo(Thin *t, double x, double y) {
+  if (t->have) { double ax = t->x - t->kx, ay = t->y - t->ky, bx = x - t->kx, by = y - t->ky, l = bx * bx + by * by, c = ax * by - ay * bx;
+    if (t->left < 4 && c * c <= t->far * t->far * l && ax * (x - t->x) + ay * (y - t->y) >= 0) t->left++; else { lineTo(t->b, t->x, t->y); t->kx = t->x; t->ky = t->y; t->left = 0; } }
+  t->x = x; t->y = y; t->have = 1;
+}
+static void thinFrom(Thin *t, double x, double y) { moveTo(t->b, x, y); t->kx = x; t->ky = y; t->have = 0; t->left = 0; }
+static void thinEnd(Thin *t) { if (t->have) lineTo(t->b, t->x, t->y); t->have = 0; }
 static void ribbon(Bits *b, const double *p, int n, const Ink *k) {
   if (b->list) { noteBrush(b, L_RIBBON, 0, 0, NULL); char *at = note(b->list, 0, sizeof *k + n * 2 * sizeof *p); memcpy(at, k, sizeof *k); memcpy(at + sizeof *k, p, n * 2 * sizeof *p); return; } // a second note with the points
   int closed = k->closed; double w = k->w, amp = k->amp, taper = k->taper, from = k->from, to = k->to, den = k->den; int32_t seed = k->seed;
@@ -302,14 +394,14 @@ static void ribbon(Bits *b, const double *p, int n, const Ink *k) {
     double over = closed ? ((double)i / total - 0.5) * off : 0, x = p[i0 * 2] + noise1(seed, i * 0.27 * fr) * amp - dy * over, y = p[i0 * 2 + 1] + noise1(seed + 1, i * 0.27 * fr) * amp + dx * over;
     lx[m] = x - dy * hw; ly[m] = y + dx * hw; rx[m] = x + dy * hw; ry[m] = y - dx * hw; m++;
   }
-  pathNew(b); moveTo(b, lx[0], ly[0]); for (int i = 1; i < m; i++) lineTo(b, lx[i], ly[i]); for (int i = m - 1; i >= 0; i--) lineTo(b, rx[i], ry[i]); closePath(b); paint(b, 0, 0);
+  pathNew(b); Thin t = thin(b); thinFrom(&t, lx[0], ly[0]); for (int i = 1; i < m; i++) thinTo(&t, lx[i], ly[i]); for (int i = m - 1; i >= 0; i--) thinTo(&t, rx[i], ry[i]); thinEnd(&t); closePath(b); paint(b, 0, 0);
 }
 /** The path of a shape that wobbles. */
 typedef struct { double amp, dx, dy, fr; int32_t seed; int closed; } Shake;
 static void trace(Bits *b, const double *p, int n, const Shake *k) {
   if (b->list) { char *at = note(b->list, L_TRACE, sizeof *k + n * 2 * sizeof *p); memcpy(at, k, sizeof *k); memcpy(at + sizeof *k, p, n * 2 * sizeof *p); return; }
-  pathNew(b); for (int i = 0; i < n; i++) { double x = p[i * 2] + k->dx, y = p[i * 2 + 1] + k->dy; if (k->amp != 0) { x += noise1(k->seed, i * 0.27 * k->fr) * k->amp; y += noise1(k->seed + 1, i * 0.27 * k->fr) * k->amp; } if (i) lineTo(b, x, y); else moveTo(b, x, y); }
-  if (k->closed) closePath(b);
+  pathNew(b); Thin t = thin(b); for (int i = 0; i < n; i++) { double x = p[i * 2] + k->dx, y = p[i * 2 + 1] + k->dy; if (k->amp != 0) { x += noise1(k->seed, i * 0.27 * k->fr) * k->amp; y += noise1(k->seed + 1, i * 0.27 * k->fr) * k->amp; } if (i) thinTo(&t, x, y); else thinFrom(&t, x, y); }
+  thinEnd(&t); if (k->closed) closePath(b);
 }
 
 static Bits *of(JSValueConst v) { return JS_GetOpaque(v, ctxClass); }
@@ -422,10 +514,10 @@ int canvas_init(JSContext *js) {
 }
 
 // ---- the thread that draws
-struct Screen { Bits real; List lists[2]; int turn; Bits *mine; double matrices[48][6]; };
+struct Screen { Bits real; List lists[2]; int turn; Bits *mine; double matrices[48][6]; int clipped[48]; };
 /** From now on this canvas is only written down. */
 Screen *canvas_screen(JSValueConst ctx) {
-  Bits *b = of(ctx); if (!b || !b->g || b->depth) return NULL; Screen *s = calloc(1, sizeof *s); if (!s) return NULL; s->real = *b; s->real.image = NULL; s->real.s.fillPaint = s->real.s.strokePaint = NULL; s->mine = b; b->list = &s->lists[0]; b->image = NULL; return s; // b keeps the context, only to know that it has one
+  Bits *b = of(ctx); if (!b || !b->g || b->depth) return NULL; Screen *s = calloc(1, sizeof *s); if (!s) return NULL; s->real = *b; s->real.screen = 1; s->real.image = NULL; s->real.s.fillPaint = s->real.s.strokePaint = NULL; s->mine = b; b->list = &s->lists[0]; b->image = NULL; return s; // b keeps the context, only to know that it has one
 }
 /** After the last picture, when nobody draws any more. The canvas itself belongs to the game. What was written down and never drawn is drawn now: that lets go of it. */
 void canvas_leave(void) { free(desk); desk = NULL; } // the last thing a thread does here
@@ -436,20 +528,30 @@ void canvas_off(Screen *s) { if (!s) return; canvas_draw(s, s->turn); s->mine->l
   free(s->lists[0].at); free(s->lists[1].at); free(s); }
 /** On the thread that thinks: what it has written goes to the other one, and it gets an empty sheet. The other one must have finished the one before. */
 int canvas_turn(Screen *s) { int full = s->turn; s->turn = !full; s->lists[s->turn].n = 0; s->mine->list = &s->lists[s->turn]; return full; }
+/** A box full of the same small picture, the squares of the paper: one after the other. */
+static int tiled(Bits *b, const Brush *q) {
+  const Paint *p = q->fillPaint; const double *m = b->s.m; if (q->isStroke || !p || p->kind != G_PATTERN || !p->shot || q->blend || m[1] != 0 || m[2] != 0 || m[0] <= 0 || m[3] <= 0 || q->box[2] <= 0 || q->box[3] <= 0) return 0;
+  double w = p->w * p->scale * m[0], h = p->h * p->scale * m[3], in[4] = { q->box[0] * m[0] + m[4], q->box[1] * m[3] + m[5], 0, 0 }; in[2] = in[0] + q->box[2] * m[0]; in[3] = in[1] + q->box[3] * m[3]; if (w < 16 || h < 16) return 0;
+  for (double y = m[5] + floor((fmax(0, in[1]) - m[5]) / h) * h; y < fmin(b->h, in[3]); y += h) for (double x = m[4] + floor((fmax(0, in[0]) - m[4]) / w) * w; x < fmin(b->w, in[2]); x += w) if (!blit(b, p->shot, x, y, w, h, in, q->alpha, 0)) return 0;
+  return 1;
+}
 static void take(State *s, const Brush *q) { s->fill = q->fill; s->stroke = q->stroke; s->fillPaint = q->fillPaint; s->strokePaint = q->strokePaint; s->alpha = q->alpha; s->width = q->width; s->cap = q->cap; s->join = q->join; s->blend = q->blend; s->dashes = q->dashes; memcpy(s->dash, q->dash, sizeof s->dash); }
 void canvas_draw(Screen *s, int which) {
   if (!desk) desk = malloc(sizeof *desk); List *l = &s->lists[which]; Bits *b = &s->real; double (*m)[6] = s->matrices;
+#ifdef __APPLE__
+  if (b->fresh && l->n) { CGContextSaveGState(b->g); CGContextConcatCTM(b->g, CGAffineTransformInvert(CGContextGetCTM(b->g))); CGContextClearRect(b->g, CGRectMake(0, 0, 1, 1)); CGContextRestoreGState(b->g); touched(b); } // the picture before this one is still on its way to the glass: now it gets its own copy, and blit() may write
+#endif
   for (size_t i = 0; i < l->n; ) {
     Head *h = (Head *)(l->at + i); const double *v = (const double *)(h + 1); i += sizeof *h + h->n;
     switch (h->what) {
       case L_CONCAT: concat(b, v); break; case L_MATRIX: setMatrix(b, v); break; case L_NEW: pathNew(b); break; case L_MOVE: moveTo(b, v[0], v[1]); break; case L_LINE: lineTo(b, v[0], v[1]); break; case L_CLOSE: closePath(b); break;
-      case L_CURVE: curveTo(b, v[0], v[1], v[2], v[3], v[4], v[5]); break; case L_QUAD: quadTo(b, v[0], v[1], v[2], v[3]); break; case L_CLIP: clip(b, v[0] != 0); break; case L_CLEAR: clear(b, v[0], v[1], v[2], v[3]); break;
-      case L_SAVE: memcpy(m[b->depth++], b->s.m, sizeof *m); push(b); break; case L_RESTORE: memcpy(b->s.m, m[--b->depth], sizeof *m); pop(b); break;
+      case L_CURVE: curveTo(b, v[0], v[1], v[2], v[3], v[4], v[5]); break; case L_QUAD: quadTo(b, v[0], v[1], v[2], v[3]); break; case L_CLIP: b->clipped = 1; clip(b, v[0] != 0); break; case L_CLEAR: clear(b, v[0], v[1], v[2], v[3]); break;
+      case L_SAVE: s->clipped[b->depth] = b->clipped; memcpy(m[b->depth++], b->s.m, sizeof *m); push(b); break; case L_RESTORE: memcpy(b->s.m, m[--b->depth], sizeof *m); b->clipped = s->clipped[b->depth]; pop(b); break;
       case L_IMAGE: { const Blit *t = (const Blit *)v; b->s.alpha = t->alpha; b->s.blend = t->blend; image(b, t->shot, t->w, t->h, t->at[0], t->at[1], t->at[2], t->at[3], t->at[4], t->at[5], t->at[6], t->at[7]); shotFree(t->shot); break; }
       case L_TRACE: trace(b, v + sizeof(Shake) / sizeof *v, (h->n - (int)sizeof(Shake)) / 16, (const Shake *)v); break;
       case L_PAINT: case L_BOX: case L_RIBBON: {
         const Brush *q = (const Brush *)v; take(&b->s, q);
-        if (h->what == L_PAINT) paint(b, q->isStroke, q->evenodd); else if (h->what == L_BOX) box(b, q->box[0], q->box[1], q->box[2], q->box[3], q->isStroke);
+        if (h->what == L_PAINT) paint(b, q->isStroke, q->evenodd); else if (h->what == L_BOX) { if (!tiled(b, q)) box(b, q->box[0], q->box[1], q->box[2], q->box[3], q->isStroke); }
         else { Head *g = (Head *)(l->at + i); const double *w = (const double *)(g + 1); i += sizeof *g + g->n; ribbon(b, w + sizeof(Ink) / sizeof *w, (g->n - (int)sizeof(Ink)) / 16, (const Ink *)w); }
         b->s.fillPaint = b->s.strokePaint = NULL; paintFree(q->fillPaint); paintFree(q->strokePaint); break;
       }
@@ -457,7 +559,7 @@ void canvas_draw(Screen *s, int which) {
   }
 }
 #ifdef __APPLE__
-CGImageRef canvas_image(Screen *s) { return CGBitmapContextCreateImage(s->real.g); }
+CGImageRef canvas_image(Screen *s) { s->real.fresh = 1; return CGBitmapContextCreateImage(s->real.g); }
 #else
 int canvas_png(Screen *s, const char *file) { return cairo_surface_write_to_png(s->real.surface, file); }
 #endif

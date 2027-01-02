@@ -26,12 +26,12 @@ final class Game: ObservableObject {
 
     /// Where the finger came down: on the sign, perhaps.
     func touch(_ at: CGPoint) {
-        let new = state.withLock { () -> Bool in if _held { return false }; _at = at; _held = true; _came = true; return true }
+        let new = state.withLock { () -> Bool in if _held { return false }; _at = at; _held = true; _came = true; state.signal(); return true }
         if new, Game.tested { NSLog("HIK touch %.0f %.0f", at.x, at.y) }
     }
     private static let tested = ProcessInfo.processInfo.environment["HIK_TAPS"] != nil
     /// A button on the page.
-    func press(_ what: String) { state.withLock { said.append(what) } }
+    func press(_ what: String) { state.withLock { said.append(what); state.signal() } }
 
     func play() {
         state.withLock { playing = true; state.broadcast() }
@@ -110,9 +110,12 @@ final class Game: ObservableObject {
                 if !d.isEmpty { tell(String(format: "%.0f/s %.0f %.0f|%.0f %.0f ♪%d", Double(count) / (now - since), t[t.count / 2], t[t.count * 95 / 100], d[d.count / 2], d[d.count * 95 / 100], sound_busy())) }
                 since = now; count = 0; if thought.count > 300 { thought.removeFirst(150) }
             }
-            still = felt & 64 != 0
-            let spare = Game.each * (still ? 2 : 1) - (Game.now() - now)
-            if spare > 0.001 { Thread.sleep(forTimeInterval: spare) }
+            // Every picture costs battery. Where nothing moves fewer will do, and a finger is answered at once all the same.
+            let calm = felt & (64 | 512); still = calm != 0
+            let each = max(ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 20 : Game.each, calm == 64 | 512 ? 1.0 / 10 : calm == 64 ? 1.0 / 12 : calm == 512 ? 1.0 / 20 : 0), spare = each - (Game.now() - now)
+            if spare > 0.001 {
+                if still { state.withLock { if !_came, said.isEmpty, playing { _ = state.wait(until: Date(timeIntervalSinceNow: spare)) } } } else { Thread.sleep(forTimeInterval: spare) }
+            }
         }
     }
 

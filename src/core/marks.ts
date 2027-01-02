@@ -100,6 +100,20 @@ export function landing(body: Body, speed: Speed, live: readonly Live[] = [], ri
   }
 }
 
+/**
+ * Seconds for which an answer of nextHic() is believed. He does what was foretold as long as nothing happens to him, so it only has to be asked again when something has.
+ * 0, as on a phone: it is asked for every picture. On a watch that was a quarter of all its work, and of its battery (watch/src/main.ts).
+ */
+export const believe = { for: 0 };
+interface Told { as: string; t: number; next: Ahead | 'gate' | undefined }
+const told = new WeakMap<Run, Told>();
+function foretold(run: Run, ask: () => Ahead | 'gate' | undefined): Ahead | 'gate' | undefined {
+  if (!believe.for) return ask(); const { body: b, t, ride, visit } = run, was = told.get(run);
+  const as = [b.holding, b.waiting, b.flying, b.water > 0, b.cured > 0, !!b.calm, b.afters, !!b.lying, !!b.bed, !!b.yawn, !!b.gum, b.floats, !!b.inside, ride?.q.key, visit?.door, run.live.length, run.live.at(-1)?.key].join();
+  if (was && was.as === as && t >= was.t && t - was.t < believe.for) { const { next } = was; if (typeof next !== 'object') return next; const after = next.after - (t - was.t); if (after > 0) return { ...next, after }; }
+  const next = ask(); told.set(run, { as, t, next }); return next;
+}
+
 export function marksOf(run: Run): Mark[] {
   const { body: b, street, visit } = run, out: Mark[] = [];
   for (const q of run.live) if (q.id === 'cone' && q.caught !== undefined && q.caught < CONE.puff) out.push({ kind: 'coneX', x: q.x + q.w / 2, strength: q.act });
@@ -109,7 +123,7 @@ export function marksOf(run: Run): Mark[] {
   const over = visit && passing(visit) ? visit.door + HOUSE.landing : -Infinity; // on his way over the house he goes at her pace, as far as the landing
   const speed: Speed = x => (visit && x < over ? visitSpeed(visit, x, 0) : street.speed(x)), door = street.at(Math.max(b.x, over)).door, sleepy = b.water > 0;
   if (b.waiting || b.holding) {
-    const next = nextHic(b, speed, HIC.limitWater + 1 + HOUSE.flight, gateOf(door), run.live, run.ride);
+    const next = foretold(run, () => nextHic(b, speed, HIC.limitWater + 1 + HOUSE.flight, gateOf(door), run.live, run.ride));
     if (next) out.push({ kind: 'x', ...(next === 'gate' ? { x: doormatOf(door) } : { x: next.x, y: next.y }), strength: 1, sleepy });
     if (b.holding) {
       const { x, y, bump } = landing(b, speed, run.live, run.ride);
@@ -117,7 +131,7 @@ export function marksOf(run: Run): Mark[] {
     }
     return out;
   }
-  const next = nextHic(b, speed, HIC.markFrom, gateOf(door), run.live, run.ride);
+  const next = foretold(run, () => nextHic(b, speed, HIC.markFrom, gateOf(door), run.live, run.ride));
   if (next === 'gate') out.push({ kind: 'x', x: doormatOf(door), strength: 1 });
   else if (next) out.push({ kind: 'x', x: next.x, y: next.y, strength: clamp(1.25 - next.after / HIC.markFrom), sleepy });
   return out;

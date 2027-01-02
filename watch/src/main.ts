@@ -7,6 +7,7 @@ import type { GameEvent, Lang } from '../../src/contract';
 import { translate } from '../../src/content/strings';
 import { createGame, type Game } from '../../src/core/game';
 import { carry, type Plan, planner, type Planned } from '../../src/core/street';
+import { believe } from '../../src/core/marks';
 import { createProgress, type Progress } from '../../src/core/run';
 import { createFeel } from '../../src/app/feel';
 import { createLoop } from '../../src/app/loop';
@@ -18,12 +19,14 @@ import { createWrist, type Kept, type Wrist } from './tonight';
 import { PAVEMENT } from '../../src/art/sheet';
 
 /** What the wrist feels, and that there is something to keep. The same bits are in watch/app/Game.swift. */
-const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32, still: 64, page: 128, anew: 256 }; // still: he has been lying for a while and everybody has arrived, so half the pictures will do. page: a page is open, and the street waits. anew: he speaks another language now, and everything that is written has to be written again
+const BIT = { tick: 1, firm: 2, thump: 4, touch: 8, keep: 16, fell: 32, still: 64, page: 128, anew: 256, slow: 512 }; // slow: nothing on the street has moved for a moment, so fewer pictures will do. still: not for a long while, so still fewer. Both: even longer. A touch ends it at once. page: a page is open, and the street waits. anew: he speaks another language now, and everything that is written has to be written again
 const KEEPS: GameEvent['type'][] = ['fall', 'wish', 'homeIn'];
+
+believe.for = 0.25; // where he will hic is not asked for every picture: that was a quarter of the work, and of the battery
 
 const CLOCK = 20; // points: the watch writes the time up there, on everything
 
-let own: Game, game: Game, wrist: Wrist, kept: Kept = {}, dirty = false, anew = false, asleep = false, taken = false, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
+let own: Game, game: Game, wrist: Wrist, kept: Kept = {}, dirty = false, anew = false, asleep = false, taken = false, W = 0, H = 0, ctx: CanvasRenderingContext2D, lang: Lang = 'en', clock = 0, bot: { play(): void } | undefined, down = false, lies = 0, rests = 0, stood = NaN, felt = 0, robot = 0; // robot: ms the test player has thought, which no watch has to pay for
 const audio = createAudio({ ctx: card as unknown as BaseAudioContext });
 const art = createArt(), loop = createLoop(() => { if (bot) { const from = performance.now(); bot.play(); robot += performance.now() - from; } game.step(); });
 const letters = (key: string): number => [...translate(lang, key)].length;
@@ -71,7 +74,7 @@ function work(text: string): string {
     if (asleep) { asleep = false; audio.resume(); if (wrist.tonight.on) wrist.board.resumed(); loop.resume(clock); }
     loop.advance(clock); if (held !== down && !bot) { down = held; if (held && wrist.tap(x, y)) taken = true; else if (held) game.press(); else if (taken) taken = false; else game.release(); }
     if (bot && game.over && (lies += seconds) > 2) { lies = 0; game.press(); game.release(); }
-    const view = wrist.tonight.dress(game.view(loop.part)), events = game.drainEvents(); if (events.some(e => KEEPS.includes(e.type))) felt |= BIT.keep; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; if (view.hik.fall && view.hik.fall.t > 7) felt |= BIT.still; feel(events, view);
+    const view = wrist.tonight.dress(game.view(loop.part)), events = game.drainEvents(); if (events.some(e => KEEPS.includes(e.type))) felt |= BIT.keep; if (events.some(e => e.type === 'fall')) felt |= BIT.fell; if (held || view.camX !== stood || events.length) rests = 0; else rests += seconds; stood = view.camX; felt |= rests > 20 ? BIT.slow | BIT.still : rests > 7 ? BIT.still : rests > 2.5 ? BIT.slow : 0; feel(events, view);
     if (listen()) { audio.unlock(); audio.events(events); audio.frame(view); }
     art.render(ctx, view, { w: W, h: H, safeTop: CLOCK, safeBottom: 0, ...wrist.tonight.look({ calm: !!kept.settings?.calm, lang, tr: (key, vars) => translate(lang, key, vars) }) }); wrist.draw(ctx, view); if (kept.settings?.vibration === false) felt &= ~(BIT.tick | BIT.firm | BIT.thump | BIT.touch); return felt;
   },
